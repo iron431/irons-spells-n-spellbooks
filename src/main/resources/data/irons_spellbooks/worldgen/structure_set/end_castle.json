@@ -1,0 +1,14 @@
+{
+  "structures": [
+    {
+      "structure": "irons_spellbooks:end_castle",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "salt": 2048123789,
+    "spacing": 48,
+    "separation": 28,
+    "type": "minecraft:random_spread"
+  }
+}
