@@ -32,6 +32,7 @@ import io.redspace.ironsspellbooks.entity.mobs.wizards.fire_boss.FireBossRendere
 import io.redspace.ironsspellbooks.entity.mobs.wizards.fire_boss.fire_orb.OminousFireOrbRenderer;
 import io.redspace.ironsspellbooks.entity.mobs.wizards.priest.PriestRenderer;
 import io.redspace.ironsspellbooks.entity.mobs.wizards.pyromancer.PyromancerRenderer;
+import io.redspace.ironsspellbooks.entity.spells.arcane_ballista.ArcaneBallistaRenderer;
 import io.redspace.ironsspellbooks.entity.spells.acid_orb.AcidOrbRenderer;
 import io.redspace.ironsspellbooks.entity.spells.ball_lightning.BallLightningRenderer;
 import io.redspace.ironsspellbooks.entity.spells.black_hole.BlackHoleRenderer;
@@ -356,6 +357,7 @@ public class ClientSetup {
         event.registerEntityRenderer(EntityRegistry.FANG_SWIRL.get(), NoopRenderer::new);
         event.registerEntityRenderer(EntityRegistry.ARCANE_SHACKLE.get(), ArcaneShackleRenderer::new);
         event.registerEntityRenderer(EntityRegistry.ENDER_CHAIN.get(), EnderChainRenderer::new);
+        event.registerEntityRenderer(EntityRegistry.ARCANE_BALLISTA.get(), ArcaneBallistaRenderer::new);
 
         event.registerBlockEntityRenderer(BlockRegistry.SCROLL_FORGE_TILE.get(), ScrollForgeRenderer::new);
         event.registerBlockEntityRenderer(BlockRegistry.PEDESTAL_TILE.get(), PedestalRenderer::new);

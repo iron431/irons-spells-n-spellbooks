@@ -23,6 +23,7 @@ import io.redspace.ironsspellbooks.entity.mobs.wizards.fire_boss.fire_orb.Ominou
 import io.redspace.ironsspellbooks.entity.mobs.wizards.priest.PriestEntity;
 import io.redspace.ironsspellbooks.entity.mobs.wizards.pyromancer.PyromancerEntity;
 import io.redspace.ironsspellbooks.entity.spells.*;
+import io.redspace.ironsspellbooks.entity.spells.arcane_ballista.ArcaneBallistaEntity;
 import io.redspace.ironsspellbooks.entity.spells.acid_orb.AcidOrb;
 import io.redspace.ironsspellbooks.entity.spells.ball_lightning.BallLightning;
 import io.redspace.ironsspellbooks.entity.spells.black_hole.BlackHole;
@@ -671,5 +672,11 @@ public class EntityRegistry {
                     .sized(0.5f, 0.5f)
                     .clientTrackingRange(64)
                     .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "ender_chain").toString()));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<ArcaneBallistaEntity>> ARCANE_BALLISTA =
+            ENTITIES.register("arcane_ballista", () -> EntityType.Builder.<ArcaneBallistaEntity>of(ArcaneBallistaEntity::new, MobCategory.MISC)
+                    .sized(2.0f, 2.0f)
+                    .clientTrackingRange(64)
+                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "arcane_ballista").toString()));
 }
 

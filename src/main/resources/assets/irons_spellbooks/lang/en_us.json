@@ -987,6 +987,7 @@
   "commands.irons_spellbooks.config_load_errors": "[Iron's Spells 'n Spellbooks]: Errors present in world spell config! See server log for more details.",
   "entity.irons_spellbooks.acid_orb": "Acid Orb",
   "entity.irons_spellbooks.apothecarist": "Apothecarist",
+  "entity.irons_spellbooks.arcane_ballista": "Arcane Ballista",
   "entity.irons_spellbooks.arcane_shackle": "Arcane Shackle",
   "entity.irons_spellbooks.archevoker": "Archevoker",
   "entity.irons_spellbooks.arrow_volley": "Arrow Volley",
