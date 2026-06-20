@@ -1,11 +1,11 @@
 {
-  "name": "irons_spellbooks:end_castle/origin",
+  "name": "irons_spellbooks:end_castle/main",
   "fallback": "minecraft:empty",
   "elements": [
     {
-      "weight": 1,
+      "weight": 2,
       "element": {
-        "location": "irons_spellbooks:ender_castle/origin_tower",
+        "location": "irons_spellbooks:ender_castle/bridge/dead_end_1",
         "processors": "minecraft:empty",
         "projection": "rigid",
         "element_type": "minecraft:single_pool_element"
