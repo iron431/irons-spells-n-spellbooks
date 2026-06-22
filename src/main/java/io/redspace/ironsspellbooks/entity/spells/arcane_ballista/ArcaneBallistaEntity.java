@@ -6,6 +6,7 @@ import io.redspace.ironsspellbooks.entity.spells.magic_arrow.MagicArrowProjectil
 import io.redspace.ironsspellbooks.registries.EntityRegistry;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
 import io.redspace.ironsspellbooks.util.ParticleHelper;
+import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -26,14 +27,22 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.fluids.FluidType;
 import org.jetbrains.annotations.NotNull;
 
+import javax.annotation.Nullable;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 
 public class ArcaneBallistaEntity extends LivingEntity {
+    enum ChargePhase {
+        WARNING,
+        CHARGING,
+        SHOOT
+    }
+
     public static final int CHARGE_DURATION = 120;
     public static final int COOLDOWN_DURATION = 160;
     public static final double DETECTION_RANGE = 32.0;
+    public static final float VOLUME = (float) DETECTION_RANGE * 2 / 12f;
 
     private static final EntityDataAccessor<Integer> DATA_CHARGE_TICKS = SynchedEntityData.defineId(
             ArcaneBallistaEntity.class, EntityDataSerializers.INT
@@ -43,7 +52,6 @@ public class ArcaneBallistaEntity extends LivingEntity {
 
     public ArcaneBallistaEntity(EntityType<? extends ArcaneBallistaEntity> entityType, Level level) {
         super(entityType, level);
-        this.blocksBuilding = true;
         this.setNoGravity(true);
     }
 
@@ -63,68 +71,83 @@ public class ArcaneBallistaEntity extends LivingEntity {
         builder.define(DATA_CHARGE_TICKS, 0);
     }
 
-    @org.jetbrains.annotations.Nullable Entity currentTarget;
+    @Nullable
+    Entity currentTarget;
 
-    public void setTarget(@NotNull Entity entity) {
-        this.setChargeTicks(0);
-        this.currentTarget = entity;
-        this.playSound(SoundEvents.BEACON_ACTIVATE, (float) DETECTION_RANGE / 16f * 2, 1.5f);
-    }
+//    public void setTarget(@NotNull Entity entity) {
+//        this.setChargeTicks(0);
+//        this.currentTarget = entity;
+//        this.playSound(SoundEvents.BEACON_ACTIVATE, (float) DETECTION_RANGE / 16f * 2, 1.5f);
+//    }
 
     @Override
     public void tick() {
-        if (!level.isClientSide) {
-            Vec3 anchoredPos = this.position();
-            super.tick();
-            this.setPos(anchoredPos);
-        } else {
-            super.tick();
-        }
+        super.tick();
         this.setDeltaMovement(Vec3.ZERO);
-
         if (level.isClientSide) {
             tickClientEffects();
-            return;
+        } else if (!isDeadOrDying()) {
+            handleShootingSequence();
         }
-        if (isDeadOrDying()) {
-            return;
-        }
+    }
 
+    private void handleShootingSequence() {
         if (cooldownTicks > 0) {
             cooldownTicks--;
             return;
         }
 
-        findTarget();
-        var target = currentTarget;
-        if (target == null) {
+        if (currentTarget == null) {
             setChargeTicks(0);
-            return;
+            if (tickCount % 40 != 0) {
+                return;
+            }
+            Entity entity = findTarget();
+            if (entity == null) {
+                return;
+            }
+            // alarm sound
+            this.playSound(SoundEvents.TRIDENT_THUNDER.value(), VOLUME, 2);
+            this.playSound(SoundEvents.BEACON_DEACTIVATE, VOLUME, 0.5f);
+            this.currentTarget = entity;
         }
-
         int chargeTicks = getChargeTicks() + 1;
         setChargeTicks(chargeTicks);
-
-        if (chargeTicks % 10 == 0) {
-            level.playSound(null, getX(), getY(), getZ(), SoundEvents.BEACON_DEACTIVATE, SoundSource.HOSTILE, (float) DETECTION_RANGE / 16f, 0.8f + chargeTicks / (float) CHARGE_DURATION * 0.4f);
-//            Vec3 dir = target.position().subtract(this.position());
-
+        ChargePhase phase = chargeTicks < 40 ? ChargePhase.WARNING : chargeTicks > CHARGE_DURATION ? ChargePhase.SHOOT : ChargePhase.CHARGING;
+        if (phase == ChargePhase.WARNING) {
+            if (chargeTicks % 5 == 0 && !Utils.hasLineOfSight(level, this, currentTarget, false)) {
+                this.playSound(SoundEvents.BEACON_DEACTIVATE, VOLUME, 1.5f);
+                this.currentTarget = null;
+                this.cooldownTicks = 10;
+                return;
+            }
+            Vec3 end = currentTarget.getBoundingBox().getCenter();
+            particleTelegraph(0.25, end, 1.25, 0.25, ParticleHelper.ELECTRICITY);
+        } else if (phase == ChargePhase.CHARGING) {
+            if (chargeTicks % 10 == 0) {
+                level.playSound(null, getX(), getY(), getZ(), SoundEvents.BEACON_ACTIVATE, SoundSource.HOSTILE, VOLUME, 0.8f + chargeTicks / (float) CHARGE_DURATION * 1f);
+            }
+            Vec3 end = currentTarget.getBoundingBox().getCenter();
+            double scatter = 1 * Math.max(0, 1 - (chargeTicks + 20) / (double) CHARGE_DURATION);
+            particleTelegraph(2, end, 1.5, scatter, ParticleHelper.UNSTABLE_ENDER);
+        } else {
+            fireMagicArrow(currentTarget);
+            cooldownTicks = COOLDOWN_DURATION;
+            level.playSound(null, getX(), getY(), getZ(), SoundRegistry.MAGIC_ARROW_RELEASE.get(), SoundSource.HOSTILE, VOLUME, 1f);
+            level.playSound(null, getX(), getY(), getZ(), SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, VOLUME, 2f);
+            setChargeTicks(0);
+            this.currentTarget = null;
         }
+    }
+
+    private void particleTelegraph(double density, Vec3 end, double rangeMultiplier, double scatter, ParticleOptions particleType) {
         Vec3 start = position().add(0, getBbHeight() * 0.75, 0);
-        Vec3 end = target.getBoundingBox().getCenter();
-        double d = start.distanceTo(end) * 2;
-        double scatter = 1 * Math.max(0, 1 - (chargeTicks + 20) / (double) CHARGE_DURATION);
+        end = end.subtract(start).scale(rangeMultiplier).add(start);
+        double d = start.distanceTo(end) * density;
         for (int i = 0; i < d; i++) {
             double p = i / d;
             Vec3 vec = start.add(end.subtract(start).scale(p));
-            MagicManager.spawnParticles(level, ParticleHelper.UNSTABLE_ENDER, vec.x, vec.y, vec.z, 1, scatter, scatter, scatter, 0, true);
-        }
-        if (chargeTicks >= CHARGE_DURATION) {
-            fireMagicArrow(target);
-            cooldownTicks = COOLDOWN_DURATION;
-            level.playSound(null, getX(), getY(), getZ(), SoundRegistry.MAGIC_ARROW_RELEASE.get(), SoundSource.HOSTILE, 2f, 1f);
-            setChargeTicks(0);
-            this.currentTarget = null;
+            MagicManager.spawnParticles(level, particleType, vec.x, vec.y, vec.z, 1, scatter, scatter, scatter, 0, true);
         }
     }
 
@@ -134,24 +157,19 @@ public class ArcaneBallistaEntity extends LivingEntity {
         }
     }
 
-    private void findTarget() {
-        if (currentTarget == null) {
-            if (tickCount % 40 != 0) {
-                return;
-            }
-            AABB searchBox = getBoundingBox().inflate(DETECTION_RANGE, DETECTION_RANGE, DETECTION_RANGE);
-            List<Player> players = level.getEntitiesOfClass(Player.class, searchBox, player -> TargetingConditions.forCombat().test(this, player));
-            if (players.isEmpty()) {
-                return;
-            }
-            players.sort(Comparator.comparingDouble(entity -> entity.distanceToSqr(this)));
-            for (Entity e : players) {
-                if (Utils.hasLineOfSight(level, this, e, true)) {
-                    setTarget(e);
-                    return;
-                }
+    private @Nullable Entity findTarget() {
+        AABB searchBox = getBoundingBox().inflate(DETECTION_RANGE, DETECTION_RANGE, DETECTION_RANGE);
+        List<Player> players = level.getEntitiesOfClass(Player.class, searchBox, player -> TargetingConditions.forCombat().test(this, player));
+        if (players.isEmpty()) {
+            return null;
+        }
+        players.sort(Comparator.comparingDouble(entity -> entity.distanceToSqr(this)));
+        for (Entity e : players) {
+            if (Utils.hasLineOfSight(level, this, e, true)) {
+                return e;
             }
         }
+        return null;
     }
 
     private void fireMagicArrow(Entity target) {
@@ -160,7 +178,7 @@ public class ArcaneBallistaEntity extends LivingEntity {
 
         MagicArrowProjectile arrow = new MagicArrowProjectile(EntityRegistry.MAGIC_ARROW_PROJECTILE.get(), level);
         arrow.setPos(start);
-        arrow.shoot(direction);
+        arrow.setDeltaMovement(direction.scale(6));
         arrow.setDamage(20f);
         arrow.setOwner(this);
         level.addFreshEntity(arrow);

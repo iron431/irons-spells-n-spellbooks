@@ -11,6 +11,7 @@ import io.redspace.ironsspellbooks.entity.mobs.SummonedVex;
 import io.redspace.ironsspellbooks.entity.mobs.SummonedZombie;
 import io.redspace.ironsspellbooks.entity.mobs.dead_king_boss.DeadKingBoss;
 import io.redspace.ironsspellbooks.entity.mobs.debug_wizard.DebugWizard;
+import io.redspace.ironsspellbooks.entity.mobs.end_knight_placeholder.EndKnightEntity;
 import io.redspace.ironsspellbooks.entity.mobs.frozen_humanoid.FrozenHumanoid;
 import io.redspace.ironsspellbooks.entity.mobs.ice_spider.IceSpiderEntity;
 import io.redspace.ironsspellbooks.entity.mobs.keeper.KeeperEntity;
@@ -122,6 +123,7 @@ public class CommonSetup {
         event.put(EntityRegistry.SUMMONED_RAPIER.get(), SummonedRapierEntity.prepareAttributes().build());
         event.put(EntityRegistry.ICE_SPIDER.get(), IceSpiderEntity.prepareAttributes().build());
         event.put(EntityRegistry.ARCANE_BALLISTA.get(), IceSpiderEntity.prepareAttributes().build());
+        event.put(EntityRegistry.END_KNIGHT_PLACEHOLDER.get(), EndKnightEntity.prepareAttributes().build());
     }
 
     @SubscribeEvent

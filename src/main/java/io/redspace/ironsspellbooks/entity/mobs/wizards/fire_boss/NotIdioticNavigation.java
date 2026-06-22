@@ -14,6 +14,7 @@ import net.minecraft.world.level.pathfinder.Node;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 import java.util.ArrayList;
 
@@ -82,7 +83,10 @@ public class NotIdioticNavigation extends GroundPathNavigation {
                     MagicManager.spawnParticles(level, ParticleTypes.LAVA, currentPos.getX() + .5, currentPos.getY() + .5, currentPos.getZ() + .5, 2, 0, 0, 0, 0.0, true);
                 }
                 return false; // block is dangerous to traverse through (ie fire)
-            } else if (!level.getBlockState(currentPos.below()).isFaceSturdy(level, currentPos.below(), Direction.UP)) {
+            } else if (
+                    !hasFullUpwardsFace(level.getBlockState(currentPos.below()).getCollisionShape(level, currentPos.below()))
+                /* level.getBlockState(currentPos.below()).getCollisionShape(level, currentPos.below()).getFaceShape(Direction.UP).isEmpty()*/
+                /*!level.getBlockState(currentPos.below()).isFaceSturdy(level, currentPos.below(), Direction.UP)*/) {
                 if (debugparticles) {
                     MagicManager.spawnParticles(level, ParticleHelper.SNOWFLAKE, currentPos.getX() + .5, currentPos.getY() + .5, currentPos.getZ() + .5, 2, 0, 0, 0, 0.0, true);
                 }
@@ -90,6 +94,11 @@ public class NotIdioticNavigation extends GroundPathNavigation {
             }
         }
         return true;
+    }
+
+    protected boolean hasFullUpwardsFace(VoxelShape voxelShape) {
+        return voxelShape.min(Direction.Axis.X) == 0 && voxelShape.min(Direction.Axis.Z) == 0
+                && voxelShape.max(Direction.Axis.X) == 1 && voxelShape.max(Direction.Axis.Z) == 1;
     }
 
     @Override

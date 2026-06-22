@@ -9,6 +9,7 @@ import io.redspace.ironsspellbooks.entity.mobs.dead_king_boss.DeadKingCorpseEnti
 import io.redspace.ironsspellbooks.entity.mobs.dead_king_boss.DeadKingSoulEntity;
 import io.redspace.ironsspellbooks.entity.mobs.dead_king_boss.undead_spawner.UndeadRiftEntity;
 import io.redspace.ironsspellbooks.entity.mobs.debug_wizard.DebugWizard;
+import io.redspace.ironsspellbooks.entity.mobs.end_knight_placeholder.EndKnightEntity;
 import io.redspace.ironsspellbooks.entity.mobs.frozen_humanoid.FrozenHumanoid;
 import io.redspace.ironsspellbooks.entity.mobs.ice_spider.IceSpiderEntity;
 import io.redspace.ironsspellbooks.entity.mobs.keeper.KeeperEntity;
@@ -678,5 +679,12 @@ public class EntityRegistry {
                     .sized(2.0f, 2.0f)
                     .clientTrackingRange(64)
                     .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "arcane_ballista").toString()));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<EndKnightEntity>> END_KNIGHT_PLACEHOLDER =
+            ENTITIES.register("end_knight", () -> EntityType.Builder.<EndKnightEntity>of(EndKnightEntity::new, MobCategory.MONSTER)
+                    .sized(.85f, 2.3f)
+                    .clientTrackingRange(64)
+                    .eyeHeight(2.3f)
+                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "end_knight").toString()));
 }
 

@@ -5,13 +5,11 @@ import io.redspace.ironsspellbooks.IronsSpellbooks;
 import io.redspace.ironsspellbooks.api.magic.MagicData;
 import io.redspace.ironsspellbooks.api.util.RaycastBuilder;
 import io.redspace.ironsspellbooks.api.util.Utils;
-import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
 import io.redspace.ironsspellbooks.damage.DamageSources;
 import io.redspace.ironsspellbooks.entity.mobs.AntiMagicSusceptible;
 import io.redspace.ironsspellbooks.util.ModTags;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -79,6 +77,21 @@ public abstract class AbstractMagicProjectile extends Projectile implements Anti
 
     public void shoot(Vec3 rotation) {
         setDeltaMovement(rotation.scale(getSpeed()));
+    }
+
+    @Override
+    public void setDeltaMovement(Vec3 deltaMovement) {
+        super.setDeltaMovement(deltaMovement);
+    }
+
+    @Override
+    public void lerpMotion(double x, double y, double z) {
+        Vec3 currentMotion = getDeltaMovement();
+        super.lerpMotion(x, y, z);
+        if (currentMotion.lengthSqr() > getDeltaMovement().lengthSqr()) {
+            // packets clamp motion length to 4, custom entity payload uncaps it
+            setDeltaMovement(currentMotion);
+        }
     }
 
     @Override
@@ -539,6 +552,9 @@ public abstract class AbstractMagicProjectile extends Projectile implements Anti
         buffer.writeInt(owner == null ? 0 : owner.getId());
         var homingTarget = getHomingTarget();
         buffer.writeInt(homingTarget == null ? 0 : homingTarget.getId());
+        buffer.writeDouble(getDeltaMovement().x);
+        buffer.writeDouble(getDeltaMovement().y);
+        buffer.writeDouble(getDeltaMovement().z);
     }
 
     @Override
@@ -552,6 +568,7 @@ public abstract class AbstractMagicProjectile extends Projectile implements Anti
             this.cachedHomingTarget = homingTarget;
             this.homingTargetUUID = homingTarget.getUUID();
         }
+        this.setDeltaMovement(new Vec3(additionalData.readDouble(), additionalData.readDouble(), additionalData.readDouble()));
     }
 
     /**

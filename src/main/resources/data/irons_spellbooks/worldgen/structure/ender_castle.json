@@ -6,7 +6,7 @@
   "size": 12,
   "max_distance_from_center": 116,
   "start_height": {
-    "absolute": 64
+    "absolute": 114
   },
   "step": "surface_structures",
   "terrain_adaptation": "none",
