@@ -53,6 +53,8 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.RegistryOps;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.TickTask;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
@@ -67,6 +69,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.registries.DeferredHolder;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -225,24 +228,35 @@ public class SkillcastingGameTests {
 
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void continuousCastPulsesEveryInterval(GameTestHelper helper) {
-        Zombie caster = stillZombie(helper);
-        CasterRef ref = CasterRef.entity(caster);
-        CastContext context = SkillcastingManager.buildCastContext(ref, SkillRegistry.holder(SpellRegistry.CLOUD_OF_REGENERATION_SPELL.get()), 1, CastSource.of("test", ""));
-        context.set(SkillcastingComponentTypes.CAST_TIME, 35);
-        List<Long> pulses = new ArrayList<>();
+        Zombie inTick = stillZombie(helper);
+        Zombie betweenTicks = stillZombie(helper);
+        Map<Entity, Long> starts = new HashMap<>();
+        Map<Entity, List<Long>> pulses = new HashMap<>(Map.of(inTick, new ArrayList<>(), betweenTicks, new ArrayList<>()));
         Consumer<SkillCastEvent.PostCast> onPulse = event -> {
-            if (event.getCastContext().caster() instanceof EntityCasterRef entity && entity.entity() == caster) {
-                pulses.add(helper.getLevel().getGameTime());
+            if (event.getCastContext().caster() instanceof EntityCasterRef entity && pulses.containsKey(entity.entity())) {
+                pulses.get(entity.entity()).add(helper.getLevel().getGameTime());
             }
         };
         NeoForge.EVENT_BUS.addListener(SkillCastEvent.PostCast.class, onPulse);
-        helper.assertTrue(SkillcastingManager.initiateCast(ref, context), "continuous cast should start");
+        Consumer<Zombie> startCast = caster -> {
+            CasterRef ref = CasterRef.entity(caster);
+            CastContext context = SkillcastingManager.buildCastContext(ref, SkillRegistry.holder(SpellRegistry.CLOUD_OF_REGENERATION_SPELL.get()), 1, CastSource.of("test", ""));
+            context.set(SkillcastingComponentTypes.CAST_TIME, 35);
+            starts.put(caster, helper.getLevel().getGameTime());
+            helper.assertTrue(SkillcastingManager.initiateCast(ref, context), "continuous cast should start");
+        };
+        startCast.accept(inTick);
+        MinecraftServer server = helper.getLevel().getServer();
+        server.tell(new TickTask(server.getTickCount(), () -> startCast.accept(betweenTicks)));
         helper.runAfterDelay(45, () -> {
             NeoForge.EVENT_BUS.unregister(onPulse);
-            helper.assertTrue(pulses.size() == 4, "35 ticks at interval 10 should pulse 4 times, got " + pulses.size());
-            for (int i = 1; i < pulses.size(); i++) {
-                helper.assertTrue(pulses.get(i) - pulses.get(i - 1) == 10, "pulses should be 10 ticks apart, got " + pulses);
-            }
+            pulses.forEach((caster, times) -> {
+                helper.assertTrue(times.size() == 4, "35 ticks at interval 10 should pulse 4 times, got " + times);
+                helper.assertTrue(times.get(0).equals(starts.get(caster)), "first pulse should read the start game time, started " + starts.get(caster) + ", pulsed " + times);
+                for (int i = 1; i < times.size(); i++) {
+                    helper.assertTrue(times.get(i) - times.get(i - 1) == 10, "pulses should be 10 ticks apart, got " + times);
+                }
+            });
             helper.succeed();
         });
     }
