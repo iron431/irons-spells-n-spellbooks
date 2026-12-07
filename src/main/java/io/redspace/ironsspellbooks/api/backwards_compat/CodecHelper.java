@@ -8,6 +8,8 @@ import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.world.item.ItemStack;
 
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 
 public class CodecHelper {
@@ -51,6 +53,27 @@ public class CodecHelper {
             return data;
         }
     }
+
+    public static <T> T getWithLegacyOrElse(Codec<T> codec, ItemStack stack, String nbt, String legacyNbt, Codec<T> legacyCodec, T backup) {
+        var tag = stack.getOrCreateTag();
+        boolean legacy = !tag.contains(nbt);
+        var result = (legacy ? legacyCodec : codec).decode(NbtOps.INSTANCE, tag.get(legacy ? legacyNbt : nbt));
+        if (result.error().isPresent()) {
+            var message = result.error().get().message();
+            if (REPORTED_ERRORS.add(message)) {
+                IronsSpellbooks.LOGGER.error("Could not read {}: {}", legacy ? legacyNbt : nbt, message);
+            }
+            return backup;
+        }
+        var data = result.result().orElseThrow().getFirst();
+        if (legacy) {
+            tag.remove(legacyNbt);
+            set(stack, nbt, codec, data);
+        }
+        return data;
+    }
+
+    private static final Set<String> REPORTED_ERRORS = ConcurrentHashMap.newKeySet();
 
     public static <T> T getOrElseWithLegacy(ItemStack stack, String nbt, Codec<T> codec, T empty, String legacyNbt, Codec<T> legacyCodec) {
         if (hasWithLegacy(stack, nbt, legacyNbt)) {
