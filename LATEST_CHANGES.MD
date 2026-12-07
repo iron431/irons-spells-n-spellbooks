@@ -3,6 +3,7 @@
 - Added Alchemist Cauldron thrown-item pickup
   - Items thrown in to cauldron that are acceptable ingredients will be slotted into the next free space
   - When full or when trying to throw an invalid ingredient, the item will bounce off
+- Added AGENTS.md with attribution rules for GitHub issues created by AI agents
 
 ### Changes
 - Amulet of Teleportation no longer grants Evasion from an Evasion teleport
@@ -31,6 +32,7 @@
 - Fixed Raise Dead summons not counting as undead
 - Fixed Necromancers rarely spawning from trial spawners
 - Fixed Teleport sinking into farmland with crops
+- Fixed trading wizards being able to start a trade while already trading with another player
 
 ### API
 - 
