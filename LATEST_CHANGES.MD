@@ -31,6 +31,7 @@
 - Fixed Raise Dead summons not counting as undead
 - Fixed Necromancers rarely spawning from trial spawners
 - Fixed Teleport sinking into farmland with crops
+- Fixed the Archevoker and other hostile spellcasting mobs using the Friendly Creatures volume slider instead of Hostile Creatures
 
 ### API
 - 
