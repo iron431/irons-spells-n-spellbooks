@@ -257,7 +257,7 @@ public class PriestEntity extends NeutralWizard implements VillagerDataHolder, S
 
     @Override
     protected InteractionResult mobInteract(Player pPlayer, InteractionHand pHand) {
-        boolean preventTrade = isAggressive() || (!this.level.isClientSide && this.getOffers().isEmpty());
+        boolean preventTrade = isTrading() || isAggressive() || (!this.level.isClientSide && this.getOffers().isEmpty());
         if (pHand == InteractionHand.MAIN_HAND) {
             if (preventTrade && !this.level.isClientSide) {
                 this.setUnhappy();
