@@ -10,6 +10,9 @@ import io.redspace.skillcasting.data.cast.CastEndReason;
 import io.redspace.skillcasting.data.cast.CasterRef;
 import io.redspace.skillcasting.data.AbstractSkill;
 import io.redspace.skillcasting.data.SkillcastingData;
+import io.redspace.skillcasting.data.component.TargetedEntitiesData;
+import io.redspace.skillcasting.data.resolver.MobAimDirectionResolver;
+import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
 import io.redspace.skillcasting.lifecycle.SkillcastingManager;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
@@ -185,7 +188,10 @@ public class WizardSupportGoal<T extends PathfinderMob & SupportMob> extends Goa
         }
         int spellLevel = (int) (abstractSpell.getMaxLevel() * Mth.lerp(mob.getRandom().nextFloat(), minSpellQuality, maxSpellQuality));
         spellLevel = Math.max(spellLevel, 1);
-        SkillcastingUtils.initiateMobCast(mob, SkillRegistry.holder(abstractSpell), spellLevel, null);
+        SkillcastingUtils.initiateMobCast(mob, SkillRegistry.holder(abstractSpell), spellLevel, castContext -> {
+            castContext.set(SkillcastingComponentTypes.TARGETED_ENTITIES, new TargetedEntitiesData(target));
+            castContext.set(SkillcastingComponentTypes.DIRECTION_RESOLVER, new MobAimDirectionResolver(target));
+        });
         mob.setSupportTarget(null);
     }
 

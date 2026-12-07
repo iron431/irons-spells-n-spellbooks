@@ -17,6 +17,9 @@ public interface DirectionResolver {
 
     Vec3 resolve(CastContext castContext);
 
+    default void onServerCastTick(CastContext castContext) {
+    }
+
     static FixedDirectionResolver fixed(Vec3 vec3) {
         return new FixedDirectionResolver(vec3);
     }

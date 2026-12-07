@@ -3,14 +3,16 @@ package io.redspace.skillcasting.data.resolver;
 import com.mojang.serialization.MapCodec;
 import io.redspace.skillcasting.data.cast.PositionAnchor;
 import io.redspace.skillcasting.data.CastContext;
+import io.redspace.skillcasting.data.component.TargetedEntitiesData;
 import io.redspace.skillcasting.util.StreamCodecUtils;
 import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
 import io.redspace.skillcasting.registry.SkillcastingResolverTypes;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.phys.Vec3;
-import org.jetbrains.annotations.Nullable;
 
 public class MobAimDirectionResolver implements DirectionResolver {
     public static final MapCodec<MobAimDirectionResolver> CODEC = Vec3.CODEC.fieldOf("aim_position").xmap(MobAimDirectionResolver::new, MobAimDirectionResolver::getAimPosition);
@@ -18,10 +20,12 @@ public class MobAimDirectionResolver implements DirectionResolver {
             StreamCodecUtils.VEC3, MobAimDirectionResolver::getAimPosition,
             MobAimDirectionResolver::new);
 
+    private static final float STRENGTH = 0.15f;
+
     private Vec3 aimPosition;
 
-    public MobAimDirectionResolver(CastContext castContext) {
-        aimPosition = castContext.position(PositionAnchor.CASTING_POSITION).add(castContext.direction());
+    public MobAimDirectionResolver(Entity target) {
+        this(target.getBoundingBox().getCenter());
     }
 
     private MobAimDirectionResolver(Vec3 aimPosition) {
@@ -38,16 +42,21 @@ public class MobAimDirectionResolver implements DirectionResolver {
         return aimPosition.subtract(castContext.position(PositionAnchor.CASTING_POSITION)).normalize();
     }
 
-    public void updateAim(CastContext castContext, @Nullable Entity target, float strength) {
+    @Override
+    public void onServerCastTick(CastContext castContext) {
+        Entity target = null;
+        if (castContext.has(SkillcastingComponentTypes.TARGETED_ENTITIES)) {
+            target = castContext.find(SkillcastingComponentTypes.TARGETED_ENTITIES)
+                    .map(data -> data.getFirstEntityTarget((ServerLevel) castContext.level()))
+                    .orElse(null);
+        }
+        if (target == null && castContext.entityOwner() instanceof Mob mob) {
+            target = mob.getTarget();
+        }
         if (target == null) {
             return;
         }
-        Vec3 wanted = target.getBoundingBox().getCenter();
-        if (aimPosition.equals(Vec3.ZERO)) {
-            aimPosition = wanted;
-        } else {
-            aimPosition = aimPosition.add(wanted.subtract(aimPosition).scale(strength));
-        }
+        aimPosition = aimPosition.add(target.getBoundingBox().getCenter().subtract(aimPosition).scale(STRENGTH));
         castContext.components().markSyncedDirty(SkillcastingComponentTypes.DIRECTION_RESOLVER.get());
     }
 

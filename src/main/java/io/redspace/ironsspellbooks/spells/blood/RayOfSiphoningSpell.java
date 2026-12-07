@@ -18,7 +18,6 @@ import io.redspace.skillcasting.data.CastContext;
 import io.redspace.skillcasting.data.PlayableSound;
 import io.redspace.skillcasting.data.cast.CastType;
 import io.redspace.skillcasting.data.cast.PositionAnchor;
-import io.redspace.skillcasting.data.resolver.MobAimDirectionResolver;
 import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
 import io.redspace.skillcasting.util.RaycastBuilder;
 import net.minecraft.network.chat.Component;
@@ -84,10 +83,6 @@ public class RayOfSiphoningSpell extends AbstractSpell {
         super.buildContextComponents(castContext);
         castContext.set(SkillcastingComponentTypes.DAMAGE, getSpellPower(castContext));
         castContext.set(SkillcastingComponentTypes.CAST_RANGE, 12f);
-        if (castContext.entityOwner() instanceof Mob) {
-            castContext.set(SkillcastingComponentTypes.DIRECTION_RESOLVER, new MobAimDirectionResolver(castContext));
-        }
-
     }
 
     @Override
@@ -114,18 +109,6 @@ public class RayOfSiphoningSpell extends AbstractSpell {
                 poseStack.popPose();
             }
         });
-    }
-
-    @Override
-    public void onServerCastTick(CastContext castContext) {
-        MobAimDirectionResolver aimResolver = castContext.find(SkillcastingComponentTypes.DIRECTION_RESOLVER).map(resolver -> resolver instanceof MobAimDirectionResolver aim ? aim : null).orElse(null);
-        if (aimResolver == null || !(castContext.entityOwner() instanceof Mob mob)) {
-            return;
-        }
-        Entity target = mob.getTarget();
-        if (target != null) {
-            aimResolver.updateAim(castContext, target, 0.15f);
-        }
     }
 
     @Override

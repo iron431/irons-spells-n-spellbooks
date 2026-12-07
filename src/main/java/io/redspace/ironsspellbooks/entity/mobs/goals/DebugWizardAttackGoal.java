@@ -7,6 +7,7 @@ import io.redspace.skillcasting.data.cast.CastSource;
 import io.redspace.skillcasting.lifecycle.SkillcastingManager;
 import io.redspace.skillcasting.registry.SkillRegistry;
 import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
+import io.redspace.skillcasting.util.SkillcastingUtils;
 import net.minecraft.util.Unit;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.PathfinderMob;
@@ -47,10 +48,7 @@ public class DebugWizardAttackGoal extends Goal {
 
     public void tick() {
         if (tickCount++ % 200 == 0) {
-            CasterRef casterRef = CasterRef.entity(mob);
-            var castContext = SkillcastingManager.buildCastContext(casterRef, SkillRegistry.holder(spell), spellLevel, CastSource.EMPTY);
-            castContext.set(SkillcastingComponentTypes.IGNORE_COOLDOWN, Unit.INSTANCE);
-            SkillcastingManager.initiateCast(casterRef, castContext);
+            SkillcastingUtils.initiateMobCast(mob, SkillRegistry.holder(spell), spellLevel, castContext->castContext.set(SkillcastingComponentTypes.IGNORE_COOLDOWN, Unit.INSTANCE));
             castingTicks = 0;
         }
 

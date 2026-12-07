@@ -1,6 +1,7 @@
 package io.redspace.ironsspellbooks.gametest;
 
 import io.redspace.skillcasting.data.cast.EntityCasterRef;
+import io.redspace.skillcasting.data.cast.PositionAnchor;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.minecraft.world.level.ChunkPos;
 import java.util.UUID;
@@ -259,6 +260,31 @@ public class SkillcastingGameTests {
             });
             helper.succeed();
         });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void mobCastAimsAtTargetNotFacing(GameTestHelper helper) {
+        Zombie caster = stillZombie(helper);
+        Zombie target = stillZombie(helper);
+        target.moveTo(helper.absoluteVec(new Vec3(4.5, 2, 1.5)));
+        caster.setYRot(90);
+        caster.setTarget(target);
+        CasterRef ref = CasterRef.entity(caster);
+        boolean started = SkillcastingUtils.initiateMobCast(caster, fireball(), 1, context -> context.set(SkillcastingComponentTypes.CAST_TIME, 200));
+        helper.assertTrue(started, "mob cast should start");
+        assertAimsAt(helper, ref.skillcastingData().getActiveCast().context(), target, "cast should aim at the target, not where the mob faces");
+        target.moveTo(helper.absoluteVec(new Vec3(1.5, 2, 4.5)));
+        helper.runAfterDelay(30, () -> {
+            assertAimsAt(helper, ref.skillcastingData().getActiveCast().context(), target, "aim should follow a moving target");
+            SkillcastingManager.cancelCast(ref, CastEndReason.INTERRUPTED);
+            helper.succeed();
+        });
+    }
+
+    private static void assertAimsAt(GameTestHelper helper, CastContext context, Entity target, String message) {
+        Vec3 wanted = target.getBoundingBox().getCenter().subtract(context.position(PositionAnchor.CASTING_POSITION)).normalize();
+        double alignment = context.direction().dot(wanted);
+        helper.assertTrue(alignment > 0.99, message + ", alignment " + alignment);
     }
 
     @GameTest(template = "empty")

@@ -13,6 +13,8 @@ import io.redspace.skillcasting.data.cast.CastEndReason;
 import io.redspace.skillcasting.data.component.TargetedEntitiesData;
 import io.redspace.skillcasting.data.recast.RecastConfig;
 import io.redspace.skillcasting.data.recast.RecastResult;
+import io.redspace.skillcasting.data.resolver.CasterDirectionResolver;
+import io.redspace.skillcasting.data.resolver.MobAimDirectionResolver;
 import io.redspace.skillcasting.client.ClientSkillCastHelper;
 import io.redspace.skillcasting.client.render.ClientSkillTicker;
 import io.redspace.skillcasting.client.render.LevelRenderable;
@@ -342,10 +344,18 @@ public abstract class AbstractSkill {
 
     /**
      * Provides a simple hook before a mob initiates a cast in order to tailor its behavior.
+     * The default targets the mob's target and aims at it, unless the skill already set targets or a direction resolver.
      */
     public void setupAIContext(CastContext castContext, Mob mob) {
-        if (mob.getTarget() != null && !castContext.has(SkillcastingComponentTypes.TARGETED_ENTITIES)) {
-            castContext.set(SkillcastingComponentTypes.TARGETED_ENTITIES, new TargetedEntitiesData(mob.getTarget()));
+        LivingEntity target = mob.getTarget();
+        if (target == null) {
+            return;
+        }
+        if (!castContext.has(SkillcastingComponentTypes.TARGETED_ENTITIES)) {
+            castContext.set(SkillcastingComponentTypes.TARGETED_ENTITIES, new TargetedEntitiesData(target));
+        }
+        if (castContext.getOrNull(SkillcastingComponentTypes.DIRECTION_RESOLVER) instanceof CasterDirectionResolver) {
+            castContext.set(SkillcastingComponentTypes.DIRECTION_RESOLVER, new MobAimDirectionResolver(target));
         }
     }
 }

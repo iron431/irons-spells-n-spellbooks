@@ -216,6 +216,7 @@ public final class SkillcastingManager {
     private static void tickActiveCast(CasterRef caster, SkillcastingData data, ActiveCast active) {
         CastContext castContext = active.context();
         AbstractSkill skill = castContext.skill().value();
+        castContext.find(SkillcastingComponentTypes.DIRECTION_RESOLVER).ifPresent(resolver -> resolver.onServerCastTick(castContext));
         SkillcastingNetwork.syncDirtyCastComponents(caster, castContext);
         long gameTime = caster.level().getGameTime();
         CastType castType = skill.getCastType();
