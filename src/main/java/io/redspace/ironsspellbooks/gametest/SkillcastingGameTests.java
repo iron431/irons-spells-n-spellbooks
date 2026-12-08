@@ -20,6 +20,7 @@ import net.minecraft.core.BlockPos;
 import io.redspace.skillcasting.data.cast.BlockCasterRef;
 import io.redspace.skillcasting.api.event.SkillCastEvent;
 import io.redspace.ironsspellbooks.api.spells.SpellcastingComponentTypes;
+import io.redspace.ironsspellbooks.api.spells.SpellCastSources;
 import com.google.gson.JsonObject;
 import com.mojang.serialization.JsonOps;
 import io.redspace.ironsspellbooks.IronsSpellbooks;
@@ -293,7 +294,7 @@ public class SkillcastingGameTests {
         helper.setBlock(pos, Blocks.DISPENSER);
         BlockEntity dispenser = helper.getBlockEntity(pos);
         CasterRef caster = CasterRef.block(dispenser);
-        CastContext context = SkillcastingManager.buildCastContext(caster, SkillRegistry.holder(SpellRegistry.FIREBALL_SPELL.get()), 1, CastSource.of("dispenser", ""));
+        CastContext context = SkillcastingManager.buildCastContext(caster, SkillRegistry.holder(SpellRegistry.FIREBALL_SPELL.get()), 1, CastSource.of(SpellCastSources.DISPENSER, ""));
         context.set(SkillcastingComponentTypes.IGNORE_COOLDOWN, Unit.INSTANCE);
         context.set(SpellcastingComponentTypes.IGNORE_MANA, Unit.INSTANCE);
         List<CastEndReason> reasons = new ArrayList<>();

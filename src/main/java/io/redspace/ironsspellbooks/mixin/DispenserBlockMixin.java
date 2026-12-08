@@ -1,5 +1,6 @@
 package io.redspace.ironsspellbooks.mixin;
 
+import io.redspace.ironsspellbooks.api.spells.SpellCastSources;
 import io.redspace.ironsspellbooks.block.alchemist_cauldron.AlchemistCauldronTile;
 import io.redspace.ironsspellbooks.item.spell_containers.ScrollContainer;
 import io.redspace.ironsspellbooks.registries.ItemRegistry;
@@ -77,7 +78,7 @@ public class DispenserBlockMixin {
         SkillSlot skillSlot = selectedEntry.getKey();
         ItemStack stack = selectedEntry.getValue();
         var caster = CasterRef.block(dispenserblockentity);
-        var context = SkillcastingManager.buildCastContext(caster, SkillRegistry.holder(skillSlot.getSkill()), skillSlot.getLevel(), CastSource.of("dispenser", ""));
+        var context = SkillcastingManager.buildCastContext(caster, SkillRegistry.holder(skillSlot.getSkill()), skillSlot.getLevel(), CastSource.of(SpellCastSources.DISPENSER, ""));
         context.set(SkillcastingComponentTypes.IGNORE_COOLDOWN, Unit.INSTANCE);
         if (stack.is(ItemRegistry.SCROLL)) {
             stack.shrink(1);
