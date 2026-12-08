@@ -18,6 +18,7 @@ import io.redspace.skillcasting.data.component.TargetedEntitiesData;
 import io.redspace.skillcasting.data.cast.CastType;
 import io.redspace.skillcasting.data.PlayableSound;
 import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
+import io.redspace.skillcasting.relation.Allyship;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerLevel;
@@ -100,7 +101,7 @@ public class CleanseSpell extends AbstractSpell {
         Vec3 center = castContext.position();
         level.getEntitiesOfClass(LivingEntity.class, AABB.ofSize(center, 6, 6, 6))
                 .forEach(livingEntity -> {
-                    if (Utils.shouldHealEntity(caster, livingEntity)) {
+                    if (Allyship.canHeal(caster, livingEntity)) {
                         var effects = livingEntity.getActiveEffects().stream()
                                 .map(MobEffectInstance::getEffect)
                                 .filter(effect -> effect.value().getCategory() == MobEffectCategory.HARMFUL

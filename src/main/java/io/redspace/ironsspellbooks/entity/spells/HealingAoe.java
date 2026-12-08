@@ -3,10 +3,10 @@ package io.redspace.ironsspellbooks.entity.spells;
 import io.redspace.ironsspellbooks.api.events.SpellHealEvent;
 import io.redspace.ironsspellbooks.api.magic.MagicData;
 import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
-import io.redspace.ironsspellbooks.api.util.Utils;
 import io.redspace.ironsspellbooks.entity.mobs.AntiMagicSusceptible;
 import io.redspace.ironsspellbooks.player.ClientSpellCastHelper;
 import io.redspace.ironsspellbooks.registries.EntityRegistry;
+import io.redspace.skillcasting.relation.Allyship;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
@@ -33,7 +33,7 @@ public class HealingAoe extends AoeEntity implements AntiMagicSusceptible {
     @Override
     public void applyEffect(LivingEntity target) {
         LivingEntity owner = getOwner() instanceof LivingEntity living ? living : null;
-        if (Utils.shouldHealEntity(owner, target)) {
+        if (Allyship.canHeal(owner, target)) {
             float healAmount = getDamage();
             target.heal(NeoForge.EVENT_BUS.post(new SpellHealEvent(owner, target, healAmount, SpellRegistry.HEALING_CIRCLE_SPELL.get())).getHealAmount());
         }

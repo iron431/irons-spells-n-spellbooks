@@ -1,9 +1,9 @@
 package io.redspace.ironsspellbooks.entity.mobs.goals;
 
 import io.redspace.skillcasting.registry.SkillRegistry;
+import io.redspace.skillcasting.relation.Allyship;
 import io.redspace.skillcasting.util.SkillcastingUtils;
 import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
-import io.redspace.ironsspellbooks.api.util.Utils;
 import io.redspace.ironsspellbooks.entity.mobs.SupportMob;
 import io.redspace.ironsspellbooks.entity.mobs.abstract_spell_casting_mob.AbstractSpellCastingMob;
 import io.redspace.skillcasting.data.cast.CastEndReason;
@@ -90,7 +90,7 @@ public class WizardSupportGoal<T extends PathfinderMob & SupportMob> extends Goa
             return false;
         }
         LivingEntity livingentity = this.mob.getSupportTarget();
-        if (livingentity != null && livingentity.isAlive() && Utils.shouldHealEntity(mob, livingentity) && livingentity.getHealth() < livingentity.getMaxHealth() * 0.9f) {
+        if (livingentity != null && livingentity.isAlive() && Allyship.canHeal(mob, livingentity) && livingentity.getHealth() < livingentity.getMaxHealth() * 0.9f) {
             this.target = livingentity;
             return true;
         } else {

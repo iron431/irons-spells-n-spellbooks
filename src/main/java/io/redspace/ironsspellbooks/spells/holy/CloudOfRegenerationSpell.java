@@ -13,6 +13,7 @@ import io.redspace.skillcasting.data.CastContext;
 import io.redspace.skillcasting.data.cast.CastType;
 import io.redspace.skillcasting.data.PlayableSound;
 import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
+import io.redspace.skillcasting.relation.Allyship;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerLevel;
@@ -88,7 +89,7 @@ public class CloudOfRegenerationSpell extends AbstractSpell {
         float healAmount = castContext.getOrDefault(SkillcastingComponentTypes.HEALING, 0f);
         level.getEntitiesOfClass(LivingEntity.class, AABB.ofSize(center, radius * 2, radius * 2, radius * 2))
                 .forEach(target -> {
-                    if (center.distanceToSqr(target.position()) < radius * radius && Utils.shouldHealEntity(caster, target)) {
+                    if (center.distanceToSqr(target.position()) < radius * radius && Allyship.canHeal(caster, target)) {
                         target.heal(NeoForge.EVENT_BUS.post(new SpellHealEvent(castContext.caster(), target, healAmount, this)).getHealAmount());
                         castContext.caster().distributeToClients(new HealParticlesPacket(target.position()));
                     }

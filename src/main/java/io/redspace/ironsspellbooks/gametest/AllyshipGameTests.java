@@ -8,6 +8,7 @@ import io.redspace.ironsspellbooks.config.ServerConfigs;
 import io.redspace.ironsspellbooks.damage.DamageSources;
 import io.redspace.ironsspellbooks.entity.mobs.SummonedZombie;
 import io.redspace.ironsspellbooks.entity.spells.ender_chain.EnderChain;
+import io.redspace.ironsspellbooks.entity.spells.HealingAoe;
 import io.redspace.ironsspellbooks.entity.spells.ice_tomb.IceTombEntity;
 import io.redspace.ironsspellbooks.entity.spells.magic_missile.MagicMissileProjectile;
 import io.redspace.ironsspellbooks.registries.EntityRegistry;
@@ -41,6 +42,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -389,6 +391,59 @@ public class AllyshipGameTests {
             scoreboard.removePlayerTeam(red);
             caster.discard();
             teammate.discard();
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void healingCircleFollowsAllyship(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        boolean pvp = server.isPvpAllowed();
+        var scoreboard = helper.getLevel().getScoreboard();
+        Player caster = player(helper);
+        Player teammate = player(helper);
+        Player stranger = player(helper);
+        Player teamless = player(helper);
+        PlayerTeam red = scoreboard.addPlayerTeam("allyship_red");
+        PlayerTeam blue = scoreboard.addPlayerTeam("allyship_blue");
+        try {
+            server.setPvpAllowed(true);
+            scoreboard.addPlayerToTeam(caster.getScoreboardName(), red);
+            scoreboard.addPlayerToTeam(teammate.getScoreboardName(), red);
+            scoreboard.addPlayerToTeam(stranger.getScoreboardName(), blue);
+            Mob villager = still(helper, EntityType.VILLAGER);
+            Mob zombie = still(helper, EntityType.ZOMBIE);
+            List<LivingEntity> targets = List.of(villager, teammate, teamless, zombie, stranger);
+            targets.forEach(target -> target.setHealth(1));
+            HealingAoe circle = new HealingAoe(helper.getLevel());
+            circle.setOwner(caster);
+            circle.setDamage(5);
+            targets.forEach(circle::applyEffect);
+            helper.assertTrue(villager.getHealth() > 1, "heals a villager");
+            helper.assertTrue(teammate.getHealth() > 1, "heals a teammate");
+            helper.assertTrue(teamless.getHealth() > 1, "heals a teamless player");
+            helper.assertTrue(zombie.getHealth() == 1, "does not heal a zombie");
+            helper.assertTrue(stranger.getHealth() == 1, "does not heal another team");
+            HealingAoe monsterCircle = new HealingAoe(helper.getLevel());
+            monsterCircle.setOwner(still(helper, EntityRegistry.NECROMANCER.get()));
+            monsterCircle.setDamage(5);
+            monsterCircle.applyEffect(zombie);
+            helper.assertTrue(zombie.getHealth() > 1, "a monster's circle heals another monster");
+            villager.setHealth(1);
+            zombie.setHealth(1);
+            HealingAoe ownerless = new HealingAoe(helper.getLevel());
+            ownerless.setDamage(5);
+            ownerless.applyEffect(villager);
+            ownerless.applyEffect(zombie);
+            helper.assertTrue(villager.getHealth() > 1 && zombie.getHealth() > 1, "an ownerless circle heals anyone");
+        } finally {
+            server.setPvpAllowed(pvp);
+            scoreboard.removePlayerTeam(red);
+            scoreboard.removePlayerTeam(blue);
+            caster.discard();
+            teammate.discard();
+            stranger.discard();
+            teamless.discard();
         }
         helper.succeed();
     }

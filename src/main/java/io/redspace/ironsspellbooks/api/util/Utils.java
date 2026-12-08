@@ -395,35 +395,6 @@ public class Utils {
         return a.add(b.subtract(a).scale(f));
     }
 
-    public static boolean shouldHealEntity(@Nullable Entity healer, @Nullable Entity target) {
-        if (healer == null) {
-            return true;
-        }
-        if (target == null) {
-            return false;
-        }
-        if (healer instanceof NeutralMob neutralMob && target instanceof LivingEntity livingEntity && neutralMob.isAngryAt(livingEntity)) {
-            return false;
-        } else if (healer == target) {
-            return true;
-        } else if (target.getType().is(ModTags.ALWAYS_HEAL) && !(healer instanceof Enemy)) {
-            //This tag is for things like iron golems, villagers, farm animals, etc
-            return true;
-        } else if (target.isAlliedTo(healer) || healer.isAlliedTo(target)) {
-            //Generic ally-check. Some mobs override it, such as summons
-            return true;
-        } else if (healer.getTeam() != null) {
-            //If we are on a team, only heal teammates
-            return target.isAlliedTo(healer.getTeam());
-        } else if (healer instanceof Player) {
-            //If we are a player and not on a team, we only want to heal other players
-            return target instanceof Player;
-        } else {
-            //Otherwise, heal like kind (ie undead to undead), but also xor check "enemy" status (most mob types are undefined)
-            return healer.getType().getCategory() == target.getType().getCategory() && (healer instanceof Enemy ^ target instanceof Enemy);
-        }
-    }
-
     public static boolean canImbue(ItemStack itemStack) {
         Item item = itemStack.getItem();
         if (ServerConfigs.IMBUE_BLACKLIST_ITEMS.contains(item)) {

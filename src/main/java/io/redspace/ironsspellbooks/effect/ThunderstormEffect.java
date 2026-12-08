@@ -4,6 +4,7 @@ import io.redspace.skillcasting.data.cast.CasterRef;
 import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
 import io.redspace.ironsspellbooks.api.util.Utils;
 import io.redspace.ironsspellbooks.entity.spells.LightningStrike;
+import io.redspace.skillcasting.relation.Allyship;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.entity.LivingEntity;
 
@@ -27,7 +28,7 @@ public class ThunderstormEffect extends MagicMobEffect {
                                 horizontalDistanceSqr(livingEntity, entity) < radiusSqr &&
                                 livingEntity.isPickable() &&
                                 !livingEntity.isSpectator() &&
-                                !Utils.shouldHealEntity(entity, livingEntity) &&
+                                Allyship.canTarget(entity, livingEntity) &&
                                 Utils.hasLineOfSight(entity.level, entity, livingEntity, false)
                 )
                 .forEach(targetEntity -> {
