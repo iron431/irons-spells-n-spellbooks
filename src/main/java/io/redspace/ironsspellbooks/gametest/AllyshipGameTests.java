@@ -6,12 +6,21 @@ import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
 import io.redspace.ironsspellbooks.capabilities.magic.SummonManager;
 import io.redspace.ironsspellbooks.config.ServerConfigs;
 import io.redspace.ironsspellbooks.damage.DamageSources;
+import io.redspace.ironsspellbooks.entity.mobs.SummonedPolarBear;
+import io.redspace.ironsspellbooks.entity.mobs.SummonedSkeleton;
 import io.redspace.ironsspellbooks.entity.mobs.SummonedZombie;
-import io.redspace.ironsspellbooks.entity.spells.ender_chain.EnderChain;
+import io.redspace.ironsspellbooks.entity.mobs.wizards.priest.PriestEntity;
+import io.redspace.ironsspellbooks.entity.spells.ChainLightning;
 import io.redspace.ironsspellbooks.entity.spells.HealingAoe;
+import io.redspace.ironsspellbooks.entity.spells.acid_orb.AcidOrb;
+import io.redspace.ironsspellbooks.entity.spells.ender_chain.EnderChain;
+import io.redspace.ironsspellbooks.entity.spells.firefly_swarm.FireflySwarmProjectile;
 import io.redspace.ironsspellbooks.entity.spells.ice_tomb.IceTombEntity;
 import io.redspace.ironsspellbooks.entity.spells.magic_missile.MagicMissileProjectile;
+import io.redspace.ironsspellbooks.entity.spells.portal.PortalEntity;
+import io.redspace.ironsspellbooks.entity.spells.wisp.WispEntity;
 import io.redspace.ironsspellbooks.registries.EntityRegistry;
+import io.redspace.ironsspellbooks.registries.MobEffectRegistry;
 import io.redspace.ironsspellbooks.spells.lightning.AscensionSpell;
 import io.redspace.skillcasting.data.CastContext;
 import io.redspace.skillcasting.data.cast.CastSource;
@@ -28,11 +37,14 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Arrow;
+import net.minecraft.world.entity.vehicle.Boat;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.scores.PlayerTeam;
@@ -156,6 +168,63 @@ public class AllyshipGameTests {
     }
 
     @GameTest(template = "empty")
+    public static void sharedVehicleMakesFriends(GameTestHelper helper) {
+        Player me = player(helper);
+        try {
+            Boat boat = helper.spawn(EntityType.BOAT, 2, 2, 2);
+            Mob villager = still(helper, EntityType.VILLAGER);
+            me.startRiding(boat, true);
+            villager.startRiding(boat, true);
+            assertBoth(helper, me, villager, Allyship.FRIEND);
+            assertBoth(helper, summonedZombie(helper, me, 0, 0), villager, Allyship.FRIEND);
+            Mob pig = still(helper, EntityType.PIG);
+            assertBoth(helper, me, pig, Allyship.NEUTRAL);
+            villager.stopRiding();
+            villager.startRiding(pig, true);
+            assertBoth(helper, pig, villager, Allyship.FRIEND);
+        } finally {
+            me.discard();
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void priestSupportsVillageAllies(GameTestHelper helper) {
+        PriestEntity priest = still(helper, EntityRegistry.PRIEST.get());
+        Goal findSupportTarget = priest.supportTargetSelector.getAvailableGoals().iterator().next().getGoal();
+        Mob cow = helper.spawn(EntityType.COW, 2, 2, 1);
+        cow.setNoAi(true);
+        cow.setHealth(cow.getMaxHealth() / 2);
+        helper.assertFalse(findsTarget(findSupportTarget), "a priest does not support a neutral animal");
+        Mob villager = helper.spawn(EntityType.VILLAGER, 1, 2, 2);
+        villager.setNoAi(true);
+        villager.setHealth(villager.getMaxHealth() / 2);
+        helper.assertTrue(findsTarget(findSupportTarget) && priest.getSupportTarget() == villager, "a priest supports a villager");
+        assertBoth(helper, priest, helper.spawn(EntityType.IRON_GOLEM, 0, 2, 4), Allyship.FRIEND);
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void priestSkipsPlayersItIsAngryAt(GameTestHelper helper) {
+        Player me = player(helper);
+        GameRules.BooleanValue universalAnger = helper.getLevel().getGameRules().getRule(GameRules.RULE_UNIVERSAL_ANGER);
+        boolean universalAngerWas = universalAnger.get();
+        try {
+            me.setHealth(me.getMaxHealth() / 2);
+            PriestEntity priest = still(helper, EntityRegistry.PRIEST.get());
+            Goal findSupportTarget = priest.supportTargetSelector.getAvailableGoals().iterator().next().getGoal();
+            helper.assertTrue(findsTarget(findSupportTarget), "a priest supports an injured player");
+            universalAnger.set(true, helper.getLevel().getServer());
+            priest.setRemainingPersistentAngerTime(100);
+            helper.assertFalse(findsTarget(findSupportTarget), "a priest does not support a player it is angry at");
+        } finally {
+            universalAnger.set(universalAngerWas, helper.getLevel().getServer());
+            me.discard();
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
     public static void alliedRootsAreFriends(GameTestHelper helper) {
         Mob keeper = still(helper, EntityRegistry.KEEPER.get());
         Mob boss = still(helper, EntityRegistry.FIRE_BOSS.get());
@@ -262,6 +331,36 @@ public class AllyshipGameTests {
             helper.assertTrue(Allyship.root(new IceTombEntity(helper.getLevel(), me)) == me, "an ice tomb resolves to its owner");
             EnderChain chain = new EnderChain(helper.getLevel(), me, still(helper, EntityType.ZOMBIE), Vec3.ZERO);
             helper.assertTrue(Allyship.root(chain) == me, "an ender chain resolves to its owner");
+            Entity fireflies = new FireflySwarmProjectile(helper.getLevel(), me, null, 1);
+            helper.assertTrue(Allyship.root(fireflies) == me, "a firefly swarm resolves to its owner");
+            Entity wisp = new WispEntity(helper.getLevel(), me, 1, 0, 0);
+            helper.assertTrue(Allyship.root(wisp) == me, "a wisp resolves to its owner");
+            PortalEntity portal = new PortalEntity(EntityRegistry.PORTAL.get(), helper.getLevel());
+            portal.setOwnerUUID(me.getUUID());
+            helper.assertTrue(Allyship.root(portal) == me, "a portal resolves to its owner");
+        } finally {
+            me.discard();
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void ownerlessEffectsAreNeutral(GameTestHelper helper) {
+        Mob zombie = still(helper, EntityType.ZOMBIE);
+        Mob villager = still(helper, EntityType.VILLAGER);
+        Entity missile = new MagicMissileProjectile(helper.getLevel(), null);
+        helper.assertTrue(Allyship.allyshipBetween(missile, zombie) == Allyship.NEUTRAL, "an ownerless missile is neutral to a monster");
+        helper.assertTrue(Allyship.allyshipBetween(missile, villager) == Allyship.NEUTRAL, "an ownerless missile is neutral to a villager");
+        helper.assertTrue(chainLightningHits(helper, null, zombie) && chainLightningHits(helper, null, villager), "ownerless chain lightning hits anyone");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void chainLightningHitsWhatItCanHurt(GameTestHelper helper) {
+        Player me = player(helper);
+        try {
+            helper.assertTrue(chainLightningHits(helper, me, still(helper, EntityType.VILLAGER)), "chain lightning hits a neutral villager");
+            helper.assertFalse(chainLightningHits(helper, me, summonedZombie(helper, me, 1, 1)), "chain lightning spares its caster's summon");
         } finally {
             me.discard();
         }
@@ -313,6 +412,20 @@ public class AllyshipGameTests {
         } finally {
             me.discard();
         }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void summonArrowSparesOwner(GameTestHelper helper) {
+        Mob owner = still(helper, EntityType.VILLAGER);
+        owner.setInvulnerable(false);
+        SummonedSkeleton skeleton = new SummonedSkeleton(helper.getLevel(), false);
+        skeleton.moveTo(helper.absoluteVec(new Vec3(2.5, 2, 2.5)));
+        SummonManager.setOwner(skeleton, owner);
+        helper.getLevel().addFreshEntity(skeleton);
+        Arrow arrow = new Arrow(helper.getLevel(), skeleton, new ItemStack(Items.ARROW), null);
+        owner.hurt(owner.damageSources().arrow(arrow, skeleton), 4);
+        helper.assertTrue(owner.getHealth() == owner.getMaxHealth(), "a summoned skeleton's arrow does not hurt its owner");
         helper.succeed();
     }
 
@@ -485,6 +598,19 @@ public class AllyshipGameTests {
         });
     }
 
+    @GameTest(template = "empty", timeoutTicks = 40)
+    public static void summonCopiesOwnersNeutralTarget(GameTestHelper helper) {
+        Mob owner = still(helper, EntityType.VILLAGER);
+        Mob cow = helper.spawn(EntityType.COW, 2, 2, 1);
+        cow.setNoAi(true);
+        owner.setTarget(cow);
+        Mob summon = summonedZombie(helper, owner, 0, 1);
+        helper.runAfterDelay(6, () -> {
+            helper.assertTrue(summon.getTarget() == cow, "a summon copies its owner's neutral target");
+            helper.succeed();
+        });
+    }
+
     @GameTest(template = "empty")
     public static void golemSparesPlayerSummon(GameTestHelper helper) {
         Player me = player(helper);
@@ -497,10 +623,94 @@ public class AllyshipGameTests {
             summon.setTarget(golem);
             golem.setTarget(summon);
             helper.assertTrue(golem.getTarget() == summon, "a golem fights a summon that targets it");
+            Mob bear = new SummonedPolarBear(EntityRegistry.SUMMONED_POLAR_BEAR.get(), helper.getLevel());
+            bear.moveTo(helper.absoluteVec(new Vec3(2.5, 2, 0.5)));
+            SummonManager.setOwner(bear, me);
+            helper.getLevel().addFreshEntity(bear);
+            Mob calmGolem = still(helper, EntityType.IRON_GOLEM);
+            calmGolem.setTarget(bear);
+            helper.assertTrue(calmGolem.getTarget() == bear, "a golem picks a player's non-monster summon");
         } finally {
             me.discard();
         }
         helper.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 40)
+    public static void summonJoinsOwnersFightWithAnotherSummon(GameTestHelper helper) {
+        Player me = player(helper);
+        Mob ally = summonedZombie(helper, me, 0, 1);
+        Mob foe = summonedZombie(helper, still(helper, EntityType.VILLAGER), 2, 1);
+        foe.setNoAi(true);
+        helper.runAfterDelay(2, () -> me.attack(foe));
+        helper.runAfterDelay(6, () -> {
+            me.discard();
+            helper.assertTrue(ally.getTarget() == foe, "a summon joins its owner's fight with a neutral summon");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "empty")
+    public static void acidOrbSparesFriends(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        boolean pvp = server.isPvpAllowed();
+        var scoreboard = helper.getLevel().getScoreboard();
+        Player caster = player(helper);
+        Player teammate = player(helper);
+        PlayerTeam red = scoreboard.addPlayerTeam("allyship_red");
+        try {
+            server.setPvpAllowed(true);
+            scoreboard.addPlayerToTeam(caster.getScoreboardName(), red);
+            scoreboard.addPlayerToTeam(teammate.getScoreboardName(), red);
+            red.setAllowFriendlyFire(false);
+            Mob summon = summonedZombie(helper, caster, 1, 1);
+            summon.setNoAi(true);
+            Mob zombie = still(helper, EntityType.ZOMBIE);
+            class Probe extends AcidOrb {
+                Probe() {
+                    super(helper.getLevel(), caster);
+                    setPos(teammate.position());
+                }
+
+                void burstAt(Entity hit) {
+                    onHit(new EntityHitResult(hit));
+                }
+            }
+            new Probe().burstAt(teammate);
+            helper.assertTrue(zombie.hasEffect(MobEffectRegistry.REND), "acid orb rends a monster");
+            helper.assertFalse(teammate.hasEffect(MobEffectRegistry.REND), "acid orb spares a teammate");
+            helper.assertFalse(summon.hasEffect(MobEffectRegistry.REND), "acid orb spares its caster's summon");
+        } finally {
+            server.setPvpAllowed(pvp);
+            scoreboard.removePlayerTeam(red);
+            caster.discard();
+            teammate.discard();
+        }
+        helper.succeed();
+    }
+
+    private static boolean chainLightningHits(GameTestHelper helper, @Nullable Player owner, Entity target) {
+        class Probe extends ChainLightning {
+            Probe() {
+                super(helper.getLevel(), owner, Vec3.ZERO, still(helper, EntityType.PIG));
+            }
+
+            boolean hits() {
+                return canHitEntity(target);
+            }
+        }
+        return new Probe().hits();
+    }
+
+    // target goals look for a target only at random intervals
+    private static boolean findsTarget(Goal goal) {
+        for (int i = 0; i < 400; i++) {
+            if (goal.canUse()) {
+                goal.start();
+                return true;
+            }
+        }
+        return false;
     }
 
     private static boolean missileHits(GameTestHelper helper, @Nullable Player owner, Entity target) {
@@ -567,7 +777,7 @@ public class AllyshipGameTests {
     }
 
     // an IMagicSummon, so the summon damage rules apply to it
-    private static Mob summonedZombie(GameTestHelper helper, Player owner, int x, int z) {
+    private static Mob summonedZombie(GameTestHelper helper, Entity owner, int x, int z) {
         SummonedZombie summon = new SummonedZombie(helper.getLevel(), false);
         summon.moveTo(helper.absoluteVec(new Vec3(x + 0.5, 2, z + 0.5)));
         SummonManager.setOwner(summon, owner);

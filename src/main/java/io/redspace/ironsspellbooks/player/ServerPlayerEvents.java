@@ -81,8 +81,10 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.monster.Creeper;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.monster.hoglin.Hoglin;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
@@ -412,11 +414,19 @@ public class ServerPlayerEvents {
                 event.setCanceled(true);
                 return;
             }
-            boolean fighting = entity.getLastHurtMob() == newTarget || entity.getLastHurtByMob() == newTarget;
-            if (newTarget instanceof IMagicSummon && !Allyship.canTarget(entity, newTarget)
-                    && !(fighting && Allyship.canHurt(entity, newTarget))) {
+            //Prevent mobs who auto-target hostile mobs from targeting "enemy" summons, unless they are actually fighting
+            if (SummonManager.getOwner(entity) == null && newTarget instanceof IMagicSummon summon && summon instanceof Enemy && !(entity.equals(((Mob) newTarget).getTarget()))) {
                 event.setCanceled(true);
                 return;
+            }
+            if (SummonManager.getOwner(entity) != null && newTarget instanceof IMagicSummon) {
+                // a summon may join a fight its owner is in
+                boolean fighting = entity.getLastHurtMob() == newTarget || entity.getLastHurtByMob() == newTarget
+                        || (Allyship.root(entity) instanceof LivingEntity owner && (owner.getLastHurtMob() == newTarget || owner.getLastHurtByMob() == newTarget));
+                if (!Allyship.canTarget(entity, newTarget) && !(fighting && Allyship.canHurt(entity, newTarget))) {
+                    event.setCanceled(true);
+                    return;
+                }
             }
             if (newTarget.hasEffect(MobEffectRegistry.TRUE_INVISIBILITY)) {
                 event.setCanceled(true);
