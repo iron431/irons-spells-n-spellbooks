@@ -63,7 +63,10 @@ public interface ISpellContainer {
     }
 
     static ISpellContainer get(ItemStack itemStack) {
-        return CodecHelper.getOrElseWithLegacy(itemStack, NBT, SpellContainer.CODEC, null, LEGACY_NBT, SpellContainer.LEGACY_CODEC);
+        if (!isSpellContainer(itemStack)) {
+            return null;
+        }
+        return CodecHelper.getWithLegacyOrElse(SpellContainer.CODEC, itemStack, NBT, LEGACY_NBT, SpellContainer.LEGACY_CODEC, new SpellContainer(1, true, false));
     }
 
     static ISpellContainer getOrCreate(ItemStack itemStack) {

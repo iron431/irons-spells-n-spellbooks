@@ -1,6 +1,7 @@
 package io.redspace.ironsspellbooks.capabilities.magic;
 
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.redspace.ironsspellbooks.api.backwards_compat.CodecHelper;
 import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
@@ -15,6 +16,7 @@ import org.jetbrains.annotations.NotNull;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 
@@ -64,26 +66,36 @@ public class SpellContainer implements ISpellContainer {
         return hash;
     }
 
+    private static final int UNASSIGNED_INDEX = -1;
+    // Needs a better name
+    private static <T> MapCodec<T> lenientField(Codec<T> codec, String name, T fallback) {
+        return codec.optionalFieldOf(name).xmap(value -> value.orElse(fallback), Optional::of);
+    }
+
     //Codec<List<SpellData>> SPELL_LIST_CODEC = Codec.list(SpellData.CODEC);
     public static final Codec<SpellSlot> SPELL_SLOT_CODEC = RecordCodecBuilder.create(builder -> builder.group(
             ResourceLocation.CODEC.fieldOf(SPELL_ID).forGetter(data -> data.getSpell().getSpellResource()),
-            Codec.INT.fieldOf(SLOT_INDEX).forGetter(SpellSlot::index),
+            lenientField(Codec.INT, SLOT_INDEX, UNASSIGNED_INDEX).forGetter(SpellSlot::index),
             Codec.INT.fieldOf(SPELL_LEVEL).forGetter(SpellSlot::getLevel),
             Codec.BOOL.optionalFieldOf(SPELL_LOCKED, false).forGetter(SpellSlot::isLocked)
     ).apply(builder, (id, index, lvl, lock) -> SpellSlot.of(new SpellData(id, lvl, lock), index)));
 
     public static final Codec<ISpellContainer> CODEC = RecordCodecBuilder.create(builder -> builder.group(
             Codec.intRange(0, Integer.MAX_VALUE).fieldOf(MAX_SLOTS).forGetter(ISpellContainer::getMaxSpellCount),
-            Codec.BOOL.fieldOf(SPELL_WHEEL).forGetter(ISpellContainer::isSpellWheel),
-            Codec.BOOL.fieldOf(MUST_EQUIP).forGetter(ISpellContainer::mustEquip),
+            lenientField(Codec.BOOL, SPELL_WHEEL, false).forGetter(ISpellContainer::isSpellWheel),
+            lenientField(Codec.BOOL, MUST_EQUIP, false).forGetter(ISpellContainer::mustEquip),
             Codec.BOOL.optionalFieldOf(IMPROVED, false).forGetter(ISpellContainer::isImproved),
             Codec.list(SPELL_SLOT_CODEC).fieldOf(SPELL_DATA).forGetter(ISpellContainer::getActiveSpells)
     ).apply(builder, (count, wheel, equip, improved, spells) -> {
         var container = new SpellContainer(count, wheel, equip, improved);
-        // hand-written data can hold out-of-range indices
-        var validSpells = spells.stream().filter(slot -> slot.index() >= 0 && slot.index() < count).toList();
-        validSpells.forEach(slot -> container.slots[slot.index()] = slot);
-        container.activeSlots = validSpells.size();
+        spells.stream().filter(slot -> slot.index() >= 0 && slot.index() < count).forEach(slot -> container.slots[slot.index()] = slot);
+        spells.stream().filter(slot -> slot.index() == UNASSIGNED_INDEX).forEach(slot -> {
+            int index = container.getNextAvailableIndex();
+            if (index >= 0) {
+                container.slots[index] = SpellSlot.of(slot.spellData(), index);
+            }
+        });
+        container.activeSlots = (int) Arrays.stream(container.slots).filter(Objects::nonNull).count();
         return container;
     }));
     public static final Codec<ISpellContainer> LEGACY_CODEC = CodecHelper.createLegacyCodec(
