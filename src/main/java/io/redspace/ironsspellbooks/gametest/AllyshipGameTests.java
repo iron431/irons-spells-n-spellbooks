@@ -448,6 +448,61 @@ public class AllyshipGameTests {
         helper.succeed();
     }
 
+    @GameTest(template = "empty", timeoutTicks = 40)
+    public static void summonJoinsOwnersFightWithNeutral(GameTestHelper helper) {
+        Player me = player(helper);
+        Mob cow = helper.spawn(EntityType.COW, 2, 2, 1);
+        cow.setNoAi(true);
+        Mob summon = summonedZombie(helper, me, 0, 1);
+        helper.runAfterDelay(2, () -> me.attack(cow));
+        helper.runAfterDelay(6, () -> {
+            helper.assertTrue(summon.getTarget() == cow, "a summon joins its owner's fight with a neutral");
+            me.discard();
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 40)
+    public static void summonDefendsWithoutPickingNeutrals(GameTestHelper helper) {
+        Player me = player(helper);
+        Mob villager = helper.spawn(EntityType.VILLAGER, 1, 2, 2);
+        Mob idle = helper.spawn(EntityType.ZOMBIE, 2, 2, 1);
+        Mob aggressor = helper.spawn(EntityType.ZOMBIE, 2, 2, 0);
+        for (Mob mob : List.of(villager, idle, aggressor)) {
+            mob.setNoAi(true);
+        }
+        aggressor.setTarget(me);
+        Mob summon = summonedZombie(helper, me, 0, 0);
+        helper.onEachTick(() -> {
+            if (summon.getTarget() == villager || summon.getTarget() == idle) {
+                helper.fail("a summon picks only a mob that targets its owner");
+            }
+        });
+        helper.runAfterDelay(20, () -> {
+            helper.assertTrue(summon.getTarget() == aggressor, "a summon defends its owner");
+            me.discard();
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "empty")
+    public static void golemSparesPlayerSummon(GameTestHelper helper) {
+        Player me = player(helper);
+        try {
+            Mob summon = summonedZombie(helper, me, 0, 0);
+            summon.setNoAi(true);
+            Mob golem = still(helper, EntityType.IRON_GOLEM);
+            golem.setTarget(summon);
+            helper.assertTrue(golem.getTarget() == null, "a golem does not pick a player's summon");
+            summon.setTarget(golem);
+            golem.setTarget(summon);
+            helper.assertTrue(golem.getTarget() == summon, "a golem fights a summon that targets it");
+        } finally {
+            me.discard();
+        }
+        helper.succeed();
+    }
+
     private static boolean missileHits(GameTestHelper helper, @Nullable Player owner, Entity target) {
         class Probe extends MagicMissileProjectile {
             Probe() {

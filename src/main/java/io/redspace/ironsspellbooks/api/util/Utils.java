@@ -25,6 +25,7 @@ import io.redspace.ironsspellbooks.registries.ItemRegistry;
 import io.redspace.ironsspellbooks.util.ModTags;
 import io.redspace.skillcasting.data.SkillcastingData;
 import io.redspace.skillcasting.data.skill.SkillSlot;
+import io.redspace.skillcasting.relation.Allyship;
 import io.redspace.skillcasting.util.SkillcastingUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -52,10 +53,8 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
-import net.minecraft.world.entity.NeutralMob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ArmorItem;
@@ -721,14 +720,8 @@ public class Utils {
         return itemStack;
     }
 
-    public static Predicate<Entity> tauntPredicate(@NotNull Entity taunter) {
-        return entity -> (entity instanceof Enemy ^ taunter instanceof Enemy && !taunter.isAlliedTo(entity))
-                || ((taunter instanceof LivingEntity livingEntity && entity instanceof NeutralMob neutralMob) && neutralMob.isAngryAt(livingEntity));
-    }
-
-    public static void performTaunt(Entity taunter, LivingEntity newTarget, float range) {
-        Predicate<Entity> predicate = mob -> newTarget instanceof Enemy ^ mob instanceof Enemy;
-        performTaunt(newTarget, 10, predicate);
+    public static Predicate<Entity> tauntPredicate(Entity taunter) {
+        return entity -> Allyship.canTarget(entity, taunter);
     }
 
     public static void performTaunt(LivingEntity newTarget, float range, Predicate<Entity> selector) {
