@@ -11,7 +11,6 @@ import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
 
@@ -31,21 +30,6 @@ public interface IMagicSummon extends AntiMagicSusceptible {
     default boolean shouldIgnoreDamage(DamageSource damageSource) {
         if (!damageSource.is(DamageTypeTags.BYPASSES_INVULNERABILITY) && !ServerConfigs.CAN_ATTACK_OWN_SUMMONS.get() && damageSource.getEntity() != null) {
             return DamageSources.isFriendlyFireBetween(damageSource.getEntity(), (Entity) this);
-        }
-        return false;
-    }
-
-    default boolean isAlliedHelper(Entity entity) {
-        var owner = getSummoner();
-        if (owner == null) {
-            return false;
-        }
-        if (entity instanceof IMagicSummon magicSummon) {
-            var otherOwner = magicSummon.getSummoner();
-            return otherOwner != null && (owner == otherOwner || owner.isAlliedTo(otherOwner));
-        } else if (entity instanceof OwnableEntity tamableAnimal) {
-            var otherOwner = tamableAnimal.getOwner();
-            return otherOwner != null && (owner == otherOwner || owner.isAlliedTo(otherOwner));
         }
         return false;
     }

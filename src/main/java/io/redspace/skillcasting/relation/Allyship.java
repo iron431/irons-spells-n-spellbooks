@@ -94,7 +94,8 @@ public enum Allyship {
             }
             root = owner;
         }
-        return root;
+        // a chain with no end has no root, so every root is its own root
+        return entity;
     }
 
     private static @Nullable Entity owner(Entity entity) {

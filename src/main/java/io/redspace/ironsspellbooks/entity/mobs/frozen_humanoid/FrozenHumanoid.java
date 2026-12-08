@@ -27,6 +27,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.TraceableEntity;
 import net.minecraft.world.entity.WalkAnimationState;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -41,7 +42,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Collections;
 import java.util.UUID;
 
-public class FrozenHumanoid extends LivingEntity implements IEntityWithComplexSpawn {
+public class FrozenHumanoid extends LivingEntity implements TraceableEntity, IEntityWithComplexSpawn {
     @Override
     public void writeSpawnData(RegistryFriendlyByteBuf buffer) {
         var owner = getOwner();
@@ -196,6 +197,7 @@ public class FrozenHumanoid extends LivingEntity implements IEntityWithComplexSp
         }
     }
 
+    @Override
     public LivingEntity getOwner() {
         if (this.cachedOwner != null && this.cachedOwner.isAlive()) {
             return this.cachedOwner;

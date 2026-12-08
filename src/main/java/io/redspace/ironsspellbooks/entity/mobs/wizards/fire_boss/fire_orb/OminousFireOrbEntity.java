@@ -28,6 +28,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.TraceableEntity;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
@@ -36,7 +37,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import javax.annotation.Nullable;
 import java.util.UUID;
 
-public class OminousFireOrbEntity extends Entity implements AntiMagicSusceptible, ICritablePartEntity {
+public class OminousFireOrbEntity extends Entity implements TraceableEntity, AntiMagicSusceptible, ICritablePartEntity {
     private static final EntityDataAccessor<Integer> DATA_FUSE = SynchedEntityData.defineId(OminousFireOrbEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_CHARGE_TIME = SynchedEntityData.defineId(OminousFireOrbEntity.class, EntityDataSerializers.INT);
     @javax.annotation.Nullable
@@ -119,6 +120,7 @@ public class OminousFireOrbEntity extends Entity implements AntiMagicSusceptible
 //        return super.getTeamColor();
 //    }
 
+    @Override
     @Nullable
     public Entity getOwner() {
         if (this.cachedOwner != null && !this.cachedOwner.isRemoved()) {

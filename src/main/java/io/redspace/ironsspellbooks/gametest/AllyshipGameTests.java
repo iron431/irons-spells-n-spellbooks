@@ -5,6 +5,8 @@ import io.redspace.ironsspellbooks.IronsSpellbooks;
 import io.redspace.ironsspellbooks.capabilities.magic.SummonManager;
 import io.redspace.ironsspellbooks.config.ServerConfigs;
 import io.redspace.ironsspellbooks.entity.mobs.SummonedZombie;
+import io.redspace.ironsspellbooks.entity.spells.ender_chain.EnderChain;
+import io.redspace.ironsspellbooks.entity.spells.ice_tomb.IceTombEntity;
 import io.redspace.ironsspellbooks.registries.EntityRegistry;
 import io.redspace.skillcasting.relation.Allyship;
 import net.minecraft.core.BlockPos;
@@ -209,10 +211,45 @@ public class AllyshipGameTests {
         SummonManager.setOwner(a, b);
         Allyship.allyshipBetween(a, b);
         Allyship.canTarget(a, b);
+        Mob x = still(helper, EntityType.ZOMBIE);
+        Mob y = ownedBy(still(helper, EntityType.ZOMBIE), x);
+        Mob z = ownedBy(still(helper, EntityType.ZOMBIE), y);
+        SummonManager.setOwner(x, z);
+        helper.assertTrue(Allyship.root(x) == x, "an owner loop has no root");
+        x.isAlliedTo(still(helper, EntityType.VILLAGER));
         Player me = player(helper);
         Mob orphan = ownedBy(still(helper, EntityType.ZOMBIE), me);
         me.discard();
         helper.assertTrue(Allyship.root(orphan) == orphan, "an unloaded owner ends the chain");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void vanillaAllianceFollowsOwners(GameTestHelper helper) {
+        Player me = player(helper);
+        try {
+            Mob keeper = still(helper, EntityRegistry.KEEPER.get());
+            Mob boss = still(helper, EntityRegistry.FIRE_BOSS.get());
+            helper.assertTrue(keeper.isAlliedTo(ownedBy(still(helper, EntityType.ZOMBIE), boss)), "an ally's summon is an ally");
+            Mob summon = ownedBy(still(helper, EntityType.ZOMBIE), me);
+            helper.assertTrue(me.isAlliedTo(summon) && summon.isAlliedTo(me), "owner and summon ally both ways");
+            helper.assertFalse(me.isAlliedTo(still(helper, EntityType.VILLAGER)), "a neutral is not an ally");
+        } finally {
+            me.discard();
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void spellEntitiesCountAsTheirOwner(GameTestHelper helper) {
+        Player me = player(helper);
+        try {
+            helper.assertTrue(Allyship.root(new IceTombEntity(helper.getLevel(), me)) == me, "an ice tomb resolves to its owner");
+            EnderChain chain = new EnderChain(helper.getLevel(), me, still(helper, EntityType.ZOMBIE), Vec3.ZERO);
+            helper.assertTrue(Allyship.root(chain) == me, "an ender chain resolves to its owner");
+        } finally {
+            me.discard();
+        }
         helper.succeed();
     }
 

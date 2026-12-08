@@ -47,11 +47,6 @@ public class UndeadRiftEntity extends Entity implements IMagicSummon {
     @Nullable LivingEntity forcedTarget;
 
     @Override
-    public boolean isAlliedTo(Entity entity) {
-        return super.isAlliedTo(entity) || isAlliedHelper(entity);
-    }
-
-    @Override
     public void onRemovedFromLevel() {
         super.onRemovedFromLevel();
         onRemovedHelper(this);

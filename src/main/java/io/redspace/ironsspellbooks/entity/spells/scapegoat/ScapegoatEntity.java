@@ -18,6 +18,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.TraceableEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -37,7 +38,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
 import javax.annotation.Nullable;
 import java.util.UUID;
 
-public class ScapegoatEntity extends PathfinderMob implements AntiMagicSusceptible, GeoEntity {
+public class ScapegoatEntity extends PathfinderMob implements TraceableEntity, AntiMagicSusceptible, GeoEntity {
     class RunToTargetGoal extends Goal {
         int pathingDelay;
 
@@ -138,6 +139,7 @@ public class ScapegoatEntity extends PathfinderMob implements AntiMagicSusceptib
         }
     }
 
+    @Override
     @Nullable
     public Entity getOwner() {
         if (this.cachedOwner != null && !this.cachedOwner.isRemoved()) {

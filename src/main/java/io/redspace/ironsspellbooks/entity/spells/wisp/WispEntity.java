@@ -19,6 +19,7 @@ import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.TraceableEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.control.FlyingMoveControl;
@@ -42,7 +43,7 @@ import javax.annotation.Nullable;
 import java.util.Collections;
 import java.util.UUID;
 
-public class WispEntity extends PathfinderMob implements GeoEntity {
+public class WispEntity extends PathfinderMob implements TraceableEntity, GeoEntity {
 
     @Nullable
     private UUID ownerUUID;
@@ -133,6 +134,15 @@ public class WispEntity extends PathfinderMob implements GeoEntity {
             this.ownerUUID = pOwner.getUUID();
             this.cachedOwner = pOwner;
         }
+    }
+
+    @Nullable
+    @Override
+    public Entity getOwner() {
+        if (this.cachedOwner == null && this.ownerUUID != null && this.level instanceof ServerLevel serverLevel) {
+            this.cachedOwner = serverLevel.getEntity(this.ownerUUID);
+        }
+        return this.cachedOwner;
     }
 
     @Override
