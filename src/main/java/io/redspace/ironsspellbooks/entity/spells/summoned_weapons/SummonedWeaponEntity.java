@@ -17,7 +17,6 @@ import io.redspace.ironsspellbooks.entity.mobs.wizards.GenericAnimatedWarlockAtt
 import io.redspace.skillcasting.data.component.CastComponentMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -138,14 +137,6 @@ public abstract class SummonedWeaponEntity extends AbstractSpellCastingMob imple
     public void onRemovedFromLevel() {
         this.onRemovedHelper(this);
         super.onRemovedFromLevel();
-    }
-
-    @Override
-    public boolean hurt(DamageSource pSource, float pAmount) {
-        if (!pSource.is(DamageTypeTags.BYPASSES_INVULNERABILITY) && shouldIgnoreDamage(pSource)) {
-            return false;
-        }
-        return super.hurt(pSource, pAmount);
     }
 
     @Override

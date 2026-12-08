@@ -65,13 +65,6 @@ public class SummonedVex extends Vex implements IMagicSummon {
     }
 
     @Override
-    public boolean hurt(DamageSource pSource, float pAmount) {
-        if (shouldIgnoreDamage(pSource))
-            return false;
-        return super.hurt(pSource, pAmount);
-    }
-
-    @Override
     public void die(DamageSource pDamageSource) {
         this.onDeathHelper();
         super.die(pDamageSource);

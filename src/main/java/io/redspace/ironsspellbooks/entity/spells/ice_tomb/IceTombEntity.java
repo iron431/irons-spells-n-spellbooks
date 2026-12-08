@@ -4,12 +4,12 @@ import io.redspace.ironsspellbooks.api.events.SpellHealEvent;
 import io.redspace.ironsspellbooks.api.magic.MagicData;
 import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
-import io.redspace.ironsspellbooks.damage.DamageSources;
 import io.redspace.ironsspellbooks.entity.mobs.AntiMagicSusceptible;
 import io.redspace.ironsspellbooks.entity.mobs.ice_spider.ICritablePartEntity;
 import io.redspace.skillcasting.data.cast.PreventDismount;
 import io.redspace.ironsspellbooks.registries.EntityRegistry;
 import io.redspace.ironsspellbooks.util.ParticleHelper;
+import io.redspace.skillcasting.relation.Allyship;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
@@ -143,7 +143,7 @@ public class IceTombEntity extends Entity implements TraceableEntity, PreventDis
     @Override
     public boolean hurt(DamageSource source, float amount) {
         if (!level.isClientSide && health > 0) {
-            if (DamageSources.isFriendlyFireBetween(source.getEntity(), this.getFirstPassenger())) {
+            if (getFirstPassenger() != null && !Allyship.canHurt(source, getFirstPassenger())) {
                 return false;
             }
             if (!isInvulnerableTo(source) && (source.getEntity() == null || !isPassengerOfSameVehicle(source.getEntity()))) {

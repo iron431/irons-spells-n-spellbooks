@@ -2,11 +2,11 @@ package io.redspace.ironsspellbooks.entity.spells.scapegoat;
 
 import io.redspace.ironsspellbooks.api.magic.MagicData;
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
-import io.redspace.ironsspellbooks.damage.DamageSources;
 import io.redspace.ironsspellbooks.entity.mobs.AntiMagicSusceptible;
 import io.redspace.ironsspellbooks.entity.mobs.wizards.fire_boss.NotIdioticNavigation;
 import io.redspace.ironsspellbooks.registries.EntityRegistry;
 import io.redspace.ironsspellbooks.registries.ParticleRegistry;
+import io.redspace.skillcasting.relation.Allyship;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtUtils;
@@ -154,7 +154,7 @@ public class ScapegoatEntity extends PathfinderMob implements TraceableEntity, A
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        if (!DamageSources.isFriendlyFireBetween(source.getEntity(), this.getOwner()) && super.hurt(source, amount)) {
+        if (Allyship.canHurt(source, this) && super.hurt(source, amount)) {
             if (level instanceof ServerLevel serverLevel) {
                 poofParticles(10, 0.4f);
             }

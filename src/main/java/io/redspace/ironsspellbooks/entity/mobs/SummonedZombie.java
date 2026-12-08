@@ -135,7 +135,7 @@ public class SummonedZombie extends Zombie implements IMagicSummon, GeoAnimatabl
 
     @Override
     public boolean hurt(DamageSource pSource, float pAmount) {
-        if (!pSource.is(DamageTypeTags.BYPASSES_INVULNERABILITY) && (isAnimatingRise() || shouldIgnoreDamage(pSource))) {
+        if (!pSource.is(DamageTypeTags.BYPASSES_INVULNERABILITY) && isAnimatingRise()) {
             return false;
         }
         return super.hurt(pSource, pAmount);

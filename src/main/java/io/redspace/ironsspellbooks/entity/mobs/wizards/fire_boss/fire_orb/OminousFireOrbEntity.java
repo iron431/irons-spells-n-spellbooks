@@ -15,6 +15,7 @@ import io.redspace.ironsspellbooks.registries.EntityRegistry;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
 import io.redspace.ironsspellbooks.util.ModTags;
 import io.redspace.ironsspellbooks.util.ParticleHelper;
+import io.redspace.skillcasting.relation.Allyship;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -225,7 +226,7 @@ public class OminousFireOrbEntity extends Entity implements TraceableEntity, Ant
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        if (level.isClientSide || getFuseProgressTicks() == 0 || this.isInvulnerableTo(source) || DamageSources.isFriendlyFireBetween(source.getEntity(), this)) {
+        if (level.isClientSide || getFuseProgressTicks() == 0 || this.isInvulnerableTo(source) || !Allyship.canHurt(source, this)) {
             return false;
         } else {
             this.markHurt();

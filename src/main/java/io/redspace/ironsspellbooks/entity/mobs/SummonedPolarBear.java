@@ -124,13 +124,6 @@ public class SummonedPolarBear extends PolarBear implements IMagicSummon {
         }
     }
 
-    @Override
-    public boolean hurt(DamageSource pSource, float pAmount) {
-        if (shouldIgnoreDamage(pSource))
-            return false;
-        return super.hurt(pSource, pAmount);
-    }
-
     public static AttributeSupplier.Builder createAttributes() {
         return Mob.createMobAttributes()
                 //Health and Damage overridden by summoning via spell

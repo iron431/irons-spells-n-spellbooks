@@ -2,12 +2,12 @@ package io.redspace.ironsspellbooks.entity.spells.root;
 
 import io.redspace.ironsspellbooks.api.magic.MagicData;
 import io.redspace.ironsspellbooks.api.util.Utils;
-import io.redspace.ironsspellbooks.damage.DamageSources;
 import io.redspace.ironsspellbooks.entity.mobs.AntiMagicSusceptible;
 import io.redspace.ironsspellbooks.registries.EntityRegistry;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
 import io.redspace.ironsspellbooks.util.ParticleHelper;
 import io.redspace.skillcasting.data.cast.PreventDismount;
+import io.redspace.skillcasting.relation.Allyship;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -304,7 +304,7 @@ public class RootEntity extends LivingEntity implements TraceableEntity, GeoEnti
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        if (DamageSources.isFriendlyFireBetween(source.getEntity(), this.getOwner())) {
+        if (!Allyship.canHurt(source, this)) {
             return false;
         }
         return super.hurt(source, amount);

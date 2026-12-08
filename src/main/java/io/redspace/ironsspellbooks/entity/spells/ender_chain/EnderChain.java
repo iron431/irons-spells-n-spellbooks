@@ -3,10 +3,10 @@ package io.redspace.ironsspellbooks.entity.spells.ender_chain;
 import io.redspace.ironsspellbooks.api.magic.MagicData;
 import io.redspace.ironsspellbooks.api.util.Utils;
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
-import io.redspace.ironsspellbooks.damage.DamageSources;
 import io.redspace.ironsspellbooks.entity.mobs.AntiMagicSusceptible;
 import io.redspace.ironsspellbooks.registries.EntityRegistry;
 import io.redspace.ironsspellbooks.util.ParticleHelper;
+import io.redspace.skillcasting.relation.Allyship;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -214,7 +214,7 @@ public class EnderChain extends Entity implements TraceableEntity, AntiMagicSusc
         if (level().isClientSide || isInvulnerableTo(source)) {
             return false;
         }
-        if (DamageSources.isFriendlyFireBetween(source.getEntity(), getOwner())) {
+        if (!Allyship.canHurt(source, this)) {
             return false;
         }
         health -= amount;

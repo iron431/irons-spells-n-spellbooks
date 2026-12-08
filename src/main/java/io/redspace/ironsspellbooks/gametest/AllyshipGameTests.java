@@ -2,8 +2,10 @@ package io.redspace.ironsspellbooks.gametest;
 
 import com.mojang.authlib.GameProfile;
 import io.redspace.ironsspellbooks.IronsSpellbooks;
+import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
 import io.redspace.ironsspellbooks.capabilities.magic.SummonManager;
 import io.redspace.ironsspellbooks.config.ServerConfigs;
+import io.redspace.ironsspellbooks.damage.DamageSources;
 import io.redspace.ironsspellbooks.entity.mobs.SummonedZombie;
 import io.redspace.ironsspellbooks.entity.spells.ender_chain.EnderChain;
 import io.redspace.ironsspellbooks.entity.spells.ice_tomb.IceTombEntity;
@@ -23,8 +25,11 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.scores.PlayerTeam;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -247,6 +252,67 @@ public class AllyshipGameTests {
             helper.assertTrue(Allyship.root(new IceTombEntity(helper.getLevel(), me)) == me, "an ice tomb resolves to its owner");
             EnderChain chain = new EnderChain(helper.getLevel(), me, still(helper, EntityType.ZOMBIE), Vec3.ZERO);
             helper.assertTrue(Allyship.root(chain) == me, "an ender chain resolves to its owner");
+        } finally {
+            me.discard();
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void summonDamageFollowsAllyship(GameTestHelper helper) {
+        boolean canAttackOwnSummons = ServerConfigs.CAN_ATTACK_OWN_SUMMONS.get();
+        Player me = player(helper);
+        try {
+            ServerConfigs.CAN_ATTACK_OWN_SUMMONS.set(false);
+            Mob summon = summonedZombie(helper, me, 0, 0);
+            Mob sibling = summonedZombie(helper, me, 1, 0);
+            summon.setNoAi(true);
+            sibling.setNoAi(true);
+            DamageSource summonSpell = SpellRegistry.MAGIC_MISSILE_SPELL.get().getDamageSource(helper.getLevel(), summon, me);
+            DamageSources.applyDamage(sibling, 5, summonSpell);
+            DamageSources.applyDamage(me, 5, summonSpell);
+            helper.assertTrue(sibling.getHealth() == sibling.getMaxHealth(), "a summon's spell spares its sibling");
+            helper.assertTrue(me.getHealth() == me.getMaxHealth(), "a summon's spell spares its owner");
+            sibling.hurt(helper.getLevel().damageSources().playerAttack(me), 5);
+            helper.assertTrue(sibling.getHealth() == sibling.getMaxHealth(), "an owner's melee spares its summon with the owner config off");
+            Mob raised = helper.spawn(EntityType.ZOMBIE, 2, 2, 1);
+            raised.setNoAi(true);
+            ownedBy(raised, me);
+            raised.hurt(helper.getLevel().damageSources().playerAttack(me), 5);
+            helper.assertTrue(raised.getHealth() == raised.getMaxHealth(), "a vanilla mob given an owner is gated like a summon");
+            Wolf wolf = tamedWolf(helper, me);
+            me.attack(wolf);
+            helper.assertTrue(wolf.getHealth() < wolf.getMaxHealth(), "vanilla melee on a pet is unchanged");
+        } finally {
+            ServerConfigs.CAN_ATTACK_OWN_SUMMONS.set(canAttackOwnSummons);
+            me.discard();
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void ownArrowHitsSummonWithoutHarm(GameTestHelper helper) {
+        Player me = player(helper);
+        try {
+            Mob summon = summonedZombie(helper, me, 0, 0);
+            Arrow arrow = new Arrow(helper.getLevel(), me, new ItemStack(Items.ARROW), null);
+            boolean cancelled = NeoForge.EVENT_BUS.post(new ProjectileImpactEvent(arrow, new EntityHitResult(summon))).isCanceled();
+            helper.assertFalse(cancelled, "an owner's arrow hits its summon");
+            summon.hurt(summon.damageSources().arrow(arrow, me), 4);
+            helper.assertTrue(summon.getHealth() == summon.getMaxHealth(), "an owner's arrow does not hurt its summon");
+        } finally {
+            me.discard();
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void bypassDamageIgnoresAllyship(GameTestHelper helper) {
+        Player me = player(helper);
+        try {
+            Mob summon = summonedZombie(helper, me, 0, 0);
+            summon.hurt(new DamageSource(helper.getLevel().damageSources().genericKill().typeHolder(), me), Float.MAX_VALUE);
+            helper.assertTrue(summon.isDeadOrDying(), "kill damage from the owner still kills a summon");
         } finally {
             me.discard();
         }
