@@ -22,6 +22,7 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
@@ -31,6 +32,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.control.LookControl;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
@@ -118,6 +120,11 @@ public abstract class AbstractSpellCastingMob extends PathfinderMob implements G
 
     protected void setDrinkingPotion(boolean drinkingPotion) {
         this.entityData.set(DATA_DRINKING_POTION, drinkingPotion);
+    }
+
+    @Override
+    public SoundSource getSoundSource() {
+        return this instanceof Enemy ? SoundSource.HOSTILE : super.getSoundSource();
     }
 
     @Override
