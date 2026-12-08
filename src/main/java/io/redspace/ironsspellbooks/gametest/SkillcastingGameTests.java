@@ -1,6 +1,8 @@
 package io.redspace.ironsspellbooks.gametest;
 
 import io.redspace.skillcasting.data.cast.EntityCasterRef;
+import io.redspace.skillcasting.data.cast.CastResult;
+import net.minecraft.network.chat.Component;
 import io.redspace.skillcasting.data.cast.PositionAnchor;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.minecraft.world.level.ChunkPos;
@@ -400,6 +402,46 @@ public class SkillcastingGameTests {
         }
         helper.assertTrue(seen.size() == 1, "PreCast should have seen the virtual cast");
         helper.assertTrue(VirtualCasterManager.get(helper.getLevel(), seen.get(0)) == null, "cancelled virtual caster should be discarded");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void failedAttemptKeepsRunningCast(GameTestHelper helper) {
+        Zombie zombie = stillZombie(helper);
+        CasterRef caster = CasterRef.entity(zombie);
+        Holder<AbstractSkill> running = SkillRegistry.holder(SpellRegistry.CLOUD_OF_REGENERATION_SPELL.get());
+        CastContext context = SkillcastingManager.buildCastContext(caster, running, 1, CastSource.of("test", ""));
+        context.set(SkillcastingComponentTypes.CAST_TIME, 100);
+        helper.assertTrue(SkillcastingManager.initiateCast(caster, context), "continuous cast should start");
+
+        Consumer<SkillCastEvent.Check> failCheck = event -> {
+            if (event.getCastContext().caster().equals(caster)) {
+                event.setResult(CastResult.failure(Component.literal("test")));
+            }
+        };
+        NeoForge.EVENT_BUS.addListener(SkillCastEvent.Check.class, failCheck);
+        try {
+            helper.assertFalse(SkillcastingManager.attemptInitiateCast(caster, fireball(), 1, CastSource.of("test", "")), "failed check should not start a cast");
+        } finally {
+            NeoForge.EVENT_BUS.unregister(failCheck);
+        }
+        helper.assertTrue(caster.skillcastingData().getActiveCast() != null, "failed check should keep the running cast");
+
+        Consumer<SkillCastEvent.PreCast> cancel = event -> {
+            if (event.getCastContext().caster().equals(caster)) {
+                event.setCanceled(true);
+            }
+        };
+        NeoForge.EVENT_BUS.addListener(SkillCastEvent.PreCast.class, cancel);
+        try {
+            helper.assertFalse(SkillcastingManager.initiateCast(caster, SkillcastingManager.buildCastContext(caster, fireball(), 1, CastSource.of("test", ""))), "cancelled cast should not start");
+        } finally {
+            NeoForge.EVENT_BUS.unregister(cancel);
+        }
+        helper.assertTrue(caster.skillcastingData().getActiveCast() != null, "cancelled cast should keep the running cast");
+
+        helper.assertFalse(SkillcastingManager.attemptInitiateCast(caster, running, 1, CastSource.of("test", "")), "pressing the running skill should not start a cast");
+        helper.assertTrue(caster.skillcastingData().getActiveCast() == null, "pressing the running skill should stop it");
         helper.succeed();
     }
 

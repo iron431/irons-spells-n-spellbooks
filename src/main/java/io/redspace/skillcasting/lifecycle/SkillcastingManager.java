@@ -102,9 +102,6 @@ public final class SkillcastingManager {
         if (recastManager.hasRecast(skillHolder)) {
             castContext.components().applyFrom(recastManager.get(skillHolder).components());
         }
-        if (skillcastingData.getActiveCast() != null) {
-            endCast(caster, skillcastingData, skillcastingData.getActiveCast(), CastEndReason.INTERRUPTED);
-        }
         if (!skill.checkPreCastConditions(castContext)) {
             return false;
         }
@@ -112,6 +109,9 @@ public final class SkillcastingManager {
         if (preEvent.isCanceled()) {
             showActionBarMessage(caster, preEvent.getCancelMessage());
             return false;
+        }
+        if (skillcastingData.getActiveCast() != null) {
+            endCast(caster, skillcastingData, skillcastingData.getActiveCast(), CastEndReason.INTERRUPTED);
         }
 
         skillcastingData.activateCast(new ActiveCast(castContext));
@@ -133,11 +133,9 @@ public final class SkillcastingManager {
         }
         SkillcastingData skillcastingData = caster.skillcastingData();
         ActiveCast existingCast = skillcastingData.getActiveCast();
-        if (existingCast != null) {
+        if (existingCast != null && existingCast.context().skill().equals(skillHolder)) {
             endCast(caster, skillcastingData, existingCast, CastEndReason.INTERRUPTED);
-            if (existingCast.context().skill().equals(skillHolder)) {
-                return false;
-            }
+            return false;
         }
         CastContext castContext = buildCastContext(caster, skillHolder, baseLevel, castSource);
         CastResult result = NeoForge.EVENT_BUS.post(new SkillCastEvent.Check(castContext, skillHolder.value().canBeCastBy(castContext))).getResult();
