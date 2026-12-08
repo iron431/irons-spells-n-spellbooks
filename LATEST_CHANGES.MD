@@ -31,6 +31,7 @@
 - Fixed Raise Dead summons not counting as undead
 - Fixed Necromancers rarely spawning from trial spawners
 - Fixed Teleport sinking into farmland with crops
+- Fixed books inserted into lecterns by hoppers being lost when Amendments is installed
 
 ### API
 - 
