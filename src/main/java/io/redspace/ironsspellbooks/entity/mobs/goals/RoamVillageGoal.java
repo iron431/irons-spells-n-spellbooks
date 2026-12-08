@@ -25,7 +25,9 @@ public class RoamVillageGoal extends PatrolNearLocationGoal {
     protected @Nullable Vec3 getPosition() {
         if (villagePoi != null) {
             //IronsSpellbooks.LOGGER.debug("RoamVillageGoal: finding position ({})", villagePoi.pos());
-
+            if (mob.level.getChunkSource().getChunkNow(villagePoi.pos().getX() >> 4, villagePoi.pos().getZ() >> 4) == null) {
+                return null;
+            }
             return Vec3.atBottomCenterOf(villagePoi.pos());
         }
         //IronsSpellbooks.LOGGER.debug("RoamVillageGoal: village poi null. going to: {}", super.getPosition());

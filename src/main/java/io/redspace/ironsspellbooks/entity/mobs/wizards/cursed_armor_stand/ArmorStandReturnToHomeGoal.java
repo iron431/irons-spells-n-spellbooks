@@ -134,6 +134,9 @@ public class ArmorStandReturnToHomeGoal extends WaterAvoidingRandomStrollGoal {
     @Nullable
     @Override
     protected Vec3 getPosition() {
+        if (mob.spawn != null && mob.level.getChunkSource().getChunkNow(Mth.floor(mob.spawn.x) >> 4, Mth.floor(mob.spawn.z) >> 4) == null) {
+            return null;
+        }
         return mob.spawn;
     }
 }
