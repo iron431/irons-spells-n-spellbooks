@@ -32,6 +32,7 @@
 - Fixed Necromancers rarely spawning from trial spawners
 - Fixed Teleport sinking into farmland with crops
 - Fixed books inserted into lecterns by hoppers being lost when Amendments is installed
+- Fixed the Archevoker and other hostile spellcasting mobs using the Friendly Creatures volume slider instead of Hostile Creatures
 
 ### API
 - 
