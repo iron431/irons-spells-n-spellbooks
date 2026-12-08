@@ -14,6 +14,21 @@
 - Saved data naming a skill, cast component, upgrade orb or affinity that no longer exists (for example after removing an addon) now drops only that entry with a warning. Previously a spellbook with one unknown spell failed to load entirely, and an unknown entry in cooldowns, recasts or cast components wiped the player's casting data
 - Burn durations from fire spells can now be changed by addons; default values are unchanged
 - Freeze durations from ice spells can now be changed by addons; default values are unchanged
+- Ally rules are the same everywhere: spells, summons, heals, taunts and AI targets ask one relation (friend, neutral or hostile) instead of separate checks
+  - Spell projectiles and area effects pass through anyone they cannot hurt, including players with PvP off and teammates with friendly fire off
+  - Summons and tamed pets count as their owner, at any depth. With `canAttackOwnSummons` on, owners hurt their own summons and pets with direct hits, while their spell projectiles pass through; summons never hurt their owner or each other
+  - Sweep attacks spare your own summons
+  - Entities allied through `isAlliedTo` are friends, and so are their summons, pets and spells. Mods that override `isAlliedTo` get this without extra work
+  - With PvP off, all players are friends: they cannot hurt each other and can heal each other, whatever their teams
+  - With PvP on, players on different teams do not heal each other; a teamed player heals players with no team. Monster casters heal nearby monsters
+  - Priests count village allies (villagers, iron golems, priests) as friends, and heal only them and players they are not angry at
+  - Effects with no known actor, and nonliving effects such as projectiles whose owner is gone, are neutral to everyone: they hurt and heal anyone
+  - A caster's own spells and projectiles never hurt it
+  - Starfall and Thunderstorm pick only hostile entities, so they skip neutral ones, including other players with no team. Chain Lightning and cursor homing pick anything they can hurt
+  - Summons defend against mobs that target their owner's side and join fights their owner is in; they never pick a neutral target on their own
+  - A summon's melee hit counts as the summon's hit for protection and retaliation
+  - Sonic Boom, Shadow Slash, Flaming Strike, Divine Smite, Lightning Bolt and Ascension skip entities they cannot hurt, so knockback and side effects follow damage
+  - Riders of the same vehicle, and the vehicle they ride, are friends, and so are their summons, pets and spells
 
 ### API
 - Added `createLevelRenderable` to AbstractSkill
@@ -74,3 +89,6 @@
 - `AbstractSpell#getDamageSourceDirect(ctx)` and `getDamageSourceIndirect(ctx)` are replaced by `getDamageSource(CastContext, boolean direct)`
 - Added `AbstractSpell#getDamageSource(projectile)` for skill projectiles: it uses the projectile's owner and applies its fire and freeze ticks
 - Removed the cone projectile entity types (`cone_of_cold`, `dragon_breath`, `electrocute`, `fire_breath`, `poison_breath`, `gust`), their `EntityRegistry` entries, `AbstractConeProjectile` and `ConePart`. Gust now hits with `SkillcastingUtils.collectConeTargets` and draws with the `gust` particle
+- Added `Allyship` (`io.redspace.skillcasting.relation`): `allyshipBetween`, `canHurt`, `canHeal`, `canTarget`, `root`
+- Spell entities with an owner implement `TraceableEntity`
+- [Breaking] Removed `DamageSources.isFriendlyFireBetween`, `SkillcastingUtils.isFriendlyFireBetween`, `Utils.shouldHealEntity`, `Utils.performTaunt(Entity, LivingEntity, float)`, `IMagicSummon.isAlliedHelper`, `IMagicSummon.shouldIgnoreDamage` and the `irons_spellbooks:always_heal` tag. Use `Allyship`
