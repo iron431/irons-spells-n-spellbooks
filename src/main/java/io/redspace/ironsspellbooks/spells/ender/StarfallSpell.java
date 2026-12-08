@@ -9,7 +9,6 @@ import io.redspace.ironsspellbooks.api.spells.SpellcastingComponentTypes;
 import io.redspace.skillcasting.animation.AnimationHolder;
 import io.redspace.ironsspellbooks.api.util.Utils;
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
-import io.redspace.ironsspellbooks.damage.DamageSources;
 import io.redspace.ironsspellbooks.entity.spells.comet.Comet;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
 import io.redspace.ironsspellbooks.spells.StarfallCastComponent;
@@ -19,6 +18,7 @@ import io.redspace.skillcasting.data.CastContext;
 import io.redspace.skillcasting.data.cast.CastType;
 import io.redspace.skillcasting.data.PlayableSound;
 import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
+import io.redspace.skillcasting.relation.Allyship;
 import io.redspace.skillcasting.util.RaycastBuilder;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.network.chat.Component;
@@ -125,7 +125,7 @@ public class StarfallSpell extends AbstractSpell {
 
         if (tick % 20 == 0) {
             List<Entity> tracked = serverLevel.getEntities(caster, AABB.ofSize(castData.center, radius * 3, radius, radius * 3),
-                    e -> e instanceof LivingEntity && !DamageSources.isFriendlyFireBetween(caster, e));
+                    e -> e instanceof LivingEntity && Allyship.canTarget(caster, e));
             castData.updateTrackedEntities(tracked);
         }
         if (tick % 4 == 0) {

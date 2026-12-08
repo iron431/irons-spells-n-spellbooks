@@ -14,7 +14,6 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -126,37 +125,6 @@ public class DamageSources {
                 event.setAmount(event.getAmount() * (float) livingSummoner.getAttributeValue(AttributeRegistry.SUMMON_DAMAGE));
             }
         }
-    }
-
-    public static boolean isFriendlyFireBetween(@Nullable Entity attacker, @Nullable Entity target) {
-        if (attacker == null || target == null) {
-            return false;
-        }
-        if (attacker instanceof IMagicSummon summon) {
-            var tmp = summon.getSummoner();
-            if (tmp != null) {
-                attacker = tmp;
-            }
-        }
-        if (target instanceof IMagicSummon summon) {
-            var tmp = summon.getSummoner();
-            if (tmp != null) {
-                target = tmp;
-            }
-        }
-        if (attacker.isPassengerOfSameVehicle(target)) {
-            return true;
-        }
-        if (attacker instanceof Player playerAttacker && target instanceof Player playertarget
-                && !playerAttacker.canHarmPlayer(playertarget)) {
-            return true;
-        }
-        var team = attacker.getTeam();
-        if (team != null) {
-            return team.isAlliedTo(target.getTeam()) && !team.isAllowFriendlyFire();
-        }
-        //We already manually checked for teams, so this will only return true for any overrides (such as summons)
-        return attacker.isAlliedTo(target);
     }
 
     /**

@@ -184,7 +184,7 @@ public class OminousFireOrbEntity extends Entity implements TraceableEntity, Ant
         float baseDamage = this.damage;
         for (Entity entity : entities) {
             double distanceSqr = entity.distanceToSqr(this.position());
-            if (!(entity instanceof OminousFireOrbEntity) && distanceSqr < explosionRadiusSqr && entity.canBeHitByProjectile() && !DamageSources.isFriendlyFireBetween(owner, entity) && Utils.hasLineOfSight(level, losPoint, entity.getBoundingBox().getCenter(), true)) {
+            if (!(entity instanceof OminousFireOrbEntity) && distanceSqr < explosionRadiusSqr && entity.canBeHitByProjectile() && Allyship.canHurt(owner, entity) && Utils.hasLineOfSight(level, losPoint, entity.getBoundingBox().getCenter(), true)) {
                 double p = (1 - distanceSqr / explosionRadiusSqr);
                 float damage = (float) (baseDamage * p);
                 if (entity.hurt(source, damage) && entity instanceof LivingEntity livingVictim) {

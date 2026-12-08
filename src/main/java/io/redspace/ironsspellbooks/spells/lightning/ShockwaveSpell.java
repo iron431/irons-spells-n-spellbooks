@@ -20,6 +20,7 @@ import io.redspace.skillcasting.data.CastContext;
 import io.redspace.skillcasting.data.cast.CastType;
 import io.redspace.skillcasting.data.PlayableSound;
 import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
+import io.redspace.skillcasting.relation.Allyship;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerLevel;
@@ -112,7 +113,7 @@ public class ShockwaveSpell extends AbstractSpell {
         dummyLightningBolt.setVisualOnly(true);
         AABB searchBox = AABB.ofSize(center, radius * 2, radius * 2, radius * 2);
         level.getEntities(caster, searchBox, target ->
-                        !DamageSources.isFriendlyFireBetween(target, caster)
+                        Allyship.canHurt(caster, target)
                                 && Utils.hasLineOfSight(level, center, target.getBoundingBox().getCenter(), true))
                 .forEach(target -> {
                     if (target instanceof LivingEntity livingEntity && canHit(caster, target) && livingEntity.distanceToSqr(ringOrigin) < radiusSqr) {

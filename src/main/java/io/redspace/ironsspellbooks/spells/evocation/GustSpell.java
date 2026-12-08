@@ -9,7 +9,6 @@ import io.redspace.skillcasting.animation.AnimationHolder;
 import io.redspace.ironsspellbooks.api.util.Utils;
 import io.redspace.ironsspellbooks.effect.AirborneEffect;
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
-import io.redspace.ironsspellbooks.damage.DamageSources;
 import io.redspace.ironsspellbooks.registries.MobEffectRegistry;
 import io.redspace.ironsspellbooks.registries.ParticleRegistry;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
@@ -18,6 +17,7 @@ import io.redspace.skillcasting.data.CastContext;
 import io.redspace.skillcasting.data.cast.CastType;
 import io.redspace.skillcasting.data.PlayableSound;
 import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
+import io.redspace.skillcasting.relation.Allyship;
 import io.redspace.skillcasting.util.SkillcastingUtils;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -105,7 +105,7 @@ public class GustSpell extends AbstractSpell {
         int amplifier = castContext.getOrDefault(SkillcastingComponentTypes.EFFECT_AMPLIFIER, 0);
         Entity caster = castContext.entityOwner();
         Vec3 casterPos = castContext.position(PositionAnchor.BOTTOM_CENTER);
-        Set<Entity> targets = SkillcastingUtils.collectConeTargets(castContext, target -> !DamageSources.isFriendlyFireBetween(caster, target));
+        Set<Entity> targets = SkillcastingUtils.collectConeTargets(castContext, target -> Allyship.canHurt(caster, target));
         for (Entity entity : targets) {
             if (entity instanceof LivingEntity target) {
                 Vec3 knockback = target.position().subtract(casterPos).normalize().scale(strength);

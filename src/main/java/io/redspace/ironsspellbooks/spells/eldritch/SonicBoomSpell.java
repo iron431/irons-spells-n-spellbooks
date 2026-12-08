@@ -17,6 +17,7 @@ import io.redspace.skillcasting.data.CastContext;
 import io.redspace.skillcasting.data.cast.CastType;
 import io.redspace.skillcasting.data.PlayableSound;
 import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
+import io.redspace.skillcasting.relation.Allyship;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -99,7 +100,7 @@ public class SonicBoomSpell extends AbstractSpell {
         Vec3 end = start.add(forward.scale(range));
         AABB boundingBox = new AABB(start, end).inflate(1);
 
-        for (Entity target : level.getEntities(caster, boundingBox)) {
+        for (Entity target : level.getEntities(caster, boundingBox, target -> Allyship.canHurt(caster, target))) {
             HitResult hit = Utils.checkEntityIntersecting(target, start, end, 0.4f);
             if (hit.getType() != HitResult.Type.MISS) {
                 DamageSources.applyDamage(target, castContext.getOrDefault(SkillcastingComponentTypes.DAMAGE, 0f), getDamageSource(castContext, false));

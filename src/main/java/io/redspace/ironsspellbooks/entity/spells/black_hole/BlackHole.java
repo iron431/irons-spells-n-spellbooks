@@ -10,6 +10,7 @@ import io.redspace.ironsspellbooks.entity.mobs.AntiMagicSusceptible;
 import io.redspace.ironsspellbooks.registries.EntityRegistry;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
 import io.redspace.ironsspellbooks.util.ParticleHelper;
+import io.redspace.skillcasting.relation.Allyship;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -152,7 +153,7 @@ public class BlackHole extends Projectile implements AntiMagicSusceptible {
 
     private void handleGravity(Vec3 center, float radius, boolean hitTick) {
         for (Entity entity : trackingEntities) {
-            if (entity != getOwner() && !DamageSources.isFriendlyFireBetween(getOwner(), entity) && !entity.isSpectator() && !(entity instanceof BlackHole)) {
+            if (entity != getOwner() && Allyship.canHurt(getOwner(), entity) && !entity.isSpectator() && !(entity instanceof BlackHole)) {
                 float distance = (float) center.distanceTo(entity.position());
                 if (distance > radius) {
                     continue;

@@ -18,6 +18,7 @@ import io.redspace.skillcasting.data.CastContext;
 import io.redspace.skillcasting.data.cast.CastType;
 import io.redspace.skillcasting.data.PlayableSound;
 import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
+import io.redspace.skillcasting.relation.Allyship;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -121,7 +122,7 @@ public class DivineSmiteSpell extends AbstractSpell {
         float totalDamage = castContext.getOrDefault(SkillcastingComponentTypes.DAMAGE, 0f)
                 + castContext.getOrDefault(SkillcastingComponentTypes.WEAPON_DAMAGE, 0f);
         var damageSource = getDamageSource(castContext, true);
-        var entities = level.getEntities(caster, AABB.ofSize(smiteLocation, RADIUS * 2, RADIUS * 4, RADIUS * 2));
+        var entities = level.getEntities(caster, AABB.ofSize(smiteLocation, RADIUS * 2, RADIUS * 4, RADIUS * 2), target -> Allyship.canHurt(caster, target));
         for (Entity targetEntity : entities) {
             if (targetEntity.isAlive() && targetEntity.isPickable()
                     && Utils.hasLineOfSight(level, smiteLocation.add(0, 1, 0), targetEntity.getBoundingBox().getCenter(), true)) {

@@ -5,6 +5,7 @@ import io.redspace.ironsspellbooks.damage.ISSDamageTypes;
 import io.redspace.ironsspellbooks.entity.spells.AoeEntity;
 import io.redspace.ironsspellbooks.registries.EntityRegistry;
 import io.redspace.ironsspellbooks.util.ParticleHelper;
+import io.redspace.skillcasting.relation.Allyship;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
@@ -32,7 +33,7 @@ public class FireField extends AoeEntity {
         if (damageSource == null) {
             damageSource = new DamageSource(DamageSources.getHolderFromResource(target, ISSDamageTypes.FIRE_FIELD), this, getOwner());
         }
-        if (!DamageSources.isFriendlyFireBetween(this.getOwner(), target)) {
+        if (Allyship.canHurt(this.getOwner(), target)) {
             DamageSources.ignoreNextKnockback(target);
             if (target.hurt(damageSource, getDamage())) {
                 target.setRemainingFireTicks(fireTicks);

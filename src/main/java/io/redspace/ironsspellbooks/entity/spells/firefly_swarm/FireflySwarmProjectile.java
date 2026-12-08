@@ -8,6 +8,7 @@ import io.redspace.ironsspellbooks.entity.mobs.AntiMagicSusceptible;
 import io.redspace.ironsspellbooks.registries.EntityRegistry;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
 import io.redspace.ironsspellbooks.util.ParticleHelper;
+import io.redspace.skillcasting.relation.Allyship;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
@@ -129,7 +130,7 @@ public class FireflySwarmProjectile extends PathfinderMob implements TraceableEn
     protected boolean canHitEntity(Entity target) {
         if (!target.isSpectator() && target.isAlive() && target.isPickable()) {
             Entity owner = this.getOwner();
-            return owner != target && !DamageSources.isFriendlyFireBetween(owner, target);
+            return owner != target && Allyship.canHurt(owner, target);
         } else {
             return false;
         }

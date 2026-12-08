@@ -11,6 +11,7 @@ import io.redspace.skillcasting.data.cast.PositionAnchor;
 import io.redspace.skillcasting.data.CastContext;
 import io.redspace.skillcasting.data.cast.CastType;
 import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
+import io.redspace.skillcasting.relation.Allyship;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerLevel;
@@ -82,7 +83,7 @@ public class AscensionSpell extends AbstractSpell {
         Entity casterEntity = castContext.entityOwner();
         Vec3 casterPos = castContext.position();
         AABB searchBox = AABB.ofSize(strikePos, radius * 2, radius * 2, radius * 2);
-        level.getEntities(casterEntity, searchBox).forEach(target -> {
+        level.getEntities(casterEntity, searchBox, target -> Allyship.canHurt(casterEntity, target)).forEach(target -> {
             double distance = target.distanceToSqr(strikePos);
             if (distance < radiusSqr) {
                 float finalDamage = (float) (damage * (1 - distance / radiusSqr));

@@ -9,7 +9,14 @@ import io.redspace.ironsspellbooks.damage.DamageSources;
 import io.redspace.ironsspellbooks.entity.mobs.SummonedZombie;
 import io.redspace.ironsspellbooks.entity.spells.ender_chain.EnderChain;
 import io.redspace.ironsspellbooks.entity.spells.ice_tomb.IceTombEntity;
+import io.redspace.ironsspellbooks.entity.spells.magic_missile.MagicMissileProjectile;
 import io.redspace.ironsspellbooks.registries.EntityRegistry;
+import io.redspace.ironsspellbooks.spells.lightning.AscensionSpell;
+import io.redspace.skillcasting.data.CastContext;
+import io.redspace.skillcasting.data.cast.CastSource;
+import io.redspace.skillcasting.data.cast.CasterRef;
+import io.redspace.skillcasting.lifecycle.SkillcastingManager;
+import io.redspace.skillcasting.registry.SkillRegistry;
 import io.redspace.skillcasting.relation.Allyship;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -32,6 +39,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -317,6 +325,85 @@ public class AllyshipGameTests {
             me.discard();
         }
         helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void projectilesPassThroughFriends(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        boolean pvp = server.isPvpAllowed();
+        var scoreboard = helper.getLevel().getScoreboard();
+        Player a = player(helper);
+        Player b = player(helper);
+        PlayerTeam red = scoreboard.addPlayerTeam("allyship_red");
+        try {
+            server.setPvpAllowed(true);
+            scoreboard.addPlayerToTeam(a.getScoreboardName(), red);
+            scoreboard.addPlayerToTeam(b.getScoreboardName(), red);
+            red.setAllowFriendlyFire(false);
+            helper.assertFalse(missileHits(helper, a, b), "a missile passes through a teammate");
+            red.setAllowFriendlyFire(true);
+            helper.assertTrue(missileHits(helper, a, b), "a missile hits a teammate with friendly fire on");
+            scoreboard.removePlayerTeam(red);
+            server.setPvpAllowed(false);
+            helper.assertFalse(missileHits(helper, a, b), "a missile passes through a player with pvp off");
+            helper.assertTrue(missileHits(helper, null, still(helper, EntityType.VILLAGER)), "an ownerless missile hits anyone");
+        } finally {
+            server.setPvpAllowed(pvp);
+            if (scoreboard.getPlayerTeam("allyship_red") != null) {
+                scoreboard.removePlayerTeam(red);
+            }
+            a.discard();
+            b.discard();
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void unfilteredSpellSparesFriend(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        boolean pvp = server.isPvpAllowed();
+        var scoreboard = helper.getLevel().getScoreboard();
+        Player caster = player(helper);
+        Player teammate = player(helper);
+        PlayerTeam red = scoreboard.addPlayerTeam("allyship_red");
+        try {
+            server.setPvpAllowed(true);
+            scoreboard.addPlayerToTeam(caster.getScoreboardName(), red);
+            scoreboard.addPlayerToTeam(teammate.getScoreboardName(), red);
+            red.setAllowFriendlyFire(false);
+            caster.moveTo(helper.absoluteVec(new Vec3(1.5, 2, 1.5)), -90, 0);
+            teammate.moveTo(helper.absoluteVec(new Vec3(3.5, 2, 1.5)));
+            Mob zombie = helper.spawn(EntityType.ZOMBIE, 1, 2, 3);
+            zombie.setNoAi(true);
+            float zombieHealth = zombie.getHealth();
+            float teammateHealth = teammate.getHealth();
+            Vec3 teammateMotion = teammate.getDeltaMovement();
+            AscensionSpell ascension = SpellRegistry.ASCENSION_SPELL.get();
+            CastContext context = SkillcastingManager.buildCastContext(CasterRef.entity(caster), SkillRegistry.holder(ascension), 1, CastSource.of("test", ""));
+            ascension.onCast(helper.getLevel(), context);
+            helper.assertTrue(zombie.getHealth() < zombieHealth, "ascension hurts the zombie");
+            helper.assertTrue(teammate.getHealth() == teammateHealth, "ascension does not hurt a teammate");
+            helper.assertTrue(teammate.getDeltaMovement().equals(teammateMotion), "ascension does not push a teammate");
+        } finally {
+            server.setPvpAllowed(pvp);
+            scoreboard.removePlayerTeam(red);
+            caster.discard();
+            teammate.discard();
+        }
+        helper.succeed();
+    }
+
+    private static boolean missileHits(GameTestHelper helper, @Nullable Player owner, Entity target) {
+        class Probe extends MagicMissileProjectile {
+            Probe() {
+                super(helper.getLevel(), owner);
+            }
+
+            boolean hits() {
+                return canHitEntity(target);
+            }
+        }
+        return new Probe().hits();
     }
 
     private static void assertBoth(GameTestHelper helper, Entity a, Entity b, Allyship expected) {

@@ -21,6 +21,7 @@ import io.redspace.skillcasting.data.CastContext;
 import io.redspace.skillcasting.data.cast.CastType;
 import io.redspace.skillcasting.data.PlayableSound;
 import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
+import io.redspace.skillcasting.relation.Allyship;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerLevel;
@@ -114,6 +115,7 @@ public class ShadowSlashSpell extends AbstractSpell {
         AABB hitbox = new AABB(start, end).inflate(2);
         var targetableEntities = level.getEntities(castContext.entityOwner(), hitbox, e ->
                 !e.isSpectator()
+                        && Allyship.canHurt(castContext.entityOwner(), e)
                         && (e instanceof LivingEntity || e instanceof Projectile)
                         && e.getBoundingBox().getCenter().subtract(start).normalize().dot(forward) >= 0.85);
         targetableEntities.sort(Comparator.comparingDouble(e -> e.distanceToSqr(start)));
@@ -128,7 +130,7 @@ public class ShadowSlashSpell extends AbstractSpell {
             AABB damageBox = AABB.ofSize(closestEntity.getBoundingBox().getCenter(), radius, radius + 1, radius)
                     .move(forward.scale(radius / 2));
             end = damageBox.getCenter().add(end).scale(0.5);
-            var damageEntities = level.getEntities(castContext.entityOwner(), damageBox);
+            var damageEntities = level.getEntities(castContext.entityOwner(), damageBox, e -> Allyship.canHurt(castContext.entityOwner(), e));
             boolean projectileEffects = false;
             for (Entity targetEntity : damageEntities) {
                 if (targetEntity instanceof Projectile projectile

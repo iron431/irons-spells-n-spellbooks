@@ -18,6 +18,7 @@ import io.redspace.skillcasting.data.cast.CastType;
 import io.redspace.skillcasting.data.PlayableSound;
 import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
 import io.redspace.skillcasting.data.selection.SkillSelectionManager;
+import io.redspace.skillcasting.relation.Allyship;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -106,7 +107,7 @@ public class FlamingStrikeSpell extends AbstractSpell {
         Vec3 forward = castContext.direction();
         Vec3 castOrigin = castContext.position(PositionAnchor.CASTING_POSITION);
         Vec3 hitLocation = castContext.position(PositionAnchor.BOTTOM_CENTER).lerp(castContext.position(PositionAnchor.CASTING_POSITION), .3f).add(forward.scale(distance));
-        var entities = level.getEntities(castContext.entityOwner(), AABB.ofSize(hitLocation, radius * 2, radius, radius * 2));
+        var entities = level.getEntities(castContext.entityOwner(), AABB.ofSize(hitLocation, radius * 2, radius, radius * 2), target -> Allyship.canHurt(castContext.entityOwner(), target));
         float damage = castContext.getOrDefault(SkillcastingComponentTypes.DAMAGE, 0f) + castContext.getOrDefault(SkillcastingComponentTypes.WEAPON_DAMAGE, 0f);
         var damageSource = getDamageSource(castContext, true);
         for (Entity targetEntity : entities) {

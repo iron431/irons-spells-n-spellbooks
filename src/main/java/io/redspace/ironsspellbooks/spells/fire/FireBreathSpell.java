@@ -20,6 +20,7 @@ import io.redspace.skillcasting.data.PlayableSound;
 import io.redspace.skillcasting.data.cast.ActiveCast;
 import io.redspace.skillcasting.data.SkillcastingData;
 import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
+import io.redspace.skillcasting.relation.Allyship;
 import io.redspace.skillcasting.util.RaycastBuilder;
 import io.redspace.skillcasting.util.SkillcastingUtils;
 import net.minecraft.core.BlockPos;
@@ -93,7 +94,7 @@ public class FireBreathSpell extends AbstractSpell {
     public void onCast(ServerLevel level, CastContext castContext) {
         handleSpellGriefing(level, castContext);
         Set<Entity> entities = SkillcastingUtils.collectConeTargets(castContext,
-                target -> target.canBeHitByProjectile() && !DamageSources.isFriendlyFireBetween(castContext.entityOwner(), target));
+                target -> target.canBeHitByProjectile() && Allyship.canHurt(castContext.entityOwner(), target));
         var source = getDamageSource(castContext, false);
         float damage = castContext.getOrDefault(SkillcastingComponentTypes.DAMAGE, 0f);
         entities.forEach(entity -> {

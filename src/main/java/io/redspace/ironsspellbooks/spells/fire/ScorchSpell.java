@@ -19,6 +19,7 @@ import io.redspace.skillcasting.data.component.TargetedEntitiesData;
 import io.redspace.skillcasting.data.cast.CastType;
 import io.redspace.skillcasting.data.PlayableSound;
 import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
+import io.redspace.skillcasting.relation.Allyship;
 import io.redspace.skillcasting.util.RaycastBuilder;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -138,7 +139,7 @@ public class ScorchSpell extends AbstractSpell {
                         livingEntity -> livingEntity != caster &&
                                 horizontalDistanceSqr(livingEntity, _targetArea) < radiusSqr &&
                                 livingEntity.isPickable() &&
-                                !DamageSources.isFriendlyFireBetween(livingEntity, caster) &&
+                                Allyship.canHurt(caster, livingEntity) &&
                                 Utils.hasLineOfSight(level, _targetArea.add(0, 1.5, 0), livingEntity.getBoundingBox().getCenter(), true))
                 .forEach(livingEntity -> {
                     DamageSources.applyDamage(livingEntity, damage, source);

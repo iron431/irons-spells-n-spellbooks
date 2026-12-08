@@ -11,6 +11,7 @@ import io.redspace.skillcasting.data.CastContext;
 import io.redspace.skillcasting.data.cast.CastType;
 import io.redspace.skillcasting.data.PlayableSound;
 import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
+import io.redspace.skillcasting.relation.Allyship;
 import io.redspace.skillcasting.util.RaycastBuilder;
 import io.redspace.skillcasting.util.SkillcastingUtils;
 import net.minecraft.network.chat.Component;
@@ -113,6 +114,6 @@ public class LightningBoltSpell extends AbstractSpell {
     }
 
     private static boolean canHit(Entity owner, Entity target) {
-        return target != owner && target.isAlive() && target.isPickable() && !target.isSpectator();
+        return target != owner && target.isAlive() && target.isPickable() && !target.isSpectator() && Allyship.canHurt(owner, target);
     }
 }
