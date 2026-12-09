@@ -24,6 +24,7 @@
     "SmithingRecipeMixin",
     "TridentItemMixin",
     "VaultServerDataAccessor",
+    "skillcasting.AllyshipAllianceMixin",
     "skillcasting.SmithingRecipeMixin"
   ],
   "client": [

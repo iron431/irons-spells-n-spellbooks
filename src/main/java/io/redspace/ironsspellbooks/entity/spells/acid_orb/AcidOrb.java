@@ -50,7 +50,7 @@ public class AcidOrb extends AbstractMagicProjectile {
             for (Entity entity : entities) {
                 double distance = entity.position().distanceTo(hitresult.getLocation());
                 if (distance < explosionRadius && Utils.hasLineOfSight(level, hitresult.getLocation(), entity.getEyePosition(), true)) {
-                    if (entity instanceof LivingEntity livingEntity && livingEntity != getOwner())
+                    if (entity instanceof LivingEntity livingEntity && canHitEntity(livingEntity))
                         livingEntity.addEffect(new MobEffectInstance(MobEffectRegistry.REND, getEffectDuration(), getEffectAmplifier()));
                 }
             }

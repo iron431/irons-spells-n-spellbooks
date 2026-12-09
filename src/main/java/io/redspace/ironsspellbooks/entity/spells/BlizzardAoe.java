@@ -81,11 +81,6 @@ public class BlizzardAoe extends AoeEntity {
     }
 
     @Override
-    protected boolean canHitEntity(Entity pTarget) {
-        return super.canHitEntity(pTarget) && !DamageSources.isFriendlyFireBetween(this.getOwner(), pTarget);
-    }
-
-    @Override
     public void ambientParticles() {
         if (!level.isClientSide) {
             return;

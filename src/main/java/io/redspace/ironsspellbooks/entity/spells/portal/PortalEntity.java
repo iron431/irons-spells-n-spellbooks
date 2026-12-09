@@ -16,12 +16,14 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.TraceableEntity;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.portal.DimensionTransition;
@@ -33,7 +35,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
-public class PortalEntity extends Entity implements AntiMagicSusceptible {
+public class PortalEntity extends Entity implements TraceableEntity, AntiMagicSusceptible {
 
     private static final EntityDataAccessor<Optional<UUID>> DATA_ID_OWNER_UUID = SynchedEntityData.defineId(PortalEntity.class, EntityDataSerializers.OPTIONAL_UUID);
     private static final EntityDataAccessor<Boolean> DATA_PORTAL_CONNECTED = SynchedEntityData.defineId(PortalEntity.class, EntityDataSerializers.BOOLEAN);
@@ -181,6 +183,16 @@ public class PortalEntity extends Entity implements AntiMagicSusceptible {
         return this.entityData
                 .get(DATA_ID_OWNER_UUID)
                 .orElseGet(() -> this.entityData.get(DATA_ID_OWNER_UUID).orElse(null));
+    }
+
+    @Nullable
+    @Override
+    public Entity getOwner() {
+        UUID ownerUUID = getOwnerUUID();
+        if (ownerUUID != null && level() instanceof ServerLevel serverLevel) {
+            return serverLevel.getEntity(ownerUUID);
+        }
+        return null;
     }
 
     public void setPortalConnected() {

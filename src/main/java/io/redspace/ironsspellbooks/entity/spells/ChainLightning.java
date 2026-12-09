@@ -104,7 +104,7 @@ public class ChainLightning extends AbstractMagicProjectile {
 
     @Override
     protected boolean canHitEntity(@NotNull Entity target) {
-        return target instanceof LivingEntity && !DamageSources.isFriendlyFireBetween(target, getOwner()) && target != getOwner() && !hasAlreadyZapped(target) && super.canHitEntity(target);
+        return target instanceof LivingEntity && !hasAlreadyZapped(target) && super.canHitEntity(target);
     }
 
     @Override

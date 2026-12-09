@@ -2,6 +2,7 @@ package io.redspace.ironsspellbooks.entity.spells;
 
 import io.redspace.ironsspellbooks.api.entity.NoKnockbackProjectile;
 import io.redspace.ironsspellbooks.api.util.Utils;
+import io.redspace.skillcasting.relation.Allyship;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -168,7 +169,7 @@ public abstract class AoeEntity extends Projectile implements NoKnockbackProject
 
     @Override
     protected boolean canHitEntity(Entity pTarget) {
-        return (getOwner() == null || (pTarget != getOwner() && !getOwner().isAlliedTo(pTarget))) && super.canHitEntity(pTarget);
+        return super.canHitEntity(pTarget) && Allyship.canHurt(this, pTarget);
     }
 
     /**

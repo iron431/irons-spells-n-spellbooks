@@ -8,7 +8,6 @@ import io.redspace.ironsspellbooks.api.spells.SpellRarity;
 import io.redspace.skillcasting.animation.AnimationHolder;
 import io.redspace.ironsspellbooks.api.util.Utils;
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
-import io.redspace.ironsspellbooks.damage.DamageSources;
 import io.redspace.ironsspellbooks.network.particles.ShockwaveParticlesPacket;
 import io.redspace.ironsspellbooks.particle.BlastwaveParticleOptions;
 import io.redspace.ironsspellbooks.registries.MobEffectRegistry;
@@ -20,6 +19,7 @@ import io.redspace.skillcasting.data.CastContext;
 import io.redspace.skillcasting.data.cast.CastType;
 import io.redspace.skillcasting.data.PlayableSound;
 import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
+import io.redspace.skillcasting.relation.Allyship;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerLevel;
@@ -93,7 +93,7 @@ public class HeatSurgeSpell extends AbstractSpell {
         int fireTicks = castContext.getOrDefault(SkillcastingComponentTypes.FIRE_TICKS, Math.min(duration / 2, 160));
         float radiusSqr = radius * radius;
         level.getEntities(castContext.entityOwner(), AABB.ofSize(position, radius * 2, 4, radius * 2),
-                        target -> !DamageSources.isFriendlyFireBetween(target, castContext.entityOwner())
+                        target -> Allyship.canHurt(castContext.entityOwner(), target)
                                 && Utils.hasLineOfSight(level, position, target.getBoundingBox().getCenter(), true))
                 .forEach(target -> {
                     if (target instanceof LivingEntity livingEntity && livingEntity.distanceToSqr(position) < radiusSqr) {

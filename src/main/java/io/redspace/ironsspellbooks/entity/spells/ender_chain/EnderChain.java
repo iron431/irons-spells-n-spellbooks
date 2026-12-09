@@ -3,10 +3,10 @@ package io.redspace.ironsspellbooks.entity.spells.ender_chain;
 import io.redspace.ironsspellbooks.api.magic.MagicData;
 import io.redspace.ironsspellbooks.api.util.Utils;
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
-import io.redspace.ironsspellbooks.damage.DamageSources;
 import io.redspace.ironsspellbooks.entity.mobs.AntiMagicSusceptible;
 import io.redspace.ironsspellbooks.registries.EntityRegistry;
 import io.redspace.ironsspellbooks.util.ParticleHelper;
+import io.redspace.skillcasting.relation.Allyship;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -16,6 +16,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.TraceableEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.entity.IEntityWithComplexSpawn;
@@ -25,7 +26,7 @@ import org.jetbrains.annotations.NotNull;
 import javax.annotation.Nullable;
 import java.util.UUID;
 
-public class EnderChain extends Entity implements AntiMagicSusceptible, IEntityWithComplexSpawn {
+public class EnderChain extends Entity implements TraceableEntity, AntiMagicSusceptible, IEntityWithComplexSpawn {
     private static final int SEGMENT_COUNT = 8;
     private static final float SEGMENT_SIZE = 0.5f;
     public static final int VISUAL_WARMUP_TIME = 3;
@@ -72,6 +73,7 @@ public class EnderChain extends Entity implements AntiMagicSusceptible, IEntityW
         }
     }
 
+    @Override
     @Nullable
     public Entity getOwner() {
         if (this.cachedOwner != null && !this.cachedOwner.isRemoved()) {
@@ -81,11 +83,6 @@ public class EnderChain extends Entity implements AntiMagicSusceptible, IEntityW
             return this.cachedOwner;
         }
         return null;
-    }
-
-    @Override
-    public boolean isAlliedTo(@NotNull Entity entity) {
-        return super.isAlliedTo(entity) || entity.getUUID().equals(ownerUUID);
     }
 
     public void setVictim(@Nullable Entity victim) {
@@ -217,7 +214,7 @@ public class EnderChain extends Entity implements AntiMagicSusceptible, IEntityW
         if (level().isClientSide || isInvulnerableTo(source)) {
             return false;
         }
-        if (DamageSources.isFriendlyFireBetween(source.getEntity(), getOwner())) {
+        if (!Allyship.canHurt(source, this)) {
             return false;
         }
         health -= amount;

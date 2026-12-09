@@ -21,7 +21,6 @@ import io.redspace.ironsspellbooks.capabilities.magic.PocketDimensionManager;
 import io.redspace.ironsspellbooks.capabilities.magic.SummonManager;
 import io.redspace.ironsspellbooks.compat.Curios;
 import io.redspace.ironsspellbooks.config.ServerConfigs;
-import io.redspace.ironsspellbooks.damage.DamageSources;
 import io.redspace.ironsspellbooks.damage.ISSDamageTypes;
 import io.redspace.ironsspellbooks.data.IronsDataStorage;
 import io.redspace.ironsspellbooks.datagen.DamageTypeTagGenerator;
@@ -55,6 +54,7 @@ import io.redspace.skillcasting.data.cast.CasterRef;
 import io.redspace.skillcasting.data.cast.PreventDismount;
 import io.redspace.skillcasting.lifecycle.SkillcastingManager;
 import io.redspace.skillcasting.network.SkillcastingNetwork;
+import io.redspace.skillcasting.relation.Allyship;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -350,7 +350,7 @@ public class ServerPlayerEvents {
     @SubscribeEvent
     public static void onLivingIncomingDamage(LivingIncomingDamageEvent event) {
         var livingEntity = event.getEntity();
-        if (event.getSource().getEntity() != null && livingEntity.getVehicle() instanceof IceTombEntity iceTomb && !DamageSources.isFriendlyFireBetween(event.getSource().getEntity(), livingEntity)) {
+        if (event.getSource().getEntity() != null && livingEntity.getVehicle() instanceof IceTombEntity iceTomb && Allyship.canHurt(event.getSource(), livingEntity)) {
             // redirect entity-caused damage away from entombed players into the tomb
             event.setCanceled(true);
             iceTomb.hurt(event.getSource(), event.getOriginalAmount());
@@ -415,9 +415,18 @@ public class ServerPlayerEvents {
                 return;
             }
             //Prevent mobs who auto-target hostile mobs from targeting "enemy" summons, unless they are actually fighting
-            if (newTarget instanceof IMagicSummon summon && summon instanceof Enemy && !(entity.equals(((Mob) newTarget).getTarget()))) {
+            if (SummonManager.getOwner(entity) == null && newTarget instanceof IMagicSummon summon && summon instanceof Enemy && !(entity.equals(((Mob) newTarget).getTarget()))) {
                 event.setCanceled(true);
                 return;
+            }
+            if (SummonManager.getOwner(entity) != null && newTarget instanceof IMagicSummon) {
+                // a summon may join a fight its owner is in
+                boolean fighting = entity.getLastHurtMob() == newTarget || entity.getLastHurtByMob() == newTarget
+                        || (Allyship.root(entity) instanceof LivingEntity owner && (owner.getLastHurtMob() == newTarget || owner.getLastHurtByMob() == newTarget));
+                if (!Allyship.canTarget(entity, newTarget) && !(fighting && Allyship.canHurt(entity, newTarget))) {
+                    event.setCanceled(true);
+                    return;
+                }
             }
             if (newTarget.hasEffect(MobEffectRegistry.TRUE_INVISIBILITY)) {
                 event.setCanceled(true);

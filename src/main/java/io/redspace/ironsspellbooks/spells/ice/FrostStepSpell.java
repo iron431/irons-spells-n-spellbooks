@@ -21,16 +21,13 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.function.Predicate;
 
 public class FrostStepSpell extends AbstractSpell {
     @Override
@@ -88,10 +85,7 @@ public class FrostStepSpell extends AbstractSpell {
         shadow.setDeathTimer(100);
         level.addFreshEntity(shadow);
 
-        var tauntTarget = entity.getLastHurtByMob();
-        Predicate<Entity> predicate = tauntTarget == null ? (mob -> entity instanceof Enemy ^ mob instanceof Enemy)
-                : (mob -> mob.getClass().isAssignableFrom(tauntTarget.getClass()) || mob.isAlliedTo(tauntTarget) || entity instanceof Enemy ^ mob instanceof Enemy);
-        Utils.performTaunt(shadow, 10, predicate);
+        Utils.performTaunt(shadow, 10, Utils.tauntPredicate(shadow));
 
         Vec3 targetPos = castContext.getOrNull(SkillcastingComponentTypes.TARGET_POSITION);
         if (targetPos == null) {

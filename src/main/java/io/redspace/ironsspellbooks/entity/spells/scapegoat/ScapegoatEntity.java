@@ -2,11 +2,11 @@ package io.redspace.ironsspellbooks.entity.spells.scapegoat;
 
 import io.redspace.ironsspellbooks.api.magic.MagicData;
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
-import io.redspace.ironsspellbooks.damage.DamageSources;
 import io.redspace.ironsspellbooks.entity.mobs.AntiMagicSusceptible;
 import io.redspace.ironsspellbooks.entity.mobs.wizards.fire_boss.NotIdioticNavigation;
 import io.redspace.ironsspellbooks.registries.EntityRegistry;
 import io.redspace.ironsspellbooks.registries.ParticleRegistry;
+import io.redspace.skillcasting.relation.Allyship;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtUtils;
@@ -18,6 +18,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.TraceableEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -37,7 +38,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
 import javax.annotation.Nullable;
 import java.util.UUID;
 
-public class ScapegoatEntity extends PathfinderMob implements AntiMagicSusceptible, GeoEntity {
+public class ScapegoatEntity extends PathfinderMob implements TraceableEntity, AntiMagicSusceptible, GeoEntity {
     class RunToTargetGoal extends Goal {
         int pathingDelay;
 
@@ -138,6 +139,7 @@ public class ScapegoatEntity extends PathfinderMob implements AntiMagicSusceptib
         }
     }
 
+    @Override
     @Nullable
     public Entity getOwner() {
         if (this.cachedOwner != null && !this.cachedOwner.isRemoved()) {
@@ -152,7 +154,7 @@ public class ScapegoatEntity extends PathfinderMob implements AntiMagicSusceptib
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        if (!DamageSources.isFriendlyFireBetween(source.getEntity(), this.getOwner()) && super.hurt(source, amount)) {
+        if (Allyship.canHurt(source, this) && super.hurt(source, amount)) {
             if (level instanceof ServerLevel serverLevel) {
                 poofParticles(10, 0.4f);
             }

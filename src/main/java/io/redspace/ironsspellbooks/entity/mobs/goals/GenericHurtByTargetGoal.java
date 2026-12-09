@@ -1,5 +1,6 @@
 package io.redspace.ironsspellbooks.entity.mobs.goals;
 
+import io.redspace.skillcasting.relation.Allyship;
 import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -37,7 +38,7 @@ public class GenericHurtByTargetGoal extends TargetGoal {
     public boolean canUse() {
         int i = this.mob.getLastHurtByMobTimestamp();
         LivingEntity livingentity = this.mob.getLastHurtByMob();
-        if (livingentity == null || livingentity.isAlliedTo(mob))
+        if (livingentity == null || !Allyship.canHurt(mob, livingentity))
             return false;
         if (i != this.timestamp) {
             if (livingentity.getType() == EntityType.PLAYER && this.mob.level().getGameRules().getBoolean(GameRules.RULE_UNIVERSAL_ANGER)) {
@@ -93,7 +94,7 @@ public class GenericHurtByTargetGoal extends TargetGoal {
                 }
 
                 mob = (Mob) iterator.next();
-                if (this.mob != mob && mob.getTarget() == null && (!(this.mob instanceof TamableAnimal) || ((TamableAnimal) this.mob).getOwner() == ((TamableAnimal) mob).getOwner()) && !mob.isAlliedTo(this.targetMob)) {
+                if (this.mob != mob && mob.getTarget() == null && (!(this.mob instanceof TamableAnimal) || ((TamableAnimal) this.mob).getOwner() == ((TamableAnimal) mob).getOwner()) && Allyship.canHurt(mob, this.targetMob)) {
                     if (this.toIgnoreAlert == null) {
                         break;
                     }

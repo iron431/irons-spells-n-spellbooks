@@ -2,6 +2,7 @@ package io.redspace.skillcasting.data.skill;
 
 import io.netty.util.internal.UnstableApi;
 import io.redspace.skillcasting.data.PlayableSound;
+import io.redspace.skillcasting.relation.Allyship;
 import io.redspace.skillcasting.util.RaycastBuilder;
 import io.redspace.skillcasting.util.SkillcastingTags;
 import io.redspace.skillcasting.util.SkillcastingUtils;
@@ -218,8 +219,7 @@ public class AbstractSkillProjectile extends Projectile implements ISkillProject
 
     @Override
     protected boolean canHitEntity(Entity pTarget) {
-        var owner = getOwner();
-        return super.canHitEntity(pTarget) && pTarget != owner && (owner == null || !owner.isAlliedTo(pTarget));
+        return super.canHitEntity(pTarget) && Allyship.canHurt(this, pTarget);
     }
 
     @Override
@@ -388,7 +388,7 @@ public class AbstractSkillProjectile extends Projectile implements ISkillProject
                 .end(end)
                 .checkForBlocks(true)
                 .bbInflation(0.5f)
-                .filter(entity -> SkillcastingUtils.canHitWithRaycast(entity) && !SkillcastingUtils.isFriendlyFireBetween(entity, owner))
+                .filter(entity -> SkillcastingUtils.canHitWithRaycast(entity) && Allyship.canHurt(this, entity))
                 .build();
         Vec3 target = hitresult instanceof EntityHitResult entityHit ? entityHit.getEntity().getBoundingBox().getCenter() : hitresult.getLocation();
         homeTowards(target, strength);
@@ -554,7 +554,7 @@ public class AbstractSkillProjectile extends Projectile implements ISkillProject
         Entity owner = getOwner();
         Entity hit = entityHitResult.getEntity();
         Optional<Vec3> ricochetDirection = findRicochetDirection(level, this.position(), this.getDeltaMovement().normalize(), 16,
-                entity -> entity != hit && ((!SkillcastingUtils.isFriendlyFireBetween(owner, entity)) || entity.getClass() == hit.getClass()),
+                entity -> entity != hit && Allyship.canHurt(this, entity) && (entity.getClass() == hit.getClass() || Allyship.allyshipBetween(this, entity) == Allyship.HOSTILE),
                 owner);
         if (ricochetDirection.isEmpty()) {
             return false;

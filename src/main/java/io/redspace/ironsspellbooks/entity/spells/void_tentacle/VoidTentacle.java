@@ -21,6 +21,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.TraceableEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import software.bernie.geckolib.animatable.GeoEntity;
@@ -35,7 +36,7 @@ import javax.annotation.Nullable;
 import java.util.Collections;
 import java.util.UUID;
 
-public class VoidTentacle extends LivingEntity implements GeoEntity, AntiMagicSusceptible {
+public class VoidTentacle extends LivingEntity implements TraceableEntity, GeoEntity, AntiMagicSusceptible {
     //private static final EntityDataAccessor<Integer> DATA_DELAY = SynchedEntityData.defineId(VoidTentacle.class, EntityDataSerializers.INT);
 
     @Nullable
@@ -134,6 +135,7 @@ public class VoidTentacle extends LivingEntity implements GeoEntity, AntiMagicSu
         return super.hurt(pSource, pAmount);
     }
 
+    @Override
     @Nullable
     public LivingEntity getOwner() {
         if (this.owner == null && this.ownerUUID != null && this.level instanceof ServerLevel) {

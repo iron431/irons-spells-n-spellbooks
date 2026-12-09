@@ -15,6 +15,7 @@ import io.redspace.skillcasting.data.cast.CastType;
 import io.redspace.skillcasting.client.render.LevelRenderable;
 import io.redspace.skillcasting.data.PlayableSound;
 import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
+import io.redspace.skillcasting.relation.Allyship;
 import io.redspace.skillcasting.util.SkillcastingUtils;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -97,7 +98,7 @@ public class ElectrocuteSpell extends AbstractSpell {
     @Override
     public void onCast(ServerLevel level, CastContext castContext) {
         Set<Entity> entities = SkillcastingUtils.collectConeTargets(castContext,
-                target -> target.canBeHitByProjectile() && !DamageSources.isFriendlyFireBetween(castContext.entityOwner(), target));
+                target -> target.canBeHitByProjectile() && Allyship.canHurt(castContext.entityOwner(), target));
         float damage = castContext.getOrDefault(SkillcastingComponentTypes.DAMAGE, 0f);
         entities.forEach(entity -> {
             if (entity instanceof LivingEntity livingEntity) {

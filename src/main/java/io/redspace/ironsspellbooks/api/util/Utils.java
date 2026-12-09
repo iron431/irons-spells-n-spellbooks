@@ -25,6 +25,7 @@ import io.redspace.ironsspellbooks.registries.ItemRegistry;
 import io.redspace.ironsspellbooks.util.ModTags;
 import io.redspace.skillcasting.data.SkillcastingData;
 import io.redspace.skillcasting.data.skill.SkillSlot;
+import io.redspace.skillcasting.relation.Allyship;
 import io.redspace.skillcasting.util.SkillcastingUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -52,10 +53,8 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
-import net.minecraft.world.entity.NeutralMob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ArmorItem;
@@ -395,35 +394,6 @@ public class Utils {
         return a.add(b.subtract(a).scale(f));
     }
 
-    public static boolean shouldHealEntity(@Nullable Entity healer, @Nullable Entity target) {
-        if (healer == null) {
-            return true;
-        }
-        if (target == null) {
-            return false;
-        }
-        if (healer instanceof NeutralMob neutralMob && target instanceof LivingEntity livingEntity && neutralMob.isAngryAt(livingEntity)) {
-            return false;
-        } else if (healer == target) {
-            return true;
-        } else if (target.getType().is(ModTags.ALWAYS_HEAL) && !(healer instanceof Enemy)) {
-            //This tag is for things like iron golems, villagers, farm animals, etc
-            return true;
-        } else if (target.isAlliedTo(healer) || healer.isAlliedTo(target)) {
-            //Generic ally-check. Some mobs override it, such as summons
-            return true;
-        } else if (healer.getTeam() != null) {
-            //If we are on a team, only heal teammates
-            return target.isAlliedTo(healer.getTeam());
-        } else if (healer instanceof Player) {
-            //If we are a player and not on a team, we only want to heal other players
-            return target instanceof Player;
-        } else {
-            //Otherwise, heal like kind (ie undead to undead), but also xor check "enemy" status (most mob types are undefined)
-            return healer.getType().getCategory() == target.getType().getCategory() && (healer instanceof Enemy ^ target instanceof Enemy);
-        }
-    }
-
     public static boolean canImbue(ItemStack itemStack) {
         Item item = itemStack.getItem();
         if (ServerConfigs.IMBUE_BLACKLIST_ITEMS.contains(item)) {
@@ -750,14 +720,8 @@ public class Utils {
         return itemStack;
     }
 
-    public static Predicate<Entity> tauntPredicate(@NotNull Entity taunter) {
-        return entity -> (entity instanceof Enemy ^ taunter instanceof Enemy && !taunter.isAlliedTo(entity))
-                || ((taunter instanceof LivingEntity livingEntity && entity instanceof NeutralMob neutralMob) && neutralMob.isAngryAt(livingEntity));
-    }
-
-    public static void performTaunt(Entity taunter, LivingEntity newTarget, float range) {
-        Predicate<Entity> predicate = mob -> newTarget instanceof Enemy ^ mob instanceof Enemy;
-        performTaunt(newTarget, 10, predicate);
+    public static Predicate<Entity> tauntPredicate(Entity taunter) {
+        return entity -> Allyship.canTarget(entity, taunter);
     }
 
     public static void performTaunt(LivingEntity newTarget, float range, Predicate<Entity> selector) {

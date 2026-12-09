@@ -85,13 +85,6 @@ public class SummonedHorse extends AbstractHorse implements IMagicSummon {
         }
     }
 
-    @Override
-    public boolean hurt(DamageSource pSource, float pAmount) {
-        if (shouldIgnoreDamage(pSource))
-            return false;
-        return super.hurt(pSource, pAmount);
-    }
-
     @Nullable
     protected SoundEvent getEatingSound() {
         return SoundEvents.HORSE_EAT;

@@ -7,6 +7,7 @@ import io.redspace.ironsspellbooks.damage.DamageSources;
 import io.redspace.ironsspellbooks.entity.spells.icicle.IcicleProjectile;
 import io.redspace.ironsspellbooks.registries.EntityRegistry;
 import io.redspace.ironsspellbooks.util.ParticleHelper;
+import io.redspace.skillcasting.relation.Allyship;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -27,6 +28,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.TraceableEntity;
 import net.minecraft.world.entity.WalkAnimationState;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -41,7 +43,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Collections;
 import java.util.UUID;
 
-public class FrozenHumanoid extends LivingEntity implements IEntityWithComplexSpawn {
+public class FrozenHumanoid extends LivingEntity implements TraceableEntity, IEntityWithComplexSpawn {
     @Override
     public void writeSpawnData(RegistryFriendlyByteBuf buffer) {
         var owner = getOwner();
@@ -196,6 +198,7 @@ public class FrozenHumanoid extends LivingEntity implements IEntityWithComplexSp
         }
     }
 
+    @Override
     public LivingEntity getOwner() {
         if (this.cachedOwner != null && this.cachedOwner.isAlive()) {
             return this.cachedOwner;
@@ -290,7 +293,7 @@ public class FrozenHumanoid extends LivingEntity implements IEntityWithComplexSp
         var entities = level.getEntities(this, collider);
         for (Entity entity : entities) {
             double distanceSqr = entity.distanceToSqr(center);
-            if (distanceSqr < radius * radius && entity.canBeHitByProjectile() && !DamageSources.isFriendlyFireBetween(entity, getOwner()) && Utils.hasLineOfSight(level, center, entity.getBoundingBox().getCenter(), true)) {
+            if (distanceSqr < radius * radius && entity.canBeHitByProjectile() && Allyship.canHurt(getOwner(), entity) && Utils.hasLineOfSight(level, center, entity.getBoundingBox().getCenter(), true)) {
                 DamageSources.applyDamage(entity, damage, SpellRegistry.ICICLE_SPELL.get().getDamageSource(this.level(), this, getOwner()).setFreezeTicks(80));
             }
         }

@@ -6,6 +6,7 @@ import io.redspace.ironsspellbooks.api.spells.SchoolType;
 import io.redspace.ironsspellbooks.api.spells.SpellDamageSource;
 import io.redspace.ironsspellbooks.api.util.Utils;
 import io.redspace.ironsspellbooks.entity.mobs.IMagicSummon;
+import io.redspace.skillcasting.relation.Allyship;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
@@ -13,14 +14,12 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingKnockBackEvent;
-import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
 import java.util.UUID;
@@ -44,15 +43,15 @@ public class DamageSources {
     }
 
     public static boolean applyDamage(Entity target, float baseAmount, DamageSource damageSource) {
+        if (damageSource instanceof SpellDamageSource && !Allyship.canHurt(damageSource, target)) {
+            return false;
+        }
         if (target instanceof LivingEntity livingTarget && damageSource instanceof SpellDamageSource spellDamageSource) {
             float adjustedDamage = baseAmount * getResist(livingTarget, spellDamageSource.spell().getSchoolType());
             if (damageSource.getDirectEntity() instanceof NoKnockbackProjectile) {
                 ignoreNextKnockback(livingTarget);
             }
             if (damageSource.getEntity() instanceof LivingEntity livingAttacker) {
-                if (isFriendlyFireBetween(livingAttacker, livingTarget)) {
-                    return false;
-                }
                 livingAttacker.setLastHurtMob(target);
             }
             return livingTarget.hurt(damageSource, adjustedDamage);
@@ -126,37 +125,6 @@ public class DamageSources {
                 event.setAmount(event.getAmount() * (float) livingSummoner.getAttributeValue(AttributeRegistry.SUMMON_DAMAGE));
             }
         }
-    }
-
-    public static boolean isFriendlyFireBetween(@Nullable Entity attacker, @Nullable Entity target) {
-        if (attacker == null || target == null) {
-            return false;
-        }
-        if (attacker instanceof IMagicSummon summon) {
-            var tmp = summon.getSummoner();
-            if (tmp != null) {
-                attacker = tmp;
-            }
-        }
-        if (target instanceof IMagicSummon summon) {
-            var tmp = summon.getSummoner();
-            if (tmp != null) {
-                target = tmp;
-            }
-        }
-        if (attacker.isPassengerOfSameVehicle(target)) {
-            return true;
-        }
-        if (attacker instanceof Player playerAttacker && target instanceof Player playertarget
-                && !playerAttacker.canHarmPlayer(playertarget)) {
-            return true;
-        }
-        var team = attacker.getTeam();
-        if (team != null) {
-            return team.isAlliedTo(target.getTeam()) && !team.isAllowFriendlyFire();
-        }
-        //We already manually checked for teams, so this will only return true for any overrides (such as summons)
-        return attacker.isAlliedTo(target);
     }
 
     /**

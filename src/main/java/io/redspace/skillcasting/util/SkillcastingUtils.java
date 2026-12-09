@@ -29,7 +29,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
@@ -290,24 +289,6 @@ public final class SkillcastingUtils {
             return livingParent;
         }
         return null;
-    }
-
-    public static boolean isFriendlyFireBetween(@Nullable Entity attacker, @Nullable Entity target) {
-        if (attacker == null || target == null) {
-            return false;
-        }
-        if (attacker.isPassengerOfSameVehicle(target)) {
-            return true;
-        }
-        if (attacker instanceof Player playerAttacker && target instanceof Player playertarget
-                && !playerAttacker.canHarmPlayer(playertarget)) {
-            return true;
-        }
-        var team = attacker.getTeam();
-        if (team != null) {
-            return team.isAlliedTo(target.getTeam()) && !team.isAllowFriendlyFire();
-        }
-        return attacker.isAlliedTo(target);
     }
 
     public static Vec3 slerp(double t, Vec3 from, Vec3 to) {

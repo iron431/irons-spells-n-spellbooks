@@ -17,6 +17,7 @@ import io.redspace.skillcasting.data.component.TargetedEntitiesData;
 import io.redspace.skillcasting.data.cast.CastType;
 import io.redspace.skillcasting.data.PlayableSound;
 import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
+import io.redspace.skillcasting.relation.Allyship;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerLevel;
@@ -111,7 +112,7 @@ public class FortifySpell extends AbstractSpell {
         level.getEntitiesOfClass(LivingEntity.class,
                 new AABB(center.subtract(radius, radius, radius), center.add(radius, radius, radius)))
                 .forEach(target -> {
-                    if (Utils.shouldHealEntity(caster, target) && center.distanceTo(target.position()) <= radius) {
+                    if (Allyship.canHeal(caster, target) && center.distanceTo(target.position()) <= radius) {
                         target.addEffect(new MobEffectInstance(MobEffectRegistry.FORTIFY, 20 * 120, (int) power - 1, false, false, true));
                         castContext.caster().distributeToClients(new AbsorptionParticlesPacket(target.position()));
                     }

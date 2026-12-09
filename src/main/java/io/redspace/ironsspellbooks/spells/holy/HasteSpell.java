@@ -15,6 +15,7 @@ import io.redspace.skillcasting.data.component.TargetedEntitiesData;
 import io.redspace.skillcasting.data.cast.CastType;
 import io.redspace.skillcasting.data.PlayableSound;
 import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
+import io.redspace.skillcasting.relation.Allyship;
 import io.redspace.skillcasting.util.SkillcastingUtils;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -84,7 +85,7 @@ public class HasteSpell extends AbstractSpell {
     public boolean checkPreCastConditions(CastContext castContext) {
         Entity caster = castContext.entityOwner();
         if (!SkillcastingUtils.preCastTargetHelper(castContext, 0.35f, false,
-                target -> caster == null || Utils.shouldHealEntity(caster, target))) {
+                target -> Allyship.canHeal(caster, target))) {
             if (castContext.entityOwner() instanceof LivingEntity self) {
                 castContext.set(SkillcastingComponentTypes.TARGETED_ENTITIES, new TargetedEntitiesData(self));
                 if (self instanceof ServerPlayer serverPlayer) {

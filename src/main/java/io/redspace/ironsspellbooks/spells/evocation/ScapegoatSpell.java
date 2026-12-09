@@ -18,7 +18,6 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.Vec3;
 
@@ -98,6 +97,6 @@ public class ScapegoatSpell extends AbstractSpell {
         goat.setDurationRemaining(castContext.getOrDefault(SkillcastingComponentTypes.EFFECT_DURATION_TICKS, GOAT_DURATION_TICKS));
         goat.invulnerableTime = 60;
         level.addFreshEntity(goat);
-        Utils.performTaunt(goat, TAUNT_RANGE, castContext.entityOwner() == null ? entity -> entity instanceof Enemy : Utils.tauntPredicate(castContext.entityOwner()));
+        Utils.performTaunt(goat, TAUNT_RANGE, Utils.tauntPredicate(goat));
     }
 }

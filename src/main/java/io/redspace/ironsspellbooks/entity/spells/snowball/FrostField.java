@@ -5,6 +5,7 @@ import io.redspace.ironsspellbooks.damage.DamageSources;
 import io.redspace.ironsspellbooks.entity.spells.AoeEntity;
 import io.redspace.ironsspellbooks.registries.EntityRegistry;
 import io.redspace.ironsspellbooks.util.ParticleHelper;
+import io.redspace.skillcasting.relation.Allyship;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -27,7 +28,7 @@ public class FrostField extends AoeEntity {
 
     @Override
     public void applyEffect(LivingEntity target) {
-        if (!DamageSources.isFriendlyFireBetween(this.getOwner(), target)) {
+        if (Allyship.canHurt(this.getOwner(), target)) {
             Utils.addFreezeTicks(target, freezeTicks * DamageSources.FREEZE_THAW_RATE);
         }
     }

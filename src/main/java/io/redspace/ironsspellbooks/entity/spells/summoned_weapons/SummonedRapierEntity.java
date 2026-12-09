@@ -5,6 +5,7 @@ import io.redspace.skillcasting.animation.AttackAnimationData;
 import io.redspace.ironsspellbooks.entity.mobs.wizards.GenericAnimatedWarlockAttackGoal;
 import io.redspace.ironsspellbooks.registries.EntityRegistry;
 import io.redspace.ironsspellbooks.util.ParticleHelper;
+import io.redspace.skillcasting.relation.Allyship;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
@@ -57,8 +58,8 @@ public class SummonedRapierEntity extends SummonedWeaponEntity {
     @Override
     public boolean hurt(DamageSource pSource, float pAmount) {
         if (!level.isClientSide && pSource.getEntity() != null && !pSource.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
-            // first, ignore summoner damage
-            if (shouldIgnoreDamage(pSource)) {
+            // a blocked hit never triggers a sidestep
+            if (!Allyship.canHurt(pSource, this)) {
                 return false;
             }
             // 40% chance to sidestep entity-caused damage

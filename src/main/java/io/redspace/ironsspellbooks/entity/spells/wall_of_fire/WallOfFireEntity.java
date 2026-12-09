@@ -16,6 +16,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.TraceableEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.entity.IEntityWithComplexSpawn;
@@ -27,7 +28,7 @@ import java.util.List;
 import java.util.UUID;
 
 // todo(skillcasting): wall anchors are entity-local (NBT + spawn data) instead of being read from a cast component
-public class WallOfFireEntity extends AbstractShieldEntity implements IEntityWithComplexSpawn {
+public class WallOfFireEntity extends AbstractShieldEntity implements TraceableEntity, IEntityWithComplexSpawn {
     protected ShieldPart[] subEntities;
     protected List<Vec3> partPositions = new ArrayList<>();
     protected List<Vec3> anchorPoints = new ArrayList<>();
@@ -147,6 +148,7 @@ public class WallOfFireEntity extends AbstractShieldEntity implements IEntityWit
 
     }
 
+    @Override
     @Nullable
     public Entity getOwner() {
         if (this.cachedOwner != null && !this.cachedOwner.isRemoved()) {

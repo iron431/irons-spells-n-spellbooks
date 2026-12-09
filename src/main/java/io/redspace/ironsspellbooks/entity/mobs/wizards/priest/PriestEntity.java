@@ -24,6 +24,7 @@ import io.redspace.ironsspellbooks.player.AdditionalWanderingTrades;
 import io.redspace.ironsspellbooks.registries.ItemRegistry;
 import io.redspace.ironsspellbooks.util.ModTags;
 import io.redspace.skillcasting.registry.SkillcastingAttributes;
+import io.redspace.skillcasting.relation.Allyship;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -38,6 +39,7 @@ import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
@@ -130,7 +132,8 @@ public class PriestEntity extends NeutralWizard implements VillagerDataHolder, S
 
         this.supportTargetSelector = new GoalSelector(this.level.getProfilerSupplier());
         this.supportTargetSelector.addGoal(0, new FindSupportableTargetGoal<>(this, LivingEntity.class, true,
-                (mob) -> !isAngryAt(mob) && mob.getHealth() * 1.25f < mob.getMaxHealth() && (mob.getType().is(ModTags.VILLAGE_ALLIES) || mob instanceof Player))
+                (mob) -> mob.getHealth() * 1.25f < mob.getMaxHealth()
+                        && (Allyship.allyshipBetween(this, mob) == Allyship.FRIEND || (mob instanceof Player && !isAngryAt(mob) && Allyship.canHeal(this, mob))))
         );
     }
 
@@ -237,6 +240,11 @@ public class PriestEntity extends NeutralWizard implements VillagerDataHolder, S
     @Override
     public void setSupportTarget(LivingEntity target) {
         this.supportTarget = target;
+    }
+
+    @Override
+    public boolean isAlliedTo(Entity entity) {
+        return super.isAlliedTo(entity) || entity.getType().is(ModTags.VILLAGE_ALLIES);
     }
 
     @Override

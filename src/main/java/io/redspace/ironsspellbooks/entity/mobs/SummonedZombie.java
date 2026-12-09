@@ -110,11 +110,6 @@ public class SummonedZombie extends Zombie implements IMagicSummon, GeoAnimatabl
     }
 
     @Override
-    public boolean isAlliedTo(Entity pEntity) {
-        return super.isAlliedTo(pEntity) || this.isAlliedHelper(pEntity);
-    }
-
-    @Override
     public void die(DamageSource pDamageSource) {
         this.onDeathHelper();
         super.die(pDamageSource);
@@ -140,7 +135,7 @@ public class SummonedZombie extends Zombie implements IMagicSummon, GeoAnimatabl
 
     @Override
     public boolean hurt(DamageSource pSource, float pAmount) {
-        if (!pSource.is(DamageTypeTags.BYPASSES_INVULNERABILITY) && (isAnimatingRise() || shouldIgnoreDamage(pSource))) {
+        if (!pSource.is(DamageTypeTags.BYPASSES_INVULNERABILITY) && isAnimatingRise()) {
             return false;
         }
         return super.hurt(pSource, pAmount);
