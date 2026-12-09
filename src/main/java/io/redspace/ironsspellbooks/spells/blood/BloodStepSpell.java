@@ -111,7 +111,7 @@ public class BloodStepSpell extends AbstractSpell {
         float range = castContext.getOrDefault(SkillcastingComponentTypes.TELEPORT_RANGE, 12f);
 
         if (dest == null) {
-            HitResult hitResult = RaycastBuilder.fromCast(castContext, PositionAnchor.CASTING_POSITION)
+            HitResult hitResult = RaycastBuilder.fromCast(castContext, PositionAnchor.CASTING_POSITION, castContext.getOrDefault(SkillcastingComponentTypes.TELEPORT_RANGE, 0f))
                     .checkForBlocks(true)
                     .build();
             if (entity.isPassenger()) {
