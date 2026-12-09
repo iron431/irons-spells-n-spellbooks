@@ -28,6 +28,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec2;
 import org.joml.Matrix4f;
 import org.joml.Vector4f;
+import org.jetbrains.annotations.Nullable;
 
 public final class SkillWheelOverlay implements LayeredDraw.Layer {
     public static SkillWheelOverlay instance = new SkillWheelOverlay();
@@ -45,6 +46,10 @@ public final class SkillWheelOverlay implements LayeredDraw.Layer {
 
     public boolean active;
     private int wheelSelection;
+    @Nullable
+    private SkillSelectionManager.SelectionOption infoOption;
+    @Nullable
+    private SkillWheelInfo info;
 
     public void open() {
         if (SkillcastingData.get(Minecraft.getInstance().player).selectionManager().isEmpty()) {
@@ -52,6 +57,8 @@ public final class SkillWheelOverlay implements LayeredDraw.Layer {
         }
         active = true;
         wheelSelection = -1;
+        infoOption = null;
+        info = null;
         Minecraft.getInstance().mouseHandler.releaseMouse();
     }
 
@@ -126,12 +133,15 @@ public final class SkillWheelOverlay implements LayeredDraw.Layer {
         SkillSelectionManager.SelectionOption selectionOption = manager.getOptionAt(wheelSelection);
         AbstractSkill selectedSkill = selectionOption == null ? null : selectionOption.getSkill();
         if (selectedSkill != null) {
-            CastContext castContext = SkillcastingManager.buildCastContext(CasterRef.entity(player),
-                    SkillRegistry.holder(selectedSkill),
-                    selectionOption.getLevel(),
-                    selectionOption.castSource());
+            if (!selectionOption.equals(infoOption)) {
+                CastContext castContext = SkillcastingManager.buildCastContext(CasterRef.entity(player),
+                        SkillRegistry.holder(selectedSkill),
+                        selectionOption.getLevel(),
+                        selectionOption.castSource());
+                info = selectedSkill.buildSkillWheelInfo(castContext, selectionOption);
+                infoOption = selectionOption;
+            }
             Font font = Minecraft.getInstance().font;
-            SkillWheelInfo info = selectedSkill.buildSkillWheelInfo(castContext, selectionOption);
             int textHeight = Math.max(2, Math.max(info.leftText().size(), info.rightText().size())) * font.lineHeight + 5;
             int textCenterMargin = 5;
             int textTitleMargin = 5;
