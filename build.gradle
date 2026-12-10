@@ -273,6 +273,9 @@ https://iron.wiki/changelog
         projectId = projectModrinth
         minecraftVersions.add(minecraft_version)
         environment = CLIENT_AND_SERVER
+        requires("geckolib")
+        requires("curios")
+        requires("playeranimator")
     }
 
 }
