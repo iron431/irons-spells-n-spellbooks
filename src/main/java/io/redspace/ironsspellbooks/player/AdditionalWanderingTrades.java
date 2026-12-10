@@ -33,9 +33,12 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
 import net.neoforged.neoforge.event.village.WandererTradesEvent;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -48,11 +51,44 @@ public class AdditionalWanderingTrades {
     public static final int INK_SALE_PRICE_PER_RARITY = 8;
     public static final int INK_BUY_PRICE_PER_RARITY = 5;
 
-    @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void addWanderingTrades(WandererTradesEvent event) {
+    public static boolean deferTrades=false;
+
+    @SubscribeEvent
+    public static void addDefferedWanderingTrades(ServerAboutToStartEvent event){
+        if (!deferTrades) {
+            return;
+        }
+        deferTrades = false;
         if (ServerConfigs.SPEC.isLoaded() && !ServerConfigs.ADDITIONAL_WANDERING_TRADER_TRADES.get()) {
             return;
         }
+        appendWanderingTrades(1, getAdditionalGenericTrades());
+        appendWanderingTrades(2, getAdditionalRareTrades());
+    }
+
+    private static void appendWanderingTrades(int level, List<VillagerTrades.ItemListing> additionalTrades) {
+        VillagerTrades.ItemListing[] existingTrades = VillagerTrades.WANDERING_TRADER_TRADES.get(level);
+        List<VillagerTrades.ItemListing> trades = new ArrayList<>(existingTrades == null ? List.of() : Arrays.asList(existingTrades));
+        trades.addAll(additionalTrades.stream().filter(Objects::nonNull).toList());
+        VillagerTrades.WANDERING_TRADER_TRADES.put(level, trades.toArray(new VillagerTrades.ItemListing[0]));
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void addWanderingTrades(WandererTradesEvent event) {
+        if (!ServerConfigs.SPEC.isLoaded()) {
+            deferTrades=true;
+            return;
+        }
+        if(!ServerConfigs.ADDITIONAL_WANDERING_TRADER_TRADES.get()){
+            return;
+        }
+
+        //rare but trades can be null, such as if all spells are disabled and he wants a scroll trade
+        event.getGenericTrades().addAll(getAdditionalGenericTrades().stream().filter(Objects::nonNull).toList());
+        event.getRareTrades().addAll(getAdditionalRareTrades().stream().filter(Objects::nonNull).toList());
+    }
+
+    public static List<VillagerTrades.ItemListing> getAdditionalGenericTrades(){
         List<VillagerTrades.ItemListing> additionalGenericTrades = List.of(
                 new RandomScrollTrade(new SpellFilter()),
                 new RandomScrollTrade(new SpellFilter()),
@@ -71,6 +107,10 @@ public class AdditionalWanderingTrades {
                 new InkSellTrade((InkItem) ItemRegistry.INK_LEGENDARY.get()),
                 new RandomCurioTrade()
         );
+        return additionalGenericTrades;
+    }
+
+    public static List<VillagerTrades.ItemListing> getAdditionalRareTrades() {
         List<VillagerTrades.ItemListing> additionalRareTrades = List.of(
                 SimpleTrade.of((trader, random) -> new MerchantOffer(
                         new ItemCost(Items.EMERALD, 64 - random.nextIntBetweenInclusive(1, 8)),
@@ -95,9 +135,7 @@ public class AdditionalWanderingTrades {
                 new ScrollPouchTrade(),
                 new ScrollPouchTrade()
         );
-        //rare but trades can be null, such as if all spells are disabled and he wants a scroll trade
-        event.getGenericTrades().addAll(additionalGenericTrades.stream().filter(Objects::nonNull).toList());
-        event.getRareTrades().addAll(additionalRareTrades.stream().filter(Objects::nonNull).toList());
+        return additionalRareTrades;
     }
 
     public static class SimpleTrade implements VillagerTrades.ItemListing {
