@@ -16,7 +16,7 @@
 - Freeze durations from ice spells can now be changed by addons; default values are unchanged
 - Ally rules are the same everywhere: spells, summons, heals, taunts and AI targets ask one relation (friend, neutral or hostile) instead of separate checks
   - Spell projectiles and area effects pass through anyone they cannot hurt, including players with PvP off and teammates with friendly fire off
-  - Summons and tamed pets count as their owner, at any depth. With `canAttackOwnSummons` on, owners hurt their own summons and pets with direct hits, while their spell projectiles pass through; summons never hurt their owner or each other
+  - Summons and tamed pets count as their owner, at any depth. With `canAttackOwnSummons` on, owners, their spells and their projectiles hurt their own summons and pets; summons never hurt their owner or each other
   - Sweep attacks spare your own summons
   - Entities allied through `isAlliedTo` are friends, and so are their summons, pets and spells. Mods that override `isAlliedTo` get this without extra work
   - With PvP off, all players are friends: they cannot hurt each other and can heal each other, whatever their teams

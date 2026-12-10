@@ -29,12 +29,20 @@ public enum Allyship {
         if (actor == null) {
             return NEUTRAL;
         }
-        Entity actorRoot = root(actor);
-        Entity recipientRoot = root(recipient);
+        Entity actorRoot = resolveOwnerChain(actor);
+        Entity recipientRoot = resolveOwnerChain(recipient);
         if (actorRoot == recipientRoot) {
-            // owners may strike what they own when configured, never the reverse
-            boolean ownerStrikesOwned = actor == actorRoot && recipient != actorRoot;
-            return ownerStrikesOwned && canAttackOwnSummons() ? NEUTRAL : FRIEND;
+            if (!canAttackOwnSummons()) {
+                return FRIEND;
+            }
+            if (recipient == actorRoot) {
+                return FRIEND;
+            }
+            boolean isOwnerProjectile = !(actor instanceof LivingEntity) && ownerOf(actor) == actorRoot;
+            if (actor != actorRoot && !isOwnerProjectile) {
+                return FRIEND;
+            }
+            return NEUTRAL;
         }
         if (actorRoot.isPassengerOfSameVehicle(recipientRoot)) {
             return FRIEND;
@@ -70,8 +78,9 @@ public enum Allyship {
     public static boolean canHurt(DamageSource source, Entity recipient) {
         Entity actor = source.getEntity();
         Entity direct = source.getDirectEntity();
-        // judge by the striking entity when it acts for the cause
-        if (direct != null && (actor == null || root(direct) == root(actor))) {
+        // when both entities have the same owner, or the owner is missing,
+        // perform the ally check between the entities themselves, since owners are allowed to (sometimes) damage their own summons
+        if (direct != null && (actor == null || resolveOwnerChain(direct) == resolveOwnerChain(actor))) {
             actor = direct;
         }
         return canHurt(actor, recipient);
@@ -85,20 +94,19 @@ public enum Allyship {
         return allyshipBetween(actor, recipient) == HOSTILE;
     }
 
-    public static Entity root(Entity entity) {
+    public static Entity resolveOwnerChain(Entity entity) {
         Entity root = entity;
         for (int i = 0; i < MAX_CHAIN_LENGTH; i++) {
-            Entity owner = owner(root);
+            Entity owner = ownerOf(root);
             if (owner == null) {
                 return root;
             }
             root = owner;
         }
-        // a chain with no end has no root, so every root is its own root
         return entity;
     }
 
-    private static @Nullable Entity owner(Entity entity) {
+    private static @Nullable Entity ownerOf(Entity entity) {
         Entity summoner = SummonManager.getOwner(entity);
         if (summoner != null) {
             return summoner;
@@ -112,12 +120,12 @@ public enum Allyship {
         return null;
     }
 
-    private static boolean isAggressiveTowards(Entity entity, Entity otherRoot) {
-        return hasRoot(getMobTarget(entity), otherRoot) || hasRoot(getNeutralAngerTarget(entity), otherRoot);
+    private static boolean isAggressiveTowards(Entity entity, Entity otherOwner) {
+        return hasSameOwner(getMobTarget(entity), otherOwner) || hasSameOwner(getNeutralAngerTarget(entity), otherOwner);
     }
 
-    private static boolean hasRoot(@Nullable Entity entity, Entity root) {
-        return entity != null && root(entity) == root;
+    private static boolean hasSameOwner(@Nullable Entity entity, Entity owner) {
+        return entity != null && resolveOwnerChain(entity) == owner;
     }
 
     private static @Nullable Entity getMobTarget(Entity entity) {

@@ -422,7 +422,7 @@ public class ServerPlayerEvents {
             if (SummonManager.getOwner(entity) != null && newTarget instanceof IMagicSummon) {
                 // a summon may join a fight its owner is in
                 boolean fighting = entity.getLastHurtMob() == newTarget || entity.getLastHurtByMob() == newTarget
-                        || (Allyship.root(entity) instanceof LivingEntity owner && (owner.getLastHurtMob() == newTarget || owner.getLastHurtByMob() == newTarget));
+                        || (Allyship.resolveOwnerChain(entity) instanceof LivingEntity owner && (owner.getLastHurtMob() == newTarget || owner.getLastHurtByMob() == newTarget));
                 if (!Allyship.canTarget(entity, newTarget) && !(fighting && Allyship.canHurt(entity, newTarget))) {
                     event.setCanceled(true);
                     return;

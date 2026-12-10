@@ -16,8 +16,8 @@ public class AllyshipAllianceMixin {
         if (SummonManager.getOwner(self) == null && SummonManager.getOwner(other) == null) {
             return;
         }
-        Entity selfRoot = Allyship.root(self);
-        Entity otherRoot = Allyship.root(other);
+        Entity selfRoot = Allyship.resolveOwnerChain(self);
+        Entity otherRoot = Allyship.resolveOwnerChain(other);
         if (selfRoot != self || otherRoot != other) {
             cir.setReturnValue(selfRoot == otherRoot || selfRoot.isAlliedTo(otherRoot));
         }

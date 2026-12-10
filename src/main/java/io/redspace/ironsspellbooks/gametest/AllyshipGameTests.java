@@ -256,7 +256,9 @@ public class AllyshipGameTests {
             helper.assertTrue(Allyship.allyshipBetween(arrow, me) == Allyship.FRIEND, "an own arrow never hits its shooter");
             helper.assertTrue(Allyship.allyshipBetween(me, summon) == Allyship.NEUTRAL, "owner config on");
             helper.assertTrue(Allyship.allyshipBetween(summon, me) == Allyship.FRIEND, "a summon never hurts its owner");
-            helper.assertTrue(Allyship.allyshipBetween(arrow, summon) == Allyship.FRIEND, "own projectiles pass through own summons");
+            helper.assertTrue(Allyship.allyshipBetween(arrow, summon) == Allyship.NEUTRAL, "owner config covers the owner's projectiles");
+            Arrow summonArrow = new Arrow(helper.getLevel(), summon, new ItemStack(Items.ARROW), null);
+            helper.assertTrue(Allyship.allyshipBetween(summonArrow, sibling) == Allyship.FRIEND, "a summon's projectile spares its sibling");
             helper.assertTrue(Allyship.allyshipBetween(me, wolf) == Allyship.NEUTRAL, "owner config covers pets");
             assertBoth(helper, summon, sibling, Allyship.FRIEND);
             DamageSource melee = new DamageSource(helper.getLevel().damageSources().mobAttack(summon).typeHolder(), summon, me);
@@ -299,12 +301,12 @@ public class AllyshipGameTests {
         Mob y = ownedBy(still(helper, EntityType.ZOMBIE), x);
         Mob z = ownedBy(still(helper, EntityType.ZOMBIE), y);
         SummonManager.setOwner(x, z);
-        helper.assertTrue(Allyship.root(x) == x, "an owner loop has no root");
+        helper.assertTrue(Allyship.resolveOwnerChain(x) == x, "an owner loop has no root");
         x.isAlliedTo(still(helper, EntityType.VILLAGER));
         Player me = player(helper);
         Mob orphan = ownedBy(still(helper, EntityType.ZOMBIE), me);
         me.discard();
-        helper.assertTrue(Allyship.root(orphan) == orphan, "an unloaded owner ends the chain");
+        helper.assertTrue(Allyship.resolveOwnerChain(orphan) == orphan, "an unloaded owner ends the chain");
         helper.succeed();
     }
 
@@ -328,16 +330,16 @@ public class AllyshipGameTests {
     public static void spellEntitiesCountAsTheirOwner(GameTestHelper helper) {
         Player me = player(helper);
         try {
-            helper.assertTrue(Allyship.root(new IceTombEntity(helper.getLevel(), me)) == me, "an ice tomb resolves to its owner");
+            helper.assertTrue(Allyship.resolveOwnerChain(new IceTombEntity(helper.getLevel(), me)) == me, "an ice tomb resolves to its owner");
             EnderChain chain = new EnderChain(helper.getLevel(), me, still(helper, EntityType.ZOMBIE), Vec3.ZERO);
-            helper.assertTrue(Allyship.root(chain) == me, "an ender chain resolves to its owner");
+            helper.assertTrue(Allyship.resolveOwnerChain(chain) == me, "an ender chain resolves to its owner");
             Entity fireflies = new FireflySwarmProjectile(helper.getLevel(), me, null, 1);
-            helper.assertTrue(Allyship.root(fireflies) == me, "a firefly swarm resolves to its owner");
+            helper.assertTrue(Allyship.resolveOwnerChain(fireflies) == me, "a firefly swarm resolves to its owner");
             Entity wisp = new WispEntity(helper.getLevel(), me, 1, 0, 0);
-            helper.assertTrue(Allyship.root(wisp) == me, "a wisp resolves to its owner");
+            helper.assertTrue(Allyship.resolveOwnerChain(wisp) == me, "a wisp resolves to its owner");
             PortalEntity portal = new PortalEntity(EntityRegistry.PORTAL.get(), helper.getLevel());
             portal.setOwnerUUID(me.getUUID());
-            helper.assertTrue(Allyship.root(portal) == me, "a portal resolves to its owner");
+            helper.assertTrue(Allyship.resolveOwnerChain(portal) == me, "a portal resolves to its owner");
         } finally {
             me.discard();
         }
