@@ -5,9 +5,9 @@
       "condition": "minecraft:entity_properties",
       "entity": "this",
       "predicate": {
-        "type": "minecraft:hoglin"
+        "type": "minecraft:blaze"
       }
     }
   ],
-  "key": "irons_spellbooks:entities/additional_hoglin_loot"
+  "key": "irons_spellbooks:entities/additional_blaze_loot"
 }

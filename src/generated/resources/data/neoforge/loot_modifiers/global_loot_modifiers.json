@@ -1,5 +1,4 @@
 {
-  "replace": false,
   "entries": [
     "irons_spellbooks:entity_drops/stray_modifier",
     "irons_spellbooks:entity_drops/hoglin_modifier",
@@ -20,5 +19,6 @@
     "irons_spellbooks:trial_chamber_modifiers/regular_vault_modifier",
     "irons_spellbooks:trial_chamber_modifiers/regular_spawner_consumable_modifier",
     "irons_spellbooks:trial_chamber_modifiers/ominous_spawner_consumable_modifier"
-  ]
+  ],
+  "replace": false
 }

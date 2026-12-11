@@ -5,9 +5,9 @@
       "condition": "minecraft:entity_properties",
       "entity": "this",
       "predicate": {
-        "type": "minecraft:evoker"
+        "type": "minecraft:ender_dragon"
       }
     }
   ],
-  "key": "irons_spellbooks:entities/additional_evoker_loot"
+  "key": "irons_spellbooks:entities/additional_dragon_loot"
 }

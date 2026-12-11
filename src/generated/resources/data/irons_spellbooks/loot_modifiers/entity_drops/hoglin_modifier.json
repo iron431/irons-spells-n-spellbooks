@@ -5,9 +5,9 @@
       "condition": "minecraft:entity_properties",
       "entity": "this",
       "predicate": {
-        "type": "minecraft:ender_dragon"
+        "type": "minecraft:hoglin"
       }
     }
   ],
-  "key": "irons_spellbooks:entities/additional_dragon_loot"
+  "key": "irons_spellbooks:entities/additional_hoglin_loot"
 }
