@@ -40,7 +40,7 @@ public class IronBlockTagsProvider extends BlockTagsProvider {
                 Blocks.POLISHED_BLACKSTONE_STAIRS,
                 Blocks.POLISHED_BLACKSTONE_BRICKS,
                 Blocks.POLISHED_BLACKSTONE_BRICK_STAIRS
-        );
+            );
 
         tag(ModTags.GUARDED_BY_WIZARDS)
             .addTag(Tags.Blocks.CHESTS)
@@ -53,13 +53,13 @@ public class IronBlockTagsProvider extends BlockTagsProvider {
                 Blocks.STONE_BRICK_SLAB,
                 Blocks.CRACKED_STONE_BRICKS,
                 Blocks.COBBLED_DEEPSLATE
-        );
+            );
 
         tag(ModTags.PREVENT_POCKET_DIMENSION_PLACEMENT)
             .add(
                 Blocks.RESPAWN_ANCHOR,
                 BlockRegistry.PORTAL_FRAME.get()
-        )
+            )
             .addOptionalTag(ResourceLocation.fromNamespaceAndPath("waystones", "waystones"))
             .addOptionalTag(ResourceLocation.fromNamespaceAndPath("waystones", "sharestones"))
             .addOptionalTag(ResourceLocation.fromNamespaceAndPath("waystones", "portstones"))
@@ -76,7 +76,7 @@ public class IronBlockTagsProvider extends BlockTagsProvider {
                 Blocks.RED_SANDSTONE,
                 Blocks.CALCITE,
                 Blocks.SMOOTH_BASALT
-        )
+            )
             .addTag(BlockTags.BASE_STONE_OVERWORLD)
             .addTag(BlockTags.BASE_STONE_NETHER)
             .addTag(BlockTags.DIRT)
@@ -88,15 +88,13 @@ public class IronBlockTagsProvider extends BlockTagsProvider {
             .addTag(BlockTags.WART_BLOCKS);
 
         tag(BlockTags.ENCHANTMENT_POWER_PROVIDER)
-            .add(
-                BlockRegistry.WISEWOOD_BOOKSHELF.get()
-        );
+            .add(BlockRegistry.WISEWOOD_BOOKSHELF.get());
 
         tag(BlockTags.FEATURES_CANNOT_REPLACE)
             .add(
                 Blocks.BARREL,
                 Blocks.ANCIENT_DEBRIS
-        );
+            );
 
         tag(BlockTags.INCORRECT_FOR_DIAMOND_TOOL)
             .addTag(Tags.Blocks.NEEDS_NETHERITE_TOOL);
@@ -117,14 +115,14 @@ public class IronBlockTagsProvider extends BlockTagsProvider {
             .add(
                 BlockRegistry.VOIDSTONE.get(),
                 BlockRegistry.POCKET_PORTAL_FRAME.get()
-        );
+            );
 
         tag(BlockTags.MINEABLE_WITH_AXE)
             .add(
                 BlockRegistry.INSCRIPTION_TABLE_BLOCK.get(),
                 BlockRegistry.WISEWOOD_BOOKSHELF.get(),
                 BlockRegistry.WISEWOOD_CHISELLED_BOOKSHELF.get()
-        );
+            );
 
         tag(BlockTags.MINEABLE_WITH_PICKAXE)
             .add(
@@ -143,12 +141,10 @@ public class IronBlockTagsProvider extends BlockTagsProvider {
                 BlockRegistry.BONE_VAULT_BLOCK.get(),
                 BlockRegistry.CINDEROUS_VAULT_BLOCK.get(),
                 BlockRegistry.TYROS_STATUE_BLOCK.get()
-        );
+            );
 
         tag(Tags.Blocks.BOOKSHELVES)
-            .add(
-                BlockRegistry.WISEWOOD_BOOKSHELF.get()
-        );
+            .add(BlockRegistry.WISEWOOD_BOOKSHELF.get());
 
         tag(Tags.Blocks.ORES)
             .addTag(ModTags.ORES_MITHRIL_BLOCK);
@@ -157,22 +153,18 @@ public class IronBlockTagsProvider extends BlockTagsProvider {
             .add(
                 BlockRegistry.MITHRIL_ORE.get(),
                 BlockRegistry.MITHRIL_ORE_DEEPSLATE.get()
-        );
+            );
 
         tag(Tags.Blocks.ORES_IN_GROUND_DEEPSLATE)
-            .add(
-                BlockRegistry.MITHRIL_ORE_DEEPSLATE.get()
-        );
+            .add(BlockRegistry.MITHRIL_ORE_DEEPSLATE.get());
 
         tag(Tags.Blocks.ORES_IN_GROUND_STONE)
-            .add(
-                BlockRegistry.MITHRIL_ORE.get()
-        );
+            .add(BlockRegistry.MITHRIL_ORE.get());
 
         tag(Tags.Blocks.NEEDS_NETHERITE_TOOL)
             .add(
                 BlockRegistry.MITHRIL_ORE.get(),
                 BlockRegistry.MITHRIL_ORE_DEEPSLATE.get()
-        );
+            );
     }
 }

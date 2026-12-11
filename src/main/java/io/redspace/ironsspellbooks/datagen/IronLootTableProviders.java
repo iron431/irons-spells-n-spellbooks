@@ -6,19 +6,19 @@ import io.redspace.ironsspellbooks.loot.RandomizeSpellFunction;
 import io.redspace.ironsspellbooks.loot.SpellFilter;
 import io.redspace.ironsspellbooks.registries.BlockRegistry;
 import io.redspace.ironsspellbooks.registries.ItemRegistry;
+import net.minecraft.advancements.critereon.StatePropertiesPredicate;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.data.loot.BlockLootSubProvider;
-import net.minecraft.advancements.critereon.StatePropertiesPredicate;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.item.enchantment.LevelBasedValue;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.storage.loot.LootPool;
 import net.minecraft.world.level.storage.loot.LootTable;
-import net.minecraft.world.item.enchantment.Enchantments;
-import net.minecraft.world.item.enchantment.LevelBasedValue;
 import net.minecraft.world.level.storage.loot.entries.LootItem;
 import net.minecraft.world.level.storage.loot.entries.LootPoolSingletonContainer;
 import net.minecraft.world.level.storage.loot.functions.LootItemFunction;
@@ -99,9 +99,9 @@ public class IronLootTableProviders {
                     .setRolls(ConstantValue.exactly(1))
                     .add(LootItem.lootTableItem(Items.IRON_NUGGET)
                             .setWeight(3)
-                            .apply(SetItemCountFunction.setCount(UniformGenerator.between(5, 13))))
+                            .apply(count(5, 13)))
                     .add(LootItem.lootTableItem(Items.GOLD_NUGGET)
-                            .apply(SetItemCountFunction.setCount(UniformGenerator.between(5, 13))))));
+                            .apply(count(5, 13)))));
             this.add(BlockRegistry.ICE_SPIDER_EGG.get(), block -> LootTable.lootTable().withPool(LootPool.lootPool()
                     .setRolls(ConstantValue.exactly(1))
                     .when(this.hasSilkTouch())

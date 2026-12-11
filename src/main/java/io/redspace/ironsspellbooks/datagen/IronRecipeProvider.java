@@ -854,6 +854,7 @@ public class IronRecipeProvider extends RecipeProvider {
         var egg = Ingredient.of(ItemRegistry.PREPARED_ICE_SPIDER_EGG.get());
         var cookedEgg = ItemRegistry.COOKED_ICE_SPIDER_EGG_BLOCK_ITEM.get();
         iceSpiderEggCooking(output, "cooked_ice_spider_egg_from_campfire_cooking", SimpleCookingRecipeBuilder.campfireCooking(egg, RecipeCategory.FOOD, cookedEgg, 0.35f, 600));
+        // The cooking builder files a block item under the blocks category, so build the recipe directly.
         output.accept(IronsSpellbooks.id("cooked_ice_spider_egg_from_smelting"),
                 new SmeltingRecipe("", CookingBookCategory.FOOD, egg, new ItemStack(cookedEgg), 0.35f, 200),
                 null

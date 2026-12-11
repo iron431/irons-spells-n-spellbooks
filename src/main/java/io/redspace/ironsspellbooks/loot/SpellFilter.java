@@ -15,7 +15,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.function.Function;
 import java.util.function.Predicate;
 
 public class SpellFilter {
@@ -57,7 +56,7 @@ public class SpellFilter {
 
     private static final Codec<SpellFilter> NO_FILTER_CODEC = Codec.unit(new SpellFilter());
     public static final Codec<SpellFilter> CODEC = Codec.either(SCHOOL_CODEC, SPELLS_CODEC).xmap(
-            either -> either.map(Function.identity(), Function.identity()),
+            Either::unwrap,
             SpellFilter::toEither
     );
 

@@ -54,7 +54,7 @@ public class DataGenerators {
                         new LootTableProvider.SubProviderEntry(IronEntityLoot::new, LootContextParamSets.ENTITY),
                         new LootTableProvider.SubProviderEntry(IronGenericLoot::new, LootContextParamSets.ALL_PARAMS)
                 ),
-                provider
+                lookupProvider
         ));
         generator.addProvider(event.includeServer(), new IronRecipeProvider(output, lookupProvider));
         generator.addProvider(event.includeServer(), new IronGlobalLootModifierProvider(output, lookupProvider));

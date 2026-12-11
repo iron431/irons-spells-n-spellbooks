@@ -37,7 +37,7 @@ public class IronItemTagsProvider extends ItemTagsProvider {
                 ItemRegistry.RUINED_BOOK.get(),
                 ItemRegistry.UNCHAINED_BOOK.get(),
                 ItemRegistry.THE_CHRONICLE.get()
-        )
+            )
             .addTag(ModTags.SPELLBOOK_CURIO);
 
         tag(ModTags.ARCANE_INGOT_BASE)
@@ -46,44 +46,28 @@ public class IronItemTagsProvider extends ItemTagsProvider {
             .addTag(Tags.Items.INGOTS_GOLD);
 
         tag(ModTags.BLOOD_FOCUS)
-            .add(
-                ItemRegistry.BLOOD_VIAL.get()
-        );
+            .add(ItemRegistry.BLOOD_VIAL.get());
 
         tag(ModTags.DEAD_KING_RESPAWNABLE)
-            .add(
-                ItemRegistry.DEAD_KING_PHYLACTERY.get()
-        );
+            .add(ItemRegistry.DEAD_KING_PHYLACTERY.get());
 
         tag(ModTags.ELDRITCH_FOCUS)
-            .add(
-                Items.ECHO_SHARD
-        );
+            .add(Items.ECHO_SHARD);
 
         tag(ModTags.ENDER_FOCUS)
-            .add(
-                Items.ENDER_PEARL
-        );
+            .add(Items.ENDER_PEARL);
 
         tag(ModTags.EVOCATION_FOCUS)
-            .add(
-                Items.EMERALD
-        );
+            .add(Items.EMERALD);
 
         tag(ModTags.FIRE_FOCUS)
-            .add(
-                Items.BLAZE_ROD
-        );
+            .add(Items.BLAZE_ROD);
 
         tag(ModTags.HOLY_FOCUS)
-            .add(
-                ItemRegistry.DIVINE_PEARL.get()
-        );
+            .add(ItemRegistry.DIVINE_PEARL.get());
 
         tag(ModTags.ICE_FOCUS)
-            .add(
-                ItemRegistry.FROZEN_BONE_SHARD.get()
-        );
+            .add(ItemRegistry.FROZEN_BONE_SHARD.get());
 
         tag(ModTags.INSCRIBED_RUNES)
             .add(
@@ -98,12 +82,10 @@ public class IronItemTagsProvider extends ItemTagsProvider {
                 ItemRegistry.MANA_RUNE.get(),
                 ItemRegistry.PROTECTION_RUNE.get(),
                 ItemRegistry.COOLDOWN_RUNE.get()
-        );
+            );
 
         tag(ModTags.LIGHTNING_FOCUS)
-            .add(
-                ItemRegistry.LIGHTNING_BOTTLE.get()
-        );
+            .add(ItemRegistry.LIGHTNING_BOTTLE.get());
 
         tag(ModTags.LOOTABLE_FOCUS)
             .addTag(ModTags.SCHOOL_FOCUS)
@@ -115,9 +97,7 @@ public class IronItemTagsProvider extends ItemTagsProvider {
             .addOptional(ResourceLocation.fromNamespaceAndPath("irons_spellbooks", "arcane_salvage"));
 
         tag(ModTags.NATURE_FOCUS)
-            .add(
-                Items.POISONOUS_POTATO
-        );
+            .add(Items.POISONOUS_POTATO);
 
         tag(ModTags.PATCHOULI_DROP)
             .addOptional(ResourceLocation.fromNamespaceAndPath("patchouli", "guide_book"));
@@ -141,34 +121,26 @@ public class IronItemTagsProvider extends ItemTagsProvider {
                 ItemRegistry.LIGHTNING_ROD_STAFF.get(),
                 ItemRegistry.BLOOD_STAFF.get(),
                 ItemRegistry.PYRIUM_STAFF.get()
-        );
+            );
 
         tag(ModTags.TWILIGHT_GALE_CRYSTAL)
-            .add(
-                Items.QUARTZ
-        )
+            .add(Items.QUARTZ)
             .addOptional(ResourceLocation.fromNamespaceAndPath("irons_jewelry", "moonstone"));
 
         tag(ModTags.BASE_WIZARD_BOOTS)
-            .add(
-                ItemRegistry.WIZARD_BOOTS.get()
-        );
+            .add(ItemRegistry.WIZARD_BOOTS.get());
 
         tag(ModTags.BASE_WIZARD_CHESTPLATE)
-            .add(
-                ItemRegistry.WIZARD_CHESTPLATE.get()
-        );
+            .add(ItemRegistry.WIZARD_CHESTPLATE.get());
 
         tag(ModTags.BASE_WIZARD_HELMET)
             .add(
                 ItemRegistry.WIZARD_HELMET.get(),
                 ItemRegistry.WIZARD_HAT.get()
-        );
+            );
 
         tag(ModTags.BASE_WIZARD_LEGGINGS)
-            .add(
-                ItemRegistry.WIZARD_LEGGINGS.get()
-        );
+            .add(ItemRegistry.WIZARD_LEGGINGS.get());
 
         tag(ModTags.ARMOR_BOOTS)
             .add(
@@ -185,7 +157,7 @@ public class IronItemTagsProvider extends ItemTagsProvider {
                 ItemRegistry.NETHERITE_MAGE_BOOTS.get(),
                 ItemRegistry.BOOTS_OF_SPEED.get(),
                 ItemRegistry.WIZARD_BOOTS.get()
-        );
+            );
 
         tag(ModTags.ARMOR_CHESTPLATES)
             .add(
@@ -203,7 +175,7 @@ public class IronItemTagsProvider extends ItemTagsProvider {
                 ItemRegistry.PALADIN_CHESTPLATE.get(),
                 ItemRegistry.WIZARD_CHESTPLATE.get(),
                 ItemRegistry.INFERNAL_SORCERER_CHESTPLATE.get()
-        );
+            );
 
         tag(ModTags.ARMOR_HELMETS)
             .add(
@@ -221,7 +193,7 @@ public class IronItemTagsProvider extends ItemTagsProvider {
                 ItemRegistry.NETHERITE_MAGE_HELMET.get(),
                 ItemRegistry.WIZARD_HELMET.get(),
                 ItemRegistry.WIZARD_HAT.get()
-        );
+            );
 
         tag(ModTags.ARMOR_LEGGINGS)
             .add(
@@ -237,14 +209,14 @@ public class IronItemTagsProvider extends ItemTagsProvider {
                 ItemRegistry.PLAGUED_LEGGINGS.get(),
                 ItemRegistry.NETHERITE_MAGE_LEGGINGS.get(),
                 ItemRegistry.WIZARD_LEGGINGS.get()
-        );
+            );
 
         tag(ItemTags.BOOKSHELF_BOOKS)
             .add(
                 ItemRegistry.CHAINED_BOOK.get(),
                 ItemRegistry.FURLED_MAP.get(),
                 ItemRegistry.ANCIENT_FURLED_MAP.get()
-        )
+            )
             .addTag(ModTags.ADD_TO_LECTERN_AND_BOOKSHELF);
 
         tag(ItemTags.CHEST_ARMOR)
@@ -261,15 +233,13 @@ public class IronItemTagsProvider extends ItemTagsProvider {
                 ItemRegistry.NETHERITE_MAGE_LEGGINGS.get(),
                 ItemRegistry.NETHERITE_MAGE_CHESTPLATE.get(),
                 ItemRegistry.NETHERITE_MAGE_HELMET.get()
-        );
+            );
 
         tag(ItemTags.FOOT_ARMOR)
             .addTag(ModTags.ARMOR_BOOTS);
 
         tag(ItemTags.FREEZE_IMMUNE_WEARABLES)
-            .add(
-                ItemRegistry.FROSTWARD_RING.get()
-        );
+            .add(ItemRegistry.FROSTWARD_RING.get());
 
         tag(ItemTags.HEAD_ARMOR)
             .addTag(ModTags.ARMOR_HELMETS);
@@ -293,20 +263,16 @@ public class IronItemTagsProvider extends ItemTagsProvider {
                 ItemRegistry.HELLRAZOR.get(),
                 ItemRegistry.ICE_GREATSWORD.get(),
                 ItemRegistry.TWILIGHT_GALE.get()
-        );
+            );
 
         tag(ItemTags.TRIMMABLE_ARMOR)
             .remove(ModTags.ARMOR_BOOTS, ModTags.ARMOR_LEGGINGS, ModTags.ARMOR_CHESTPLATES, ModTags.ARMOR_HELMETS);
 
         tag(ItemTags.CROSSBOW_ENCHANTABLE)
-            .add(
-                ItemRegistry.AUTOLOADER_CROSSBOW.get()
-        );
+            .add(ItemRegistry.AUTOLOADER_CROSSBOW.get());
 
         tag(ItemTags.DURABILITY_ENCHANTABLE)
-            .add(
-                ItemRegistry.AUTOLOADER_CROSSBOW.get()
-        );
+            .add(ItemRegistry.AUTOLOADER_CROSSBOW.get());
 
         tag(ItemTags.SHARP_WEAPON_ENCHANTABLE)
             .addTag(ModTags.STAFF);
@@ -318,9 +284,7 @@ public class IronItemTagsProvider extends ItemTagsProvider {
             .addTag(ModTags.STAFF);
 
         tag(Tags.Items.INGOTS)
-            .add(
-                ItemRegistry.ARCANE_INGOT.get()
-        )
+            .add(ItemRegistry.ARCANE_INGOT.get())
             .addTag(ModTags.MITHRIL_INGOT)
             .addTag(ModTags.INGOTS_PYRIUM);
 
@@ -328,24 +292,16 @@ public class IronItemTagsProvider extends ItemTagsProvider {
             .addTag(ModTags.RAW_MATERIALS_MITHRIL);
 
         tag(ModTags.MITHRIL_INGOT)
-            .add(
-                ItemRegistry.MITHRIL_INGOT.get()
-        );
+            .add(ItemRegistry.MITHRIL_INGOT.get());
 
         tag(ModTags.INGOTS_PYRIUM)
-            .add(
-                ItemRegistry.PYRIUM_INGOT.get()
-        );
+            .add(ItemRegistry.PYRIUM_INGOT.get());
 
         tag(ModTags.RAW_MATERIALS_MITHRIL)
-            .add(
-                ItemRegistry.RAW_MITHRIL.get()
-        );
+            .add(ItemRegistry.RAW_MITHRIL.get());
 
         tag(Tags.Items.TOOLS_CROSSBOW)
-            .add(
-                ItemRegistry.AUTOLOADER_CROSSBOW.get()
-        );
+            .add(ItemRegistry.AUTOLOADER_CROSSBOW.get());
 
         tag(Tags.Items.MELEE_WEAPON_TOOLS)
             .add(
@@ -358,12 +314,10 @@ public class IronItemTagsProvider extends ItemTagsProvider {
                 ItemRegistry.LEGIONNAIRE_FLAMBERGE.get(),
                 ItemRegistry.HELLRAZOR.get(),
                 ItemRegistry.DECREPIT_SCYTHE.get()
-        );
+            );
 
         tag(Tags.Items.RANGED_WEAPON_TOOLS)
-            .add(
-                ItemRegistry.AUTOLOADER_CROSSBOW.get()
-        );
+            .add(ItemRegistry.AUTOLOADER_CROSSBOW.get());
 
         tag(ModTags.CURIO_NECKLACE)
             .add(
@@ -373,7 +327,7 @@ public class IronItemTagsProvider extends ItemTagsProvider {
                 ItemRegistry.CONCENTRATION_AMULET.get(),
                 ItemRegistry.AMETHYST_RESONANCE_NECKLACE.get(),
                 ItemRegistry.TELEPORTATION_AMULET.get()
-        )
+            )
             .addOptional(ResourceLocation.fromNamespaceAndPath("irons_spellbooks", "enchanted_ward_amulet"));
 
         tag(ModTags.CURIO_RING)
@@ -393,7 +347,7 @@ public class IronItemTagsProvider extends ItemTagsProvider {
                 ItemRegistry.VISIBILITY_RING.get(),
                 ItemRegistry.SIGNET_OF_THE_BETRAYER.get(),
                 ItemRegistry.WICKED_BONE_RING.get()
-        );
+            );
 
         tag(ModTags.SPELLBOOK_CURIO)
             .add(
@@ -413,6 +367,6 @@ public class IronItemTagsProvider extends ItemTagsProvider {
                 ItemRegistry.NECRONOMICON.get(),
                 ItemRegistry.CURSED_DOLL_SPELLBOOK.get(),
                 ItemRegistry.ICE_SPELL_BOOK.get()
-        );
+            );
     }
 }
