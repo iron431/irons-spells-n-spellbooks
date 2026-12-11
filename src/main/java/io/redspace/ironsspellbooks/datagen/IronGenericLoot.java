@@ -155,7 +155,6 @@ public class IronGenericLoot implements LootTableSubProvider {
                                       .setWeight(2)
                                       .apply(SetPotionFunction.setPotion(Potions.HEALING)))
                         .add(LootItem.lootTableItem(Items.POTION)
-                                      
                                       .apply(SetPotionFunction.setPotion(Potions.STRONG_HEALING)))
                         .add(LootItem.lootTableItem(Items.NETHERITE_SCRAP))
                         .add(LootItem.lootTableItem(ItemRegistry.BLANK_RUNE.get()).setWeight(3))

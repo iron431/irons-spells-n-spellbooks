@@ -95,7 +95,6 @@ public class IronChestLoot implements LootTableSubProvider {
                 .withPool(LootPool.lootPool()
                         .setRolls(ConstantValue.exactly(1))
                         .add(LootItem.lootTableItem(ItemRegistry.ARCANE_ESSENCE.get())
-                                      
                                       .apply(count(1, 7))))
                 .withPool(LootPool.lootPool()
                         .setRolls(ConstantValue.exactly(1))
@@ -256,7 +255,6 @@ public class IronChestLoot implements LootTableSubProvider {
                         .setRolls(ConstantValue.exactly(1))
                         .when(LootItemRandomChanceCondition.randomChance(0.75f))
                         .add(LootItem.lootTableItem(ItemRegistry.ARCANE_ESSENCE.get())
-                                      
                                       .apply(count(1, 7))))
                 .withPool(LootPool.lootPool()
                         .setRolls(ConstantValue.exactly(1))
@@ -307,7 +305,6 @@ public class IronChestLoot implements LootTableSubProvider {
                         .add(LootItem.lootTableItem(Items.PAPER).setWeight(8).apply(count(2, 6)))
                         .add(LootItem.lootTableItem(Items.BOOK).setWeight(3).apply(count(1, 2)))
                         .add(LootItem.lootTableItem(ItemRegistry.ARCANE_ESSENCE.get())
-                                      
                                       .apply(count(1, 3))))
                 .withPool(LootPool.lootPool()
                         .setRolls(ConstantValue.exactly(1))
@@ -328,7 +325,6 @@ public class IronChestLoot implements LootTableSubProvider {
                 .withPool(LootPool.lootPool()
                         .setRolls(UniformGenerator.between(2, 3))
                         .add(LootItem.lootTableItem(ItemRegistry.ARCANE_ESSENCE.get())
-                                      
                                       .apply(count(1, 2)))
                         .add(LootItem.lootTableItem(ItemRegistry.SHRIVING_STONE.get()))
                         .add(NestedLootTable.lootTableReference(IronGenericLoot.ALL_FOCUSES)
