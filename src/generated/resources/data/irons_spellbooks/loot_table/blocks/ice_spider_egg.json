@@ -20,8 +20,8 @@
           }
         },
         {
-          "condition": "minecraft:block_state_property",
           "block": "irons_spellbooks:ice_spider_egg",
+          "condition": "minecraft:block_state_property",
           "properties": {
             "frosted": "false"
           }
@@ -35,5 +35,6 @@
       ],
       "rolls": 1.0
     }
-  ]
+  ],
+  "random_sequence": "irons_spellbooks:blocks/ice_spider_egg"
 }

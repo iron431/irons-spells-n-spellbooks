@@ -1,13 +1,22 @@
 package io.redspace.ironsspellbooks.datagen;
 
+import io.redspace.ironsspellbooks.block.ice_spider_egg.IceSpiderEggBlock;
 import io.redspace.ironsspellbooks.registries.BlockRegistry;
 import io.redspace.ironsspellbooks.registries.ItemRegistry;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.loot.BlockLootSubProvider;
+import net.minecraft.advancements.critereon.StatePropertiesPredicate;
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ItemLike;
+import net.minecraft.world.level.storage.loot.LootPool;
 import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.loot.entries.LootItem;
+import net.minecraft.world.level.storage.loot.functions.SetItemCountFunction;
+import net.minecraft.world.level.storage.loot.predicates.LootItemBlockStatePropertyCondition;
+import net.minecraft.world.level.storage.loot.providers.number.ConstantValue;
+import net.minecraft.world.level.storage.loot.providers.number.UniformGenerator;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -40,6 +49,34 @@ public class IronLootTableProviders {
             this.add(BlockRegistry.BRAZIER_FIRE.get(), p_249875_ -> this.createSingleItemTable(ItemRegistry.BRAZIER_ITEM.get()));
             this.add(BlockRegistry.BRAZIER_SOUL.get(), p_249875_ -> this.createSingleItemTable(ItemRegistry.SOUL_BRAZIER_ITEM.get()));
             this.add(BlockRegistry.NETHER_BRICK_PILLAR.get(), p_249875_ -> this.createSingleItemTable(ItemRegistry.NETHER_BRICK_PILLAR_BLOCK_ITEM.get()));
+            this.add(BlockRegistry.ALCHEMIST_CAULDRON.get(), block -> this.unconditionalSingleItemTable(block));
+            this.add(BlockRegistry.ARCANE_ANVIL_BLOCK.get(), block -> this.unconditionalSingleItemTable(block));
+            this.add(BlockRegistry.FIREFLY_JAR.get(), block -> this.unconditionalSingleItemTable(block));
+            this.add(BlockRegistry.INSCRIPTION_TABLE_BLOCK.get(), block -> this.unconditionalSingleItemTable(block));
+            this.add(BlockRegistry.PEDESTAL_BLOCK.get(), block -> this.unconditionalSingleItemTable(block));
+            this.add(BlockRegistry.SCROLL_FORGE_BLOCK.get(), block -> this.unconditionalSingleItemTable(block));
+            this.add(BlockRegistry.TYROS_STATUE_BLOCK.get(), block -> this.unconditionalSingleItemTable(block));
+            this.add(BlockRegistry.BLOOD_CAULDRON_BLOCK.get(), block -> this.unconditionalSingleItemTable(Items.CAULDRON));
+            this.add(BlockRegistry.BOOK_STACK.get(), block -> this.createSingleItemTableWithSilkTouch(block, Items.BOOK, ConstantValue.exactly(3)));
+            this.add(BlockRegistry.ARMOR_PILE_BLOCK.get(), block -> LootTable.lootTable().withPool(LootPool.lootPool()
+                    .setRolls(ConstantValue.exactly(1))
+                    .add(LootItem.lootTableItem(Items.IRON_NUGGET)
+                            .setWeight(3)
+                            .apply(SetItemCountFunction.setCount(UniformGenerator.between(5, 13))))
+                    .add(LootItem.lootTableItem(Items.GOLD_NUGGET)
+                            .apply(SetItemCountFunction.setCount(UniformGenerator.between(5, 13))))));
+            this.add(BlockRegistry.ICE_SPIDER_EGG.get(), block -> LootTable.lootTable().withPool(LootPool.lootPool()
+                    .setRolls(ConstantValue.exactly(1))
+                    .when(this.hasSilkTouch())
+                    .when(LootItemBlockStatePropertyCondition.hasBlockStateProperties(block)
+                            .setProperties(StatePropertiesPredicate.Builder.properties().hasProperty(IceSpiderEggBlock.EGG_FROSTED, false)))
+                    .add(LootItem.lootTableItem(block))));
+        }
+
+        private LootTable.Builder unconditionalSingleItemTable(ItemLike item) {
+            return LootTable.lootTable().withPool(LootPool.lootPool()
+                    .setRolls(ConstantValue.exactly(1))
+                    .add(LootItem.lootTableItem(item)));
         }
 
         @Override
