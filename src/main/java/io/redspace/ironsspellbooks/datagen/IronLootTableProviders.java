@@ -1,9 +1,14 @@
 package io.redspace.ironsspellbooks.datagen;
 
+import io.redspace.ironsspellbooks.IronsSpellbooks;
 import io.redspace.ironsspellbooks.block.ice_spider_egg.IceSpiderEggBlock;
+import io.redspace.ironsspellbooks.loot.RandomizeSpellFunction;
+import io.redspace.ironsspellbooks.loot.SpellFilter;
 import io.redspace.ironsspellbooks.registries.BlockRegistry;
 import io.redspace.ironsspellbooks.registries.ItemRegistry;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.data.loot.BlockLootSubProvider;
 import net.minecraft.advancements.critereon.StatePropertiesPredicate;
 import net.minecraft.world.flag.FeatureFlags;
@@ -12,9 +17,15 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.storage.loot.LootPool;
 import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.item.enchantment.LevelBasedValue;
 import net.minecraft.world.level.storage.loot.entries.LootItem;
+import net.minecraft.world.level.storage.loot.entries.LootPoolSingletonContainer;
+import net.minecraft.world.level.storage.loot.functions.LootItemFunction;
 import net.minecraft.world.level.storage.loot.functions.SetItemCountFunction;
 import net.minecraft.world.level.storage.loot.predicates.LootItemBlockStatePropertyCondition;
+import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
+import net.minecraft.world.level.storage.loot.predicates.LootItemRandomChanceWithEnchantedBonusCondition;
 import net.minecraft.world.level.storage.loot.providers.number.ConstantValue;
 import net.minecraft.world.level.storage.loot.providers.number.UniformGenerator;
 
@@ -25,6 +36,32 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 public class IronLootTableProviders {
+    static ResourceKey<LootTable> key(String path) {
+        return ResourceKey.create(Registries.LOOT_TABLE, IronsSpellbooks.id(path));
+    }
+
+    static LootItemFunction.Builder count(float value) {
+        return SetItemCountFunction.setCount(ConstantValue.exactly(value));
+    }
+
+    static LootItemFunction.Builder count(float min, float max) {
+        return SetItemCountFunction.setCount(UniformGenerator.between(min, max));
+    }
+
+    static LootPoolSingletonContainer.Builder<?> scroll(float minQuality, float maxQuality) {
+        return scroll(minQuality, maxQuality, new SpellFilter());
+    }
+
+    static LootPoolSingletonContainer.Builder<?> scroll(float minQuality, float maxQuality, SpellFilter filter) {
+        return LootItem.lootTableItem(ItemRegistry.SCROLL.get())
+                .apply(RandomizeSpellFunction.builder(UniformGenerator.between(minQuality, maxQuality), filter));
+    }
+
+    static LootItemCondition.Builder lootingChance(HolderLookup.Provider registries, float unenchanted, float enchantedBase, float perLevel) {
+        var looting = registries.lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.LOOTING);
+        return () -> new LootItemRandomChanceWithEnchantedBonusCondition(unenchanted, new LevelBasedValue.Linear(enchantedBase, perLevel), looting);
+    }
+
     static class Block extends BlockLootSubProvider {
         HashSet<net.minecraft.world.level.block.Block> knownBlocks = new HashSet<>();
         private static final Set<Item> EXPLOSION_RESISTANT = Stream.of(

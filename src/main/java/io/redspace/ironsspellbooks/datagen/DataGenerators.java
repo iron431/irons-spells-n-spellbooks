@@ -46,7 +46,12 @@ public class DataGenerators {
         generator.addProvider(event.includeServer(), new IronBiomeTagsProvider(output, lookupProvider, helper));
         generator.addProvider(event.includeServer(), new LootTableProvider(output,
                 Set.of(),
-                List.of(new LootTableProvider.SubProviderEntry(IronLootTableProviders.Block::new, LootContextParamSets.BLOCK)),
+                List.of(
+                        new LootTableProvider.SubProviderEntry(IronLootTableProviders.Block::new, LootContextParamSets.BLOCK),
+                        new LootTableProvider.SubProviderEntry(IronChestLoot::new, LootContextParamSets.CHEST),
+                        new LootTableProvider.SubProviderEntry(IronEntityLoot::new, LootContextParamSets.ENTITY),
+                        new LootTableProvider.SubProviderEntry(IronGenericLoot::new, LootContextParamSets.ALL_PARAMS)
+                ),
                 provider
         ));
         generator.addProvider(event.includeServer(), new IronRecipeProvider(output, lookupProvider));

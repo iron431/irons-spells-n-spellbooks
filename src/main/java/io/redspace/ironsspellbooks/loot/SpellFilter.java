@@ -1,6 +1,7 @@
 package io.redspace.ironsspellbooks.loot;
 
 
+import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.redspace.ironsspellbooks.api.registry.SchoolRegistry;
@@ -13,6 +14,8 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.function.Function;
 import java.util.function.Predicate;
 
 public class SpellFilter {
@@ -53,7 +56,27 @@ public class SpellFilter {
             Codec.list(SpellRegistry.REGISTRY.byNameCodec()).fieldOf("spells").forGetter(f -> f.spells)).apply(builder, SpellFilter::new));
 
     private static final Codec<SpellFilter> NO_FILTER_CODEC = Codec.unit(new SpellFilter());
-    public static final Codec<SpellFilter> CODEC = Codec.withAlternative(SCHOOL_CODEC, SPELLS_CODEC);
+    public static final Codec<SpellFilter> CODEC = Codec.either(SCHOOL_CODEC, SPELLS_CODEC).xmap(
+            either -> either.map(Function.identity(), Function.identity()),
+            SpellFilter::toEither
+    );
+
+    private Either<SpellFilter, SpellFilter> toEither() {
+        if (schoolType != null) {
+            return Either.left(this);
+        }
+        return Either.right(this);
+    }
+
+    @Override
+    public boolean equals(Object other) {
+        return other instanceof SpellFilter filter && force == filter.force && Objects.equals(schoolType, filter.schoolType) && spells.equals(filter.spells);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(force, schoolType, spells);
+    }
 
     private boolean isSpellAllowed(AbstractSpell spell) {
         return spell.isEnabled() && (force || spell.allowLooting());
