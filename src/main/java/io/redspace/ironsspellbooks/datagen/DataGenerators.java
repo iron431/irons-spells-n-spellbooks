@@ -13,6 +13,7 @@ import net.minecraft.server.packs.metadata.pack.PackMetadataSection;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.common.data.AdvancementProvider;
 import net.neoforged.neoforge.common.data.DatapackBuiltinEntriesProvider;
 import net.neoforged.neoforge.common.data.ExistingFileHelper;
 import net.neoforged.neoforge.data.event.GatherDataEvent;
@@ -58,6 +59,7 @@ public class DataGenerators {
         generator.addProvider(event.includeServer(), new IronRecipeProvider(output, lookupProvider));
         generator.addProvider(event.includeServer(), new IronGlobalLootModifierProvider(output, lookupProvider));
         generator.addProvider(event.includeServer(), new IronCuriosProvider(output, helper, lookupProvider));
+        generator.addProvider(event.includeServer(), new AdvancementProvider(output, lookupProvider, helper, List.of(new IronAdvancementProvider())));
         //pack.mcmeta
         generator.addProvider(true, new PackMetadataGenerator(output).add(PackMetadataSection.TYPE, new PackMetadataSection(
                 Component.literal("Resources for Iron's Spells N Spellbooks"),

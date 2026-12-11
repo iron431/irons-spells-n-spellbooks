@@ -1,18 +1,4 @@
 {
-  "display": {
-    "icon": {
-      "id": "irons_spellbooks:common_ink"
-    },
-    "title": {
-      "translate": "advancements.irons_spellbooks.ink_root.title"
-    },
-    "description": {
-      "translate": "advancements.irons_spellbooks.ink_root.description"
-    },
-    "announce_to_chat": true,
-    "show_toast": true,
-    "frame": "task"
-  },
   "parent": "irons_spellbooks:irons_spellbooks/root",
   "criteria": {
     "requirement": {
@@ -31,5 +17,23 @@
       },
       "trigger": "minecraft:inventory_changed"
     }
-  }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.irons_spellbooks.ink_root.description"
+    },
+    "icon": {
+      "count": 1,
+      "id": "irons_spellbooks:common_ink"
+    },
+    "title": {
+      "translate": "advancements.irons_spellbooks.ink_root.title"
+    }
+  },
+  "requirements": [
+    [
+      "requirement"
+    ]
+  ],
+  "sends_telemetry_event": true
 }

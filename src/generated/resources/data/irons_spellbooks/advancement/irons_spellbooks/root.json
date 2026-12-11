@@ -4,9 +4,7 @@
       "conditions": {
         "items": [
           {
-            "items": [
-              "irons_spellbooks:inscription_table"
-            ]
+            "items": "irons_spellbooks:inscription_table"
           }
         ]
       },
@@ -19,9 +17,16 @@
     "description": {
       "translate": "advancements.irons_spellbooks.root.description"
     },
-    "frame": "task",
-    "hidden": false,
     "icon": {
+      "components": {
+        "irons_spellbooks:spell_container": {
+          "data": [],
+          "maxSpells": 8,
+          "mustEquip": true,
+          "spellWheel": true
+        }
+      },
+      "count": 1,
       "id": "irons_spellbooks:gold_spell_book"
     },
     "show_toast": false,
@@ -33,5 +38,6 @@
     [
       "inscription_table"
     ]
-  ]
+  ],
+  "sends_telemetry_event": true
 }

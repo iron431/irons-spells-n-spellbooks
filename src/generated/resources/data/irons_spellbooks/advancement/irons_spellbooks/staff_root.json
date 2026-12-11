@@ -1,19 +1,4 @@
 {
-  "display": {
-    "hidden": false,
-    "icon": {
-      "id": "irons_spellbooks:graybeard_staff"
-    },
-    "title": {
-      "translate": "advancements.irons_spellbooks.staff_root.title"
-    },
-    "description": {
-      "translate": "advancements.irons_spellbooks.staff_root.description"
-    },
-    "announce_to_chat": true,
-    "show_toast": true,
-    "frame": "task"
-  },
   "parent": "irons_spellbooks:irons_spellbooks/root",
   "criteria": {
     "requirement": {
@@ -31,5 +16,23 @@
       },
       "trigger": "minecraft:inventory_changed"
     }
-  }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.irons_spellbooks.staff_root.description"
+    },
+    "icon": {
+      "count": 1,
+      "id": "irons_spellbooks:graybeard_staff"
+    },
+    "title": {
+      "translate": "advancements.irons_spellbooks.staff_root.title"
+    }
+  },
+  "requirements": [
+    [
+      "requirement"
+    ]
+  ],
+  "sends_telemetry_event": true
 }

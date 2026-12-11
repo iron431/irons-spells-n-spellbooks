@@ -1,19 +1,4 @@
 {
-  "display": {
-    "hidden": true,
-    "icon": {
-      "id": "minecraft:skeleton_skull"
-    },
-    "title": {
-      "translate": "advancements.irons_spellbooks.enter_catacombs.title"
-    },
-    "description": {
-      "translate": "advancements.irons_spellbooks.enter_catacombs.description"
-    },
-    "announce_to_chat": true,
-    "show_toast": true,
-    "frame": "task"
-  },
   "parent": "irons_spellbooks:irons_spellbooks/make_wayward_compass",
   "criteria": {
     "in_catacombs": {
@@ -32,5 +17,24 @@
       },
       "trigger": "minecraft:location"
     }
-  }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.irons_spellbooks.enter_catacombs.description"
+    },
+    "hidden": true,
+    "icon": {
+      "count": 1,
+      "id": "minecraft:skeleton_skull"
+    },
+    "title": {
+      "translate": "advancements.irons_spellbooks.enter_catacombs.title"
+    }
+  },
+  "requirements": [
+    [
+      "in_catacombs"
+    ]
+  ],
+  "sends_telemetry_event": true
 }
