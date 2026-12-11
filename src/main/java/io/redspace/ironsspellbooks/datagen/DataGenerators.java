@@ -36,6 +36,9 @@ public class DataGenerators {
         CompletableFuture<HolderLookup.Provider> lookupProvider = datapackProvider.getRegistryProvider();
         generator.addProvider(event.includeServer(), datapackProvider);
         generator.addProvider(event.includeServer(), new DamageTypeTagGenerator(output, lookupProvider, helper));
+        var blockTags = new IronBlockTagsProvider(output, lookupProvider, helper);
+        generator.addProvider(event.includeServer(), blockTags);
+        generator.addProvider(event.includeServer(), new IronItemTagsProvider(output, lookupProvider, blockTags.contentsGetter(), helper));
         generator.addProvider(event.includeServer(), new LootTableProvider(output,
                 Set.of(),
                 List.of(new LootTableProvider.SubProviderEntry(IronLootTableProviders.Block::new, LootContextParamSets.BLOCK)),
