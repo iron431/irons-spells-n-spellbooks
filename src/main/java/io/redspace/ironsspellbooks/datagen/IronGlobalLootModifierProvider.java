@@ -6,9 +6,12 @@ import io.redspace.ironsspellbooks.loot.ReplaceLootModifier;
 import net.minecraft.advancements.critereon.EntityPredicate;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.PackOutput;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.level.storage.loot.BuiltInLootTables;
 import net.minecraft.world.level.storage.loot.LootContext;
+import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.predicates.AnyOfCondition;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 import net.minecraft.world.level.storage.loot.predicates.LootItemEntityPropertyCondition;
@@ -28,13 +31,13 @@ public class IronGlobalLootModifierProvider extends GlobalLootModifierProvider {
                 new LootItemCondition[]{
                         entity(EntityType.STRAY)
                 },
-                "irons_spellbooks:entities/additional_stray_loot"
+                IronGenericLoot.ADDITIONAL_STRAY_LOOT.location().toString()
         ));
         add("entity_drops/hoglin_modifier", new AppendLootModifier(
                 new LootItemCondition[]{
                         entity(EntityType.HOGLIN)
                 },
-                "irons_spellbooks:entities/additional_hoglin_loot"
+                IronGenericLoot.ADDITIONAL_HOGLIN_LOOT.location().toString()
         ));
         add("entity_drops/evoker_modifier", new AppendLootModifier(
                 new LootItemCondition[]{
@@ -46,70 +49,70 @@ public class IronGlobalLootModifierProvider extends GlobalLootModifierProvider {
                 new LootItemCondition[]{
                         entity(EntityType.BLAZE)
                 },
-                "irons_spellbooks:entities/additional_blaze_loot"
+                IronGenericLoot.ADDITIONAL_BLAZE_LOOT.location().toString()
         ));
         add("entity_drops/ender_dragon_modifier", new AppendLootModifier(
                 new LootItemCondition[]{
                         entity(EntityType.ENDER_DRAGON)
                 },
-                "irons_spellbooks:entities/additional_dragon_loot"
+                IronGenericLoot.ADDITIONAL_DRAGON_LOOT.location().toString()
         ));
         add("chest_loot/end_city_modifier", new AppendLootModifier(
                 new LootItemCondition[]{
                         anyOfLootTables(
-                            "minecraft:chests/end_city_treasure"
+                            BuiltInLootTables.END_CITY_TREASURE
                         )
                 },
-                "irons_spellbooks:chests/additional_end_city_loot"
+                IronChestLoot.ADDITIONAL_END_CITY_LOOT.location().toString()
         ));
         add("chest_loot/stronghold_library_modifier", new AppendLootModifier(
                 new LootItemCondition[]{
                         anyOfLootTables(
-                            "minecraft:chests/stronghold_library"
+                            BuiltInLootTables.STRONGHOLD_LIBRARY
                         )
                 },
-                "irons_spellbooks:chests/additional_library_loot"
+                IronChestLoot.ADDITIONAL_LIBRARY_LOOT.location().toString()
         ));
         add("chest_loot/ancient_city_modifier", new AppendLootModifier(
                 new LootItemCondition[]{
                         anyOfLootTables(
-                            "minecraft:chests/ancient_city"
+                            BuiltInLootTables.ANCIENT_CITY
                         )
                 },
-                "irons_spellbooks:chests/additional_ancient_city_loot"
+                IronChestLoot.ADDITIONAL_ANCIENT_CITY_LOOT.location().toString()
         ));
         add("chest_loot/nether_loot_modifier", new AppendLootModifier(
                 new LootItemCondition[]{
                         anyOfLootTables(
-                            "minecraft:chests/nether_bridge",
-                            "minecraft:chests/bastion_treasure",
-                            "minecraft:chests/bastion_bridge",
-                            "minecraft:chests/bastion_other"
+                            BuiltInLootTables.NETHER_BRIDGE,
+                            BuiltInLootTables.BASTION_TREASURE,
+                            BuiltInLootTables.BASTION_BRIDGE,
+                            BuiltInLootTables.BASTION_OTHER
                         )
                 },
-                "irons_spellbooks:chests/additional_nether_loot"
+                IronChestLoot.ADDITIONAL_NETHER_LOOT.location().toString()
         ));
         add("chest_loot/vanilla_generic_loot_modifier", new AppendLootModifier(
                 new LootItemCondition[]{
                         anyOfLootTables(
-                            "minecraft:chests/buried_treasure",
-                            "minecraft:chests/desert_pyramid",
-                            "minecraft:chests/jungle_temple",
-                            "minecraft:chests/pillager_outpost",
-                            "minecraft:chests/shipwreck_map",
-                            "minecraft:chests/simple_dungeon",
-                            "minecraft:chests/stronghold_crossing",
-                            "minecraft:chests/stronghold_corridor",
-                            "minecraft:chests/underwater_ruin_big",
-                            "minecraft:chests/underwater_ruin_small",
-                            "minecraft:chests/woodland_mansion",
-                            "minecraft:chests/village/village_cartographer",
-                            "minecraft:chests/village/village_temple",
-                            "minecraft:chests/ruined_portal",
-                            "minecraft:chests/abandoned_mineshaft"
+                            BuiltInLootTables.BURIED_TREASURE,
+                            BuiltInLootTables.DESERT_PYRAMID,
+                            BuiltInLootTables.JUNGLE_TEMPLE,
+                            BuiltInLootTables.PILLAGER_OUTPOST,
+                            BuiltInLootTables.SHIPWRECK_MAP,
+                            BuiltInLootTables.SIMPLE_DUNGEON,
+                            BuiltInLootTables.STRONGHOLD_CROSSING,
+                            BuiltInLootTables.STRONGHOLD_CORRIDOR,
+                            BuiltInLootTables.UNDERWATER_RUIN_BIG,
+                            BuiltInLootTables.UNDERWATER_RUIN_SMALL,
+                            BuiltInLootTables.WOODLAND_MANSION,
+                            BuiltInLootTables.VILLAGE_CARTOGRAPHER,
+                            BuiltInLootTables.VILLAGE_TEMPLE,
+                            BuiltInLootTables.RUINED_PORTAL,
+                            BuiltInLootTables.ABANDONED_MINESHAFT
                         )
                 },
-                "irons_spellbooks:chests/additional_generic_loot"
+                IronChestLoot.ADDITIONAL_GENERIC_LOOT.location().toString()
         ));
         add("chest_loot/compat_generic_loot_modifier", new AppendLootModifier(
                 new LootItemCondition[]{
@@ -131,7 +134,7 @@ public class IronGlobalLootModifierProvider extends GlobalLootModifierProvider {
                             "nova_structures:chests/badland_miner_outpost_towers"
                         )
                 },
-                "irons_spellbooks:chests/additional_generic_loot"
+                IronChestLoot.ADDITIONAL_GENERIC_LOOT.location().toString()
         ));
         add("chest_loot/compat_good_loot_modifier", new AppendLootModifier(
                 new LootItemCondition[]{
@@ -148,7 +151,7 @@ public class IronGlobalLootModifierProvider extends GlobalLootModifierProvider {
                             "idas:chests/tinkers_workshop/tinkers_workshop_vault"
                         )
                 },
-                "irons_spellbooks:chests/additional_good_loot"
+                IronChestLoot.ADDITIONAL_GOOD_LOOT.location().toString()
         ));
         add("chest_loot/compat_treasure_loot_modifier", new AppendLootModifier(
                 new LootItemCondition[]{
@@ -157,60 +160,69 @@ public class IronGlobalLootModifierProvider extends GlobalLootModifierProvider {
                             "betterfortresses:chests/worship"
                         )
                 },
-                "irons_spellbooks:chests/additional_treasure_loot"
+                IronChestLoot.ADDITIONAL_TREASURE_LOOT.location().toString()
         ));
         add("trial_chamber_modifiers/pot_modifier", new ReplaceLootModifier(
                 new LootItemCondition[]{
-                        lootTable("minecraft:pots/trial_chambers/corridor")
+                        lootTable(BuiltInLootTables.TRIAL_CHAMBERS_CORRIDOR_POT)
                 },
-                "irons_spellbooks:chests/trial_chambers/pot_replacement",
+                IronChestLoot.TRIAL_CHAMBERS_POT_REPLACEMENT.location().toString(),
                 0.15
         ));
         add("trial_chamber_modifiers/generic_chest_modifier", new AppendLootModifier(
                 new LootItemCondition[]{
                         anyOfLootTables(
-                            "minecraft:chests/trial_chambers/corridor",
-                            "minecraft:chests/trial_chambers/entrance",
-                            "minecraft:chests/trial_chambers/intersection",
-                            "minecraft:chests/trial_chambers/intersection_barrel"
+                            BuiltInLootTables.TRIAL_CHAMBERS_CORRIDOR,
+                            BuiltInLootTables.TRIAL_CHAMBERS_ENTRANCE,
+                            BuiltInLootTables.TRIAL_CHAMBERS_INTERSECTION,
+                            BuiltInLootTables.TRIAL_CHAMBERS_INTERSECTION_BARREL
                         )
                 },
-                "irons_spellbooks:chests/trial_chambers/additional_trial_chest_loot"
+                IronChestLoot.TRIAL_CHAMBERS_ADDITIONAL_TRIAL_CHEST_LOOT.location().toString()
         ));
         add("trial_chamber_modifiers/ominous_vault_modifier", new AppendLootModifier(
                 new LootItemCondition[]{
-                        lootTable("minecraft:chests/trial_chambers/reward_ominous")
+                        lootTable(BuiltInLootTables.TRIAL_CHAMBERS_REWARD_OMINOUS)
                 },
-                "irons_spellbooks:chests/trial_chambers/additional_ominous_vault_loot"
+                IronChestLoot.TRIAL_CHAMBERS_ADDITIONAL_OMINOUS_VAULT_LOOT.location().toString()
         ));
         add("trial_chamber_modifiers/regular_vault_modifier", new AppendLootModifier(
                 new LootItemCondition[]{
-                        lootTable("minecraft:chests/trial_chambers/reward")
+                        lootTable(BuiltInLootTables.TRIAL_CHAMBERS_REWARD)
                 },
-                "irons_spellbooks:chests/trial_chambers/additional_regular_vault_loot"
+                IronChestLoot.TRIAL_CHAMBERS_ADDITIONAL_REGULAR_VAULT_LOOT.location().toString()
         ));
         add("trial_chamber_modifiers/regular_spawner_consumable_modifier", new AppendLootModifier(
                 new LootItemCondition[]{
-                        lootTable("minecraft:spawners/trial_chamber/consumables")
+                        lootTable(BuiltInLootTables.SPAWNER_TRIAL_CHAMBER_CONSUMABLES)
                 },
-                "irons_spellbooks:chests/trial_chambers/additional_regular_spawner_consumable_loot"
+                IronChestLoot.TRIAL_CHAMBERS_ADDITIONAL_REGULAR_SPAWNER_CONSUMABLE_LOOT.location().toString()
         ));
         add("trial_chamber_modifiers/ominous_spawner_consumable_modifier", new AppendLootModifier(
                 new LootItemCondition[]{
-                        lootTable("minecraft:spawners/ominous/trial_chamber/consumables")
+                        lootTable(BuiltInLootTables.SPAWNER_OMINOUS_TRIAL_CHAMBER_CONSUMABLES)
                 },
-                "irons_spellbooks:chests/trial_chambers/additional_ominous_spawner_consumable_loot"
+                IronChestLoot.TRIAL_CHAMBERS_ADDITIONAL_OMINOUS_SPAWNER_CONSUMABLE_LOOT.location().toString()
         ));
     }
 
-    private static LootItemCondition lootTable(String id) {
-        return LootTableIdCondition.builder(ResourceLocation.parse(id)).build();
+    private static LootItemCondition lootTable(ResourceKey<LootTable> key) {
+        return LootTableIdCondition.builder(key.location()).build();
     }
 
     private static LootItemCondition anyOfLootTables(String... ids) {
         var builder = AnyOfCondition.anyOf();
         for (String id : ids) {
             builder.or(LootTableIdCondition.builder(ResourceLocation.parse(id)));
+        }
+        return builder.build();
+    }
+
+    @SafeVarargs
+    private static LootItemCondition anyOfLootTables(ResourceKey<LootTable>... keys) {
+        var builder = AnyOfCondition.anyOf();
+        for (var key : keys) {
+            builder.or(LootTableIdCondition.builder(key.location()));
         }
         return builder.build();
     }

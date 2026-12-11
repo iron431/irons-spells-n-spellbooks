@@ -7,8 +7,6 @@ import io.redspace.ironsspellbooks.registries.ItemRegistry;
 import io.redspace.ironsspellbooks.registries.MobEffectRegistry;
 import io.redspace.ironsspellbooks.registries.PotionRegistry;
 import io.redspace.ironsspellbooks.util.ModTags;
-import java.util.Optional;
-import java.util.function.BiConsumer;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.loot.LootTableSubProvider;
 import net.minecraft.resources.ResourceKey;
@@ -30,11 +28,28 @@ import net.minecraft.world.level.storage.loot.predicates.LootItemRandomChanceCon
 import net.minecraft.world.level.storage.loot.providers.number.ConstantValue;
 import net.minecraft.world.level.storage.loot.providers.number.UniformGenerator;
 
+import java.util.Optional;
+import java.util.function.BiConsumer;
+
 import static io.redspace.ironsspellbooks.datagen.IronLootTableProviders.count;
 import static io.redspace.ironsspellbooks.datagen.IronLootTableProviders.key;
 import static io.redspace.ironsspellbooks.datagen.IronLootTableProviders.scroll;
 
 public class IronChestLoot implements LootTableSubProvider {
+    public static final ResourceKey<LootTable> ADDITIONAL_ANCIENT_CITY_LOOT = key("chests/additional_ancient_city_loot");
+    public static final ResourceKey<LootTable> ADDITIONAL_END_CITY_LOOT = key("chests/additional_end_city_loot");
+    public static final ResourceKey<LootTable> ADDITIONAL_GENERIC_LOOT = key("chests/additional_generic_loot");
+    public static final ResourceKey<LootTable> ADDITIONAL_GOOD_LOOT = key("chests/additional_good_loot");
+    public static final ResourceKey<LootTable> ADDITIONAL_LIBRARY_LOOT = key("chests/additional_library_loot");
+    public static final ResourceKey<LootTable> ADDITIONAL_NETHER_LOOT = key("chests/additional_nether_loot");
+    public static final ResourceKey<LootTable> ADDITIONAL_TREASURE_LOOT = key("chests/additional_treasure_loot");
+    public static final ResourceKey<LootTable> TRIAL_CHAMBERS_ADDITIONAL_OMINOUS_SPAWNER_CONSUMABLE_LOOT = key("chests/trial_chambers/additional_ominous_spawner_consumable_loot");
+    public static final ResourceKey<LootTable> TRIAL_CHAMBERS_ADDITIONAL_OMINOUS_VAULT_LOOT = key("chests/trial_chambers/additional_ominous_vault_loot");
+    public static final ResourceKey<LootTable> TRIAL_CHAMBERS_ADDITIONAL_REGULAR_SPAWNER_CONSUMABLE_LOOT = key("chests/trial_chambers/additional_regular_spawner_consumable_loot");
+    public static final ResourceKey<LootTable> TRIAL_CHAMBERS_ADDITIONAL_REGULAR_VAULT_LOOT = key("chests/trial_chambers/additional_regular_vault_loot");
+    public static final ResourceKey<LootTable> TRIAL_CHAMBERS_ADDITIONAL_TRIAL_CHEST_LOOT = key("chests/trial_chambers/additional_trial_chest_loot");
+    public static final ResourceKey<LootTable> TRIAL_CHAMBERS_POT_REPLACEMENT = key("chests/trial_chambers/pot_replacement");
+
     private final HolderLookup.Provider registries;
 
     public IronChestLoot(HolderLookup.Provider registries) {
@@ -43,13 +58,13 @@ public class IronChestLoot implements LootTableSubProvider {
 
     @Override
     public void generate(BiConsumer<ResourceKey<LootTable>, LootTable.Builder> output) {
-        output.accept(key("chests/additional_ancient_city_loot"), additionalAncientCityLoot());
-        output.accept(key("chests/additional_end_city_loot"), additionalEndCityLoot());
-        output.accept(key("chests/additional_generic_loot"), additionalGenericLoot());
-        output.accept(key("chests/additional_good_loot"), additionalGoodLoot());
-        output.accept(key("chests/additional_library_loot"), additionalLibraryLoot());
-        output.accept(key("chests/additional_nether_loot"), additionalNetherLoot());
-        output.accept(key("chests/additional_treasure_loot"), additionalTreasureLoot());
+        output.accept(ADDITIONAL_ANCIENT_CITY_LOOT, additionalAncientCityLoot());
+        output.accept(ADDITIONAL_END_CITY_LOOT, additionalEndCityLoot());
+        output.accept(ADDITIONAL_GENERIC_LOOT, additionalGenericLoot());
+        output.accept(ADDITIONAL_GOOD_LOOT, additionalGoodLoot());
+        output.accept(ADDITIONAL_LIBRARY_LOOT, additionalLibraryLoot());
+        output.accept(ADDITIONAL_NETHER_LOOT, additionalNetherLoot());
+        output.accept(ADDITIONAL_TREASURE_LOOT, additionalTreasureLoot());
         output.accept(key("chests/bookshelf_loot"), bookshelfLoot());
         output.accept(key("chests/component_storage"), componentStorage());
         output.accept(key("chests/evoker_fort"), evokerFort());
@@ -67,12 +82,12 @@ public class IronChestLoot implements LootTableSubProvider {
         output.accept(key("chests/mountain_tower/mountain_tower"), mountainTowerMountainTower());
         output.accept(key("chests/pyromancer_tower/pyromancer_supplies"), pyromancerTowerPyromancerSupplies());
         output.accept(key("chests/sewer_loot"), sewerLoot());
-        output.accept(key("chests/trial_chambers/additional_ominous_spawner_consumable_loot"), trialChambersAdditionalOminousSpawnerConsumableLoot());
-        output.accept(key("chests/trial_chambers/additional_ominous_vault_loot"), trialChambersAdditionalOminousVaultLoot());
-        output.accept(key("chests/trial_chambers/additional_regular_spawner_consumable_loot"), trialChambersAdditionalRegularSpawnerConsumableLoot());
-        output.accept(key("chests/trial_chambers/additional_regular_vault_loot"), trialChambersAdditionalRegularVaultLoot());
-        output.accept(key("chests/trial_chambers/additional_trial_chest_loot"), trialChambersAdditionalTrialChestLoot());
-        output.accept(key("chests/trial_chambers/pot_replacement"), trialChambersPotReplacement());
+        output.accept(TRIAL_CHAMBERS_ADDITIONAL_OMINOUS_SPAWNER_CONSUMABLE_LOOT, trialChambersAdditionalOminousSpawnerConsumableLoot());
+        output.accept(TRIAL_CHAMBERS_ADDITIONAL_OMINOUS_VAULT_LOOT, trialChambersAdditionalOminousVaultLoot());
+        output.accept(TRIAL_CHAMBERS_ADDITIONAL_REGULAR_SPAWNER_CONSUMABLE_LOOT, trialChambersAdditionalRegularSpawnerConsumableLoot());
+        output.accept(TRIAL_CHAMBERS_ADDITIONAL_REGULAR_VAULT_LOOT, trialChambersAdditionalRegularVaultLoot());
+        output.accept(TRIAL_CHAMBERS_ADDITIONAL_TRIAL_CHEST_LOOT, trialChambersAdditionalTrialChestLoot());
+        output.accept(TRIAL_CHAMBERS_POT_REPLACEMENT, trialChambersPotReplacement());
     }
 
     private LootTable.Builder additionalAncientCityLoot() {
@@ -80,7 +95,7 @@ public class IronChestLoot implements LootTableSubProvider {
                 .withPool(LootPool.lootPool()
                         .setRolls(ConstantValue.exactly(1))
                         .add(LootItem.lootTableItem(ItemRegistry.ARCANE_ESSENCE.get())
-                                      .setWeight(1)
+                                      
                                       .apply(count(1, 7))))
                 .withPool(LootPool.lootPool()
                         .setRolls(ConstantValue.exactly(1))
@@ -89,7 +104,7 @@ public class IronChestLoot implements LootTableSubProvider {
                 .withPool(LootPool.lootPool()
                         .setRolls(ConstantValue.exactly(1))
                         .when(LootItemRandomChanceCondition.randomChance(0.7f))
-                        .add(scroll(0.3f, 1).setWeight(1)))
+                        .add(scroll(0.3f, 1)))
                 .withPool(LootPool.lootPool()
                         .setRolls(UniformGenerator.between(1, 3))
                         .when(LootItemRandomChanceCondition.randomChance(0.35f))
@@ -97,7 +112,7 @@ public class IronChestLoot implements LootTableSubProvider {
                 .withPool(LootPool.lootPool()
                         .setRolls(ConstantValue.exactly(1))
                         .when(LootItemRandomChanceCondition.randomChance(0.1f))
-                        .add(LootItem.lootTableItem(ItemRegistry.RUINED_BOOK.get()).setWeight(1)))
+                        .add(LootItem.lootTableItem(ItemRegistry.RUINED_BOOK.get())))
                 .withPool(LootPool.lootPool()
                         .setRolls(ConstantValue.exactly(3))
                         .add(LootItem.lootTableItem(ItemRegistry.LOST_KNOWLEDGE_FRAGMENT.get())
@@ -105,7 +120,7 @@ public class IronChestLoot implements LootTableSubProvider {
                 .withPool(LootPool.lootPool()
                         .setRolls(ConstantValue.exactly(1))
                         .when(LootItemRandomChanceCondition.randomChance(0.25f))
-                        .add(LootItem.lootTableItem(ItemRegistry.BLANK_RUNE.get()).setWeight(1)));
+                        .add(LootItem.lootTableItem(ItemRegistry.BLANK_RUNE.get())));
     }
 
     private LootTable.Builder additionalEndCityLoot() {
@@ -159,7 +174,7 @@ public class IronChestLoot implements LootTableSubProvider {
                 .withPool(LootPool.lootPool()
                         .setRolls(ConstantValue.exactly(2))
                         .when(LootItemRandomChanceCondition.randomChance(0.75f))
-                        .add(scroll(0, 0.3f).setWeight(1))
+                        .add(scroll(0, 0.3f))
                         .add(EmptyLootItem.emptyItem().setWeight(3)))
                 .withPool(LootPool.lootPool()
                         .setRolls(ConstantValue.exactly(1))
@@ -187,7 +202,7 @@ public class IronChestLoot implements LootTableSubProvider {
                         .add(LootItem.lootTableItem(ItemRegistry.ARCANE_ESSENCE.get()).apply(count(2, 10))))
                 .withPool(LootPool.lootPool()
                         .setRolls(ConstantValue.exactly(2))
-                        .add(scroll(0, 0.6f).setWeight(1))
+                        .add(scroll(0, 0.6f))
                         .add(EmptyLootItem.emptyItem().setWeight(2)))
                 .withPool(LootPool.lootPool()
                         .setRolls(ConstantValue.exactly(1))
@@ -241,7 +256,7 @@ public class IronChestLoot implements LootTableSubProvider {
                         .setRolls(ConstantValue.exactly(1))
                         .when(LootItemRandomChanceCondition.randomChance(0.75f))
                         .add(LootItem.lootTableItem(ItemRegistry.ARCANE_ESSENCE.get())
-                                      .setWeight(1)
+                                      
                                       .apply(count(1, 7))))
                 .withPool(LootPool.lootPool()
                         .setRolls(ConstantValue.exactly(1))
@@ -250,12 +265,12 @@ public class IronChestLoot implements LootTableSubProvider {
                 .withPool(LootPool.lootPool()
                         .setRolls(ConstantValue.exactly(1))
                         .when(LootItemRandomChanceCondition.randomChance(0.6f))
-                        .add(scroll(0.2f, 0.8f).setWeight(1))
-                        .add(scroll(0.2f, 0.8f, new SpellFilter(SchoolRegistry.FIRE.get())).setWeight(1)))
+                        .add(scroll(0.2f, 0.8f))
+                        .add(scroll(0.2f, 0.8f, new SpellFilter(SchoolRegistry.FIRE.get()))))
                 .withPool(LootPool.lootPool()
                         .setRolls(ConstantValue.exactly(1))
                         .when(LootItemRandomChanceCondition.randomChance(0.15f))
-                        .add(LootItem.lootTableItem(ItemRegistry.BLANK_RUNE.get()).setWeight(1)));
+                        .add(LootItem.lootTableItem(ItemRegistry.BLANK_RUNE.get())));
     }
 
     private LootTable.Builder additionalTreasureLoot() {
@@ -266,7 +281,7 @@ public class IronChestLoot implements LootTableSubProvider {
                 .withPool(LootPool.lootPool()
                         .setRolls(ConstantValue.exactly(2))
                         .add(scroll(0, 0.7f).setWeight(2))
-                        .add(EmptyLootItem.emptyItem().setWeight(1)))
+                        .add(EmptyLootItem.emptyItem()))
                 .withPool(LootPool.lootPool()
                         .setRolls(ConstantValue.exactly(1))
                         .when(LootItemRandomChanceCondition.randomChance(0.3f))
@@ -292,7 +307,7 @@ public class IronChestLoot implements LootTableSubProvider {
                         .add(LootItem.lootTableItem(Items.PAPER).setWeight(8).apply(count(2, 6)))
                         .add(LootItem.lootTableItem(Items.BOOK).setWeight(3).apply(count(1, 2)))
                         .add(LootItem.lootTableItem(ItemRegistry.ARCANE_ESSENCE.get())
-                                      .setWeight(1)
+                                      
                                       .apply(count(1, 3))))
                 .withPool(LootPool.lootPool()
                         .setRolls(ConstantValue.exactly(1))
@@ -301,7 +316,7 @@ public class IronChestLoot implements LootTableSubProvider {
                         .add(LootItem.lootTableItem(Items.BOOK)
                                       .setWeight(5)
                                       .apply(EnchantWithLevelsFunction.enchantWithLevels(registries, ConstantValue.exactly(30))))
-                        .add(scroll(0, 0.5f).setWeight(1)))
+                        .add(scroll(0, 0.5f)))
                 .withPool(LootPool.lootPool()
                         .setRolls(UniformGenerator.between(0, 5))
                         .when(LootItemRandomChanceCondition.randomChance(0.7f))
@@ -313,9 +328,9 @@ public class IronChestLoot implements LootTableSubProvider {
                 .withPool(LootPool.lootPool()
                         .setRolls(UniformGenerator.between(2, 3))
                         .add(LootItem.lootTableItem(ItemRegistry.ARCANE_ESSENCE.get())
-                                      .setWeight(1)
+                                      
                                       .apply(count(1, 2)))
-                        .add(LootItem.lootTableItem(ItemRegistry.SHRIVING_STONE.get()).setWeight(1))
+                        .add(LootItem.lootTableItem(ItemRegistry.SHRIVING_STONE.get()))
                         .add(NestedLootTable.lootTableReference(IronGenericLoot.ALL_FOCUSES)
                                       .setWeight(4)
                                       .apply(count(1, 5))));
@@ -340,7 +355,7 @@ public class IronChestLoot implements LootTableSubProvider {
                                       .apply(SetInstrumentFunction.setInstrumentOptions(InstrumentTags.GOAT_HORNS))))
                 .withPool(LootPool.lootPool()
                         .setRolls(UniformGenerator.between(1, 2))
-                        .add(scroll(0.1f, 0.75f, new SpellFilter(SchoolRegistry.EVOCATION.get())).setWeight(1)))
+                        .add(scroll(0.1f, 0.75f, new SpellFilter(SchoolRegistry.EVOCATION.get()))))
                 .withPool(LootPool.lootPool()
                         .setRolls(UniformGenerator.between(0, 5))
                         .add(NestedLootTable.lootTableReference(IronGenericLoot.POOR_INK)))
@@ -376,7 +391,7 @@ public class IronChestLoot implements LootTableSubProvider {
                         .setRolls(ConstantValue.exactly(5))
                         .add(EmptyLootItem.emptyItem().setWeight(8))
                         .add(LootItem.lootTableItem(Items.EMERALD).setWeight(4).apply(count(2, 3)))
-                        .add(LootItem.lootTableItem(Items.DIAMOND).setWeight(1)));
+                        .add(LootItem.lootTableItem(Items.DIAMOND)));
     }
 
     private LootTable.Builder iceSpiderDenCask() {
@@ -540,7 +555,7 @@ public class IronChestLoot implements LootTableSubProvider {
                         .add(LootItem.lootTableItem(Items.BOOK)
                                       .setWeight(5)
                                       .apply(EnchantWithLevelsFunction.enchantWithLevels(registries, ConstantValue.exactly(30))))
-                        .add(scroll(0.1f, 0.75f).setWeight(1)))
+                        .add(scroll(0.1f, 0.75f)))
                 .withPool(LootPool.lootPool()
                         .setRolls(UniformGenerator.between(1, 5))
                         .add(NestedLootTable.lootTableReference(IronGenericLoot.DECENT_INK)))
@@ -599,7 +614,7 @@ public class IronChestLoot implements LootTableSubProvider {
                         .add(LootItem.lootTableItem(Items.POTION)
                                       .setWeight(5)
                                       .apply(SetPotionFunction.setPotion(Potions.WATER)))
-                        .add(LootItem.lootTableItem(Items.EMERALD).setWeight(1)))
+                        .add(LootItem.lootTableItem(Items.EMERALD)))
                 .withPool(LootPool.lootPool()
                         .setRolls(UniformGenerator.between(0, 2))
                         .add(NestedLootTable.lootTableReference(IronGenericLoot.RANDOM_POTION_OR_ELIXIR)));
@@ -622,12 +637,12 @@ public class IronChestLoot implements LootTableSubProvider {
                                       .apply(SetInstrumentFunction.setInstrumentOptions(InstrumentTags.GOAT_HORNS))))
                 .withPool(LootPool.lootPool()
                         .setRolls(UniformGenerator.between(1, 2))
-                        .add(scroll(0.1f, 0.75f, new SpellFilter(SchoolRegistry.ICE.get())).setWeight(1)))
+                        .add(scroll(0.1f, 0.75f, new SpellFilter(SchoolRegistry.ICE.get()))))
                 .withPool(LootPool.lootPool()
                         .setRolls(ConstantValue.exactly(1))
                         .when(LootItemRandomChanceCondition.randomChance(0.3f))
                         .add(LootItem.lootTableItem(ItemRegistry.FURLED_MAP.get())
-                                      .apply(FurledMapLootFunction.builder("irons_spellbooks:impaled_icebreaker", "item.irons_spellbooks.failed_arctic_voyage_map", Optional.empty()))))
+                                      .apply(FurledMapLootFunction.builder(IronStructures.IMPALED_ICEBREAKER.location().toString(), "item.irons_spellbooks.failed_arctic_voyage_map", Optional.empty()))))
                 .withPool(LootPool.lootPool()
                         .setRolls(ConstantValue.exactly(1))
                         .when(LootItemRandomChanceCondition.randomChance(0.3f))
@@ -662,9 +677,9 @@ public class IronChestLoot implements LootTableSubProvider {
         return LootTable.lootTable()
                 .withPool(LootPool.lootPool()
                         .setRolls(ConstantValue.exactly(1))
-                        .add(LootItem.lootTableItem(Items.EMERALD).setWeight(1).apply(count(1, 3)))
-                        .add(LootItem.lootTableItem(Items.DIAMOND).setWeight(1))
-                        .add(LootItem.lootTableItem(Items.TURTLE_EGG).setWeight(1))
+                        .add(LootItem.lootTableItem(Items.EMERALD).apply(count(1, 3)))
+                        .add(LootItem.lootTableItem(Items.DIAMOND))
+                        .add(LootItem.lootTableItem(Items.TURTLE_EGG))
                         .add(EmptyLootItem.emptyItem().setWeight(5)))
                 .withPool(LootPool.lootPool()
                         .setRolls(ConstantValue.exactly(1))
@@ -761,7 +776,7 @@ public class IronChestLoot implements LootTableSubProvider {
                 .withPool(LootPool.lootPool()
                         .setRolls(ConstantValue.exactly(2))
                         .when(LootItemRandomChanceCondition.randomChance(0.75f))
-                        .add(scroll(0, 0.7f).setWeight(1))
+                        .add(scroll(0, 0.7f))
                         .add(EmptyLootItem.emptyItem().setWeight(3)))
                 .withPool(LootPool.lootPool()
                         .setRolls(ConstantValue.exactly(1))
@@ -775,7 +790,7 @@ public class IronChestLoot implements LootTableSubProvider {
                         .setRolls(ConstantValue.exactly(2))
                         .when(LootItemRandomChanceCondition.randomChance(0.2f))
                         .add(NestedLootTable.lootTableReference(IronGenericLoot.RANDOM_ELIXIR))
-                        .add(EmptyLootItem.emptyItem().setWeight(1)))
+                        .add(EmptyLootItem.emptyItem()))
                 .withPool(LootPool.lootPool()
                         .setRolls(UniformGenerator.between(1, 4))
                         .when(LootItemRandomChanceCondition.randomChance(0.25f))

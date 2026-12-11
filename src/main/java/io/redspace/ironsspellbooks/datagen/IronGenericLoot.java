@@ -9,9 +9,6 @@ import io.redspace.ironsspellbooks.loot.SpellFilter;
 import io.redspace.ironsspellbooks.registries.ItemRegistry;
 import io.redspace.ironsspellbooks.registries.PotionRegistry;
 import io.redspace.ironsspellbooks.util.ModTags;
-import java.util.List;
-import java.util.Optional;
-import java.util.function.BiConsumer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.loot.LootTableSubProvider;
@@ -46,6 +43,10 @@ import net.minecraft.world.level.storage.loot.providers.number.BinomialDistribut
 import net.minecraft.world.level.storage.loot.providers.number.ConstantValue;
 import net.minecraft.world.level.storage.loot.providers.number.UniformGenerator;
 
+import java.util.List;
+import java.util.Optional;
+import java.util.function.BiConsumer;
+
 import static io.redspace.ironsspellbooks.datagen.IronLootTableProviders.count;
 import static io.redspace.ironsspellbooks.datagen.IronLootTableProviders.key;
 import static io.redspace.ironsspellbooks.datagen.IronLootTableProviders.lootingChance;
@@ -53,7 +54,11 @@ import static io.redspace.ironsspellbooks.datagen.IronLootTableProviders.scroll;
 
 public class IronGenericLoot implements LootTableSubProvider {
     public static final ResourceKey<LootTable> CITADEL_TOMES = key("chests/citadel/citadel_tomes");
+    public static final ResourceKey<LootTable> ADDITIONAL_BLAZE_LOOT = key("entities/additional_blaze_loot");
+    public static final ResourceKey<LootTable> ADDITIONAL_DRAGON_LOOT = key("entities/additional_dragon_loot");
     public static final ResourceKey<LootTable> ADDITIONAL_EVOKER_LOOT = key("entities/additional_evoker_loot");
+    public static final ResourceKey<LootTable> ADDITIONAL_HOGLIN_LOOT = key("entities/additional_hoglin_loot");
+    public static final ResourceKey<LootTable> ADDITIONAL_STRAY_LOOT = key("entities/additional_stray_loot");
     public static final ResourceKey<LootTable> ALL_FOCUSES = key("magic_items/all_focuses");
     public static final ResourceKey<LootTable> BASIC_CURIOS = key("magic_items/basic_curios");
     public static final ResourceKey<LootTable> DECENT_INK = key("magic_items/decent_ink");
@@ -101,11 +106,11 @@ public class IronGenericLoot implements LootTableSubProvider {
         output.accept(key("chests/pyromancer_tower/pot"), chestsPyromancerTowerPot());
         output.accept(key("chests/pyromancer_tower/pyromancer_basic_storage"), chestsPyromancerTowerPyromancerBasicStorage());
         output.accept(key("chests/wheat"), chestsWheat());
-        output.accept(key("entities/additional_blaze_loot"), entitiesAdditionalBlazeLoot());
-        output.accept(key("entities/additional_dragon_loot"), entitiesAdditionalDragonLoot());
+        output.accept(ADDITIONAL_BLAZE_LOOT, entitiesAdditionalBlazeLoot());
+        output.accept(ADDITIONAL_DRAGON_LOOT, entitiesAdditionalDragonLoot());
         output.accept(ADDITIONAL_EVOKER_LOOT, entitiesAdditionalEvokerLoot());
-        output.accept(key("entities/additional_hoglin_loot"), entitiesAdditionalHoglinLoot());
-        output.accept(key("entities/additional_stray_loot"), entitiesAdditionalStrayLoot());
+        output.accept(ADDITIONAL_HOGLIN_LOOT, entitiesAdditionalHoglinLoot());
+        output.accept(ADDITIONAL_STRAY_LOOT, entitiesAdditionalStrayLoot());
         output.accept(ALL_FOCUSES, magicItemsAllFocuses());
         output.accept(BASIC_CURIOS, magicItemsBasicCurios());
         output.accept(DECENT_INK, magicItemsDecentInk());
@@ -145,14 +150,14 @@ public class IronGenericLoot implements LootTableSubProvider {
                         .add(LootItem.lootTableItem(ItemRegistry.CINDER_ESSENCE.get()).apply(count(0, 1))))
                 .withPool(LootPool.lootPool()
                         .setRolls(ConstantValue.exactly(1))
-                        .add(LootItem.lootTableItem(Items.WITHER_SKELETON_SKULL).setWeight(1))
+                        .add(LootItem.lootTableItem(Items.WITHER_SKELETON_SKULL))
                         .add(LootItem.lootTableItem(Items.POTION)
                                       .setWeight(2)
                                       .apply(SetPotionFunction.setPotion(Potions.HEALING)))
                         .add(LootItem.lootTableItem(Items.POTION)
-                                      .setWeight(1)
+                                      
                                       .apply(SetPotionFunction.setPotion(Potions.STRONG_HEALING)))
-                        .add(LootItem.lootTableItem(Items.NETHERITE_SCRAP).setWeight(1))
+                        .add(LootItem.lootTableItem(Items.NETHERITE_SCRAP))
                         .add(LootItem.lootTableItem(ItemRegistry.BLANK_RUNE.get()).setWeight(3))
                         .add(LootItem.lootTableItem(Items.DIAMOND).setWeight(5).apply(count(1, 2)))
                         .add(LootItem.lootTableItem(Items.COPPER_INGOT).setWeight(5).apply(count(3, 12))))
@@ -229,8 +234,8 @@ public class IronGenericLoot implements LootTableSubProvider {
                         .add(LootItem.lootTableItem(Items.BONE).setWeight(5).apply(count(3, 5)))
                         .add(LootItem.lootTableItem(Items.COBWEB).setWeight(5))
                         .add(LootItem.lootTableItem(Items.GOLD_INGOT).setWeight(3).apply(count(2, 5)))
-                        .add(LootItem.lootTableItem(Items.DIAMOND).setWeight(1))
-                        .add(LootItem.lootTableItem(Items.EMERALD).setWeight(1).apply(count(1, 3))))
+                        .add(LootItem.lootTableItem(Items.DIAMOND))
+                        .add(LootItem.lootTableItem(Items.EMERALD).apply(count(1, 3))))
                 .withPool(LootPool.lootPool()
                         .setRolls(UniformGenerator.between(1, 2))
                         .add(scroll(0, 0.5f)))
@@ -316,11 +321,11 @@ public class IronGenericLoot implements LootTableSubProvider {
                 .withPool(LootPool.lootPool()
                         .setRolls(ConstantValue.exactly(12))
                         .add(LootItem.lootTableItem(Items.WHEAT).setWeight(5).apply(count(1, 4)))
-                        .add(LootItem.lootTableItem(Items.HAY_BLOCK).setWeight(1)))
+                        .add(LootItem.lootTableItem(Items.HAY_BLOCK)))
                 .withPool(LootPool.lootPool()
                         .setRolls(ConstantValue.exactly(3))
                         .add(LootItem.lootTableItem(Items.EMERALD).setWeight(5).apply(count(1, 4)))
-                        .add(LootItem.lootTableItem(Items.DIAMOND).setWeight(1)));
+                        .add(LootItem.lootTableItem(Items.DIAMOND)));
     }
 
     private LootTable.Builder chestsCatacombsPot() {
@@ -334,9 +339,9 @@ public class IronGenericLoot implements LootTableSubProvider {
                                       .apply(count(2, 7)))
                         .add(LootItem.lootTableItem(Items.BONE).setWeight(4).apply(count(1, 3)))
                         .add(LootItem.lootTableItem(Items.COBWEB).setWeight(4).apply(count(1, 2)))
-                        .add(LootItem.lootTableItem(ItemRegistry.MUSIC_DISC_DEAD_KING_LULLABY.get()).setWeight(1))
-                        .add(LootItem.lootTableItem(Items.DIAMOND).setWeight(1))
-                        .add(LootItem.lootTableItem(Items.SKELETON_SKULL).setWeight(1)));
+                        .add(LootItem.lootTableItem(ItemRegistry.MUSIC_DISC_DEAD_KING_LULLABY.get()))
+                        .add(LootItem.lootTableItem(Items.DIAMOND))
+                        .add(LootItem.lootTableItem(Items.SKELETON_SKULL)));
     }
 
     private LootTable.Builder chestsCatacombsWallLoot() {
@@ -417,11 +422,11 @@ public class IronGenericLoot implements LootTableSubProvider {
                         .setRolls(ConstantValue.exactly(1))
                         .when(LootItemRandomChanceCondition.randomChance(0.05f))
                         .add(LootItem.lootTableItem(ItemRegistry.FURLED_MAP.get())
-                                      .apply(FurledMapLootFunction.builder("irons_spellbooks:ancient_battleground", "item.irons_spellbooks.ancient_battleground_map", Optional.of("minecraft:the_nether")))))
+                                      .apply(FurledMapLootFunction.builder(IronStructures.ANCIENT_BATTLEGROUND.location().toString(), "item.irons_spellbooks.ancient_battleground_map", Optional.of("minecraft:the_nether")))))
                 .withPool(LootPool.lootPool()
                         .setRolls(BinomialDistributionGenerator.binomial(3, 0.25f))
-                        .add(scroll(0, 1).setWeight(1))
-                        .add(scroll(0, 1, new SpellFilter(SchoolRegistry.FIRE.get())).setWeight(1)))
+                        .add(scroll(0, 1))
+                        .add(scroll(0, 1, new SpellFilter(SchoolRegistry.FIRE.get()))))
                 .withPool(LootPool.lootPool()
                         .setRolls(ConstantValue.exactly(1))
                         .add(LootItem.lootTableItem(Items.BOOK)
@@ -604,7 +609,7 @@ public class IronGenericLoot implements LootTableSubProvider {
                         .add(NestedLootTable.lootTableReference(POOR_INK)))
                 .withPool(LootPool.lootPool()
                         .setRolls(ConstantValue.exactly(4))
-                        .add(LootItem.lootTableItem(Items.EMERALD).setWeight(1))
+                        .add(LootItem.lootTableItem(Items.EMERALD))
                         .add(LootItem.lootTableItem(Items.BOOK).setWeight(2))
                         .add(LootItem.lootTableItem(Items.APPLE).setWeight(2))
                         .add(LootItem.lootTableItem(Items.ROTTEN_FLESH).setWeight(5))
@@ -637,7 +642,7 @@ public class IronGenericLoot implements LootTableSubProvider {
                         .add(NestedLootTable.lootTableReference(DECENT_INK)))
                 .withPool(LootPool.lootPool()
                         .setRolls(ConstantValue.exactly(6))
-                        .add(LootItem.lootTableItem(Items.DIAMOND).setWeight(1))
+                        .add(LootItem.lootTableItem(Items.DIAMOND))
                         .add(LootItem.lootTableItem(Items.COPPER_INGOT).setWeight(8))
                         .add(LootItem.lootTableItem(Items.GOLD_INGOT).setWeight(5).apply(count(1, 3)))
                         .add(LootItem.lootTableItem(Items.EMERALD).setWeight(3).apply(count(1, 3)))
@@ -678,7 +683,7 @@ public class IronGenericLoot implements LootTableSubProvider {
                                       .apply(count(2, 7)))
                         .add(LootItem.lootTableItem(Items.COBWEB).setWeight(4).apply(count(1, 3)))
                         .add(LootItem.lootTableItem(ItemRegistry.FROZEN_BONE_SHARD.get()).setWeight(7))
-                        .add(LootItem.lootTableItem(Items.IRON_INGOT).setWeight(1)));
+                        .add(LootItem.lootTableItem(Items.IRON_INGOT)));
     }
 
     private LootTable.Builder chestsMountainTowerIceBarrel() {
@@ -691,7 +696,7 @@ public class IronGenericLoot implements LootTableSubProvider {
                         .add(LootItem.lootTableItem(ItemRegistry.AFFINITY_RING.get())
                                       .setWeight(4)
                                       .apply(RandomizeRingEnhancementFunction.builder(new SpellFilter(SchoolRegistry.ICE.get()))))
-                        .add(LootItem.lootTableItem(ItemRegistry.FROSTWARD_RING.get()).setWeight(1))
+                        .add(LootItem.lootTableItem(ItemRegistry.FROSTWARD_RING.get()))
                         .add(EmptyLootItem.emptyItem().setWeight(2)))
                 .withPool(LootPool.lootPool()
                         .setRolls(UniformGenerator.between(6, 12))
@@ -799,8 +804,8 @@ public class IronGenericLoot implements LootTableSubProvider {
                         .add(LootItem.lootTableItem(Items.CHARCOAL).setWeight(4).apply(count(1, 3)))
                         .add(LootItem.lootTableItem(Items.COBWEB).setWeight(2).apply(count(1, 2)))
                         .add(LootItem.lootTableItem(ItemRegistry.FIRE_ALE.get()).setWeight(7))
-                        .add(LootItem.lootTableItem(Items.GOLD_INGOT).setWeight(1))
-                        .add(LootItem.lootTableItem(Items.COPPER_INGOT).setWeight(1)));
+                        .add(LootItem.lootTableItem(Items.GOLD_INGOT))
+                        .add(LootItem.lootTableItem(Items.COPPER_INGOT)));
     }
 
     private LootTable.Builder chestsPyromancerTowerPyromancerBasicStorage() {
@@ -838,7 +843,7 @@ public class IronGenericLoot implements LootTableSubProvider {
                 .withPool(LootPool.lootPool()
                         .setRolls(ConstantValue.exactly(12))
                         .add(LootItem.lootTableItem(Items.WHEAT).setWeight(5).apply(count(1, 4)))
-                        .add(LootItem.lootTableItem(Items.HAY_BLOCK).setWeight(1)));
+                        .add(LootItem.lootTableItem(Items.HAY_BLOCK)));
     }
 
     private LootTable.Builder entitiesAdditionalBlazeLoot() {
@@ -925,7 +930,7 @@ public class IronGenericLoot implements LootTableSubProvider {
                         .add(LootItem.lootTableItem(ItemRegistry.INK_COMMON.get()).setWeight(20))
                         .add(LootItem.lootTableItem(ItemRegistry.INK_UNCOMMON.get()).setWeight(27))
                         .add(LootItem.lootTableItem(ItemRegistry.INK_RARE.get()).setWeight(2))
-                        .add(LootItem.lootTableItem(ItemRegistry.INK_EPIC.get()).setWeight(1)));
+                        .add(LootItem.lootTableItem(ItemRegistry.INK_EPIC.get())));
     }
 
     private LootTable.Builder magicItemsGoodInk() {
@@ -954,7 +959,7 @@ public class IronGenericLoot implements LootTableSubProvider {
                         .setRolls(ConstantValue.exactly(1))
                         .add(LootItem.lootTableItem(ItemRegistry.INK_COMMON.get()).setWeight(39))
                         .add(LootItem.lootTableItem(ItemRegistry.INK_UNCOMMON.get()).setWeight(10))
-                        .add(LootItem.lootTableItem(ItemRegistry.INK_RARE.get()).setWeight(1)));
+                        .add(LootItem.lootTableItem(ItemRegistry.INK_RARE.get())));
     }
 
     private LootTable.Builder magicItemsRandomElixir() {
@@ -964,10 +969,10 @@ public class IronGenericLoot implements LootTableSubProvider {
                         .add(LootItem.lootTableItem(ItemRegistry.EVASION_ELIXIR.get()).setWeight(2))
                         .add(LootItem.lootTableItem(ItemRegistry.OAKSKIN_ELIXIR.get()).setWeight(2))
                         .add(LootItem.lootTableItem(ItemRegistry.INVISIBILITY_ELIXIR.get()).setWeight(2))
-                        .add(LootItem.lootTableItem(ItemRegistry.GREATER_EVASION_ELIXIR.get()).setWeight(1))
-                        .add(LootItem.lootTableItem(ItemRegistry.GREATER_OAKSKIN_ELIXIR.get()).setWeight(1))
-                        .add(LootItem.lootTableItem(ItemRegistry.GREATER_INVISIBILITY_ELIXIR.get()).setWeight(1))
-                        .add(LootItem.lootTableItem(ItemRegistry.GREATER_HEALING_POTION.get()).setWeight(1)));
+                        .add(LootItem.lootTableItem(ItemRegistry.GREATER_EVASION_ELIXIR.get()))
+                        .add(LootItem.lootTableItem(ItemRegistry.GREATER_OAKSKIN_ELIXIR.get()))
+                        .add(LootItem.lootTableItem(ItemRegistry.GREATER_INVISIBILITY_ELIXIR.get()))
+                        .add(LootItem.lootTableItem(ItemRegistry.GREATER_HEALING_POTION.get())));
     }
 
     private LootTable.Builder magicItemsRandomPotion() {
@@ -1051,8 +1056,8 @@ public class IronGenericLoot implements LootTableSubProvider {
                         .setRolls(ConstantValue.exactly(2))
                         .add(LootItem.lootTableItem(Items.BONE).setWeight(5))
                         .add(LootItem.lootTableItem(Items.GOLD_INGOT).setWeight(3).apply(count(2, 5)))
-                        .add(LootItem.lootTableItem(Items.DIAMOND).setWeight(1))
-                        .add(LootItem.lootTableItem(Items.EMERALD).setWeight(1).apply(count(1, 3))))
+                        .add(LootItem.lootTableItem(Items.DIAMOND))
+                        .add(LootItem.lootTableItem(Items.EMERALD).apply(count(1, 3))))
                 .withPool(LootPool.lootPool()
                         .setRolls(ConstantValue.exactly(2))
                         .add(EmptyLootItem.emptyItem().setWeight(2))
@@ -1091,15 +1096,15 @@ public class IronGenericLoot implements LootTableSubProvider {
                         .add(EmptyLootItem.emptyItem().setWeight(3))
                         .add(LootItem.lootTableItem(Items.BONE).setWeight(5))
                         .add(LootItem.lootTableItem(Items.GOLD_INGOT).setWeight(3).apply(count(2, 5)))
-                        .add(LootItem.lootTableItem(Items.DIAMOND).setWeight(1))
-                        .add(LootItem.lootTableItem(Items.EMERALD).setWeight(1).apply(count(1, 3))))
+                        .add(LootItem.lootTableItem(Items.DIAMOND))
+                        .add(LootItem.lootTableItem(Items.EMERALD).apply(count(1, 3))))
                 .withPool(LootPool.lootPool()
                         .setRolls(ConstantValue.exactly(1))
                         .add(EmptyLootItem.emptyItem().setWeight(2))
                         .add(scroll(0, 0.5f)))
                 .withPool(LootPool.lootPool()
                         .setRolls(ConstantValue.exactly(1))
-                        .add(EmptyLootItem.emptyItem().setWeight(1))
+                        .add(EmptyLootItem.emptyItem())
                         .add(LootItem.lootTableItem(ItemRegistry.ARCANE_ESSENCE.get()).apply(count(1, 16))))
                 .withPool(LootPool.lootPool()
                         .setRolls(ConstantValue.exactly(1))
