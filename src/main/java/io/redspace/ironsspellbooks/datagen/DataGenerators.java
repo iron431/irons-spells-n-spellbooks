@@ -56,6 +56,7 @@ public class DataGenerators {
         ));
         generator.addProvider(event.includeServer(), new IronRecipeProvider(output, lookupProvider));
         generator.addProvider(event.includeServer(), new IronGlobalLootModifierProvider(output, lookupProvider));
+        generator.addProvider(event.includeServer(), new IronCuriosProvider(output, helper, lookupProvider));
         //pack.mcmeta
         generator.addProvider(true, new PackMetadataGenerator(output).add(PackMetadataSection.TYPE, new PackMetadataSection(
                 Component.literal("Resources for Iron's Spells N Spellbooks"),

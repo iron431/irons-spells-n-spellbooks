@@ -4,12 +4,12 @@
     "type": "minecraft:flat",
     "settings": {
       "biome": "minecraft:the_void",
-      "lakes": false,
       "features": false,
+      "lakes": false,
       "layers": [
         {
-          "height": 0,
-          "block": "minecraft:water"
+          "block": "minecraft:water",
+          "height": 0
         }
       ]
     }

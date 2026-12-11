@@ -1,0 +1,6 @@
+{
+  "icon": "curios:slot/spellbook_slot",
+  "order": 500,
+  "replace": false,
+  "size": 1
+}

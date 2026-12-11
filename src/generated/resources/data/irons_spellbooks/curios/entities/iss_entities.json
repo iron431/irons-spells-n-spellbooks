@@ -1,6 +1,6 @@
 {
   "entities": [
-    "player"
+    "minecraft:player"
   ],
   "slots": [
     "spellbook",
