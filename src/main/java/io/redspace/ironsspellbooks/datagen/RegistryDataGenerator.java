@@ -48,7 +48,11 @@ public class RegistryDataGenerator extends DatapackBuiltinEntriesProvider {
             .add(UpgradeOrbTypeRegistry.UPGRADE_ORB_REGISTRY_KEY, UpgradeOrbTypeRegistry::bootstrap)
             .add(Registries.DIMENSION_TYPE, RegistryDataGenerator::bootstrapDimensionTypes)
             .add(Registries.LEVEL_STEM, RegistryDataGenerator::bootstrapLevelStems)
-            .add(Registries.JUKEBOX_SONG, RegistryDataGenerator::bootstrapJukeboxSongs);
+            .add(Registries.JUKEBOX_SONG, RegistryDataGenerator::bootstrapJukeboxSongs)
+            .add(Registries.PROCESSOR_LIST, IronProcessorLists::bootstrap)
+            .add(Registries.TEMPLATE_POOL, IronTemplatePools::bootstrap)
+            .add(Registries.STRUCTURE, IronStructures::bootstrap)
+            .add(Registries.STRUCTURE_SET, IronStructureSets::bootstrap);
 
     private static final ResourceKey<DimensionType> POCKET_DIMENSION_TYPE = ResourceKey.create(Registries.DIMENSION_TYPE, IronsSpellbooks.id("pocket_dimension_type"));
 

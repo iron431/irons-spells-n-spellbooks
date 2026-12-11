@@ -1,0 +1,14 @@
+{
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 169476080,
+    "separation": 18,
+    "spacing": 25
+  },
+  "structures": [
+    {
+      "structure": "irons_spellbooks:mangrove_hut",
+      "weight": 1
+    }
+  ]
+}

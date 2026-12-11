@@ -44,6 +44,7 @@ public class DataGenerators {
         generator.addProvider(event.includeServer(), new IronMobEffectTagsProvider(output, lookupProvider, helper));
         generator.addProvider(event.includeServer(), new IronInstrumentTagsProvider(output, lookupProvider, helper));
         generator.addProvider(event.includeServer(), new IronBiomeTagsProvider(output, lookupProvider, helper));
+        generator.addProvider(event.includeServer(), new IronStructureTagsProvider(output, lookupProvider, helper));
         generator.addProvider(event.includeServer(), new LootTableProvider(output,
                 Set.of(),
                 List.of(

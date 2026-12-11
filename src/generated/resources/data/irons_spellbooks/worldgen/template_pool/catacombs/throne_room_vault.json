@@ -1,0 +1,15 @@
+{
+  "elements": [
+    {
+      "element": {
+        "element_type": "irons_spellbooks:individual_terrain_element",
+        "location": "irons_spellbooks:catacombs/throne_room/vault_block",
+        "processors": "irons_spellbooks:catacombs_randomization",
+        "projection": "rigid",
+        "terrain_adjustment": "none"
+      },
+      "weight": 1
+    }
+  ],
+  "fallback": "minecraft:empty"
+}

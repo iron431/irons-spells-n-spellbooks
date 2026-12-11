@@ -1,0 +1,25 @@
+{
+  "elements": [
+    {
+      "element": {
+        "element_type": "irons_spellbooks:individual_terrain_element",
+        "location": "irons_spellbooks:catacombs/end_hallway_wall",
+        "processors": "irons_spellbooks:catacombs_randomization",
+        "projection": "rigid",
+        "terrain_adjustment": "bury"
+      },
+      "weight": 1
+    },
+    {
+      "element": {
+        "element_type": "irons_spellbooks:individual_terrain_element",
+        "location": "irons_spellbooks:catacombs/end_room_wall",
+        "processors": "irons_spellbooks:catacombs_randomization",
+        "projection": "rigid",
+        "terrain_adjustment": "bury"
+      },
+      "weight": 1
+    }
+  ],
+  "fallback": "minecraft:empty"
+}
