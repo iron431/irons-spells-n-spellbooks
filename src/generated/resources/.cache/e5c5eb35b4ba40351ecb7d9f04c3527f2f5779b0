@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-11T12:00:28.8442148	Advancements
+// 1.21.1	2026-12-11T12:03:13.7234591	Advancements
 e8376e9b9773b2ec489726e9e3d5f9a35cc6b231 data/irons_spellbooks/advancement/irons_spellbooks/enter_catacombs.json
 c16494603dde50f86d3fd8fb8e3489304e4aa92a data/irons_spellbooks/advancement/irons_spellbooks/ink_legendary.json
 99762c21f531f2b8eae5acbac0d73a9428801cea data/irons_spellbooks/advancement/irons_spellbooks/ink_root.json
@@ -28,3 +28,4 @@ cb917498ff310d60647b87eb73c70d6071185458 data/irons_spellbooks/advancement/irons
 4abc281c6479848d49b5306f2d5d63eee13168da data/irons_spellbooks/advancement/irons_spellbooks/staff_pyrium.json
 4b9f68f87736bdf31c88e584154197a1131ddb45 data/irons_spellbooks/advancement/irons_spellbooks/staff_root.json
 cea87a6b40b824d767926557e4dd10200eaa5ef8 data/irons_spellbooks/advancement/irons_spellbooks/steal_from_wizard.json
+15649d547d26da69a95da688303c044e1ca68dba data/irons_spellbooks/advancement/make_inscription_table.json

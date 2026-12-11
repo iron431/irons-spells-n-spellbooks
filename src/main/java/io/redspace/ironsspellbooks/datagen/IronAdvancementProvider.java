@@ -43,6 +43,10 @@ public class IronAdvancementProvider implements AdvancementProvider.AdvancementG
         inventory(saver, "make_arcane_anvil", "make_scroll_forge", ItemRegistry.ACANE_ANVIL_BLOCK_ITEM.get(), "make_arcane_anvil", AdvancementType.CHALLENGE, true, true, false, "arcane_anvil", ItemRegistry.ACANE_ANVIL_BLOCK_ITEM.get());
         inventory(saver, "make_wayward_compass", "root", ItemRegistry.WAYWARD_COMPASS.get(), "make_wayward_compass", AdvancementType.GOAL, true, true, false, "inscription_table", ItemRegistry.WAYWARD_COMPASS.get());
 
+        builder(ResourceLocation.withDefaultNamespace("story/mine_stone"), inscriptionTable, "make_inscription_table", AdvancementType.GOAL, true, true, false)
+                .addCriterion("inscription_table", hasAny(inscriptionTable))
+                .save(saver, IronsSpellbooks.id("make_inscription_table").toString());
+
         var catacombs = registries.lookupOrThrow(Registries.STRUCTURE).getOrThrow(IronStructures.CATACOMBS);
         builder("make_wayward_compass", Items.SKELETON_SKULL, "enter_catacombs", AdvancementType.TASK, true, true, true)
                 .addCriterion("in_catacombs", PlayerTrigger.TriggerInstance.located(LocationPredicate.Builder.inStructure(catacombs)))
@@ -99,8 +103,12 @@ public class IronAdvancementProvider implements AdvancementProvider.AdvancementG
     }
 
     private static Advancement.Builder builder(String parent, ItemLike icon, String langName, AdvancementType frame, boolean toast, boolean announce, boolean hidden) {
+        return builder(id(parent), icon, langName, frame, toast, announce, hidden);
+    }
+
+    private static Advancement.Builder builder(ResourceLocation parent, ItemLike icon, String langName, AdvancementType frame, boolean toast, boolean announce, boolean hidden) {
         return Advancement.Builder.advancement()
-                .parent(id(parent))
+                .parent(parent)
                 .display(new ItemStack(icon), title(langName), description(langName), null, frame, toast, announce, hidden);
     }
 
