@@ -1,0 +1,9 @@
+{
+  "remove": [
+    "#c:is_ocean"
+  ],
+  "values": [
+    "#c:is_snowy",
+    "#c:is_icy"
+  ]
+}

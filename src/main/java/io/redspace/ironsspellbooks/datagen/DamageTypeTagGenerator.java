@@ -7,6 +7,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.data.PackOutput;
 import net.minecraft.data.tags.TagsProvider;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.damagesource.DamageTypes;
@@ -78,6 +79,11 @@ public class DamageTypeTagGenerator extends TagsProvider<DamageType> {
         );
         tag(LONG_CAST_IGNORE).addOptional(
                 NeoForgeMod.POISON_DAMAGE.location()
+        );
+
+        tag(DamageTypeTags.NO_KNOCKBACK).add(
+                ISSDamageTypes.HEARTSTOP,
+                ISSDamageTypes.CAULDRON
         );
 
         tag(Tags.DamageTypes.IS_MAGIC)

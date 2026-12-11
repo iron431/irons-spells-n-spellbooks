@@ -9,6 +9,7 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.item.Instrument;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
@@ -73,10 +74,20 @@ public class ModTags {
     public static final TagKey<EntityType<?>> CANT_PRODUCE_BLOOD = TagKey.create(Registries.ENTITY_TYPE, ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "cant_produce_blood"));
     public static final TagKey<EntityType<?>> CANT_PARRY = TagKey.create(Registries.ENTITY_TYPE, ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "cant_parry"));
     public static final TagKey<EntityType<?>> CANT_RICOCHET = TagKey.create(Registries.ENTITY_TYPE, ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "cant_ricochet"));
+    public static final TagKey<EntityType<?>> SUMMONS = TagKey.create(Registries.ENTITY_TYPE, ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "summons"));
 
     public static final TagKey<Biome> ICE_SPIDER_PATROLS = TagKey.create(Registries.BIOME, ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "ice_spider_patrols"));
+    public static final TagKey<Biome> HAS_STRUCTURE_CATACOMBS = TagKey.create(Registries.BIOME, ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "has_structure/catacombs"));
+    public static final TagKey<Biome> HAS_STRUCTURE_EVOKER_FORT = TagKey.create(Registries.BIOME, ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "has_structure/evoker_fort"));
+    public static final TagKey<Biome> HAS_STRUCTURE_ICE_SPIDER_DEN = TagKey.create(Registries.BIOME, ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "has_structure/ice_spider_den"));
+    public static final TagKey<Biome> HAS_STRUCTURE_IMPALED_ICEBREAKER = TagKey.create(Registries.BIOME, ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "has_structure/impaled_icebreaker"));
+    public static final TagKey<Biome> HAS_STRUCTURE_MANGROVE_HUT = TagKey.create(Registries.BIOME, ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "has_structure/mangrove_hut"));
+    public static final TagKey<Biome> HAS_STRUCTURE_MOUNTAIN_TOWER = TagKey.create(Registries.BIOME, ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "has_structure/mountain_tower"));
+    public static final TagKey<Biome> HAS_STRUCTURE_PYROMANCER_TOWER = TagKey.create(Registries.BIOME, ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "has_structure/pyromancer_tower"));
 
     public static final TagKey<Fluid> CAULDRON_FLUID_DISALLOW = TagKey.create(Registries.FLUID, ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "alchemist_cauldron_disallow"));
+
+    public static final TagKey<Instrument> FOG_HORN = TagKey.create(Registries.INSTRUMENT, ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "fog_horn"));
 
     private static TagKey<DamageType> create(String tag) {
         return TagKey.create(Registries.DAMAGE_TYPE, ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, tag));

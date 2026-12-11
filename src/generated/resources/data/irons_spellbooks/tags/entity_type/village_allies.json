@@ -1,0 +1,11 @@
+{
+  "values": [
+    "minecraft:iron_golem",
+    "minecraft:villager",
+    "irons_spellbooks:priest",
+    {
+      "id": "guardvillagers:guard",
+      "required": false
+    }
+  ]
+}
