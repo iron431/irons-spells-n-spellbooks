@@ -1,4 +1,4 @@
-package io.redspace.ironsspellbooks.datagen;
+package io.redspace.ironsspellbooks.datagen.worldgen;
 
 import io.redspace.ironsspellbooks.IronsSpellbooks;
 import net.minecraft.core.registries.Registries;

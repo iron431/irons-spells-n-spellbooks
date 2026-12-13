@@ -1,5 +1,6 @@
-package io.redspace.ironsspellbooks.datagen;
+package io.redspace.ironsspellbooks.datagen.worldgen;
 
+import io.redspace.ironslib.statue.worldgen.RandomizePlayerStatueProcessor;
 import io.redspace.ironsspellbooks.IronsSpellbooks;
 import io.redspace.ironsspellbooks.registries.BlockRegistry;
 import io.redspace.ironsspellbooks.util.ModTags;
@@ -7,7 +8,6 @@ import io.redspace.ironsspellbooks.worldgen.ClearVaultDataProcessor;
 import io.redspace.ironsspellbooks.worldgen.HandleLitBlocksProcessor;
 import io.redspace.ironsspellbooks.worldgen.StructureFoundationProcessor;
 import io.redspace.ironsspellbooks.worldgen.WeatherCopperProcessor;
-import io.redspace.ironslib.statue.worldgen.RandomizePlayerStatueProcessor;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.worldgen.BootstrapContext;

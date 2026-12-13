@@ -1,6 +1,7 @@
-package io.redspace.ironsspellbooks.datagen;
+package io.redspace.ironsspellbooks.datagen.tags;
 
 import io.redspace.ironsspellbooks.IronsSpellbooks;
+import io.redspace.ironsspellbooks.datagen.worldgen.IronStructures;
 import io.redspace.ironsspellbooks.util.ModTags;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.PackOutput;

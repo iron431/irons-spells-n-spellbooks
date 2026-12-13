@@ -1,4 +1,4 @@
-package io.redspace.ironsspellbooks.datagen;
+package io.redspace.ironsspellbooks.datagen.loot;
 
 import io.redspace.ironsspellbooks.IronsSpellbooks;
 import io.redspace.ironsspellbooks.block.ice_spider_egg.IceSpiderEggBlock;
@@ -62,7 +62,7 @@ public class IronLootTableProviders {
         return () -> new LootItemRandomChanceWithEnchantedBonusCondition(unenchanted, new LevelBasedValue.Linear(enchantedBase, perLevel), looting);
     }
 
-    static class Block extends BlockLootSubProvider {
+    public static class Block extends BlockLootSubProvider {
         HashSet<net.minecraft.world.level.block.Block> knownBlocks = new HashSet<>();
         private static final Set<Item> EXPLOSION_RESISTANT = Stream.of(
                         BlockRegistry.MITHRIL_ORE.get(),
@@ -96,14 +96,12 @@ public class IronLootTableProviders {
             this.add(BlockRegistry.BLOOD_CAULDRON_BLOCK.get(), block -> this.unconditionalSingleItemTable(Items.CAULDRON));
             this.add(BlockRegistry.BOOK_STACK.get(), block -> this.createSingleItemTableWithSilkTouch(block, Items.BOOK, ConstantValue.exactly(3)));
             this.add(BlockRegistry.ARMOR_PILE_BLOCK.get(), block -> LootTable.lootTable().withPool(LootPool.lootPool()
-                    .setRolls(ConstantValue.exactly(1))
                     .add(LootItem.lootTableItem(Items.IRON_NUGGET)
                             .setWeight(3)
                             .apply(count(5, 13)))
                     .add(LootItem.lootTableItem(Items.GOLD_NUGGET)
                             .apply(count(5, 13)))));
             this.add(BlockRegistry.ICE_SPIDER_EGG.get(), block -> LootTable.lootTable().withPool(LootPool.lootPool()
-                    .setRolls(ConstantValue.exactly(1))
                     .when(this.hasSilkTouch())
                     .when(LootItemBlockStatePropertyCondition.hasBlockStateProperties(block)
                             .setProperties(StatePropertiesPredicate.Builder.properties().hasProperty(IceSpiderEggBlock.EGG_FROSTED, false)))
@@ -112,7 +110,6 @@ public class IronLootTableProviders {
 
         private LootTable.Builder unconditionalSingleItemTable(ItemLike item) {
             return LootTable.lootTable().withPool(LootPool.lootPool()
-                    .setRolls(ConstantValue.exactly(1))
                     .add(LootItem.lootTableItem(item)));
         }
 

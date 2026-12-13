@@ -1,6 +1,20 @@
 package io.redspace.ironsspellbooks.datagen;
 
 import io.redspace.ironsspellbooks.IronsSpellbooks;
+import io.redspace.ironsspellbooks.datagen.loot.IronChestLoot;
+import io.redspace.ironsspellbooks.datagen.loot.IronEntityLoot;
+import io.redspace.ironsspellbooks.datagen.loot.IronGenericLoot;
+import io.redspace.ironsspellbooks.datagen.loot.IronGlobalLootModifierProvider;
+import io.redspace.ironsspellbooks.datagen.loot.IronLootTableProviders;
+import io.redspace.ironsspellbooks.datagen.tags.DamageTypeTagGenerator;
+import io.redspace.ironsspellbooks.datagen.tags.IronBiomeTagsProvider;
+import io.redspace.ironsspellbooks.datagen.tags.IronBlockTagsProvider;
+import io.redspace.ironsspellbooks.datagen.tags.IronEntityTypeTagsProvider;
+import io.redspace.ironsspellbooks.datagen.tags.IronFluidTagsProvider;
+import io.redspace.ironsspellbooks.datagen.tags.IronInstrumentTagsProvider;
+import io.redspace.ironsspellbooks.datagen.tags.IronItemTagsProvider;
+import io.redspace.ironsspellbooks.datagen.tags.IronMobEffectTagsProvider;
+import io.redspace.ironsspellbooks.datagen.tags.IronStructureTagsProvider;
 import net.minecraft.DetectedVersion;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.DataGenerator;
