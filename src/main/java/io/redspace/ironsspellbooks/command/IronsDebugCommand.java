@@ -73,6 +73,7 @@ public class IronsDebugCommand {
                 })))
                 .then(Commands.literal("animation").then(Commands.argument("animation", StringArgumentType.string()).executes(IronsDebugCommand::playPlayerAnimation)))
                 .then(Commands.literal("generateCreateRecipeCompat").executes(CreateRecipeCompatGenerator::run))
+                .then(PlaceStructureTemplatesCommand.command())
                 .then(Commands.literal("clear_chronicle_cache").executes(cmd -> {
                     ItemRegistry.THE_CHRONICLE.get().clearCache();
                     return 1;
