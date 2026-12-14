@@ -1,0 +1,15 @@
+{
+  "pools": [
+    {
+      "bonus_rolls": 0.0,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:fire_charge"
+        }
+      ],
+      "rolls": 1.0
+    }
+  ],
+  "random_sequence": "irons_spellbooks:spawners/ancient_battleground/ominous_projectiles"
+}

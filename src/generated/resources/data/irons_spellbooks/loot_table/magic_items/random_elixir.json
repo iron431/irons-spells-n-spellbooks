@@ -1,0 +1,42 @@
+{
+  "pools": [
+    {
+      "bonus_rolls": 0.0,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "irons_spellbooks:evasion_elixir",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "irons_spellbooks:oakskin_elixir",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "irons_spellbooks:invisibility_elixir",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "irons_spellbooks:greater_evasion_elixir"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "irons_spellbooks:greater_oakskin_elixir"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "irons_spellbooks:greater_invisibility_elixir"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "irons_spellbooks:greater_healing_potion"
+        }
+      ],
+      "rolls": 1.0
+    }
+  ],
+  "random_sequence": "irons_spellbooks:magic_items/random_elixir"
+}

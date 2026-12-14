@@ -1,0 +1,20 @@
+{
+  "values": [
+    "minecraft:gravel",
+    "minecraft:soul_sand",
+    "minecraft:soul_soil",
+    "minecraft:sandstone",
+    "minecraft:red_sandstone",
+    "minecraft:calcite",
+    "minecraft:smooth_basalt",
+    "#minecraft:base_stone_overworld",
+    "#minecraft:base_stone_nether",
+    "#minecraft:dirt",
+    "#minecraft:sand",
+    "#minecraft:dripstone_replaceable_blocks",
+    "#minecraft:terracotta",
+    "#minecraft:ice",
+    "#minecraft:nylium",
+    "#minecraft:wart_blocks"
+  ]
+}

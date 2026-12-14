@@ -1,0 +1,34 @@
+{
+  "parent": "minecraft:story/mine_stone",
+  "criteria": {
+    "inscription_table": {
+      "conditions": {
+        "items": [
+          {
+            "items": "irons_spellbooks:inscription_table"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.irons_spellbooks.make_inscription_table.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "count": 1,
+      "id": "irons_spellbooks:inscription_table"
+    },
+    "title": {
+      "translate": "advancements.irons_spellbooks.make_inscription_table.title"
+    }
+  },
+  "requirements": [
+    [
+      "inscription_table"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

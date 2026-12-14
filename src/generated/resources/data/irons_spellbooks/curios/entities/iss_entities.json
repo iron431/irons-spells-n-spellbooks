@@ -1,0 +1,10 @@
+{
+  "entities": [
+    "minecraft:player"
+  ],
+  "slots": [
+    "spellbook",
+    "ring",
+    "necklace"
+  ]
+}

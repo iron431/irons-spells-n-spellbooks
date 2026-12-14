@@ -56,7 +56,7 @@ public class ZapParticle extends TextureSheetParticle {
         this.rCol = r * a;
         this.gCol = g * a;
         this.bCol = b * a;
-        this.alpha = 1;
+        this.alpha = a;
     }
 
     @Override
@@ -164,7 +164,11 @@ public class ZapParticle extends TextureSheetParticle {
             RenderSystem.enableBlend();
             RenderSystem.disableCull();
             RenderSystem.setShader(GameRenderer::getParticleShader);
-            RenderSystem.blendFunc(GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE);
+            // Color is additive. Fabulous graphics composites the particle target by its alpha, so keep the glow's coverage low (but non-zero) or it darkens the scene
+            RenderSystem.blendFuncSeparate(
+                    GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE,
+                    GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE
+            );
             return tesselator.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.PARTICLE);
         }
 

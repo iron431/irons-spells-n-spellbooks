@@ -41,6 +41,8 @@ public class JeiPlugin implements IModPlugin {
     public static final ResourceLocation ALCHEMIST_CAULDRON_GUI = ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "textures/gui/jei_alchemist_cauldron.png");
     public static final ResourceLocation SCROLL_FORGE_GUI = ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "textures/gui/scroll_forge.png");
 
+    private final ArcaneAnvilImbueHandler arcaneAnvilImbueHandler = new ArcaneAnvilImbueHandler();
+
     @Override
     public ResourceLocation getPluginUid() {
         return ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "jei_plugin");
@@ -105,6 +107,7 @@ public class JeiPlugin implements IModPlugin {
         IIngredientManager ingredientManager = registration.getIngredientManager();
         IVanillaRecipeFactory vanillaRecipeFactory = registration.getVanillaRecipeFactory();
         ItemFinder itemFinder = new ItemFinder(ingredientManager);
+        arcaneAnvilImbueHandler.load(itemFinder);
         registration.addRecipes(ArcaneAnvilRecipeCategory.ARCANE_ANVIL_RECIPE_RECIPE_TYPE, ArcaneAnvilRecipeMaker.getRecipes(vanillaRecipeFactory, itemFinder));
         registration.addRecipes(ScrollForgeRecipeCategory.SCROLL_FORGE_RECIPE_RECIPE_TYPE, ScrollForgeRecipeMaker.getRecipes(vanillaRecipeFactory, itemFinder));
         registration.addRecipes(AlchemistCauldronRecipeCategory.ALCHEMIST_CAULDRON_RECIPE_TYPE, AlchemistCauldronRecipeMaker.getRecipes(vanillaRecipeFactory, itemFinder));
@@ -158,6 +161,7 @@ public class JeiPlugin implements IModPlugin {
     @Override
     public void registerAdvanced(IAdvancedRegistration registration) {
         registration.addTypedRecipeManagerPlugin(AlchemistCauldronRecipeCategory.ALCHEMIST_CAULDRON_RECIPE_TYPE, new AlchemistCauldronAdvancedHandler());
+        registration.addTypedRecipeManagerPlugin(ArcaneAnvilRecipeCategory.ARCANE_ANVIL_RECIPE_RECIPE_TYPE, arcaneAnvilImbueHandler);
     }
 
     @Override

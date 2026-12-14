@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "A": {
+      "item": "irons_spellbooks:archevoker_boots"
+    },
+    "D": {
+      "item": "irons_spellbooks:divine_soulshard"
+    },
+    "F": {
+      "item": "minecraft:feather"
+    },
+    "W": {
+      "item": "irons_spellbooks:mithril_weave"
+    }
+  },
+  "pattern": [
+    " W ",
+    "FAF",
+    " D "
+  ],
+  "result": {
+    "count": 1,
+    "id": "irons_spellbooks:speed_boots"
+  }
+}

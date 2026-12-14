@@ -38,6 +38,10 @@ public class RandomizeSpellFunction extends LootItemConditionalFunction {
             )
     ).apply(builder, RandomizeSpellFunction::new));
 
+    public static LootItemConditionalFunction.Builder<?> builder(NumberProvider quality, SpellFilter filter) {
+        return simpleBuilder(conditions -> new RandomizeSpellFunction(conditions, quality, filter));
+    }
+
     @Override
     protected ItemStack run(ItemStack itemStack, LootContext lootContext) {
         if (itemStack.getItem() instanceof Scroll || Utils.canImbue(itemStack)) {

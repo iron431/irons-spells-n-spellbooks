@@ -17,6 +17,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(LecternBlockEntity.class)
@@ -54,9 +55,14 @@ public abstract class LecternBlockEntityMixin extends BlockEntity {
         }
     }
 
-    @Override
-    public void setChanged() {
-        super.setChanged();
+    @Inject(
+            method = {
+                    "setBook(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/player/Player;)V",
+                    "setPage(I)V"
+            },
+            remap = false,
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/block/entity/LecternBlockEntity;setChanged()V", shift = At.Shift.AFTER))
+    private void irons_spellbooks$syncToClients(CallbackInfo ci) {
         if (level != null) {
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
         }

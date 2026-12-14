@@ -2,7 +2,6 @@ package io.redspace.ironsspellbooks.jei;
 
 import io.redspace.ironsspellbooks.api.item.UpgradeData;
 import io.redspace.ironsspellbooks.api.item.curios.AffinityData;
-import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
 import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
 import io.redspace.ironsspellbooks.api.spells.ISpellContainer;
 import io.redspace.ironsspellbooks.item.InkItem;
@@ -10,6 +9,7 @@ import io.redspace.ironsspellbooks.registries.ComponentRegistry;
 import io.redspace.ironsspellbooks.registries.ItemRegistry;
 import io.redspace.ironsspellbooks.util.UpgradeUtils;
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.NotNull;
@@ -36,6 +36,10 @@ public class ArcaneAnvilJeiRecipe {
     AbstractSpell spell;
     @Nullable
     int level;
+    @Nullable
+    List<ItemStack> imbueScrolls;
+    @Nullable
+    List<ItemStack> affinityRings;
 
     public ArcaneAnvilJeiRecipe(Item leftItem, Item rightItem) {
         this.leftItem = leftItem;
@@ -43,9 +47,9 @@ public class ArcaneAnvilJeiRecipe {
         this.type = Type.Item_Upgrade;
     }
 
-    public ArcaneAnvilJeiRecipe(Item leftItem, AbstractSpell spell) {
+    public ArcaneAnvilJeiRecipe(Item leftItem, List<ItemStack> imbueScrolls) {
         this.leftItem = leftItem;
-        this.spell = spell;
+        this.imbueScrolls = imbueScrolls;
         this.type = Type.Imbue;
     }
 
@@ -55,7 +59,8 @@ public class ArcaneAnvilJeiRecipe {
         this.type = Type.Scroll_Upgrade;
     }
 
-    public ArcaneAnvilJeiRecipe(AbstractSpell spell) {
+    public ArcaneAnvilJeiRecipe(AbstractSpell spell, List<ItemStack> affinityRings) {
+        this.affinityRings = affinityRings;
         this.spell = spell;
         this.type = Type.Affinity_Ring_Attune;
     }
@@ -71,20 +76,10 @@ public class ArcaneAnvilJeiRecipe {
                 yield new Tuple<>(List.of(scroll1), List.of(ink), List.of(scroll2));
             }
             case Imbue -> {
-                var tuple = new Tuple<List<ItemStack>, List<ItemStack>, List<ItemStack>>(new ArrayList<ItemStack>(), new ArrayList<ItemStack>(), new ArrayList<ItemStack>());
-                tuple.a.add(new ItemStack(leftItem));
-                SpellRegistry.getEnabledSpells().forEach(spell -> {
-                    IntStream.rangeClosed(spell.getMinLevel(), spell.getMaxLevel()).forEach(i -> {
-                        var scroll = new ItemStack(ItemRegistry.SCROLL.get());
-                        ISpellContainer.createScrollContainer(spell, i, scroll);
-                        var result = new ItemStack(leftItem);
-                        ISpellContainer.createScrollContainer(spell, i, result);
-                        tuple.b.add(scroll);
-                        tuple.c.add(result);
-                    });
-                });
-
-                yield tuple;
+                // results share their scroll's (copy-on-write) component patch, instead of each allocating their own
+                var itemHolder = BuiltInRegistries.ITEM.wrapAsHolder(leftItem);
+                var results = imbueScrolls.stream().map(scroll -> new ItemStack(itemHolder, 1, scroll.getComponentsPatch())).toList();
+                yield new Tuple<>(List.of(new ItemStack(leftItem)), imbueScrolls, results);
             }
             case Item_Upgrade -> {
                 var tuple = new Tuple<List<ItemStack>, List<ItemStack>, List<ItemStack>>(new ArrayList<ItemStack>(), new ArrayList<ItemStack>(), new ArrayList<ItemStack>());
@@ -99,14 +94,9 @@ public class ArcaneAnvilJeiRecipe {
                 yield tuple;
             }
             case Affinity_Ring_Attune -> {
-                var tuple = new Tuple<List<ItemStack>, List<ItemStack>, List<ItemStack>>(new ArrayList<ItemStack>(), new ArrayList<ItemStack>(), new ArrayList<ItemStack>());
+                var tuple = new Tuple<List<ItemStack>, List<ItemStack>, List<ItemStack>>(affinityRings, new ArrayList<ItemStack>(), new ArrayList<ItemStack>());
                 var result = new ItemStack(ItemRegistry.AFFINITY_RING.get());
                 AffinityData.set(result, new AffinityData(this.spell));
-                SpellRegistry.getEnabledSpells().forEach(randomSpell -> {
-                    var baseRing = new ItemStack(ItemRegistry.AFFINITY_RING.get());
-                    AffinityData.set(baseRing, new AffinityData(randomSpell));
-                    tuple.a.add(baseRing);
-                });
                 IntStream.rangeClosed(this.spell.getMinLevel(), this.spell.getMaxLevel()).forEach(i -> {
                     var scroll = new ItemStack(ItemRegistry.SCROLL);
                     ISpellContainer.createScrollContainer(this.spell, i, scroll);

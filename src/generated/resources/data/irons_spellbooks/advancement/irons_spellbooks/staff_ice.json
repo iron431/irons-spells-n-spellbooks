@@ -1,0 +1,33 @@
+{
+  "parent": "irons_spellbooks:irons_spellbooks/staff_root",
+  "criteria": {
+    "requirement": {
+      "conditions": {
+        "items": [
+          {
+            "items": "irons_spellbooks:ice_staff"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.irons_spellbooks.staff_ice.description"
+    },
+    "icon": {
+      "count": 1,
+      "id": "irons_spellbooks:ice_staff"
+    },
+    "title": {
+      "translate": "advancements.irons_spellbooks.staff_ice.title"
+    }
+  },
+  "requirements": [
+    [
+      "requirement"
+    ]
+  ],
+  "sends_telemetry_event": true
+}
