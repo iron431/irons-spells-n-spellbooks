@@ -31,6 +31,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 
 public class CounterspellSpell extends AbstractSpell {
+    private static final int RANGE = 80;
     private final ResourceLocation spellId = ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "counterspell");
 
     public CounterspellSpell() {
@@ -66,7 +67,7 @@ public class CounterspellSpell extends AbstractSpell {
     @Override
     public void onCast(Level world, int spellLevel, LivingEntity entity, CastSource castSource, MagicData playerMagicData) {
         Vec3 start = entity.getEyePosition();
-        Vec3 end = start.add(entity.getForward().normalize().scale(80));
+        Vec3 end = start.add(entity.getForward().normalize().scale(RANGE));
         HitResult hitResult = RaycastBuilder.begin(entity.level, entity)
                 .start(start)
                 .end(end)
@@ -106,8 +107,9 @@ public class CounterspellSpell extends AbstractSpell {
                 }
             }
         }
-        double distance = entity.position().distanceTo(hitResult.getLocation());
-        for (float i = 1; i < distance; i += .5f) {
+        // A raycast result outside the spell's range must not produce an unbounded particle trail.
+        double distance = Math.min(RANGE, entity.position().distanceTo(hitResult.getLocation()));
+        for (double i = 1; i < distance; i += .5) {
             Vec3 pos = entity.getEyePosition().add(forward.scale(i));
             MagicManager.spawnParticles(world, ParticleTypes.ENCHANT, pos.x, pos.y, pos.z, 1, 0, 0, 0, 0, false);
         }
