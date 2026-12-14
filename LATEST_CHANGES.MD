@@ -32,6 +32,7 @@
 - Fixed Raise Dead summons not counting as undead
 - Fixed Necromancers rarely spawning from trial spawners
 - Fixed Teleport sinking into farmland with crops
+- Fixed Arcane Anvil JEI recipes using excessive memory in large modpacks
 - Fixed books inserted into lecterns by hoppers being lost when Amendments is installed
 - Fixed the Archevoker and other hostile spellcasting mobs using the Friendly Creatures volume slider instead of Hostile Creatures
 - Fixed Book Stacks always dropping themselves instead of 3 books when broken without Silk Touch
