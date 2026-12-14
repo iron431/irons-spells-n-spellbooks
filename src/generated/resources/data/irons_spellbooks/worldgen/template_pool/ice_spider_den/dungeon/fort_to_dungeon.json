@@ -1,0 +1,15 @@
+{
+  "elements": [
+    {
+      "element": {
+        "element_type": "irons_spellbooks:individual_terrain_element",
+        "location": "irons_spellbooks:ice_spider_den/cavern/fort_to_dungeon",
+        "processors": "irons_spellbooks:ice_spider_den_randomizer",
+        "projection": "rigid",
+        "terrain_adjustment": "none"
+      },
+      "weight": 1
+    }
+  ],
+  "fallback": "minecraft:empty"
+}

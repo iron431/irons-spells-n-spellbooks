@@ -1,0 +1,17 @@
+{
+  "values": [
+    "minecraft:iron_golem",
+    "minecraft:villager",
+    "minecraft:pig",
+    "minecraft:sheep",
+    "minecraft:cow",
+    "minecraft:chicken",
+    "minecraft:wolf",
+    "minecraft:cat",
+    "minecraft:wandering_trader",
+    {
+      "id": "guardvillagers:guard",
+      "required": false
+    }
+  ]
+}

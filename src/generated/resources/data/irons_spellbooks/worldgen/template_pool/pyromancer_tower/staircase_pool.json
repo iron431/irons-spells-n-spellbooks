@@ -1,0 +1,15 @@
+{
+  "elements": [
+    {
+      "element": {
+        "element_type": "irons_spellbooks:individual_terrain_element",
+        "location": "irons_spellbooks:pyromancer_tower/staircase",
+        "processors": "irons_spellbooks:pyromancer_tower_randomization",
+        "projection": "rigid",
+        "terrain_adjustment": "none"
+      },
+      "weight": 1
+    }
+  ],
+  "fallback": "minecraft:empty"
+}

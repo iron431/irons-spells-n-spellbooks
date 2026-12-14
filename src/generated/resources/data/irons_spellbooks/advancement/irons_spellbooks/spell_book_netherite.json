@@ -1,0 +1,43 @@
+{
+  "parent": "irons_spellbooks:irons_spellbooks/spell_book_diamond",
+  "criteria": {
+    "requirement": {
+      "conditions": {
+        "items": [
+          {
+            "items": "irons_spellbooks:netherite_spell_book"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.irons_spellbooks.spell_book_netherite.description"
+    },
+    "frame": "challenge",
+    "icon": {
+      "components": {
+        "irons_spellbooks:spell_container": {
+          "data": [],
+          "maxSpells": 12,
+          "mustEquip": true,
+          "spellWheel": true
+        }
+      },
+      "count": 1,
+      "id": "irons_spellbooks:netherite_spell_book"
+    },
+    "title": {
+      "translate": "advancements.irons_spellbooks.spell_book_netherite.title"
+    }
+  },
+  "requirements": [
+    [
+      "requirement"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

@@ -1,0 +1,23 @@
+{
+  "elements": [
+    {
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "irons_spellbooks:evoker_fort/villager_spawns/villager_normal",
+        "processors": "irons_spellbooks:evoker_fort_randomizer",
+        "projection": "rigid"
+      },
+      "weight": 4
+    },
+    {
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "irons_spellbooks:evoker_fort/villager_spawns/villager_mage",
+        "processors": "irons_spellbooks:evoker_fort_randomizer",
+        "projection": "rigid"
+      },
+      "weight": 1
+    }
+  ],
+  "fallback": "minecraft:empty"
+}

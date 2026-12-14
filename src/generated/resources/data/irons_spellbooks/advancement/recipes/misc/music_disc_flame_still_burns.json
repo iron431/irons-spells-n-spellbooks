@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_fragment": {
+      "conditions": {
+        "items": [
+          {
+            "items": "irons_spellbooks:disc_fragment_flame_still_burns"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "irons_spellbooks:music_disc_flame_still_burns"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_fragment"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "irons_spellbooks:music_disc_flame_still_burns"
+    ]
+  }
+}

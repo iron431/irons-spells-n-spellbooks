@@ -1,0 +1,59 @@
+{
+  "elements": [
+    {
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "irons_spellbooks:battleground/branch_1",
+        "processors": "irons_spellbooks:ancient_battlegrounds_randomization",
+        "projection": "rigid"
+      },
+      "weight": 4
+    },
+    {
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "irons_spellbooks:battleground/branch_2",
+        "processors": "irons_spellbooks:ancient_battlegrounds_randomization",
+        "projection": "rigid"
+      },
+      "weight": 4
+    },
+    {
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "irons_spellbooks:battleground/branch_3",
+        "processors": "irons_spellbooks:ancient_battlegrounds_randomization",
+        "projection": "rigid"
+      },
+      "weight": 2
+    },
+    {
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "irons_spellbooks:battleground/branch_4",
+        "processors": "irons_spellbooks:ancient_battlegrounds_randomization",
+        "projection": "rigid"
+      },
+      "weight": 1
+    },
+    {
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "irons_spellbooks:battleground/branch_5",
+        "processors": "irons_spellbooks:ancient_battlegrounds_randomization",
+        "projection": "rigid"
+      },
+      "weight": 2
+    },
+    {
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "irons_spellbooks:battleground/branch_dead_end",
+        "processors": "irons_spellbooks:ancient_battlegrounds_randomization",
+        "projection": "rigid"
+      },
+      "weight": 5
+    }
+  ],
+  "fallback": "minecraft:empty"
+}

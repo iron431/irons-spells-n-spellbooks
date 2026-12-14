@@ -7,6 +7,7 @@
 ### Changes
 - Amulet of Teleportation no longer grants Evasion from an Evasion teleport
 - Improved Ice Spider Dens anti-aquifer detection
+- Recipes now unlock in the recipe book as their ingredients are collected
 
 ### Fixes
 - Fixed Alchemist Cauldron holding on to level state for dispenser interactions
@@ -32,6 +33,10 @@
 - Fixed Necromancers rarely spawning from trial spawners
 - Fixed Teleport sinking into farmland with crops
 - Fixed Arcane Anvil JEI recipes using excessive memory in large modpacks
+- Fixed books inserted into lecterns by hoppers being lost when Amendments is installed
+- Fixed the Archevoker and other hostile spellcasting mobs using the Friendly Creatures volume slider instead of Hostile Creatures
+- Fixed Book Stacks always dropping themselves instead of 3 books when broken without Silk Touch
+- Fixed Mountain Tower ice barrel rings rolling enhancements from every school instead of ice
 
 ### API
 - 

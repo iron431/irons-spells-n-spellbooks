@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "B": {
+      "item": "minecraft:book"
+    },
+    "L": {
+      "tag": "minecraft:wooden_fences"
+    },
+    "T": {
+      "tag": "minecraft:wooden_slabs"
+    }
+  },
+  "pattern": [
+    "  B",
+    "TTT",
+    "L L"
+  ],
+  "result": {
+    "count": 1,
+    "id": "irons_spellbooks:inscription_table"
+  }
+}

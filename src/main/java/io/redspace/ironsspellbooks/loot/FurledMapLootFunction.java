@@ -50,6 +50,10 @@ public class FurledMapLootFunction extends LootItemConditionalFunction {
         this.dimension = dimension;
     }
 
+    public static LootItemConditionalFunction.Builder<?> builder(String destination, String translation, Optional<String> dimension) {
+        return simpleBuilder(conditions -> new FurledMapLootFunction(conditions, destination, translation, dimension));
+    }
+
     @Override
     protected ItemStack run(ItemStack itemStack, LootContext lootContext) {
         if (itemStack.getItem() instanceof FurledMapItem) {

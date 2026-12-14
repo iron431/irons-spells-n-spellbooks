@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "I": {
+      "item": "irons_spellbooks:arcane_ingot"
+    },
+    "M": {
+      "tag": "c:ingots/mithril"
+    }
+  },
+  "pattern": [
+    " IM",
+    " MI",
+    "M  "
+  ],
+  "result": {
+    "count": 1,
+    "id": "irons_spellbooks:weapon_parts"
+  }
+}

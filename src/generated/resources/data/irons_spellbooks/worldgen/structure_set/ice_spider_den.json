@@ -1,0 +1,14 @@
+{
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 126346,
+    "separation": 50,
+    "spacing": 85
+  },
+  "structures": [
+    {
+      "structure": "irons_spellbooks:ice_spider_den",
+      "weight": 1
+    }
+  ]
+}
