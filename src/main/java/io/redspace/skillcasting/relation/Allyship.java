@@ -44,7 +44,7 @@ public enum Allyship {
             }
             return NEUTRAL;
         }
-        if (actorRoot.isPassengerOfSameVehicle(recipientRoot)) {
+        if (actor.isPassengerOfSameVehicle(recipient) || actorRoot.isPassengerOfSameVehicle(recipientRoot)) {
             return FRIEND;
         }
         if (actorRoot instanceof Player && recipientRoot instanceof Player && !isPvpAllowed(actorRoot)) {
@@ -96,7 +96,7 @@ public enum Allyship {
 
     public static Entity resolveOwnerChain(Entity entity) {
         Entity root = entity;
-        for (int i = 0; i < MAX_CHAIN_LENGTH; i++) {
+        for (int i = 0; i <= MAX_CHAIN_LENGTH; i++) {
             Entity owner = ownerOf(root);
             if (owner == null) {
                 return root;
@@ -121,7 +121,8 @@ public enum Allyship {
     }
 
     private static boolean isAggressiveTowards(Entity entity, Entity otherOwner) {
-        return hasSameOwner(getMobTarget(entity), otherOwner) || hasSameOwner(getNeutralAngerTarget(entity), otherOwner);
+        return hasSameOwner(getMobTarget(entity), otherOwner) || hasSameOwner(getNeutralAngerTarget(entity), otherOwner)
+                || (entity instanceof NeutralMob neutral && otherOwner instanceof Player && neutral.isAngryAtAllPlayers(entity.level()));
     }
 
     private static boolean hasSameOwner(@Nullable Entity entity, Entity owner) {

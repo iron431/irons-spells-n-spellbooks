@@ -133,7 +133,8 @@ public class PriestEntity extends NeutralWizard implements VillagerDataHolder, S
         this.supportTargetSelector = new GoalSelector(this.level.getProfilerSupplier());
         this.supportTargetSelector.addGoal(0, new FindSupportableTargetGoal<>(this, LivingEntity.class, true,
                 (mob) -> mob.getHealth() * 1.25f < mob.getMaxHealth()
-                        && (Allyship.allyshipBetween(this, mob) == Allyship.FRIEND || (mob instanceof Player && !isAngryAt(mob) && Allyship.canHeal(this, mob))))
+                        && !(mob instanceof Player && isAngryAt(mob))
+                        && (Allyship.allyshipBetween(this, mob) == Allyship.FRIEND || (mob instanceof Player && Allyship.canHeal(this, mob))))
         );
     }
 

@@ -189,6 +189,32 @@ public class AllyshipGameTests {
     }
 
     @GameTest(template = "empty")
+    public static void riderIsFriendOfAnEnemysMount(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        boolean pvp = server.isPvpAllowed();
+        var scoreboard = helper.getLevel().getScoreboard();
+        PlayerTeam red = scoreboard.addPlayerTeam("allyship_rider_red");
+        PlayerTeam blue = scoreboard.addPlayerTeam("allyship_rider_blue");
+        Player me = player(helper);
+        Player other = player(helper);
+        try {
+            server.setPvpAllowed(true);
+            scoreboard.addPlayerToTeam(me.getScoreboardName(), red);
+            scoreboard.addPlayerToTeam(other.getScoreboardName(), blue);
+            Mob horse = ownedBy(still(helper, EntityType.HORSE), other);
+            me.startRiding(horse, true);
+            assertBoth(helper, me, horse, Allyship.FRIEND);
+        } finally {
+            server.setPvpAllowed(pvp);
+            scoreboard.removePlayerTeam(red);
+            scoreboard.removePlayerTeam(blue);
+            me.discard();
+            other.discard();
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
     public static void priestSupportsVillageAllies(GameTestHelper helper) {
         PriestEntity priest = still(helper, EntityRegistry.PRIEST.get());
         Goal findSupportTarget = priest.supportTargetSelector.getAvailableGoals().iterator().next().getGoal();
@@ -209,6 +235,9 @@ public class AllyshipGameTests {
         Player me = player(helper);
         GameRules.BooleanValue universalAnger = helper.getLevel().getGameRules().getRule(GameRules.RULE_UNIVERSAL_ANGER);
         boolean universalAngerWas = universalAnger.get();
+        var scoreboard = helper.getLevel().getScoreboard();
+        PlayerTeam team = scoreboard.addPlayerTeam("allyship_priest");
+        team.setAllowFriendlyFire(false);
         try {
             me.setHealth(me.getMaxHealth() / 2);
             PriestEntity priest = still(helper, EntityRegistry.PRIEST.get());
@@ -217,8 +246,13 @@ public class AllyshipGameTests {
             universalAnger.set(true, helper.getLevel().getServer());
             priest.setRemainingPersistentAngerTime(100);
             helper.assertFalse(findsTarget(findSupportTarget), "a priest does not support a player it is angry at");
+            helper.assertFalse(Allyship.canHeal(priest, me), "a neutral mob does not heal a player it is angry at");
+            scoreboard.addPlayerToTeam(me.getScoreboardName(), team);
+            scoreboard.addPlayerToTeam(priest.getScoreboardName(), team);
+            helper.assertFalse(findsTarget(findSupportTarget), "a priest does not support a teammate it is angry at");
         } finally {
             universalAnger.set(universalAngerWas, helper.getLevel().getServer());
+            scoreboard.removePlayerTeam(team);
             me.discard();
         }
         helper.succeed();
