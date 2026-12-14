@@ -3,7 +3,6 @@ package io.redspace.ironsspellbooks.item.spell_containers;
 import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
 import io.redspace.ironsspellbooks.api.util.Utils;
 import io.redspace.ironsspellbooks.registries.ComponentRegistry;
-import io.redspace.skillcasting.data.skill.ISkillContainer;
 import io.redspace.skillcasting.data.skill.SkillContainer;
 import io.redspace.skillcasting.data.skill.SkillData;
 import io.redspace.skillcasting.data.skill.SkillSlot;
@@ -19,12 +18,12 @@ public class ScrollContainer{
         return stack.has(ComponentRegistry.SCROLL_CONTAINER);
     }
 
-    public static ISkillContainer get(ItemStack stack) {
+    public static SkillContainer get(ItemStack stack) {
         Utils.resolveLegacySpellContainer(stack);
         return stack.get(ComponentRegistry.SCROLL_CONTAINER);
     }
 
-    public static void set(ItemStack stack, ISkillContainer container) {
+    public static void set(ItemStack stack, SkillContainer container) {
         stack.set(ComponentRegistry.SCROLL_CONTAINER, container);
     }
 
@@ -32,7 +31,7 @@ public class ScrollContainer{
         set(stack, create(new SkillData(spell, level)));
     }
 
-    public static ISkillContainer create(SkillData skillData) {
+    public static SkillContainer create(SkillData skillData) {
         return SkillContainer.fromSerialized(1, false, false, List.of(new SkillSlot(skillData, 0)));
     }
 

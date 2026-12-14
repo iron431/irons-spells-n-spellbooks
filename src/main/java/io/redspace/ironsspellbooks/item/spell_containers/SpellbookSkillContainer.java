@@ -15,8 +15,8 @@ import java.util.List;
  * Skill container of a spellbook. Ranks as {@link SkillSelectionPriority#PRIMARY_SKILL_SOURCE}.
  */
 public final class SpellbookSkillContainer extends SkillContainer {
-    public static final Codec<ISkillContainer> CODEC = ISkillContainer.codec(SpellbookSkillContainer::new);
-    public static final StreamCodec<RegistryFriendlyByteBuf, ISkillContainer> STREAM_CODEC = ISkillContainer.streamCodec(SpellbookSkillContainer::new);
+    public static final Codec<SpellbookSkillContainer> CODEC = ISkillContainer.codec(SpellbookSkillContainer::new);
+    public static final StreamCodec<RegistryFriendlyByteBuf, SpellbookSkillContainer> STREAM_CODEC = ISkillContainer.streamCodec(SpellbookSkillContainer::new);
 
     public SpellbookSkillContainer(int maxSkills, boolean skillWheel, boolean mustEquip, List<SkillSlot> skills) {
         super(maxSkills, skillWheel, mustEquip, skills, SpellbookSkillContainer::new);
@@ -39,13 +39,5 @@ public final class SpellbookSkillContainer extends SkillContainer {
             container.addSkill(data);
         }
         return container.toImmutable();
-    }
-
-    /** Same instance if already a spellbook container, otherwise a copy of {@code source} as one. */
-    public static ISkillContainer of(ISkillContainer source) {
-        if (source instanceof SpellbookSkillContainer) {
-            return source;
-        }
-        return new SpellbookSkillContainer(source.getMaxSkillCount(), source.isSkillWheel(), source.mustEquip(), source.getActiveSkills());
     }
 }

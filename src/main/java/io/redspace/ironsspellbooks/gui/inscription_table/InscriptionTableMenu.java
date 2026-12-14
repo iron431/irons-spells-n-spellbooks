@@ -8,7 +8,7 @@ import io.redspace.ironsspellbooks.item.spell_containers.SpellbookContainer;
 import io.redspace.ironsspellbooks.registries.BlockRegistry;
 import io.redspace.ironsspellbooks.registries.ItemRegistry;
 import io.redspace.ironsspellbooks.registries.MenuRegistry;
-import io.redspace.skillcasting.data.skill.ISkillContainer;
+import io.redspace.ironsspellbooks.item.spell_containers.SpellbookSkillContainer;
 import io.redspace.skillcasting.data.skill.SkillData;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
@@ -154,7 +154,7 @@ public class InscriptionTableMenu extends AbstractContainerMenu {
         ItemStack spellBookItemStack = getSpellBookSlot().getItem();
         ItemStack scrollItemStack = getScrollSlot().getItem();
         if (SpellbookContainer.has(spellBookItemStack) && ScrollContainer.has(scrollItemStack)) {
-            ISkillContainer bookContainer = SpellbookContainer.get(spellBookItemStack);
+            SpellbookSkillContainer bookContainer = SpellbookContainer.get(spellBookItemStack);
             SkillData scrollSlot = ScrollContainer.getScrollData(scrollItemStack);
             var mutableBookContainer = bookContainer.mutableCopy();
             if (scrollSlot != null && bookContainer.getSkillAtIndex(selectedIndex) == null && mutableBookContainer.setSkillAtIndex(scrollSlot, selectedIndex)) {

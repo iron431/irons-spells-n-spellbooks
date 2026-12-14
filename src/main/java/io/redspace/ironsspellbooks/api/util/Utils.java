@@ -1,6 +1,5 @@
 package io.redspace.ironsspellbooks.api.util;
 
-import io.redspace.ironslib.util.CodecHelper;
 import io.redspace.ironsspellbooks.IronsSpellbooks;
 import io.redspace.ironsspellbooks.api.events.SpellTeleportEvent;
 import io.redspace.ironsspellbooks.api.item.UpgradeData;
@@ -16,8 +15,11 @@ import io.redspace.ironsspellbooks.item.CastingItem;
 import io.redspace.ironsspellbooks.item.Scroll;
 import io.redspace.ironsspellbooks.item.SpellBook;
 import io.redspace.ironsspellbooks.item.spell_containers.ImbuedContainer;
+import io.redspace.ironsspellbooks.item.spell_containers.ScrollContainer;
 import io.redspace.ironsspellbooks.item.spell_containers.SpellbookContainer;
+import io.redspace.ironsspellbooks.item.spell_containers.SpellbookSkillContainer;
 import io.redspace.skillcasting.data.skill.ISkillContainer;
+import io.redspace.skillcasting.data.skill.SkillContainer;
 import io.redspace.ironsspellbooks.particle.FallingBlockParticleOption;
 import io.redspace.ironsspellbooks.registries.ComponentRegistry;
 import io.redspace.ironsspellbooks.registries.EntityRegistry;
@@ -849,13 +851,12 @@ public class Utils {
         if (!stack.has(ComponentRegistry.SPELL_CONTAINER)) {
             return;
         }
+        ISkillContainer legacy = stack.remove(ComponentRegistry.SPELL_CONTAINER);
         if (stack.getItem() instanceof SpellBook) {
-            CodecHelper.replaceLegacy(stack, ComponentRegistry.SPELL_CONTAINER, ComponentRegistry.SPELLBOOK_CONTAINER);
-            SpellbookContainer.set(stack, stack.get(ComponentRegistry.SPELLBOOK_CONTAINER));
+            SpellbookContainer.set(stack, new SpellbookSkillContainer(legacy.getMaxSkillCount(), legacy.isSkillWheel(), legacy.mustEquip(), legacy.getActiveSkills()));
         } else if (stack.getItem() instanceof Scroll) {
-            CodecHelper.replaceLegacy(stack, ComponentRegistry.SPELL_CONTAINER, ComponentRegistry.SCROLL_CONTAINER);
+            ScrollContainer.set(stack, SkillContainer.fromSerialized(legacy.getMaxSkillCount(), legacy.isSkillWheel(), legacy.mustEquip(), legacy.getActiveSkills()));
         } else {
-            ISkillContainer legacy = stack.remove(ComponentRegistry.SPELL_CONTAINER);
             ImbuedContainer.set(stack, new ImbuedContainer(legacy.getMaxSkillCount(), legacy.isSkillWheel(), legacy.mustEquip(), legacy.getActiveSkills()));
         }
     }

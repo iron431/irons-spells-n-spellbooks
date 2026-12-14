@@ -22,15 +22,15 @@ public class SkillContainer implements ISkillContainer {
 
     public static final String SLOT_INDEX = "index";
 
-    public static final Codec<ISkillContainer> CODEC = ISkillContainer.codec(SkillContainer::fromSerialized);
+    public static final Codec<SkillContainer> CODEC = ISkillContainer.codec(SkillContainer::fromSerialized);
 
-    public static final StreamCodec<RegistryFriendlyByteBuf, ISkillContainer> STREAM_CODEC = ISkillContainer.streamCodec(SkillContainer::fromSerialized);
+    public static final StreamCodec<RegistryFriendlyByteBuf, SkillContainer> STREAM_CODEC = ISkillContainer.streamCodec(SkillContainer::fromSerialized);
 
     private static SkillContainer basic(int maxSkills, boolean skillWheel, boolean mustEquip, List<SkillSlot> skills) {
         return new SkillContainer(maxSkills, skillWheel, mustEquip, skills, SkillContainer::basic);
     }
 
-    public static ISkillContainer fromSerialized(int count, boolean wheel, boolean equip, List<SkillSlot> skills) {
+    public static SkillContainer fromSerialized(int count, boolean wheel, boolean equip, List<SkillSlot> skills) {
         return basic(count, wheel, equip, skills);
     }
 

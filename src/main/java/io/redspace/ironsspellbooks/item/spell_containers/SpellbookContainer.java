@@ -2,7 +2,6 @@ package io.redspace.ironsspellbooks.item.spell_containers;
 
 import io.redspace.ironsspellbooks.api.util.Utils;
 import io.redspace.ironsspellbooks.registries.ComponentRegistry;
-import io.redspace.skillcasting.data.skill.ISkillContainer;
 import net.minecraft.world.item.ItemStack;
 
 public class SpellbookContainer {
@@ -12,12 +11,12 @@ public class SpellbookContainer {
         return stack.has(ComponentRegistry.SPELLBOOK_CONTAINER);
     }
 
-    public static ISkillContainer get(ItemStack stack) {
+    public static SpellbookSkillContainer get(ItemStack stack) {
         Utils.resolveLegacySpellContainer(stack);
         return stack.get(ComponentRegistry.SPELLBOOK_CONTAINER);
     }
 
-    public static void set(ItemStack stack, ISkillContainer container) {
-        stack.set(ComponentRegistry.SPELLBOOK_CONTAINER, SpellbookSkillContainer.of(container));
+    public static void set(ItemStack stack, SpellbookSkillContainer container) {
+        stack.set(ComponentRegistry.SPELLBOOK_CONTAINER, container);
     }
 }
