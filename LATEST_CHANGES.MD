@@ -29,18 +29,33 @@
   - A summon's melee hit counts as the summon's hit for protection and retaliation
   - Sonic Boom, Shadow Slash, Flaming Strike, Divine Smite, Lightning Bolt and Ascension skip entities they cannot hurt, so knockback and side effects follow damage
   - Riders of the same vehicle, and the vehicle they ride, are friends, and so are their summons, pets and spells
+- Summons
+  - Your summons go where you go. They leave with you when you log out and come back beside you when you log in, as before, and now also follow you through portals, out of the End credits, and through death: they come back beside you when you respawn. Dying no longer dismisses your summons
+  - A summon you leave behind (its chunk unloads while you are elsewhere) despawns with a message. Summons no longer stay behind ownerless after a logout, a restart or a trip to another dimension
+  - A summon's lifetime pauses while it is stored or unloaded, and the summon always ends when its lifetime runs out. Recasting dismisses all of that cast's summons. A summoned horse ridden through a logout no longer outlives its duration
+  - Your summons no longer despawn at a distance like ordinary monsters, and no longer turn into Drowned or Strays
+  - Dispensers and other non-player casters own the summons they cast: those summons are allied with each other and expire on time, and Sacrifice cast by the same caster finds them
+  - Summons from a 3.x world lose their owner on upgrade and roam as ordinary mobs; summons stored with players who were offline in 3.x are lost
+  - A summon with no owner, such as one made with `/summon`, is an ordinary mob
 
 ### API
 - Added `createLevelRenderable` to AbstractSkill
   - Now auto-populates a level renderable if set on `onClientCastStart`
 - Added `levelRenderableRotatesWithCast` to AbstractSkill
 - [Breaking] `createClientTicker` now takes a CastContext
-- [Breaking] Removed `SpellSummonEvent` and `SetSummonOwnerEvent`. Replaced by the `SummonEvent` suite (`api.events.summon`):
-  - `SummonEvent.Pre` (cancellable, entity substitutable) and `SummonEvent.Post`, posted by the new `SummonManager#summon(CastContext, ...)` for every cast-produced summon (Summon Polar Bear now fires them too)
-  - `SummonEvent.OwnerSet`, posted by `SummonManager#setOwner`
-  - `SummonEvent.Unsummon` with a `Reason`, posted by the new `SummonManager#unsummon` (expiry, dismissal, owner dimension change, anti-magic)
-  - Owners are exposed as `CasterRef`; `getOwnerEntity()` covers the entity case
-- Cast-produced summons are now attached to the cast context (`ATTACHED_ENTITIES`)
+- [Breaking] Summons moved into the library, `io.redspace.skillcasting.summon`. A summon's owner is a `CasterId` (entity, block or virtual caster), saved with the summon in the `skillcasting:summon_data` attachment; any entity can be a summon
+  - `SummonManager` changes summon state: `summon(CastContext, Entity, lifetime)` for casts (it adds the summon to the cast's `SUMMONED_ENTITY_DATA` and makes the recast uninterruptible), `setOwner(Entity, CasterId)` and `setOwner(Entity, CasterId, lifetime)`, `unsummon(Entity, Reason)` and `dismissRecastSummons`
+  - `SummonHelper` answers queries on client and server: `isSummon`, `getOwner` (the owner entity), `getOwnerRef` (`CasterRef`), `getOwnerId` (`CasterId`), `isOwnedBy`, `haveSameOwner`, `getSummons(MinecraftServer, CasterId)` (loaded summons), `findSummonSource(DamageSource)`, `isRecastSummon` and `ownerOf(CastContext)`
+  - 3.x `SummonManager.getOwner(Entity)` is `SummonHelper.getOwner`, `setOwner(Entity, Entity)` is `setOwner(Entity, CasterId)`, and `initSummon`, `setDuration`, `removeSummon`, `stopTrackingExpiration` and `recastFinishedHelper` are gone: `summon`/`setOwner` take the lifetime, removal needs no call, and summon spells need no `onRecastFinished` override
+  - `IMagicSummon` is now the library's `ISummon`: `onUnsummon()` (was `onUnSummon`) and a default `getSummoner()`. Implement `AntiMagicSusceptible` yourself to be dispelled
+  - `SummonedEntitiesCastData` and `SUMMONED_ENTITY_DATA` moved to the library (`SkillcastingComponentTypes`)
+- [Breaking] Removed `SpellSummonEvent` and `SetSummonOwnerEvent`. `SummonEvent` (`io.redspace.skillcasting.api.event`, server side) has `getOwner()`, `getOwnerRef()` and `getOwnerId()`:
+  - `SummonEvent.Spawn` replaces `SpellSummonEvent`: cancellable, carries the `CastContext`, can swap the summoned entity and change its lifetime
+  - `SummonEvent.Bound` replaces `SetSummonOwnerEvent`: fires for every owner assignment, with a source of `Cast`, `Assigned` or `Transferred`
+  - `SummonEvent.Ended` fires once per summon, with a reason: `EXPIRED`, `DISMISSED`, `ANTI_MAGIC`, `LEFT_BEHIND`, `DIED` or `REMOVED`
+- Added `SkillcastingComponentTypes.UNINTERRUPTIBLE_RECAST`: interrupts and death do not end a recast that carries it. Death ends every other recast with `RecastResult.DEATH`, running `onRecastFinished`. Added `RecastResult#isInterruption`
+- `CasterId` has a save codec; `CasterId.Entity` carries the entity's UUID and compares by it
+- Cast-produced summons are attached to the cast context (`ATTACHED_ENTITIES`)
 - [Breaking] Removed `MagicSwordItem`; use `ExtendedSwordItem.imbued(properties, skills...)`
 - [Breaking] Removed `ImbuableChestplateArmorItem`; use `ExtendedArmorItem.imbuable(properties)` at registration
 - [Breaking] Removed `AbstractSpellCastingMob#attemptInitiateCastSpell`; use `SkillcastingUtils.initiateMobCast` (deliberately skips `canBeCastBy`; checked casts go through `SkillcastingManager.attemptInitiateCast`)
@@ -91,6 +106,6 @@
 - `AbstractSpell#getDamageSourceDirect(ctx)` and `getDamageSourceIndirect(ctx)` are replaced by `getDamageSource(CastContext, boolean direct)`
 - Added `AbstractSpell#getDamageSource(projectile)` for skill projectiles: it uses the projectile's owner and applies its fire and freeze ticks
 - Removed the cone projectile entity types (`cone_of_cold`, `dragon_breath`, `electrocute`, `fire_breath`, `poison_breath`, `gust`), their `EntityRegistry` entries, `AbstractConeProjectile` and `ConePart`. Gust now hits with `SkillcastingUtils.collectConeTargets` and draws with the `gust` particle
-- Added `Allyship` (`io.redspace.skillcasting.relation`): `allyshipBetween`, `canHurt`, `canHeal`, `canTarget`, `root`
+- Added `Allyship` (`io.redspace.skillcasting.relation`): `allyshipBetween`, `canHurt`, `canHeal`, `canTarget`, `allowsTargetChangeTo`, `resolveOwnerChain`
 - Spell entities with an owner implement `TraceableEntity`
 - [Breaking] Removed `DamageSources.isFriendlyFireBetween`, `SkillcastingUtils.isFriendlyFireBetween`, `Utils.shouldHealEntity`, `Utils.performTaunt(Entity, LivingEntity, float)`, `IMagicSummon.isAlliedHelper`, `IMagicSummon.shouldIgnoreDamage` and the `irons_spellbooks:always_heal` tag. Use `Allyship`
