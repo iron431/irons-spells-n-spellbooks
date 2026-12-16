@@ -9,7 +9,9 @@ import io.redspace.skillcasting.data.AbstractSkill;
 import io.redspace.skillcasting.data.cast.ActiveCast;
 import io.redspace.skillcasting.lifecycle.SkillcastingManager;
 import io.redspace.skillcasting.network.SkillcastingNetwork;
+import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
 import io.redspace.skillcasting.registry.SkillcastingRegistries;
+import io.redspace.skillcasting.summon.SummonManager;
 import net.minecraft.core.Holder;
 import net.neoforged.neoforge.common.NeoForge;
 import org.jetbrains.annotations.Nullable;
@@ -33,23 +35,28 @@ public final class RecastManager {
 
     private final Map<Holder<AbstractSkill>, RecastInstance> recasts = new HashMap<>();
 
-    public void removeRecast(CasterRef caster, Holder<AbstractSkill> skill, RecastResult result) {
+    public boolean removeRecast(CasterRef caster, Holder<AbstractSkill> skill, RecastResult result) {
         RecastInstance instance = recasts.get(skill);
         if (instance == null) {
-            return;
+            return false;
+        }
+        if (result.isInterruption() && instance.components().has(SkillcastingComponentTypes.UNINTERRUPTIBLE_RECAST.get())) {
+            return false;
         }
         if (caster.level().isClientSide) {
             recasts.remove(skill);
-            return;
+            return true;
         }
         CastContext castContext = new CastContext(skill, caster, caster.level());
         castContext.components().applyFrom(instance.components());
         finishRecast(caster, skill, instance, result, castContext);
+        return true;
     }
 
     private void finishRecast(CasterRef caster, Holder<AbstractSkill> skill, RecastInstance instance, RecastResult result, CastContext castContext) {
         recasts.remove(skill);
         skill.value().onRecastFinished(castContext, result);
+        SummonManager.dismissRecastSummons(castContext, result);
         NeoForge.EVENT_BUS.post(new SkillRecastEvent.Finish(castContext, instance, result));
         SkillcastingManager.triggerCooldown(castContext);
         SkillcastingNetwork.syncRecastRemove(caster, skill);
@@ -158,14 +165,5 @@ public final class RecastManager {
             }
         }
         return changed;
-    }
-
-    public Map<Holder<AbstractSkill>, RecastInstance> removeAll() {
-        if (recasts.isEmpty()) {
-            return Map.of();
-        }
-        Map<Holder<AbstractSkill>, RecastInstance> closed = Map.copyOf(recasts);
-        recasts.clear();
-        return closed;
     }
 }

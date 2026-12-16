@@ -6,15 +6,13 @@ import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
 import io.redspace.ironsspellbooks.api.spells.SpellRarity;
 import io.redspace.ironsspellbooks.api.spells.SpellcastingComponentTypes;
 import io.redspace.ironsspellbooks.api.util.Utils;
-import io.redspace.ironsspellbooks.capabilities.magic.SummonManager;
-import io.redspace.ironsspellbooks.capabilities.magic.SummonedEntitiesCastData;
+import io.redspace.skillcasting.summon.SummonManager;
 import io.redspace.ironsspellbooks.entity.mobs.SummonedSkeleton;
 import io.redspace.ironsspellbooks.entity.mobs.SummonedZombie;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
 import io.redspace.skillcasting.data.cast.PositionAnchor;
 import io.redspace.skillcasting.data.CastContext;
 import io.redspace.skillcasting.data.recast.RecastConfig;
-import io.redspace.skillcasting.data.recast.RecastResult;
 import io.redspace.skillcasting.data.cast.CastType;
 import io.redspace.skillcasting.data.PlayableSound;
 import net.minecraft.network.chat.Component;
@@ -88,11 +86,6 @@ public class RaiseDeadSpell extends AbstractSpell {
     }
 
     @Override
-    public void onRecastFinished(CastContext castContext, RecastResult result) {
-        SummonManager.recastFinishedHelper(castContext, result);
-    }
-
-    @Override
     public void buildContextComponents(CastContext castContext) {
         super.buildContextComponents(castContext);
         castContext.set(SpellcastingComponentTypes.SUMMON_COUNT, castContext.getSkillLevel() + 2);
@@ -103,7 +96,6 @@ public class RaiseDeadSpell extends AbstractSpell {
         if (castContext.getSkillcastingData().recasts().hasRecast(this)) {
             return;
         }
-        SummonedEntitiesCastData summonedEntitiesCastData = new SummonedEntitiesCastData();
         int count = castContext.getOrDefault(SpellcastingComponentTypes.SUMMON_COUNT, 0);
         float radius = 1.5f + 0.185f * count;
         float spellPower = getSpellPower(castContext);
@@ -132,10 +124,9 @@ public class RaiseDeadSpell extends AbstractSpell {
             undead.setYRot(casterYawDeg);
             undead.setOldPosAndRot();
 
-            SummonManager.summon(castContext, undead, SUMMON_DURATION_TICKS, summonedEntitiesCastData);
+            SummonManager.summon(castContext, undead, SUMMON_DURATION_TICKS);
         }
 
-        castContext.set(SpellcastingComponentTypes.SUMMONED_ENTITY_DATA, summonedEntitiesCastData);
         Vec3 soundPos = castContext.position(PositionAnchor.ORIGIN);
         world.playSound(null, soundPos.x, soundPos.y, soundPos.z, SoundRegistry.RAISE_DEAD_FINISH.get(),
                 SoundSource.HOSTILE, 2.0f, 0.9f + random.nextFloat() * 0.2f);

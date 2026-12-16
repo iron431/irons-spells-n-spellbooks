@@ -2,7 +2,7 @@ package io.redspace.ironsspellbooks.mixin;
 
 import io.redspace.ironsspellbooks.effect.IMobEffectEndCallback;
 import io.redspace.ironsspellbooks.effect.ISyncedMobEffect;
-import io.redspace.ironsspellbooks.entity.mobs.IMagicSummon;
+import io.redspace.skillcasting.summon.SummonHelper;
 import io.redspace.ironsspellbooks.registries.MobEffectRegistry;
 import net.minecraft.network.protocol.game.ClientboundRemoveMobEffectPacket;
 import net.minecraft.network.protocol.game.ClientboundUpdateMobEffectPacket;
@@ -70,7 +70,7 @@ public abstract class LivingEntityMixin {
 
     @Inject(method = "hurt", at = @At("RETURN"))
     public void irons_spellbooks$changeSummonHurtCredit(DamageSource damageSource, float amount, CallbackInfoReturnable<Boolean> cir) {
-        IMagicSummon fromSummon = damageSource.getDirectEntity() instanceof IMagicSummon summon ? summon : damageSource.getEntity() instanceof IMagicSummon summon ? summon : null;
+        Entity fromSummon = SummonHelper.findSummonSource(damageSource);
         if (fromSummon instanceof LivingEntity livingSummon) {
             ((LivingEntity) (Object) this).setLastHurtByMob(livingSummon);
         }

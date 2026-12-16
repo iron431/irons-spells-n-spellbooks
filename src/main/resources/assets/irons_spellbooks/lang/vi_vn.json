@@ -341,7 +341,6 @@
   "ui.irons_spellbooks.cast_error_target": "Phép này cần mục tiêu.",
   "ui.irons_spellbooks.cast_error_spectral_hammer": "Chọn một vật liệu có thể khai thác.",
   "ui.irons_spellbooks.cast_error_adventure": "Phép này không thể phóng từ Chế Độ Phiêu Lưu!",
-  "ui.irons_spellbooks.summon_despawn_message": "%s đã biến mất khỏi thế giới này.",
   "ui.irons_spellbooks.spell_target_warning": "%s đang nhắm mục tiêu bạn với %s!",
   "ui.irons_spellbooks.spell_target_success": "Đã nhắm mục tiêu %s với %s",
   "ui.irons_spellbooks.portal_target_failure": "Chọn một Khung Cổng khác để hoàn tất kết nối.",

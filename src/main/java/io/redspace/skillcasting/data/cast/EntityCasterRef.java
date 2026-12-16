@@ -12,7 +12,7 @@ public record EntityCasterRef(Entity entity) implements CasterRef {
 
     @Override
     public CasterId id() {
-        return new CasterId.Entity(entity.getId());
+        return CasterId.entity(entity);
     }
 
     @Override

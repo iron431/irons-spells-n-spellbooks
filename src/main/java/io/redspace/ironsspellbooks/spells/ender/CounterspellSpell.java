@@ -11,7 +11,8 @@ import io.redspace.ironsspellbooks.api.util.Utils;
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
 import io.redspace.ironsspellbooks.effect.MagicMobEffect;
 import io.redspace.ironsspellbooks.entity.mobs.AntiMagicSusceptible;
-import io.redspace.ironsspellbooks.entity.mobs.IMagicSummon;
+import io.redspace.skillcasting.summon.SummonHelper;
+import io.redspace.skillcasting.data.cast.CasterId;
 import io.redspace.skillcasting.data.cast.PositionAnchor;
 import io.redspace.skillcasting.data.CastContext;
 import io.redspace.skillcasting.data.cast.CastEndReason;
@@ -93,7 +94,7 @@ public class CounterspellSpell extends AbstractSpell {
             }
             boolean didWork = false;
             if (target.get() instanceof AntiMagicSusceptible antiMagicSusceptible) {
-                boolean isOwnSummonAndIsInCombat = antiMagicSusceptible instanceof IMagicSummon summon && summon instanceof Mob mob && mob.isAggressive() && castContext.entityOwner() != null && summon.getSummoner() == castContext.entityOwner();
+                boolean isOwnSummonAndIsInCombat = target.get() instanceof Mob mob && mob.isAggressive() && castContext.entityOwner() != null && SummonHelper.isOwnedBy(mob, CasterId.entity(castContext.entityOwner()));
                 if (!isOwnSummonAndIsInCombat) {
                     didWork = true;
                     antiMagicSusceptible.onAntiMagic(MagicData.get(castContext.caster().get()));
@@ -107,9 +108,8 @@ public class CounterspellSpell extends AbstractSpell {
             }
             if (recasts.hasRecastsActive()) {
                 for (RecastInstance instance : recasts.getActiveRecasts()) {
-                    if (!instance.components().has(SpellcastingComponentTypes.SUMMONED_ENTITY_DATA.get())) {
+                    if (recasts.removeRecast(target, instance.skill(), RecastResult.INTERRUPTED)) {
                         didWork = true;
-                        recasts.removeRecast(target, instance.skill(), RecastResult.INTERRUPTED);
                     }
                 }
             }

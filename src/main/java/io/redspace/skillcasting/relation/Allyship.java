@@ -1,7 +1,8 @@
 package io.redspace.skillcasting.relation;
 
-import io.redspace.ironsspellbooks.capabilities.magic.SummonManager;
-import io.redspace.ironsspellbooks.config.ServerConfigs;
+import io.redspace.skillcasting.config.SkillcastingServerConfig;
+import io.redspace.skillcasting.data.cast.CasterId;
+import io.redspace.skillcasting.summon.SummonHelper;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
@@ -25,21 +26,23 @@ public enum Allyship {
     // owner links can form a loop
     private static final int MAX_CHAIN_LENGTH = 16;
 
+    private static boolean canAttackOwnSummons() {
+        return SkillcastingServerConfig.SPEC.isLoaded() && SkillcastingServerConfig.CAN_ATTACK_OWN_SUMMONS.get();
+    }
+
     public static Allyship allyshipBetween(@Nullable Entity actor, Entity recipient) {
         if (actor == null) {
             return NEUTRAL;
         }
         Entity actorRoot = resolveOwnerChain(actor);
         Entity recipientRoot = resolveOwnerChain(recipient);
-        if (actorRoot == recipientRoot) {
-            if (!canAttackOwnSummons()) {
+        if (isSameOwner(actorRoot, recipientRoot)) {
+            if (!canAttackOwnSummons() || recipient == actorRoot || recipientRoot != actorRoot) {
                 return FRIEND;
             }
-            if (recipient == actorRoot) {
-                return FRIEND;
-            }
-            boolean isOwnerProjectile = !(actor instanceof LivingEntity) && ownerOf(actor) == actorRoot;
-            if (actor != actorRoot && !isOwnerProjectile) {
+            // owners and their spells may strike what they own when configured, never the reverse
+            boolean actsAsOwner = actor == actorRoot || (actor instanceof TraceableEntity spell && spell.getOwner() == actorRoot);
+            if (!actsAsOwner) {
                 return FRIEND;
             }
             return NEUTRAL;
@@ -80,7 +83,7 @@ public enum Allyship {
         Entity direct = source.getDirectEntity();
         // when both entities have the same owner, or the owner is missing,
         // perform the ally check between the entities themselves, since owners are allowed to (sometimes) damage their own summons
-        if (direct != null && (actor == null || resolveOwnerChain(direct) == resolveOwnerChain(actor))) {
+        if (direct != null && (actor == null || isSameOwner(resolveOwnerChain(direct), resolveOwnerChain(actor)))) {
             actor = direct;
         }
         return canHurt(actor, recipient);
@@ -94,10 +97,28 @@ public enum Allyship {
         return allyshipBetween(actor, recipient) == HOSTILE;
     }
 
+    public static boolean allowsTargetChangeTo(LivingEntity entity, LivingEntity newTarget) {
+        if (!SummonHelper.isSummon(entity) && SummonHelper.isSummon(newTarget) && newTarget instanceof Enemy) {
+            boolean targetingEntity = newTarget instanceof Mob mob && entity.equals(mob.getTarget());
+            if (!targetingEntity) {
+                return false;
+            }
+        }
+        if (SummonHelper.isSummon(entity) && SummonHelper.isSummon(newTarget)) {
+            // a summon may join a fight its owner is in
+            boolean fighting = entity.getLastHurtMob() == newTarget || entity.getLastHurtByMob() == newTarget
+                    || (resolveOwnerChain(entity) instanceof LivingEntity owner && (owner.getLastHurtMob() == newTarget || owner.getLastHurtByMob() == newTarget));
+            if (!canTarget(entity, newTarget) && !(fighting && canHurt(entity, newTarget))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     public static Entity resolveOwnerChain(Entity entity) {
         Entity root = entity;
         for (int i = 0; i <= MAX_CHAIN_LENGTH; i++) {
-            Entity owner = ownerOf(root);
+            Entity owner = getOwnerOf(root);
             if (owner == null) {
                 return root;
             }
@@ -106,8 +127,36 @@ public enum Allyship {
         return entity;
     }
 
-    private static @Nullable Entity ownerOf(Entity entity) {
-        Entity summoner = SummonManager.getOwner(entity);
+    public static boolean decidesAlliance(Entity self, Entity other) {
+        if (!SummonHelper.isSummon(self) && !SummonHelper.isSummon(other)) {
+            return false;
+        }
+        Entity selfRoot = resolveOwnerChain(self);
+        Entity otherRoot = resolveOwnerChain(other);
+        if (isSameOwner(selfRoot, otherRoot)) {
+            return true;
+        }
+        return selfRoot != self || otherRoot != other;
+    }
+
+    // summons are allied as their roots are
+    public static boolean alliedThroughOwners(Entity self, Entity other) {
+        Entity selfRoot = resolveOwnerChain(self);
+        Entity otherRoot = resolveOwnerChain(other);
+        if (isSameOwner(selfRoot, otherRoot)) {
+            return true;
+        }
+        return selfRoot.isAlliedTo(otherRoot);
+    }
+
+    // summons of one block or virtual owner have no entity owner to share
+    private static boolean isSameOwner(Entity owner, Entity otherOwner) {
+        return owner == otherOwner
+                || SummonHelper.haveSameOwner(owner, otherOwner) && !(SummonHelper.getOwnerId(owner) instanceof CasterId.Entity);
+    }
+
+    private static @Nullable Entity getOwnerOf(Entity entity) {
+        Entity summoner = SummonHelper.getOwner(entity);
         if (summoner != null) {
             return summoner;
         }
@@ -121,12 +170,12 @@ public enum Allyship {
     }
 
     private static boolean isAggressiveTowards(Entity entity, Entity otherOwner) {
-        return hasSameOwner(getMobTarget(entity), otherOwner) || hasSameOwner(getNeutralAngerTarget(entity), otherOwner)
+        return isOwnerOf(otherOwner, getMobTarget(entity)) || isOwnerOf(otherOwner, getNeutralAngerTarget(entity))
                 || (entity instanceof NeutralMob neutral && otherOwner instanceof Player && neutral.isAngryAtAllPlayers(entity.level()));
     }
 
-    private static boolean hasSameOwner(@Nullable Entity entity, Entity owner) {
-        return entity != null && resolveOwnerChain(entity) == owner;
+    private static boolean isOwnerOf(Entity owner, @Nullable Entity entity) {
+        return entity != null && isSameOwner(resolveOwnerChain(entity), owner);
     }
 
     private static @Nullable Entity getMobTarget(Entity entity) {
@@ -144,10 +193,5 @@ public enum Allyship {
     private static boolean isPvpAllowed(Entity entity) {
         MinecraftServer server = entity.getServer();
         return server == null || server.isPvpAllowed();
-    }
-
-    // a client has no server config until it joins a world
-    private static boolean canAttackOwnSummons() {
-        return ServerConfigs.SPEC.isLoaded() && ServerConfigs.CAN_ATTACK_OWN_SUMMONS.get();
     }
 }

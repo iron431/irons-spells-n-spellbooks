@@ -1,5 +1,9 @@
 package io.redspace.ironsspellbooks.entity.mobs;
 
+import io.redspace.ironsspellbooks.api.magic.MagicData;
+import io.redspace.skillcasting.api.event.SummonEvent;
+import io.redspace.skillcasting.summon.ISummon;
+import io.redspace.skillcasting.summon.SummonManager;
 import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
 import io.redspace.ironsspellbooks.api.util.Utils;
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
@@ -49,7 +53,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
 
 import javax.annotation.Nullable;
 
-public class SummonedZombie extends Zombie implements IMagicSummon, GeoAnimatable {
+public class SummonedZombie extends Zombie implements ISummon, AntiMagicSusceptible, GeoAnimatable {
     private static final EntityDataAccessor<Boolean> DATA_IS_ANIMATING_RISE = SynchedEntityData.defineId(SummonedZombie.class, EntityDataSerializers.BOOLEAN);
 
     public SummonedZombie(EntityType<? extends Zombie> pEntityType, Level pLevel) {
@@ -110,18 +114,6 @@ public class SummonedZombie extends Zombie implements IMagicSummon, GeoAnimatabl
     }
 
     @Override
-    public void die(DamageSource pDamageSource) {
-        this.onDeathHelper();
-        super.die(pDamageSource);
-    }
-
-    @Override
-    public void onRemovedFromLevel() {
-        this.onRemovedHelper(this);
-        super.onRemovedFromLevel();
-    }
-
-    @Override
     public void remove(RemovalReason pReason) {
         // IronsSpellbooks.LOGGER.debug("Summoned Zombie: Attempt remove for: {}",pReason.toString());
 
@@ -163,7 +155,12 @@ public class SummonedZombie extends Zombie implements IMagicSummon, GeoAnimatabl
     }
 
     @Override
-    public void onUnSummon() {
+    public void onAntiMagic(MagicData playerMagicData) {
+        SummonManager.unsummon(this, SummonEvent.Ended.Reason.ANTI_MAGIC);
+    }
+
+    @Override
+    public void onUnsummon() {
         if (!level().isClientSide) {
             MagicManager.spawnParticles(level(), ParticleTypes.POOF, getX(), getY(), getZ(), 25, .4, .8, .4, .03, false);
             setRemoved(RemovalReason.DISCARDED);

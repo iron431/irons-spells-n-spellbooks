@@ -58,6 +58,7 @@ import io.redspace.ironsspellbooks.item.curios.CurioBaseItem;
 import io.redspace.ironsspellbooks.item.curios.ExpulsionRing;
 import io.redspace.ironsspellbooks.item.curios.FirewardRing;
 import io.redspace.ironsspellbooks.item.curios.FrostwardRing;
+import io.redspace.ironsspellbooks.item.curios.GreaterConjurersTalisman;
 import io.redspace.ironsspellbooks.item.curios.InvisibiltyRing;
 import io.redspace.ironsspellbooks.item.curios.LurkerRing;
 import io.redspace.ironsspellbooks.item.curios.PoisonwardRing;
@@ -565,7 +566,7 @@ public class ItemRegistry {
     public static final Supplier<CurioBaseItem> CONJURERS_TALISMAN = registerItem("conjurers_talisman",
             (properties) -> new CurioBaseItem(properties.stacksTo(1)).withAttributes(Curios.NECKLACE_SLOT, new AttributeContainer(AttributeRegistry.SUMMON_DAMAGE, 0.15, AttributeModifier.Operation.ADD_MULTIPLIED_BASE)));
     public static final Supplier<CurioBaseItem> GREATER_CONJURERS_TALISMAN = registerItem("greater_conjurers_talisman",
-            (properties) -> new SimpleDescriptiveCurio(properties.stacksTo(1)).withAttributes(Curios.NECKLACE_SLOT, new AttributeContainer(AttributeRegistry.SUMMON_DAMAGE, 0.15, AttributeModifier.Operation.ADD_MULTIPLIED_BASE)));
+            (properties) -> new GreaterConjurersTalisman(properties.stacksTo(1)).withAttributes(Curios.NECKLACE_SLOT, new AttributeContainer(AttributeRegistry.SUMMON_DAMAGE, 0.15, AttributeModifier.Operation.ADD_MULTIPLIED_BASE)));
     public static final Supplier<CurioBaseItem> AFFINITY_RING = registerItem("affinity_ring",
             (properties) -> new AffinityRing(properties.stacksTo(1)));
     public static final Supplier<CurioBaseItem> CONCENTRATION_AMULET = registerItem("concentration_amulet",

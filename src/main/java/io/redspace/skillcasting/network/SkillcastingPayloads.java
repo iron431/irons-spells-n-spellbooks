@@ -27,5 +27,6 @@ public final class SkillcastingPayloads {
         registrar.playToServer(ServerboundSelectSkillPacket.TYPE, ServerboundSelectSkillPacket.STREAM_CODEC, ServerboundSelectSkillPacket::handle);
         registrar.playToClient(SyncSelectionPacket.TYPE, SyncSelectionPacket.STREAM_CODEC, SyncSelectionPacket::handle);
         registrar.playToClient(DebugHudTogglePacket.TYPE, DebugHudTogglePacket.STREAM_CODEC, DebugHudTogglePacket::handle);
+        registrar.playToClient(SyncSummonDataPacket.TYPE, SyncSummonDataPacket.STREAM_CODEC, SyncSummonDataPacket::handle);
     }
 }

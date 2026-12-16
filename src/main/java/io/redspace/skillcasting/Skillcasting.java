@@ -3,6 +3,7 @@ package io.redspace.skillcasting;
 import com.mojang.logging.LogUtils;
 import io.redspace.skillcasting.client.SkillcastingClient;
 import io.redspace.skillcasting.config.SkillcastingClientConfig;
+import io.redspace.skillcasting.config.SkillcastingServerConfig;
 import io.redspace.skillcasting.lifecycle.SkillcastingEvents;
 import io.redspace.skillcasting.network.SkillcastingPayloads;
 import io.redspace.skillcasting.registry.SkillcastingAttachments;
@@ -11,6 +12,7 @@ import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
 import io.redspace.skillcasting.registry.SkillcastingDataComponents;
 import io.redspace.skillcasting.registry.SkillcastingRegistries;
 import io.redspace.skillcasting.registry.SkillcastingResolverTypes;
+import io.redspace.skillcasting.summon.SummonManager;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
@@ -46,8 +48,10 @@ public final class Skillcasting {
         modEventBus.addListener(SkillcastingPayloads::register);
 
         modContainer.registerConfig(ModConfig.Type.CLIENT, SkillcastingClientConfig.SPEC, "skillcasting-client.toml");
+        modContainer.registerConfig(ModConfig.Type.SERVER, SkillcastingServerConfig.SPEC, "skillcasting-server.toml");
 
         NeoForge.EVENT_BUS.register(SkillcastingEvents.class);
+        SummonManager.registerListeners(NeoForge.EVENT_BUS);
 
         if (FMLEnvironment.dist == Dist.CLIENT) {
             SkillcastingClient.register(modEventBus, NeoForge.EVENT_BUS);

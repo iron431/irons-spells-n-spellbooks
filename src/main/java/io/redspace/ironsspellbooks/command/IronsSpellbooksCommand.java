@@ -15,7 +15,8 @@ import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
 import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
 import io.redspace.ironsspellbooks.api.util.CameraShakeData;
 import io.redspace.ironsspellbooks.api.util.CameraShakeManager;
-import io.redspace.ironsspellbooks.capabilities.magic.SummonManager;
+import io.redspace.skillcasting.summon.SummonManager;
+import io.redspace.skillcasting.data.cast.CasterId;
 import io.redspace.ironsspellbooks.gui.inscription_table.InscriptionTableMenu;
 import io.redspace.ironsspellbooks.item.armor.UpgradeOrbType;
 import io.redspace.ironsspellbooks.registries.UpgradeOrbTypeRegistry;
@@ -114,7 +115,7 @@ public class IronsSpellbooksCommand {
         var owner = EntityArgument.getEntity(source, "owner");
         var targets = EntityArgument.getEntities(source, "target");
         for (var entity : targets) {
-            SummonManager.setOwner(entity, owner);
+            SummonManager.setOwner(entity, CasterId.entity(owner));
         }
         source.getSource().sendSuccess(() -> Component.literal(String.format("Set %s as owner for %s entities", owner.getName().getString(), targets.size())), true);
         return targets.size();

@@ -42,7 +42,6 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
@@ -55,10 +54,10 @@ public class CommonSetup {
     @SubscribeEvent
     public static void onModConfigLoadingEvent(ModConfigEvent.Loading event) {
         //IronsSpellbooks.LOGGER.debug("onModConfigLoadingEvent");
-        if (event.getConfig().getType() == ModConfig.Type.SERVER) {
+        if (event.getConfig().getSpec() == ServerConfigs.SPEC) {
             SpellRegistry.onConfigReload();
             ServerConfigs.onConfigReload();
-        } else if (event.getConfig().getType() == ModConfig.Type.CLIENT) {
+        } else if (event.getConfig().getSpec() == ClientConfigs.SPEC) {
             ClientConfigs.onConfigReload();
         }
     }
@@ -66,10 +65,10 @@ public class CommonSetup {
     @SubscribeEvent
     public static void onModConfigReloadingEvent(ModConfigEvent.Reloading event) {
         //IronsSpellbooks.LOGGER.debug("onModConfigReloadingEvent");
-        if (event.getConfig().getType() == ModConfig.Type.SERVER) {
+        if (event.getConfig().getSpec() == ServerConfigs.SPEC) {
             SpellRegistry.onConfigReload();
             ServerConfigs.onConfigReload();
-        } else if (event.getConfig().getType() == ModConfig.Type.CLIENT) {
+        } else if (event.getConfig().getSpec() == ClientConfigs.SPEC) {
             ClientConfigs.onConfigReload();
         }
     }

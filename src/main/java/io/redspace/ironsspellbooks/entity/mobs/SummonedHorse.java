@@ -1,12 +1,14 @@
 package io.redspace.ironsspellbooks.entity.mobs;
 
+import io.redspace.ironsspellbooks.api.magic.MagicData;
+import io.redspace.skillcasting.api.event.SummonEvent;
+import io.redspace.skillcasting.summon.ISummon;
+import io.redspace.skillcasting.summon.SummonManager;
 import io.redspace.ironsspellbooks.api.util.Utils;
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
 import io.redspace.ironsspellbooks.entity.mobs.goals.GenericFollowOwnerGoal;
 import io.redspace.ironsspellbooks.registries.EntityRegistry;
-import io.redspace.ironsspellbooks.util.OwnerHelper;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
@@ -29,7 +31,7 @@ import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
 
-public class SummonedHorse extends AbstractHorse implements IMagicSummon {
+public class SummonedHorse extends AbstractHorse implements ISummon, AntiMagicSusceptible {
     public SummonedHorse(EntityType<? extends AbstractHorse> pEntityType, Level pLevel) {
         super(pEntityType, pLevel);
     }
@@ -78,7 +80,12 @@ public class SummonedHorse extends AbstractHorse implements IMagicSummon {
         return SoundEvents.HORSE_DEATH;
     }
 
-    public void onUnSummon() {
+    @Override
+    public void onAntiMagic(MagicData playerMagicData) {
+        SummonManager.unsummon(this, SummonEvent.Ended.Reason.ANTI_MAGIC);
+    }
+
+    public void onUnsummon() {
         if (!level.isClientSide) {
             MagicManager.spawnParticles(level, ParticleTypes.POOF, getX(), getY(), getZ(), 25, .4, .8, .4, .03, false);
             setRemoved(RemovalReason.DISCARDED);
@@ -125,30 +132,6 @@ public class SummonedHorse extends AbstractHorse implements IMagicSummon {
             this.makeMad();
         }
         return InteractionResult.sidedSuccess(this.level.isClientSide);
-    }
-
-    @Override
-    public void die(DamageSource pDamageSource) {
-        this.onDeathHelper();
-        super.die(pDamageSource);
-    }
-
-    @Override
-    public void onRemovedFromLevel() {
-        this.onRemovedHelper(this);
-        super.onRemovedFromLevel();
-    }
-
-    @Override
-    public void readAdditionalSaveData(CompoundTag compoundTag) {
-        super.readAdditionalSaveData(compoundTag);
-        setOwnerUUID(OwnerHelper.deserializeOwner(compoundTag));
-    }
-
-    @Override
-    public void addAdditionalSaveData(CompoundTag compoundTag) {
-        super.addAdditionalSaveData(compoundTag);
-        OwnerHelper.serializeOwner(compoundTag, getOwnerUUID());
     }
 
     @Override

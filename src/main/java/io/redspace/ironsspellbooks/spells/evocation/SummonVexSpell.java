@@ -6,14 +6,12 @@ import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
 import io.redspace.ironsspellbooks.api.spells.SpellRarity;
 import io.redspace.ironsspellbooks.api.spells.SpellcastingComponentTypes;
 import io.redspace.ironsspellbooks.api.util.Utils;
-import io.redspace.ironsspellbooks.capabilities.magic.SummonManager;
-import io.redspace.ironsspellbooks.capabilities.magic.SummonedEntitiesCastData;
+import io.redspace.skillcasting.summon.SummonManager;
 import io.redspace.ironsspellbooks.entity.mobs.SummonedVex;
 import io.redspace.ironsspellbooks.registries.EntityRegistry;
 import io.redspace.skillcasting.data.cast.PositionAnchor;
 import io.redspace.skillcasting.data.CastContext;
 import io.redspace.skillcasting.data.recast.RecastConfig;
-import io.redspace.skillcasting.data.recast.RecastResult;
 import io.redspace.skillcasting.data.cast.CastType;
 import io.redspace.skillcasting.data.PlayableSound;
 import net.minecraft.network.chat.Component;
@@ -87,17 +85,11 @@ public class SummonVexSpell extends AbstractSpell {
     }
 
     @Override
-    public void onRecastFinished(CastContext castContext, RecastResult result) {
-        SummonManager.recastFinishedHelper(castContext, result);
-    }
-
-    @Override
     public void onCast(ServerLevel level, CastContext castContext) {
         if (castContext.getSkillcastingData().recasts().hasRecast(this)) {
             return;
         }
 
-        SummonedEntitiesCastData summonedEntitiesCastData = new SummonedEntitiesCastData();
         int count = castContext.getOrDefault(SpellcastingComponentTypes.SUMMON_COUNT, 0);
         Vec3 spawnBase = castContext.position(PositionAnchor.CASTING_POSITION);
 
@@ -108,8 +100,7 @@ public class SummonVexSpell extends AbstractSpell {
             vex.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(castContext.getOrDefault(SpellcastingComponentTypes.SUMMON_ATTACK_DAMAGE, 15f));
             vex.getAttribute(Attributes.MAX_HEALTH).setBaseValue(castContext.getOrDefault(SpellcastingComponentTypes.SUMMON_HEALTH, 15f));
             vex.setHealth(vex.getMaxHealth());
-            SummonManager.summon(castContext, vex, SUMMON_DURATION_TICKS, summonedEntitiesCastData);
+            SummonManager.summon(castContext, vex, SUMMON_DURATION_TICKS);
         }
-        castContext.set(SpellcastingComponentTypes.SUMMONED_ENTITY_DATA, summonedEntitiesCastData);
     }
 }

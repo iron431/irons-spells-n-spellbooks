@@ -1,12 +1,17 @@
 package io.redspace.ironsspellbooks.entity.mobs.dead_king_boss.undead_spawner;
 
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
-import io.redspace.ironsspellbooks.capabilities.magic.SummonManager;
-import io.redspace.ironsspellbooks.entity.mobs.IMagicSummon;
+import io.redspace.ironsspellbooks.api.magic.MagicData;
+import io.redspace.ironsspellbooks.entity.mobs.AntiMagicSusceptible;
 import io.redspace.ironsspellbooks.entity.mobs.SummonedSkeleton;
 import io.redspace.ironsspellbooks.entity.mobs.SummonedZombie;
 import io.redspace.ironsspellbooks.particle.SwirlingParticleOptions;
 import io.redspace.ironsspellbooks.registries.EntityRegistry;
+import io.redspace.skillcasting.api.event.SummonEvent;
+import io.redspace.skillcasting.data.cast.CasterId;
+import io.redspace.skillcasting.summon.ISummon;
+import io.redspace.skillcasting.summon.SummonHelper;
+import io.redspace.skillcasting.summon.SummonManager;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -27,7 +32,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
-public class UndeadRiftEntity extends Entity implements IMagicSummon {
+public class UndeadRiftEntity extends Entity implements ISummon, AntiMagicSusceptible {
     public UndeadRiftEntity(EntityType<?> entityType, Level level) {
         super(entityType, level);
     }
@@ -45,12 +50,6 @@ public class UndeadRiftEntity extends Entity implements IMagicSummon {
     }
 
     @Nullable LivingEntity forcedTarget;
-
-    @Override
-    public void onRemovedFromLevel() {
-        super.onRemovedFromLevel();
-        onRemovedHelper(this);
-    }
 
     @Override
     public void tick() {
@@ -92,10 +91,12 @@ public class UndeadRiftEntity extends Entity implements IMagicSummon {
         undead.moveTo(this.position().add(0, 0.1, 0));
         undead.setYRot(this.getYRot());
         undead.finalizeSpawn((ServerLevel) level, level.getCurrentDifficultyAt(undead.getOnPos()), MobSpawnType.MOB_SUMMONED, null);
-        SummonManager.setDuration(undead, 5 * 60 * 20);
+        CasterId ownerId = SummonHelper.getOwnerId(this);
+        if (ownerId != null) {
+            SummonManager.setOwner(undead, ownerId, 5 * 60 * 20);
+        }
         var owner = getSummoner();
         if (owner != null) {
-            SummonManager.setOwner(undead, owner);
             if (forcedTarget != null) {
                 undead.setTarget(forcedTarget);
             } else if (owner instanceof Mob mob) {
@@ -189,7 +190,12 @@ public class UndeadRiftEntity extends Entity implements IMagicSummon {
     }
 
     @Override
-    public void onUnSummon() {
+    public void onAntiMagic(MagicData playerMagicData) {
+        SummonManager.unsummon(this, SummonEvent.Ended.Reason.ANTI_MAGIC);
+    }
+
+    @Override
+    public void onUnsummon() {
         Vec3 pos = this.position();
         MagicManager.spawnParticles(level, ParticleTypes.LARGE_SMOKE, pos.x, pos.y + 1, pos.z, 25, 0.1, 0.3, 0.1, 0.1, false);
         level.playSound(null, pos.x, pos.y, pos.z, SoundEvents.TRIAL_SPAWNER_SPAWN_MOB, SoundSource.HOSTILE, 2f, 0.5f);

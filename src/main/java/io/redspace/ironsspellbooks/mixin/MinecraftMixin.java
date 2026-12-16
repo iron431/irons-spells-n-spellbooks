@@ -1,6 +1,6 @@
 package io.redspace.ironsspellbooks.mixin;
 
-import io.redspace.ironsspellbooks.capabilities.magic.SummonManager;
+import io.redspace.skillcasting.summon.SummonHelper;
 import io.redspace.ironsspellbooks.config.ClientConfigs;
 import io.redspace.ironsspellbooks.registries.MobEffectRegistry;
 import net.minecraft.client.Minecraft;
@@ -20,7 +20,7 @@ public class MinecraftMixin {
         if (Minecraft.getInstance().player == null || pEntity == null || cir.getReturnValue()) {
             return;
         }
-        if (ClientConfigs.SPEC.isLoaded() && ClientConfigs.SUMMONS_GLOW.get() && SummonManager.isRecastSummon(Minecraft.getInstance().player, pEntity.getUUID())) {
+        if (ClientConfigs.SPEC.isLoaded() && ClientConfigs.SUMMONS_GLOW.get() && SummonHelper.isRecastSummon(Minecraft.getInstance().player, pEntity.getUUID())) {
             cir.setReturnValue(true);
         } else if (Minecraft.getInstance().player.hasEffect(MobEffectRegistry.PLANAR_SIGHT) && pEntity instanceof LivingEntity && Mth.abs((float) (pEntity.getY() - Minecraft.getInstance().player.getY())) < 18) {
             cir.setReturnValue(true);

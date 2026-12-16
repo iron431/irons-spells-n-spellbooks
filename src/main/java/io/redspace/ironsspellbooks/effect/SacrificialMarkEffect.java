@@ -1,16 +1,14 @@
 package io.redspace.ironsspellbooks.effect;
 
 import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
-import io.redspace.ironsspellbooks.capabilities.magic.SummonManager;
+import io.redspace.skillcasting.summon.SummonHelper;
 import io.redspace.ironsspellbooks.registries.MobEffectRegistry;
-import io.redspace.ironsspellbooks.spells.blood.SacrificeSpell;
 import io.redspace.ironsspellbooks.util.ParticleHelper;
-import io.redspace.skillcasting.data.CastContext;
 import io.redspace.skillcasting.data.cast.CastSource;
-import io.redspace.skillcasting.data.cast.CasterRef;
 import io.redspace.skillcasting.data.component.TargetedEntitiesData;
-import io.redspace.skillcasting.lifecycle.SkillcastingManager;
 import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
+import io.redspace.skillcasting.util.SkillcastingUtils;
+import io.redspace.skillcasting.registry.SkillRegistry;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffectCategory;
@@ -39,15 +37,13 @@ public class SacrificialMarkEffect extends MagicMobEffect implements ISyncedMobE
             return;
         }
 
-        Entity owner = SummonManager.getOwner(entity) instanceof Entity summoner ? summoner : entity;
-        SacrificeSpell spell = SpellRegistry.SACRIFICE_SPELL.get();
-        // fixme: this is the perfect place for a level cast instance
-        //  infrastructure is far from set up though
-        CasterRef caster = CasterRef.entity(owner);
-        CastContext castContext = SkillcastingManager.buildCastContext(caster, SpellRegistry.SACRIFICE_SPELL, mark.getAmplifier() + 1, CastSource.EMPTY);
-        castContext.set(SkillcastingComponentTypes.TARGETED_ENTITIES, new TargetedEntitiesData(entity));
-        spell.onCast(serverLevel, castContext);
-        spell.onPostCast(castContext);
+        Entity owner = SummonHelper.getOwner(entity);
+        if (owner == null) {
+            return;
+        }
+        SkillcastingUtils.castAt(serverLevel, entity.getBoundingBox().getCenter(), entity.getLookAngle(),
+                SkillRegistry.holder(SpellRegistry.SACRIFICE_SPELL.get()), mark.getAmplifier() + 1, CastSource.EMPTY, owner,
+                castContext -> castContext.set(SkillcastingComponentTypes.TARGETED_ENTITIES, new TargetedEntitiesData(entity)));
     }
 
     @Override

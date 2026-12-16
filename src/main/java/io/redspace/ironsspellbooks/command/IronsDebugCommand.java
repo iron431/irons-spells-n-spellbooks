@@ -11,7 +11,9 @@ import io.redspace.ironsspellbooks.api.registry.AttributeRegistry;
 import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
 import io.redspace.ironsspellbooks.api.spells.SpellRarity;
 import io.redspace.ironsspellbooks.capabilities.magic.PocketDimensionManager;
-import io.redspace.ironsspellbooks.capabilities.magic.SummonManager;
+import io.redspace.skillcasting.summon.SummonHelper;
+import io.redspace.skillcasting.summon.SummonManager;
+import io.redspace.skillcasting.data.cast.CasterId;
 import io.redspace.skillcasting.network.PlayPlayerAnimationPacket;
 import io.redspace.ironsspellbooks.registries.ItemRegistry;
 import net.minecraft.client.Minecraft;
@@ -93,14 +95,14 @@ public class IronsDebugCommand {
                 .then(Commands.literal("summons").then(Commands.literal("set_self_as_owner").then(
                         Commands.argument("target", EntityArgument.entity())
                                 .executes(commandContext -> {
-                                    SummonManager.setOwner(EntityArgument.getEntity(commandContext, "target"), commandContext.getSource().getEntityOrException());
+                                    SummonManager.setOwner(EntityArgument.getEntity(commandContext, "target"), CasterId.entity(commandContext.getSource().getEntityOrException()));
                                     return 1;
                                 })
                 )).then(Commands.literal("get_owner").then(
                         Commands.argument("target", EntityArgument.entity())
                                 .executes(commandContext -> {
                                     var entity = EntityArgument.getEntity(commandContext, "target");
-                                    var owner = SummonManager.getOwner(entity);
+                                    var owner = SummonHelper.getOwner(entity);
                                     if (owner == null) {
                                         commandContext.getSource().sendSystemMessage(
                                                 Component.literal(String.format("Entity %s has no owner", entity.getName().getString()))

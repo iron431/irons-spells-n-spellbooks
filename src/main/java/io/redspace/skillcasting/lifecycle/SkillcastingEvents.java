@@ -5,20 +5,26 @@ import net.neoforged.neoforge.event.level.ChunkEvent;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import io.redspace.skillcasting.data.SkillcastingData;
+import io.redspace.skillcasting.data.recast.RecastInstance;
+import io.redspace.skillcasting.data.recast.RecastManager;
+import io.redspace.skillcasting.data.recast.RecastResult;
 import io.redspace.skillcasting.data.cast.ActiveCast;
 import io.redspace.skillcasting.data.cast.CastEndReason;
 import io.redspace.skillcasting.data.cast.CasterRef;
 import io.redspace.skillcasting.network.SkillcastingNetwork;
 import io.redspace.skillcasting.registry.SkillcastingAttachments;
 import io.redspace.skillcasting.registry.SkillcastingDataComponents;
+import io.redspace.skillcasting.relation.Allyship;
 import io.redspace.skillcasting.util.SkillcastingUtils;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import io.redspace.skillcasting.command.CastCommand;
 import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
+import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingEquipmentChangeEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerContainerEvent;
@@ -78,10 +84,23 @@ public final class SkillcastingEvents {
         }
     }
 
-    @SubscribeEvent
+    @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onDeath(LivingDeathEvent event) {
         if (SkillcastingData.has(event.getEntity())) {
-            SkillcastingManager.cancelCast(CasterRef.entity(event.getEntity()), CastEndReason.INTERRUPTED);
+            CasterRef caster = CasterRef.entity(event.getEntity());
+            SkillcastingManager.cancelCast(caster, CastEndReason.INTERRUPTED);
+            RecastManager recasts = SkillcastingData.get(event.getEntity()).recasts();
+            for (RecastInstance instance : recasts.getActiveRecasts()) {
+                recasts.removeRecast(caster, instance.skill(), RecastResult.DEATH);
+            }
+        }
+    }
+
+    @SubscribeEvent
+    public static void onLivingChangeTarget(LivingChangeTargetEvent event) {
+        var newTarget = event.getNewAboutToBeSetTarget();
+        if (newTarget != null && !Allyship.allowsTargetChangeTo(event.getEntity(), newTarget)) {
+            event.setCanceled(true);
         }
     }
 

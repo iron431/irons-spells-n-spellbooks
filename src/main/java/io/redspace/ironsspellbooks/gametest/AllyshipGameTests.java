@@ -1,10 +1,10 @@
 package io.redspace.ironsspellbooks.gametest;
 
-import com.mojang.authlib.GameProfile;
 import io.redspace.ironsspellbooks.IronsSpellbooks;
 import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
-import io.redspace.ironsspellbooks.capabilities.magic.SummonManager;
-import io.redspace.ironsspellbooks.config.ServerConfigs;
+import io.redspace.skillcasting.summon.SummonManager;
+import io.redspace.skillcasting.data.cast.CasterId;
+import io.redspace.skillcasting.config.SkillcastingServerConfig;
 import io.redspace.ironsspellbooks.damage.DamageSources;
 import io.redspace.ironsspellbooks.entity.mobs.SummonedPolarBear;
 import io.redspace.ironsspellbooks.entity.mobs.SummonedSkeleton;
@@ -55,20 +55,16 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
-import java.util.UUID;
-import java.util.concurrent.atomic.AtomicInteger;
 
 @GameTestHolder(IronsSpellbooks.MODID)
 @PrefixGameTestTemplate(false)
 public class AllyshipGameTests {
-    private static final AtomicInteger PLAYER_COUNTER = new AtomicInteger();
-
-    @GameTest(template = "empty")
+    @GameTest(template = "floor_5x5")
     public static void sidesAndStrangers(GameTestHelper helper) {
         MinecraftServer server = helper.getLevel().getServer();
         boolean pvp = server.isPvpAllowed();
-        Player me = player(helper);
-        Player other = player(helper);
+        Player me = MockPlayers.inLevel(helper);
+        Player other = MockPlayers.inLevel(helper);
         try {
             server.setPvpAllowed(true);
             assertBoth(helper, still(helper, EntityType.ZOMBIE), me, Allyship.HOSTILE);
@@ -86,14 +82,14 @@ public class AllyshipGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "floor_5x5")
     public static void teamsDecideBetweenTeamedRoots(GameTestHelper helper) {
         MinecraftServer server = helper.getLevel().getServer();
         boolean pvp = server.isPvpAllowed();
         var scoreboard = helper.getLevel().getScoreboard();
-        Player a = player(helper);
-        Player b = player(helper);
-        Player loner = player(helper);
+        Player a = MockPlayers.inLevel(helper);
+        Player b = MockPlayers.inLevel(helper);
+        Player loner = MockPlayers.inLevel(helper);
         PlayerTeam red = scoreboard.addPlayerTeam("allyship_red");
         PlayerTeam blue = scoreboard.addPlayerTeam("allyship_blue");
         try {
@@ -119,9 +115,9 @@ public class AllyshipGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "floor_5x5")
     public static void ownersShareARoot(GameTestHelper helper) {
-        Player me = player(helper);
+        Player me = MockPlayers.inLevel(helper);
         try {
             Mob first = ownedBy(still(helper, EntityType.ZOMBIE), me);
             Mob second = ownedBy(still(helper, EntityType.ZOMBIE), me);
@@ -140,9 +136,9 @@ public class AllyshipGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "floor_5x5")
     public static void targetingMakesChainsHostile(GameTestHelper helper) {
-        Player me = player(helper);
+        Player me = MockPlayers.inLevel(helper);
         try {
             Mob villager = still(helper, EntityType.VILLAGER);
             Mob summon = ownedBy(still(helper, EntityType.ZOMBIE), me);
@@ -152,10 +148,12 @@ public class AllyshipGameTests {
             assertBoth(helper, villager, me, Allyship.NEUTRAL);
             summon.setTarget(null);
             Mob golem = still(helper, EntityType.IRON_GOLEM);
+            summon.setTarget(golem);
             golem.setTarget(summon);
             assertBoth(helper, golem, me, Allyship.HOSTILE);
             assertBoth(helper, golem, sibling, Allyship.HOSTILE);
             golem.setTarget(null);
+            summon.setTarget(null);
             Wolf wolf = still(helper, EntityType.WOLF);
             wolf.setPersistentAngerTarget(me.getUUID());
             wolf.setRemainingPersistentAngerTime(200);
@@ -167,9 +165,9 @@ public class AllyshipGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "floor_5x5")
     public static void sharedVehicleMakesFriends(GameTestHelper helper) {
-        Player me = player(helper);
+        Player me = MockPlayers.inLevel(helper);
         try {
             Boat boat = helper.spawn(EntityType.BOAT, 2, 2, 2);
             Mob villager = still(helper, EntityType.VILLAGER);
@@ -188,15 +186,15 @@ public class AllyshipGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "floor_5x5")
     public static void riderIsFriendOfAnEnemysMount(GameTestHelper helper) {
         MinecraftServer server = helper.getLevel().getServer();
         boolean pvp = server.isPvpAllowed();
         var scoreboard = helper.getLevel().getScoreboard();
         PlayerTeam red = scoreboard.addPlayerTeam("allyship_rider_red");
         PlayerTeam blue = scoreboard.addPlayerTeam("allyship_rider_blue");
-        Player me = player(helper);
-        Player other = player(helper);
+        Player me = MockPlayers.inLevel(helper);
+        Player other = MockPlayers.inLevel(helper);
         try {
             server.setPvpAllowed(true);
             scoreboard.addPlayerToTeam(me.getScoreboardName(), red);
@@ -214,7 +212,7 @@ public class AllyshipGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "floor_5x5")
     public static void priestSupportsVillageAllies(GameTestHelper helper) {
         PriestEntity priest = still(helper, EntityRegistry.PRIEST.get());
         Goal findSupportTarget = priest.supportTargetSelector.getAvailableGoals().iterator().next().getGoal();
@@ -230,9 +228,9 @@ public class AllyshipGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "floor_5x5")
     public static void priestSkipsPlayersItIsAngryAt(GameTestHelper helper) {
-        Player me = player(helper);
+        Player me = MockPlayers.inLevel(helper);
         GameRules.BooleanValue universalAnger = helper.getLevel().getGameRules().getRule(GameRules.RULE_UNIVERSAL_ANGER);
         boolean universalAngerWas = universalAnger.get();
         var scoreboard = helper.getLevel().getScoreboard();
@@ -258,7 +256,7 @@ public class AllyshipGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "floor_5x5")
     public static void alliedRootsAreFriends(GameTestHelper helper) {
         Mob keeper = still(helper, EntityRegistry.KEEPER.get());
         Mob boss = still(helper, EntityRegistry.FIRE_BOSS.get());
@@ -267,13 +265,36 @@ public class AllyshipGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "floor_5x5")
+    public static void blockOwnedSummonsAreFriends(GameTestHelper helper) {
+        var dimension = helper.getLevel().dimension();
+        CasterId block = new CasterId.Block(dimension, helper.absolutePos(BlockPos.ZERO));
+        CasterId otherBlock = new CasterId.Block(dimension, helper.absolutePos(new BlockPos(5, 0, 5)));
+        Mob first = still(helper, EntityType.ZOMBIE);
+        Mob second = still(helper, EntityType.ZOMBIE);
+        Mob stranger = still(helper, EntityType.ZOMBIE);
+        SummonManager.setOwner(first, block);
+        SummonManager.setOwner(second, block);
+        SummonManager.setOwner(stranger, otherBlock);
+        assertBoth(helper, first, second, Allyship.FRIEND);
+        helper.assertTrue(Allyship.allyshipBetween(first, stranger) != Allyship.FRIEND, "summons of another block are not friends");
+        Mob lostOwner = still(helper, EntityType.ZOMBIE);
+        Mob orphan = still(helper, EntityType.ZOMBIE);
+        Mob twin = still(helper, EntityType.ZOMBIE);
+        ownedBy(orphan, lostOwner);
+        ownedBy(twin, lostOwner);
+        lostOwner.discard();
+        helper.assertTrue(Allyship.allyshipBetween(orphan, twin) != Allyship.FRIEND, "summons of a vanished entity owner are not friends by owner id");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor_5x5")
     public static void pvpSelfAndOwnerConfigShapeAllyship(GameTestHelper helper) {
         MinecraftServer server = helper.getLevel().getServer();
         boolean pvp = server.isPvpAllowed();
-        boolean canAttackOwnSummons = ServerConfigs.CAN_ATTACK_OWN_SUMMONS.get();
-        Player me = player(helper);
-        Player other = player(helper);
+        boolean canAttackOwnSummons = SkillcastingServerConfig.CAN_ATTACK_OWN_SUMMONS.get();
+        Player me = MockPlayers.inLevel(helper);
+        Player other = MockPlayers.inLevel(helper);
         try {
             Mob summon = ownedBy(still(helper, EntityType.ZOMBIE), me);
             Mob sibling = ownedBy(still(helper, EntityType.ZOMBIE), me);
@@ -283,9 +304,9 @@ public class AllyshipGameTests {
             assertBoth(helper, summon, other, Allyship.FRIEND);
             server.setPvpAllowed(true);
             Arrow arrow = new Arrow(helper.getLevel(), me, new ItemStack(Items.ARROW), null);
-            ServerConfigs.CAN_ATTACK_OWN_SUMMONS.set(false);
+            SkillcastingServerConfig.CAN_ATTACK_OWN_SUMMONS.set(false);
             assertBoth(helper, me, summon, Allyship.FRIEND);
-            ServerConfigs.CAN_ATTACK_OWN_SUMMONS.set(true);
+            SkillcastingServerConfig.CAN_ATTACK_OWN_SUMMONS.set(true);
             helper.assertTrue(Allyship.allyshipBetween(me, me) == Allyship.FRIEND, "a player heals itself but never hurts itself");
             helper.assertTrue(Allyship.allyshipBetween(arrow, me) == Allyship.FRIEND, "an own arrow never hits its shooter");
             helper.assertTrue(Allyship.allyshipBetween(me, summon) == Allyship.NEUTRAL, "owner config on");
@@ -299,16 +320,16 @@ public class AllyshipGameTests {
             helper.assertFalse(Allyship.canHurt(melee, sibling), "a summon's melee is the summon's hit");
         } finally {
             server.setPvpAllowed(pvp);
-            ServerConfigs.CAN_ATTACK_OWN_SUMMONS.set(canAttackOwnSummons);
+            SkillcastingServerConfig.CAN_ATTACK_OWN_SUMMONS.set(canAttackOwnSummons);
             me.discard();
             other.discard();
         }
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "floor_5x5")
     public static void questionsFollowAllyship(GameTestHelper helper) {
-        Player me = player(helper);
+        Player me = MockPlayers.inLevel(helper);
         try {
             Mob summon = ownedBy(still(helper, EntityType.ZOMBIE), me);
             Mob villager = still(helper, EntityType.VILLAGER);
@@ -324,29 +345,29 @@ public class AllyshipGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "floor_5x5")
     public static void chainEdgeCases(GameTestHelper helper) {
         Mob a = still(helper, EntityType.ZOMBIE);
         Mob b = ownedBy(still(helper, EntityType.ZOMBIE), a);
-        SummonManager.setOwner(a, b);
+        SummonManager.setOwner(a, CasterId.entity(b));
         Allyship.allyshipBetween(a, b);
         Allyship.canTarget(a, b);
         Mob x = still(helper, EntityType.ZOMBIE);
         Mob y = ownedBy(still(helper, EntityType.ZOMBIE), x);
         Mob z = ownedBy(still(helper, EntityType.ZOMBIE), y);
-        SummonManager.setOwner(x, z);
+        SummonManager.setOwner(x, CasterId.entity(z));
         helper.assertTrue(Allyship.resolveOwnerChain(x) == x, "an owner loop has no root");
         x.isAlliedTo(still(helper, EntityType.VILLAGER));
-        Player me = player(helper);
+        Player me = MockPlayers.inLevel(helper);
         Mob orphan = ownedBy(still(helper, EntityType.ZOMBIE), me);
         me.discard();
         helper.assertTrue(Allyship.resolveOwnerChain(orphan) == orphan, "an unloaded owner ends the chain");
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "floor_5x5")
     public static void vanillaAllianceFollowsOwners(GameTestHelper helper) {
-        Player me = player(helper);
+        Player me = MockPlayers.inLevel(helper);
         try {
             Mob keeper = still(helper, EntityRegistry.KEEPER.get());
             Mob boss = still(helper, EntityRegistry.FIRE_BOSS.get());
@@ -360,9 +381,9 @@ public class AllyshipGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "floor_5x5")
     public static void spellEntitiesCountAsTheirOwner(GameTestHelper helper) {
-        Player me = player(helper);
+        Player me = MockPlayers.inLevel(helper);
         try {
             helper.assertTrue(Allyship.resolveOwnerChain(new IceTombEntity(helper.getLevel(), me)) == me, "an ice tomb resolves to its owner");
             EnderChain chain = new EnderChain(helper.getLevel(), me, still(helper, EntityType.ZOMBIE), Vec3.ZERO);
@@ -380,7 +401,7 @@ public class AllyshipGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "floor_5x5")
     public static void ownerlessEffectsAreNeutral(GameTestHelper helper) {
         Mob zombie = still(helper, EntityType.ZOMBIE);
         Mob villager = still(helper, EntityType.VILLAGER);
@@ -391,9 +412,9 @@ public class AllyshipGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "floor_5x5")
     public static void chainLightningHitsWhatItCanHurt(GameTestHelper helper) {
-        Player me = player(helper);
+        Player me = MockPlayers.inLevel(helper);
         try {
             helper.assertTrue(chainLightningHits(helper, me, still(helper, EntityType.VILLAGER)), "chain lightning hits a neutral villager");
             helper.assertFalse(chainLightningHits(helper, me, summonedZombie(helper, me, 1, 1)), "chain lightning spares its caster's summon");
@@ -403,12 +424,12 @@ public class AllyshipGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "floor_5x5")
     public static void summonDamageFollowsAllyship(GameTestHelper helper) {
-        boolean canAttackOwnSummons = ServerConfigs.CAN_ATTACK_OWN_SUMMONS.get();
-        Player me = player(helper);
+        boolean canAttackOwnSummons = SkillcastingServerConfig.CAN_ATTACK_OWN_SUMMONS.get();
+        Player me = MockPlayers.inLevel(helper);
         try {
-            ServerConfigs.CAN_ATTACK_OWN_SUMMONS.set(false);
+            SkillcastingServerConfig.CAN_ATTACK_OWN_SUMMONS.set(false);
             Mob summon = summonedZombie(helper, me, 0, 0);
             Mob sibling = summonedZombie(helper, me, 1, 0);
             summon.setNoAi(true);
@@ -429,15 +450,15 @@ public class AllyshipGameTests {
             me.attack(wolf);
             helper.assertTrue(wolf.getHealth() < wolf.getMaxHealth(), "vanilla melee on a pet is unchanged");
         } finally {
-            ServerConfigs.CAN_ATTACK_OWN_SUMMONS.set(canAttackOwnSummons);
+            SkillcastingServerConfig.CAN_ATTACK_OWN_SUMMONS.set(canAttackOwnSummons);
             me.discard();
         }
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "floor_5x5")
     public static void ownArrowHitsSummonWithoutHarm(GameTestHelper helper) {
-        Player me = player(helper);
+        Player me = MockPlayers.inLevel(helper);
         try {
             Mob summon = summonedZombie(helper, me, 0, 0);
             Arrow arrow = new Arrow(helper.getLevel(), me, new ItemStack(Items.ARROW), null);
@@ -451,13 +472,13 @@ public class AllyshipGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "floor_5x5")
     public static void summonArrowSparesOwner(GameTestHelper helper) {
         Mob owner = still(helper, EntityType.VILLAGER);
         owner.setInvulnerable(false);
         SummonedSkeleton skeleton = new SummonedSkeleton(helper.getLevel(), false);
         skeleton.moveTo(helper.absoluteVec(new Vec3(2.5, 2, 2.5)));
-        SummonManager.setOwner(skeleton, owner);
+        SummonManager.setOwner(skeleton, CasterId.entity(owner));
         helper.getLevel().addFreshEntity(skeleton);
         Arrow arrow = new Arrow(helper.getLevel(), skeleton, new ItemStack(Items.ARROW), null);
         owner.hurt(owner.damageSources().arrow(arrow, skeleton), 4);
@@ -465,9 +486,9 @@ public class AllyshipGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "floor_5x5")
     public static void bypassDamageIgnoresAllyship(GameTestHelper helper) {
-        Player me = player(helper);
+        Player me = MockPlayers.inLevel(helper);
         try {
             Mob summon = summonedZombie(helper, me, 0, 0);
             summon.hurt(new DamageSource(helper.getLevel().damageSources().genericKill().typeHolder(), me), Float.MAX_VALUE);
@@ -478,13 +499,13 @@ public class AllyshipGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "floor_5x5")
     public static void projectilesPassThroughFriends(GameTestHelper helper) {
         MinecraftServer server = helper.getLevel().getServer();
         boolean pvp = server.isPvpAllowed();
         var scoreboard = helper.getLevel().getScoreboard();
-        Player a = player(helper);
-        Player b = player(helper);
+        Player a = MockPlayers.inLevel(helper);
+        Player b = MockPlayers.inLevel(helper);
         PlayerTeam red = scoreboard.addPlayerTeam("allyship_red");
         try {
             server.setPvpAllowed(true);
@@ -509,13 +530,13 @@ public class AllyshipGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "floor_5x5")
     public static void unfilteredSpellSparesFriend(GameTestHelper helper) {
         MinecraftServer server = helper.getLevel().getServer();
         boolean pvp = server.isPvpAllowed();
         var scoreboard = helper.getLevel().getScoreboard();
-        Player caster = player(helper);
-        Player teammate = player(helper);
+        Player caster = MockPlayers.inLevel(helper);
+        Player teammate = MockPlayers.inLevel(helper);
         PlayerTeam red = scoreboard.addPlayerTeam("allyship_red");
         try {
             server.setPvpAllowed(true);
@@ -544,15 +565,15 @@ public class AllyshipGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "floor_5x5")
     public static void healingCircleFollowsAllyship(GameTestHelper helper) {
         MinecraftServer server = helper.getLevel().getServer();
         boolean pvp = server.isPvpAllowed();
         var scoreboard = helper.getLevel().getScoreboard();
-        Player caster = player(helper);
-        Player teammate = player(helper);
-        Player stranger = player(helper);
-        Player teamless = player(helper);
+        Player caster = MockPlayers.inLevel(helper);
+        Player teammate = MockPlayers.inLevel(helper);
+        Player stranger = MockPlayers.inLevel(helper);
+        Player teamless = MockPlayers.inLevel(helper);
         PlayerTeam red = scoreboard.addPlayerTeam("allyship_red");
         PlayerTeam blue = scoreboard.addPlayerTeam("allyship_blue");
         try {
@@ -597,9 +618,9 @@ public class AllyshipGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty", timeoutTicks = 40)
+    @GameTest(template = "floor_5x5", timeoutTicks = 40)
     public static void summonJoinsOwnersFightWithNeutral(GameTestHelper helper) {
-        Player me = player(helper);
+        Player me = MockPlayers.inLevel(helper);
         Mob cow = helper.spawn(EntityType.COW, 2, 2, 1);
         cow.setNoAi(true);
         Mob summon = summonedZombie(helper, me, 0, 1);
@@ -611,9 +632,9 @@ public class AllyshipGameTests {
         });
     }
 
-    @GameTest(template = "empty", timeoutTicks = 40)
+    @GameTest(template = "floor_5x5", timeoutTicks = 40)
     public static void summonDefendsWithoutPickingNeutrals(GameTestHelper helper) {
-        Player me = player(helper);
+        Player me = MockPlayers.inLevel(helper);
         Mob villager = helper.spawn(EntityType.VILLAGER, 1, 2, 2);
         Mob idle = helper.spawn(EntityType.ZOMBIE, 2, 2, 1);
         Mob aggressor = helper.spawn(EntityType.ZOMBIE, 2, 2, 0);
@@ -634,7 +655,7 @@ public class AllyshipGameTests {
         });
     }
 
-    @GameTest(template = "empty", timeoutTicks = 40)
+    @GameTest(template = "floor_5x5", timeoutTicks = 40)
     public static void summonCopiesOwnersNeutralTarget(GameTestHelper helper) {
         Mob owner = still(helper, EntityType.VILLAGER);
         Mob cow = helper.spawn(EntityType.COW, 2, 2, 1);
@@ -647,9 +668,9 @@ public class AllyshipGameTests {
         });
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "floor_5x5")
     public static void golemSparesPlayerSummon(GameTestHelper helper) {
-        Player me = player(helper);
+        Player me = MockPlayers.inLevel(helper);
         try {
             Mob summon = summonedZombie(helper, me, 0, 0);
             summon.setNoAi(true);
@@ -661,7 +682,7 @@ public class AllyshipGameTests {
             helper.assertTrue(golem.getTarget() == summon, "a golem fights a summon that targets it");
             Mob bear = new SummonedPolarBear(EntityRegistry.SUMMONED_POLAR_BEAR.get(), helper.getLevel());
             bear.moveTo(helper.absoluteVec(new Vec3(2.5, 2, 0.5)));
-            SummonManager.setOwner(bear, me);
+            SummonManager.setOwner(bear, CasterId.entity(me));
             helper.getLevel().addFreshEntity(bear);
             Mob calmGolem = still(helper, EntityType.IRON_GOLEM);
             calmGolem.setTarget(bear);
@@ -672,9 +693,9 @@ public class AllyshipGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty", timeoutTicks = 40)
+    @GameTest(template = "floor_5x5", timeoutTicks = 40)
     public static void summonJoinsOwnersFightWithAnotherSummon(GameTestHelper helper) {
-        Player me = player(helper);
+        Player me = MockPlayers.inLevel(helper);
         Mob ally = summonedZombie(helper, me, 0, 1);
         Mob foe = summonedZombie(helper, still(helper, EntityType.VILLAGER), 2, 1);
         foe.setNoAi(true);
@@ -686,13 +707,13 @@ public class AllyshipGameTests {
         });
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "floor_5x5")
     public static void acidOrbSparesFriends(GameTestHelper helper) {
         MinecraftServer server = helper.getLevel().getServer();
         boolean pvp = server.isPvpAllowed();
         var scoreboard = helper.getLevel().getScoreboard();
-        Player caster = player(helper);
-        Player teammate = player(helper);
+        Player caster = MockPlayers.inLevel(helper);
+        Player teammate = MockPlayers.inLevel(helper);
         PlayerTeam red = scoreboard.addPlayerTeam("allyship_red");
         try {
             server.setPvpAllowed(true);
@@ -767,24 +788,6 @@ public class AllyshipGameTests {
         helper.assertTrue(Allyship.allyshipBetween(b, a) == expected, b + " vs " + a + " should be " + expected + " but is " + Allyship.allyshipBetween(b, a));
     }
 
-    // added to the level so the summon manager can look the owner up
-    private static Player player(GameTestHelper helper) {
-        var profile = new GameProfile(UUID.randomUUID(), "allyship-" + PLAYER_COUNTER.incrementAndGet());
-        Player player = new Player(helper.getLevel(), helper.absolutePos(new BlockPos(1, 2, 1)), 0.0F, profile) {
-            @Override
-            public boolean isSpectator() {
-                return false;
-            }
-
-            @Override
-            public boolean isCreative() {
-                return false;
-            }
-        };
-        helper.getLevel().addFreshEntity(player);
-        return player;
-    }
-
     private static <T extends Mob> T still(GameTestHelper helper, EntityType<T> type) {
         T mob = helper.spawn(type, 1, 2, 1);
         mob.setNoAi(true);
@@ -793,18 +796,12 @@ public class AllyshipGameTests {
     }
 
     private static <T extends Mob> T ownedBy(T summon, Entity owner) {
-        SummonManager.setOwner(summon, owner);
+        SummonManager.setOwner(summon, CasterId.entity(owner));
         return summon;
     }
 
-    // test players are not in the level's player list, so vanilla cannot find the owner
     private static Wolf tamedWolf(GameTestHelper helper, Player owner) {
-        Wolf wolf = new Wolf(EntityType.WOLF, helper.getLevel()) {
-            @Override
-            public LivingEntity getOwner() {
-                return owner;
-            }
-        };
+        Wolf wolf = new Wolf(EntityType.WOLF, helper.getLevel());
         wolf.setNoAi(true);
         wolf.tame(owner);
         wolf.moveTo(helper.absoluteVec(new Vec3(1.5, 2, 1.5)));
@@ -812,11 +809,11 @@ public class AllyshipGameTests {
         return wolf;
     }
 
-    // an IMagicSummon, so the summon damage rules apply to it
+    // a summon, so the summon damage rules apply to it
     private static Mob summonedZombie(GameTestHelper helper, Entity owner, int x, int z) {
         SummonedZombie summon = new SummonedZombie(helper.getLevel(), false);
         summon.moveTo(helper.absoluteVec(new Vec3(x + 0.5, 2, z + 0.5)));
-        SummonManager.setOwner(summon, owner);
+        SummonManager.setOwner(summon, CasterId.entity(owner));
         helper.getLevel().addFreshEntity(summon);
         return summon;
     }

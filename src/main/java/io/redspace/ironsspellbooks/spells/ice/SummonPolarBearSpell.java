@@ -6,8 +6,7 @@ import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
 import io.redspace.ironsspellbooks.api.spells.SpellRarity;
 import io.redspace.ironsspellbooks.api.spells.SpellcastingComponentTypes;
 import io.redspace.ironsspellbooks.api.util.Utils;
-import io.redspace.ironsspellbooks.capabilities.magic.SummonManager;
-import io.redspace.ironsspellbooks.capabilities.magic.SummonedEntitiesCastData;
+import io.redspace.skillcasting.summon.SummonManager;
 import io.redspace.ironsspellbooks.entity.mobs.SummonedPolarBear;
 import io.redspace.ironsspellbooks.registries.EntityRegistry;
 import io.redspace.skillcasting.data.CastContext;
@@ -77,11 +76,6 @@ public class SummonPolarBearSpell extends AbstractSpell {
     }
 
     @Override
-    public void onRecastFinished(CastContext castContext, io.redspace.skillcasting.data.recast.RecastResult result) {
-        SummonManager.recastFinishedHelper(castContext, result);
-    }
-
-    @Override
     public void onCast(ServerLevel world, CastContext castContext) {
         if (!castContext.getSkillcastingData().recasts().hasRecast(this)) {
             SummonedPolarBear polarBear = new SummonedPolarBear(EntityRegistry.SUMMONED_POLAR_BEAR.get(), world);
@@ -89,9 +83,7 @@ public class SummonPolarBearSpell extends AbstractSpell {
             polarBear.getAttributes().getInstance(Attributes.ATTACK_DAMAGE).setBaseValue(castContext.getOrDefault(SpellcastingComponentTypes.SUMMON_ATTACK_DAMAGE, 1f));
             polarBear.getAttributes().getInstance(Attributes.MAX_HEALTH).setBaseValue(castContext.getOrDefault(SpellcastingComponentTypes.SUMMON_HEALTH, 10f));
             polarBear.setHealth(polarBear.getMaxHealth());
-            SummonedEntitiesCastData summonedEntitiesCastData = new SummonedEntitiesCastData();
-            SummonManager.summon(castContext, polarBear, castContext.find(SkillcastingComponentTypes.RECAST_CONFIG).map(RecastConfig::durationTicks).orElse(20 * 60 * 10), summonedEntitiesCastData);
-            castContext.set(SpellcastingComponentTypes.SUMMONED_ENTITY_DATA, summonedEntitiesCastData);
+            SummonManager.summon(castContext, polarBear, castContext.find(SkillcastingComponentTypes.RECAST_CONFIG).map(RecastConfig::durationTicks).orElse(20 * 60 * 10));
         }
     }
 

@@ -428,7 +428,6 @@
   "ui.irons_spellbooks.cast_error_combat": "此法術無法在戰鬥中施放。",
   "ui.irons_spellbooks.cast_error_adventure": "該法術無法在冒險模式中施放！",
   "ui.irons_spellbooks.cast_error_dimension": "該法術無法在此維度中施放！",
-  "ui.irons_spellbooks.summon_despawn_message": "%s已經從這個世界上消失。",
   "ui.irons_spellbooks.spell_target_warning": "%s對你施放了%s！",
   "ui.irons_spellbooks.spell_target_success": "%s被%s選定",
   "ui.irons_spellbooks.spell_target_success_self": "%s以自身為目標",

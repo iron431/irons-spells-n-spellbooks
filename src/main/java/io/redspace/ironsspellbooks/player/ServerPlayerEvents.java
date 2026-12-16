@@ -3,7 +3,6 @@ package io.redspace.ironsspellbooks.player;
 import io.redspace.ironsspellbooks.IronsSpellbooks;
 import io.redspace.ironsspellbooks.api.entity.IOminousEntity;
 import io.redspace.ironsspellbooks.api.events.SpellTeleportEvent;
-import io.redspace.ironsspellbooks.api.events.summon.SummonEvent;
 import io.redspace.ironsspellbooks.api.item.UpgradeData;
 import io.redspace.ironsspellbooks.api.item.curios.AffinityData;
 import io.redspace.ironsspellbooks.api.magic.MagicData;
@@ -18,7 +17,6 @@ import io.redspace.ironsspellbooks.block.BloodCauldronBlock;
 import io.redspace.ironsspellbooks.block.portal_frame.PortalFrameBlockEntity;
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
 import io.redspace.ironsspellbooks.capabilities.magic.PocketDimensionManager;
-import io.redspace.ironsspellbooks.capabilities.magic.SummonManager;
 import io.redspace.ironsspellbooks.compat.Curios;
 import io.redspace.ironsspellbooks.config.ServerConfigs;
 import io.redspace.ironsspellbooks.damage.ISSDamageTypes;
@@ -29,7 +27,6 @@ import io.redspace.ironsspellbooks.effect.EvasionEffect;
 import io.redspace.ironsspellbooks.effect.IMobEffectEndCallback;
 import io.redspace.ironsspellbooks.effect.ISyncedMobEffect;
 import io.redspace.ironsspellbooks.effect.ImmolateEffect;
-import io.redspace.ironsspellbooks.entity.mobs.IMagicSummon;
 import io.redspace.ironsspellbooks.entity.mobs.ice_spider.ICritablePartEntity;
 import io.redspace.ironsspellbooks.entity.spells.ice_tomb.IceTombEntity;
 import io.redspace.ironsspellbooks.item.Scroll;
@@ -81,10 +78,8 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.monster.Creeper;
-import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.monster.hoglin.Hoglin;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
@@ -107,7 +102,6 @@ import net.neoforged.neoforge.event.OnDatapackSyncEvent;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.EntityMountEvent;
 import net.neoforged.neoforge.event.entity.EntityTeleportEvent;
-import net.neoforged.neoforge.event.entity.EntityTravelToDimensionEvent;
 import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
 import net.neoforged.neoforge.event.entity.item.ItemTossEvent;
 import net.neoforged.neoforge.event.entity.living.BabyEntitySpawnEvent;
@@ -131,7 +125,6 @@ import top.theillusivec4.curios.api.event.CurioChangeEvent;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 
 @EventBusSubscriber
 public class ServerPlayerEvents {
@@ -414,20 +407,6 @@ public class ServerPlayerEvents {
                 event.setCanceled(true);
                 return;
             }
-            //Prevent mobs who auto-target hostile mobs from targeting "enemy" summons, unless they are actually fighting
-            if (SummonManager.getOwner(entity) == null && newTarget instanceof IMagicSummon summon && summon instanceof Enemy && !(entity.equals(((Mob) newTarget).getTarget()))) {
-                event.setCanceled(true);
-                return;
-            }
-            if (SummonManager.getOwner(entity) != null && newTarget instanceof IMagicSummon) {
-                // a summon may join a fight its owner is in
-                boolean fighting = entity.getLastHurtMob() == newTarget || entity.getLastHurtByMob() == newTarget
-                        || (Allyship.resolveOwnerChain(entity) instanceof LivingEntity owner && (owner.getLastHurtMob() == newTarget || owner.getLastHurtByMob() == newTarget));
-                if (!Allyship.canTarget(entity, newTarget) && !(fighting && Allyship.canHurt(entity, newTarget))) {
-                    event.setCanceled(true);
-                    return;
-                }
-            }
             if (newTarget.hasEffect(MobEffectRegistry.TRUE_INVISIBILITY)) {
                 event.setCanceled(true);
                 return;
@@ -636,36 +615,6 @@ public class ServerPlayerEvents {
             if (!ominousPlayers.isEmpty()) {
                 ominousSettings.onOminousTrigger();
                 serverLevel.playSound(null, BlockPos.containing(center), SoundEvents.TRIAL_SPAWNER_OMINOUS_ACTIVATE, SoundSource.BLOCKS, 4, 1.0F);
-            }
-        }
-    }
-
-    @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void onChangeDimensions(EntityTravelToDimensionEvent event) {
-        var entity = event.getEntity();
-        if (!(entity.level instanceof ServerLevel serverLevel)) {
-            return;
-        }
-        /*
-         * Disallow summons to change dimensions
-         */
-        var owner = SummonManager.getOwner(entity);
-        if (owner != null) {
-            event.setCanceled(true);
-            return;
-        }
-        /*
-         * Destroy all of our summons when we teleport. We don't have enough context to bring them with us, and we cannot leave them, so they must die
-         */
-        var summons = SummonManager.getSummons(entity);
-        if (!summons.isEmpty()) {
-            for (UUID uuid : summons) {
-                var summon = serverLevel.getEntity(uuid);
-                if (summon instanceof IMagicSummon) {
-                    SummonManager.unsummon(summon, SummonEvent.Unsummon.Reason.OWNER_CHANGED_DIMENSION);
-                } else if (summon != null) {
-                    SummonManager.removeSummon(summon);
-                }
             }
         }
     }

@@ -5,14 +5,12 @@ import io.redspace.ironsspellbooks.api.registry.SchoolRegistry;
 import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
 import io.redspace.ironsspellbooks.api.spells.SpellRarity;
 import io.redspace.ironsspellbooks.api.spells.SpellcastingComponentTypes;
-import io.redspace.ironsspellbooks.capabilities.magic.SummonManager;
-import io.redspace.ironsspellbooks.capabilities.magic.SummonedEntitiesCastData;
+import io.redspace.skillcasting.summon.SummonManager;
 import io.redspace.ironsspellbooks.entity.mobs.SummonedHorse;
 import io.redspace.ironsspellbooks.registries.EntityRegistry;
 import io.redspace.skillcasting.data.cast.PositionAnchor;
 import io.redspace.skillcasting.data.CastContext;
 import io.redspace.skillcasting.data.recast.RecastConfig;
-import io.redspace.skillcasting.data.recast.RecastResult;
 import io.redspace.skillcasting.data.cast.CastType;
 import io.redspace.skillcasting.data.PlayableSound;
 import net.minecraft.server.level.ServerLevel;
@@ -68,11 +66,6 @@ public class SummonHorseSpell extends AbstractSpell {
     }
 
     @Override
-    public void onRecastFinished(CastContext castContext, RecastResult result) {
-        SummonManager.recastFinishedHelper(castContext, result);
-    }
-
-    @Override
     public void buildContextComponents(CastContext castContext) {
         super.buildContextComponents(castContext);
         castContext.set(SpellcastingComponentTypes.SUMMON_HEALTH, 15 * getSpellPower(castContext) / 100f);
@@ -81,8 +74,6 @@ public class SummonHorseSpell extends AbstractSpell {
     @Override
     public void onCast(ServerLevel level, CastContext castContext) {
         if (!castContext.getSkillcastingData().recasts().hasRecast(this)) {
-                SummonedEntitiesCastData summonedEntitiesCastData = new SummonedEntitiesCastData();
-
             Vec3 forward = castContext.direction().multiply(1, 0, 1);
             if (forward.lengthSqr() > 0) {
                 forward = forward.normalize().scale(1.5);
@@ -92,8 +83,7 @@ public class SummonHorseSpell extends AbstractSpell {
             SummonedHorse horse = new SummonedHorse(EntityRegistry.SPECTRAL_STEED.get(), level);
             horse.setPos(spawn);
             setAttributes(horse, castContext.getOrDefault(SpellcastingComponentTypes.SUMMON_HEALTH, 15f), getSpellPower(castContext) / 100f);
-            SummonManager.summon(castContext, horse, SUMMON_DURATION_TICKS, summonedEntitiesCastData);
-            castContext.set(SpellcastingComponentTypes.SUMMONED_ENTITY_DATA, summonedEntitiesCastData);
+            SummonManager.summon(castContext, horse, SUMMON_DURATION_TICKS);
         }
     }
 

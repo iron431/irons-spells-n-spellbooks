@@ -10,7 +10,8 @@ import io.redspace.ironsspellbooks.api.util.CameraShakeManager;
 import io.redspace.ironsspellbooks.api.util.Utils;
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
 import io.redspace.ironsspellbooks.damage.DamageSources;
-import io.redspace.ironsspellbooks.entity.mobs.IMagicSummon;
+import io.redspace.skillcasting.summon.SummonHelper;
+import io.redspace.skillcasting.data.cast.CasterId;
 import io.redspace.ironsspellbooks.particle.BlastwaveParticleOptions;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
 import io.redspace.ironsspellbooks.util.ParticleHelper;
@@ -99,10 +100,16 @@ public class SacrificeSpell extends AbstractSpell {
     @Override
     public boolean checkPreCastConditions(CastContext castContext) {
         Entity caster = castContext.entityOwner();
+        CasterId ownerId = SummonHelper.ownerOf(castContext).id();
+        // a cast handed its target skips aiming
+        if (castContext.level() instanceof ServerLevel level
+                && SkillcastingUtils.getTargetedLivingEntity(level, castContext) instanceof LivingEntity given && SummonHelper.isOwnedBy(given, ownerId)) {
+            return true;
+        }
         HitResult target = RaycastBuilder.fromCast(castContext, PositionAnchor.CASTING_POSITION)
                 .checkForBlocks(true)
                 .bbInflation(0.25f)
-                .filter(e -> caster != null && e instanceof IMagicSummon summon && summon.getSummoner() == caster)
+                .filter(e -> SummonHelper.isOwnedBy(e, ownerId))
                 .build();
         if (target instanceof EntityHitResult entityHit && entityHit.getEntity() instanceof LivingEntity livingTarget) {
             castContext.set(SkillcastingComponentTypes.TARGETED_ENTITIES,
@@ -128,10 +135,7 @@ public class SacrificeSpell extends AbstractSpell {
         if (targetEntity == null) {
             return;
         }
-        // fixme: previously, we verified via entity-strict uuid
-        //  not only does that not work,
-        //  pre cast conditions will never fire since its also a strict entity check via #getSummoner
-        if (targetEntity instanceof IMagicSummon summon /*&& summon.getSummoner().getUUID().equals(caster.getUUID())*/) {
+        if (SummonHelper.isSummon(targetEntity)) {
             float damage = castContext.getOrDefault(SkillcastingComponentTypes.DAMAGE, 0f) + targetEntity.getHealth() * 0.5f;
             float explosionRadius = BASE_RADIUS * (1f + 0.5f * targetEntity.getHealth() / targetEntity.getMaxHealth());
             doSacrificeExplosion(level, getDamageSource(level, targetEntity, castContext.entityOwner()), damage, explosionRadius, targetEntity.getBoundingBox().getCenter());

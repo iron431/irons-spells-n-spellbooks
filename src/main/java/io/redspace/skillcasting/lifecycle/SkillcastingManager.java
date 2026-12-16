@@ -1,6 +1,5 @@
 package io.redspace.skillcasting.lifecycle;
 
-import io.redspace.ironsspellbooks.IronsSpellbooks;
 import io.redspace.skillcasting.api.event.BuildCastContextEvent;
 import io.redspace.skillcasting.api.event.BuildCooldownEvent;
 import io.redspace.skillcasting.api.event.SkillCastEvent;
@@ -192,7 +191,7 @@ public final class SkillcastingManager {
                 if (activeCast != null) {
                     endCast(caster, caster.skillcastingData(), activeCast, CastEndReason.INTERRUPTED);
                 }
-                TRACKED.remove(id);
+                TRACKED.remove(id, caster);
                 continue;
             }
 
@@ -201,7 +200,7 @@ public final class SkillcastingManager {
             if (active != null) {
                 tickActiveCast(caster, skillcastingData, active);
             } else {
-                TRACKED.remove(id);
+                TRACKED.remove(id, caster);
             }
         }
         VirtualCasterManager.tickServer();

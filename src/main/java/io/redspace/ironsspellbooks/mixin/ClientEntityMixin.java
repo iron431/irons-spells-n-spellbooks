@@ -1,6 +1,6 @@
 package io.redspace.ironsspellbooks.mixin;
 
-import io.redspace.ironsspellbooks.capabilities.magic.SummonManager;
+import io.redspace.skillcasting.summon.SummonHelper;
 import io.redspace.ironsspellbooks.config.ClientConfigs;
 import io.redspace.ironsspellbooks.registries.ItemRegistry;
 import io.redspace.ironsspellbooks.registries.MobEffectRegistry;
@@ -22,7 +22,7 @@ public class ClientEntityMixin {
     @Inject(method = "getTeamColor", at = @At(value = "HEAD"), cancellable = true)
     public void changeGlowOutline(CallbackInfoReturnable<Integer> cir) {
         var player = Minecraft.getInstance().player;
-        if (player != null && ClientConfigs.SPEC.isLoaded() && ClientConfigs.SUMMONS_GLOW.get() && SummonManager.isRecastSummon(player, ((Entity) (Object) this).getUUID())) {
+        if (player != null && ClientConfigs.SPEC.isLoaded() && ClientConfigs.SUMMONS_GLOW.get() && SummonHelper.isRecastSummon(player, ((Entity) (Object) this).getUUID())) {
             cir.setReturnValue(ClientConfigs.summonGlowColor);
         } else if (player != null && player.hasEffect(MobEffectRegistry.PLANAR_SIGHT)) {
             cir.setReturnValue(0x6c42f5);

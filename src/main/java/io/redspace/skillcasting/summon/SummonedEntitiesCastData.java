@@ -1,18 +1,13 @@
-package io.redspace.ironsspellbooks.capabilities.magic;
+package io.redspace.skillcasting.summon;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import io.redspace.ironsspellbooks.api.spells.ICastDataSerializable;
 import io.redspace.skillcasting.data.cast.CasterRef;
 import io.redspace.skillcasting.data.recast.RecastInstance;
 import io.redspace.skillcasting.data.recast.RecastResult;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.IntArrayTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.NbtUtils;
-import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -22,7 +17,7 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 
-public class SummonedEntitiesCastData implements ICastDataSerializable {
+public class SummonedEntitiesCastData {
     public static final Codec<UUID> UUID_CODEC = Codec.STRING.xmap(UUID::fromString, UUID::toString);
     public static final Codec<SummonedEntitiesCastData> CODEC = RecordCodecBuilder.create(builder -> builder.group(
             Codec.list(UUID_CODEC).fieldOf("summons").forGetter(d -> new ArrayList<>(d.summons)),
@@ -33,11 +28,13 @@ public class SummonedEntitiesCastData implements ICastDataSerializable {
         data.maxHealthPool = maxHealthPool;
         return data;
     }));
-    public static final StreamCodec<RegistryFriendlyByteBuf, SummonedEntitiesCastData> SUMMONED_ENTITIES_CAST_DATA = StreamCodec.of(
-            (buf, data) -> data.writeToBuffer(buf),
-            buf -> {
+    public static final StreamCodec<RegistryFriendlyByteBuf, SummonedEntitiesCastData> SUMMONED_ENTITIES_CAST_DATA = StreamCodec.composite(
+            UUIDUtil.STREAM_CODEC.apply(ByteBufCodecs.list()), data -> new ArrayList<>(data.summons),
+            ByteBufCodecs.FLOAT, data -> data.maxHealthPool,
+            (summons, maxHealthPool) -> {
                 SummonedEntitiesCastData data = new SummonedEntitiesCastData();
-                data.readFromBuffer(buf);
+                data.summons = new HashSet<>(summons);
+                data.maxHealthPool = maxHealthPool;
                 return data;
             });
 
@@ -62,50 +59,11 @@ public class SummonedEntitiesCastData implements ICastDataSerializable {
         }
     }
 
-    @Override
-    public void reset() {
-    }
-
     public float getMaxHealthPool() {
         return maxHealthPool;
     }
 
     public Set<UUID> getSummons() {
         return summons;
-    }
-
-    @Override
-    public void writeToBuffer(FriendlyByteBuf buffer) {
-        buffer.writeInt(summons.size());
-        for (var uuid : summons) {
-            buffer.writeUUID(uuid);
-        }
-        buffer.writeFloat(maxHealthPool);
-    }
-
-    @Override
-    public void readFromBuffer(FriendlyByteBuf buffer) {
-        int i = buffer.readInt();
-        for (int j = 0; j < i; j++) {
-            summons.add(buffer.readUUID());
-        }
-        this.maxHealthPool = buffer.readFloat();
-    }
-
-    @Override
-    public CompoundTag serializeNBT(HolderLookup.Provider provider) {
-        CompoundTag tag = new CompoundTag();
-        ListTag list = new ListTag();
-        summons.forEach(uuid -> list.add(NbtUtils.createUUID(uuid)));
-        tag.put("summons", list);
-        tag.putFloat("maxHealthPool", maxHealthPool);
-        return tag;
-    }
-
-    @Override
-    public void deserializeNBT(HolderLookup.Provider provider, CompoundTag nbt) {
-        ListTag list = nbt.getList("summons", IntArrayTag.TAG_INT_ARRAY);
-        list.forEach(tag -> summons.add(NbtUtils.loadUUID(tag)));
-        this.maxHealthPool = nbt.getFloat("maxHealthPool");
     }
 }

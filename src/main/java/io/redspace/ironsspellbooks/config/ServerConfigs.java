@@ -20,7 +20,6 @@ public class ServerConfigs {
     public static final ModConfigSpec SPEC;
     public static final ModConfigSpec.ConfigValue<Boolean> IMBUES_CONSUME_MANA;
     public static final ModConfigSpec.ConfigValue<Double> IMBUED_CD_MULTIPLIER;
-    public static final ModConfigSpec.ConfigValue<Boolean> CAN_ATTACK_OWN_SUMMONS;
     public static final ModConfigSpec.ConfigValue<Integer> MAX_UPGRADES;
     public static final ModConfigSpec.ConfigValue<Double> MANA_SPAWN_PERCENT;
     public static final ModConfigSpec.ConfigValue<Double> SCROLL_RECYCLE_CHANCE;
@@ -92,8 +91,6 @@ public class ServerConfigs {
             IMBUES_CONSUME_MANA = BUILDER.define("imbuedConsumeMana", true);
             BUILDER.comment("The multiplier on the cooldown of imbued weapons. Default: 0.5 (50% of default cooldown)");
             IMBUED_CD_MULTIPLIER = BUILDER.define("imbuedCooldownMultiplier", .5);
-            BUILDER.comment("Whether or not players can harm their own magic summons. Default: false");
-            CAN_ATTACK_OWN_SUMMONS = BUILDER.define("canAttackOwnSummons", false);
             BUILDER.comment("The maximum amount of times an applicable piece of equipment can be upgraded in the arcane anvil. Default: 3");
             MAX_UPGRADES = BUILDER.define("maxUpgrades", 3);
             BUILDER.comment("From 0-1, the percent of max mana a player respawns with. Default: 0.0");

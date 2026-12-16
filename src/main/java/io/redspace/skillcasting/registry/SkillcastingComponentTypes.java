@@ -11,6 +11,7 @@ import io.redspace.skillcasting.data.resolver.DirectionResolver;
 import io.redspace.skillcasting.data.resolver.PositionResolver;
 import io.redspace.skillcasting.data.cast.CastSource;
 import io.redspace.skillcasting.data.PlayableSound;
+import io.redspace.skillcasting.summon.SummonedEntitiesCastData;
 import io.redspace.skillcasting.util.StreamCodecUtils;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.resources.ResourceLocation;
@@ -127,6 +128,17 @@ public final class SkillcastingComponentTypes {
     public static final DeferredHolder<ComponentType<?>, ComponentType<Unit>> IGNORE_COOLDOWN =
             COMPONENT_TYPES.register("ignore_cooldown", () -> ComponentType.<Unit>builder()
                     .persisted(Unit.CODEC)
+                    .build());
+
+    public static final DeferredHolder<ComponentType<?>, ComponentType<Unit>> UNINTERRUPTIBLE_RECAST =
+            COMPONENT_TYPES.register("uninterruptible_recast", () -> ComponentType.<Unit>builder()
+                    .persisted(Unit.CODEC)
+                    .build());
+
+    public static final DeferredHolder<ComponentType<?>, ComponentType<SummonedEntitiesCastData>> SUMMONED_ENTITY_DATA =
+            COMPONENT_TYPES.register("summoned_entity_data", () -> ComponentType.<SummonedEntitiesCastData>builder()
+                    .persisted(SummonedEntitiesCastData.CODEC)
+                    .synced(SummonedEntitiesCastData.SUMMONED_ENTITIES_CAST_DATA)
                     .build());
 
     public static final DeferredHolder<ComponentType<?>, ComponentType<CastSource>> CAST_SOURCE =

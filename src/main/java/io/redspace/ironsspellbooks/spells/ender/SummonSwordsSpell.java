@@ -7,8 +7,7 @@ import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
 import io.redspace.ironsspellbooks.api.spells.SpellRarity;
 import io.redspace.ironsspellbooks.api.spells.SpellcastingComponentTypes;
 import io.redspace.ironsspellbooks.api.util.Utils;
-import io.redspace.ironsspellbooks.capabilities.magic.SummonManager;
-import io.redspace.ironsspellbooks.capabilities.magic.SummonedEntitiesCastData;
+import io.redspace.skillcasting.summon.SummonManager;
 import io.redspace.ironsspellbooks.entity.spells.summoned_weapons.SummonedClaymoreEntity;
 import io.redspace.ironsspellbooks.entity.spells.summoned_weapons.SummonedRapierEntity;
 import io.redspace.ironsspellbooks.entity.spells.summoned_weapons.SummonedSwordEntity;
@@ -18,7 +17,6 @@ import io.redspace.ironsspellbooks.registries.SoundRegistry;
 import io.redspace.skillcasting.data.cast.PositionAnchor;
 import io.redspace.skillcasting.data.CastContext;
 import io.redspace.skillcasting.data.recast.RecastConfig;
-import io.redspace.skillcasting.data.recast.RecastResult;
 import io.redspace.skillcasting.data.cast.CastType;
 import io.redspace.skillcasting.data.PlayableSound;
 import net.minecraft.network.chat.Component;
@@ -94,17 +92,11 @@ public class SummonSwordsSpell extends AbstractSpell {
     }
 
     @Override
-    public void onRecastFinished(CastContext castContext, RecastResult result) {
-        SummonManager.recastFinishedHelper(castContext, result);
-    }
-
-    @Override
     public void onCast(ServerLevel level, CastContext castContext) {
         if (castContext.getSkillcastingData().recasts().hasRecast(this)) {
             return;
         }
         float power = getSpellPower(castContext);
-        SummonedEntitiesCastData summonedEntitiesCastData = new SummonedEntitiesCastData();
         AttributeModifier damageModifier = new AttributeModifier(
                 IronsSpellbooks.id("spell_power_damage_bonus"), getDamageBonus(power), AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
 
@@ -120,9 +112,8 @@ public class SummonSwordsSpell extends AbstractSpell {
             AttributeInstance maxHealth = weapon.getAttribute(Attributes.MAX_HEALTH);
             maxHealth.setBaseValue(maxHealth.getBaseValue() * healthScale);
             weapon.setHealth(weapon.getMaxHealth());
-            SummonManager.summon(castContext, weapon, SUMMON_DURATION_TICKS, summonedEntitiesCastData);
+            SummonManager.summon(castContext, weapon, SUMMON_DURATION_TICKS);
         }
-        castContext.set(SpellcastingComponentTypes.SUMMONED_ENTITY_DATA, summonedEntitiesCastData);
     }
 
     private float provideSwordHealth(CastContext castContext) {

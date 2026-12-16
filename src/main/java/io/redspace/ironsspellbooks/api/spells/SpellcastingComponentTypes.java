@@ -2,7 +2,6 @@ package io.redspace.ironsspellbooks.api.spells;
 
 import com.mojang.serialization.Codec;
 import io.redspace.ironsspellbooks.IronsSpellbooks;
-import io.redspace.ironsspellbooks.capabilities.magic.SummonedEntitiesCastData;
 import io.redspace.ironsspellbooks.capabilities.magic.TelekinesisData;
 import io.redspace.ironsspellbooks.entity.spells.portal.PortalData;
 import io.redspace.ironsspellbooks.spells.FireWallCastComponent;
@@ -135,12 +134,6 @@ public class SpellcastingComponentTypes {
             COMPONENT_TYPES.register("summon_count", () -> ComponentType.<Integer>builder()
                     .persisted(Codec.INT)
                     .synced(ByteBufCodecs.INT)
-                    .build());
-
-    public static final DeferredHolder<ComponentType<?>, ComponentType<SummonedEntitiesCastData>> SUMMONED_ENTITY_DATA =
-            COMPONENT_TYPES.register("summoned_entity_data", () -> ComponentType.<SummonedEntitiesCastData>builder()
-                    .persisted(SummonedEntitiesCastData.CODEC)
-                    .synced(SummonedEntitiesCastData.SUMMONED_ENTITIES_CAST_DATA)
                     .build());
 
     public static final DeferredHolder<ComponentType<?>, ComponentType<FireWallCastComponent>> FIRE_WALL_DATA =
