@@ -33,6 +33,12 @@ minecraft {
             mods { "${mod_id}" { source sourceSets.main } }
         }
 
+        clientDev2 {
+            parent runs.client
+            workingDirectory project.file('runDev2')
+            args '--username', 'Dev2'
+        }
+
         server {
             workingDirectory project.file('run')
             property 'forge.logging.markers', 'REGISTRIES'
