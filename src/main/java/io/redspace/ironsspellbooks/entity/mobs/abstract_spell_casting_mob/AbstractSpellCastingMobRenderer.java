@@ -3,6 +3,7 @@ package io.redspace.ironsspellbooks.entity.mobs.abstract_spell_casting_mob;
 
 import io.redspace.ironsspellbooks.api.util.Utils;
 import io.redspace.ironsspellbooks.entity.mobs.HumanoidRenderer;
+import io.redspace.ironsspellbooks.render.CastingHandGeoLayer;
 import io.redspace.ironsspellbooks.registries.MobEffectRegistry;
 import io.redspace.ironsspellbooks.render.EchoingStrikesHologramLayer;
 import io.redspace.ironsspellbooks.render.EnergySwirlLayer;
@@ -32,6 +33,7 @@ public abstract class AbstractSpellCastingMobRenderer extends HumanoidRenderer<A
         addRenderLayer(new GlowingEyesLayer.Geo(this));
         addRenderLayer(new EchoingStrikesHologramLayer.Geo(this));
         addRenderLayer(new GeoSpinAttackLayer(this));
+        addRenderLayer(new CastingHandGeoLayer<>(this));
     }
 
     public static ItemStack makePotion(AbstractSpellCastingMob entity) {

@@ -87,8 +87,8 @@ public class RayOfSiphoningSpell extends AbstractSpell {
 
     @Override
     public Optional<LevelRenderable> createLevelRenderable(CastContext castContext) {
-        return Optional.of((poseStack, buf, partialTick, caster, data, cast) -> {
-            List<HitResult> hitResults = RaycastBuilder.fromCast(cast.context(), PositionAnchor.CASTING_POSITION)
+        return Optional.of(LevelRenderable.inWorld((poseStack, buf, packedLight, partialTick, activeCast) -> {
+            List<HitResult> hitResults = RaycastBuilder.fromCast(activeCast.context(), PositionAnchor.CASTING_POSITION)
                     .checkForBlocks(true)
                     .bbInflation(0.15f)
                     .performRaycastWithPiercingAndRicochet(castContext, true);
@@ -105,10 +105,10 @@ public class RayOfSiphoningSpell extends AbstractSpell {
                 poseStack.translate(start.x, start.y, start.z);
                 poseStack.mulPose(Axis.YP.rotation(rotation.y));
                 poseStack.mulPose(Axis.XP.rotation(-rotation.x));
-                SpellRenderingHelper.renderRayOfSiphoning(caster.level(), poseStack, start, ray, buf, partialTick);
+                SpellRenderingHelper.renderRayOfSiphoning(activeCast.context().caster().level(), poseStack, start, ray, buf, partialTick);
                 poseStack.popPose();
             }
-        });
+        }));
     }
 
     @Override

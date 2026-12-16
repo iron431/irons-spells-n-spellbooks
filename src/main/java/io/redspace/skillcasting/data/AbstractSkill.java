@@ -205,10 +205,6 @@ public abstract class AbstractSkill {
         return Optional.empty();
     }
 
-    public boolean levelRenderableRotatesWithCast() {
-        return false;
-    }
-
     /**
      * Called on the client when any cast is finished. CastContext only has synced parameters.
      */
@@ -224,8 +220,7 @@ public abstract class AbstractSkill {
      */
     public void onClientCastStart(CastContext castContext) {
         createClientTicker(castContext).ifPresent(ticker -> SkillcastClientTickManager.track(castContext, ticker));
-        createLevelRenderable(castContext).ifPresent(renderable ->
-                SkillcastLevelRenderableManager.track(castContext, renderable, levelRenderableRotatesWithCast()));
+        createLevelRenderable(castContext).ifPresent(renderable -> SkillcastLevelRenderableManager.track(castContext, renderable));
         handleCastStartAnimation(castContext);
     }
 

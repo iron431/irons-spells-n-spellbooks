@@ -1,6 +1,5 @@
 package io.redspace.ironsspellbooks.spells.lightning;
 
-import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import io.redspace.ironsspellbooks.api.config.DefaultConfig;
 import io.redspace.ironsspellbooks.api.registry.SchoolRegistry;
@@ -12,33 +11,19 @@ import io.redspace.ironsspellbooks.api.util.Utils;
 import io.redspace.ironsspellbooks.entity.spells.lightning_lance.LightningLanceProjectile;
 import io.redspace.ironsspellbooks.entity.spells.lightning_lance.LightningLanceRenderer;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
-import io.redspace.ironsspellbooks.util.MinecraftInstanceHelper;
 import io.redspace.skillcasting.client.render.LevelRenderable;
 import io.redspace.skillcasting.data.CastContext;
 import io.redspace.skillcasting.data.PlayableSound;
 import io.redspace.skillcasting.data.cast.CastType;
-import io.redspace.skillcasting.data.cast.EntityCasterRef;
 import io.redspace.skillcasting.data.cast.PositionAnchor;
 import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.model.HumanoidModel;
-import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.Mth;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.HumanoidArm;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
-import software.bernie.geckolib.cache.object.GeoBone;
-import software.bernie.geckolib.renderer.GeoRenderer;
-import software.bernie.geckolib.util.RenderUtil;
 
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 
 public class LightningLanceSpell extends AbstractSpell {
@@ -104,68 +89,17 @@ public class LightningLanceSpell extends AbstractSpell {
 
     @Override
     public Optional<LevelRenderable> createLevelRenderable(CastContext castContext) {
-        return Optional.of(
-                (poseStack, buf, partialTick, casterRef, data, activeCast) -> {
-                    if (casterRef instanceof EntityCasterRef entityCasterRef) {
-                        if (Objects.equals(casterRef.get(), MinecraftInstanceHelper.getPlayer()) && Minecraft.getInstance().options.getCameraType().isFirstPerson()) {
-                            return;
-                        }
-                        // tranlsate to hand
-                        var renderer = Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(entityCasterRef.entity());
-                        boolean mainhandIsLefthand = entityCasterRef.entity() instanceof Player player && player.getMainArm() == HumanoidArm.LEFT;
-                        boolean leftHand = activeCast.context().getCastSource().isFromSlot(EquipmentSlot.OFFHAND) ^ mainhandIsLefthand;
-                        if (renderer instanceof LivingEntityRenderer livingEntityRenderer && livingEntityRenderer.getModel() instanceof HumanoidModel<?> humanoidModel) {
-                            LivingEntity livingEntity = (LivingEntity) entityCasterRef.entity();
-                            poseStack.scale(1.0F, -1.0F, -1.0F);
-                            float yaw = Mth.lerp(partialTick, livingEntity.yBodyRotO, livingEntity.yBodyRot);
-                            poseStack.mulPose(Axis.YP.rotationDegrees(yaw));
-                            humanoidModel.translateToHand(leftHand ? HumanoidArm.LEFT : HumanoidArm.RIGHT, poseStack);
-                            poseStack.mulPose(Axis.YP.rotationDegrees(180.0F));
-                            float scale = livingEntity.getScale();
-                            poseStack.scale(scale, scale, scale);
-                            poseStack.translate(((leftHand ? -1 : 1) / 32.0F), 0.5f, 0);
-                            poseStack.scale(1 / scale, 1 / scale, 1 / scale);
-                        } else if (renderer instanceof GeoRenderer<?> geoRenderer && entityCasterRef.entity() instanceof LivingEntity livingEntity) {
-                            String boneName = leftHand ? "bipedHandLeft" : "bipedHandRight";
-                            poseStack.mulPose(Axis.YP.rotationDegrees(180f - Mth.lerp(partialTick, livingEntity.yBodyRotO, livingEntity.yBodyRot)));
-                            poseStack.translate(0, 0.01f, 0);
-                            Optional<GeoBone> hand = geoRenderer.getGeoModel().getBone(boneName);
-                            if (hand.isPresent()) {
-                                Vec3 offset = activeCast.context().position(PositionAnchor.ORIGIN).subtract(activeCast.context().position(PositionAnchor.CASTING_POSITION_CENTER));
-                                poseStack.translate(offset.x, offset.y, offset.z);
-                                float scale = livingEntity.getScale();
-                                poseStack.scale(scale, scale, scale);
-                                setupPoseStackForBone(poseStack, hand.get());
-                                poseStack.mulPose(Axis.XP.rotationDegrees(180));
-                                poseStack.translate(((leftHand ? -1 : 1) / 4F), .5f, 0);
-                                poseStack.scale(1 / scale, 1 / scale, 1 / scale);
-                                poseStack.translate(offset.x, offset.y, offset.z);
-                            }
-                        }
-                    } else {
-                        Vec3 renderDir = activeCast.context().direction();
-                        float pitch = (float) -Math.asin(renderDir.y);
-                        float yaw = (float) -Math.atan2(renderDir.x, renderDir.z);
-                        poseStack.mulPose(Axis.YP.rotationDegrees(180 - yaw * Mth.RAD_TO_DEG));
-                        poseStack.mulPose(Axis.XP.rotationDegrees(-pitch * Mth.RAD_TO_DEG));
-                    }
-                    float scale = activeCast.completionPercent(casterRef.level().getGameTime(), partialTick);
-                    scale = (float) Mth.smoothstep(Mth.clamp(scale + .3f, 0, 1));
-                    poseStack.scale(scale, scale, scale);
-                    LightningLanceRenderer.renderModel(poseStack, buf, activeCast.elapsedTicks(casterRef.level().getGameTime()));
-                });
-    }
-
-    public static void setupPoseStackForBone(PoseStack poseStack, GeoBone start) {
-        ArrayList<GeoBone> bones = new ArrayList<>();
-        while (start != null) {
-            bones.add(start);
-            start = start.getParent();
-        }
-        for (int i = bones.size() - 1; i >= 0; i--) {
-            var bone = bones.get(i);
-            RenderUtil.prepMatrixForBone(poseStack, bone);
-        }
+        return Optional.of(LevelRenderable.atHand((poseStack, buf, packedLight, partialTick, activeCast) ->
+                        LightningLanceRenderer.renderModel(poseStack, buf, activeCast.elapsedTicks(activeCast.context().caster().level().getGameTime())))
+                .handTransform((poseStack, arm) -> {
+                    int side = arm == HumanoidArm.LEFT ? -1 : 1;
+                    poseStack.translate(side / 32f - .125f, .5f, 0);
+                    poseStack.mulPose(Axis.YP.rotationDegrees(180));
+                })
+                .rotateWithCast()
+                .worldTransform(poseStack -> poseStack.mulPose(Axis.YP.rotationDegrees(180)))
+                .hiddenInFirstPerson()
+                .growIn());
     }
 
     @Override

@@ -84,15 +84,10 @@ public class ElectrocuteSpell extends AbstractSpell {
 
     @Override
     public Optional<LevelRenderable> createLevelRenderable(CastContext castContext) {
-        return Optional.of((poseStack, buf, partialTick, caster, data, cast) -> {
-            float rangeMultiplier = cast.context().getOrDefault(SkillcastingComponentTypes.CAST_RANGE, 8f) / 9f;
-            SpellRenderingHelper.renderElectrocute(caster.level(), poseStack, rangeMultiplier, buf, castContext.getOrDefault(SkillcastingComponentTypes.RANDOM_SEED, 0), partialTick);
-        });
-    }
-
-    @Override
-    public boolean levelRenderableRotatesWithCast() {
-        return true;
+        return Optional.of(LevelRenderable.inWorld((poseStack, buf, packedLight, partialTick, activeCast) -> {
+            float rangeMultiplier = activeCast.context().getOrDefault(SkillcastingComponentTypes.CAST_RANGE, 8f) / 9f;
+            SpellRenderingHelper.renderElectrocute(activeCast.context().caster().level(), poseStack, rangeMultiplier, buf, castContext.getOrDefault(SkillcastingComponentTypes.RANDOM_SEED, 0), partialTick);
+        }).rotateWithCast());
     }
 
     @Override

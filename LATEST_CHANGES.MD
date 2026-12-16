@@ -8,6 +8,7 @@
 - Keybinds moved to the `key.skillcasting.*` names. Bindings saved by 3.x (spell wheel, wheel toggle, cast, bar modifier, quick casts) are carried over once on first launch
 - Chain Lightning cast from a dispenser now renders its first zap
 - A cast's held model and particles no longer carry over into a cast started in the same tick (for example quick-casting while channeling)
+- Magic Arrow, Fire Arrow, Poison Arrow and Lightning Lance hold their charging model in the caster's own hand; in multiplayer, or with several wizards casting, it used whichever entity of that type was drawn last. In first person it follows the animated arm and shows nothing when the arms are not drawn
 - Owned summons glow again (`ownedSummonsGlow` and `summonGlowColor` in `irons_spellbooks-client.toml`)
 - Summoned Swords now reads its health from the summon health component, so summon health changes apply to it. The component holds the plain sword's health; the claymore and rapier keep their ratio to it, so default values are unchanged
 - Players who come into range of an entity mid-cast (such as a boss channeling) now see the cast, with its progress, instead of nothing until the next cast
@@ -39,9 +40,12 @@
   - A summon with no owner, such as one made with `/summon`, is an ordinary mob
 
 ### API
-- Added `createLevelRenderable` to AbstractSkill
-  - Now auto-populates a level renderable if set on `onClientCastStart`
-- Added `levelRenderableRotatesWithCast` to AbstractSkill
+- Added `createLevelRenderable` to AbstractSkill, called on `onClientCastStart`. It returns a `LevelRenderable`, which holds every draw setting for the cast
+  - `LevelRenderable.atHand(renderer)` draws at the caster's casting hand, or at the cast position when the caster has no recorded hand (blocks, world casters, mobs without arms). At the hand, the pose stack starts in the frame `ArmedModel#translateToHand` leaves: the arm's pivot, +Y down the arm, one unit per block. Frames where that arm is not drawn draw nothing
+  - `LevelRenderable.inWorld(renderer)` draws at the cast position
+  - Settings: `handTransform` (applied at the hand, given the casting arm), `worldTransform` (applied at the cast position), `rotateWithCast`, `hiddenInFirstPerson`, `growIn` (scales to full size as the cast charges)
+  - The renderer receives the pose stack, buffer, light at the hand or cast position, partial tick and active cast
+  - Every living renderer whose model is an `ArmedModel`, and every player renderer, records the casting hand on its own. Other renderers call `SkillcastLevelRenderableManager.registerHandRecorder` once and `recordHand` from a layer each frame, with the pose stack in the frame above; `SkillcastLevelRenderableManager.castingHand` says which arm, or null when nothing is to be recorded. GeckoLib renderers can add ISS's `CastingHandGeoLayer`, which takes the arm bone names
 - [Breaking] `createClientTicker` now takes a CastContext
 - [Breaking] Summons moved into the library, `io.redspace.skillcasting.summon`. A summon's owner is a `CasterId` (entity, block or virtual caster), saved with the summon in the `skillcasting:summon_data` attachment; any entity can be a summon
   - `SummonManager` changes summon state: `summon(CastContext, Entity, lifetime)` for casts (it adds the summon to the cast's `SUMMONED_ENTITY_DATA` and makes the recast uninterruptible), `setOwner(Entity, CasterId)` and `setOwner(Entity, CasterId, lifetime)`, `unsummon(Entity, Reason)` and `dismissRecastSummons`
