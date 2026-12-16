@@ -3,6 +3,7 @@ package io.redspace.ironsspellbooks.registries;
 import com.mojang.serialization.MapCodec;
 import io.redspace.ironsspellbooks.IronsSpellbooks;
 import io.redspace.ironsspellbooks.particle.BlastwaveParticleOptions;
+import io.redspace.ironsspellbooks.particle.CauldronParticleOptions;
 import io.redspace.ironsspellbooks.particle.EnderSlashParticleOptions;
 import io.redspace.ironsspellbooks.particle.FallingBlockParticleOption;
 import io.redspace.ironsspellbooks.particle.FlameStrikeParticleOptions;
@@ -12,7 +13,6 @@ import io.redspace.ironsspellbooks.particle.ShockwaveParticleOptions;
 import io.redspace.ironsspellbooks.particle.SoulfireRayParticleOptions;
 import io.redspace.ironsspellbooks.particle.SparkParticleOptions;
 import io.redspace.ironsspellbooks.particle.SwirlingParticleOptions;
-import io.redspace.ironsspellbooks.particle.TintedBubblePopParticleOptions;
 import io.redspace.ironsspellbooks.particle.TraceParticleOptions;
 import io.redspace.ironsspellbooks.particle.ZapParticleOption;
 import net.minecraft.core.particles.ParticleType;
@@ -186,14 +186,22 @@ public class ParticleRegistry {
         }
     });
     public static final Supplier<SimpleParticleType> SOUL_FIRE_PARTICLE = PARTICLE_TYPES.register("soul_fire", () -> new SimpleParticleType(false));
-    public static final Supplier<ParticleType<TintedBubblePopParticleOptions>> TINTED_BUBBLE_POP_PARTICLE = PARTICLE_TYPES.register("tinted_bubble_pop", () -> new ParticleType<>(false) {
-        public MapCodec<TintedBubblePopParticleOptions> codec() {
-            return TintedBubblePopParticleOptions.MAP_CODEC;
+    public static final Supplier<ParticleType<CauldronParticleOptions>> TINTED_BUBBLE_POP_PARTICLE = PARTICLE_TYPES.register("tinted_bubble_pop", () -> new ParticleType<>(false) {
+        public MapCodec<CauldronParticleOptions> codec() {
+            return CauldronParticleOptions.codec((ParticleType<CauldronParticleOptions>) this);
         }
 
-        public StreamCodec<? super RegistryFriendlyByteBuf, TintedBubblePopParticleOptions> streamCodec() {
-            return TintedBubblePopParticleOptions.STREAM_CODEC;
+        public StreamCodec<? super RegistryFriendlyByteBuf, CauldronParticleOptions> streamCodec() {
+            return CauldronParticleOptions.streamCodec((ParticleType<CauldronParticleOptions>) this);
         }
     });
+    public static final Supplier<ParticleType<CauldronParticleOptions>> TINTED_SPLASH_PARTICLE = PARTICLE_TYPES.register("tinted_splash", () -> new ParticleType<>(false) {
+        public MapCodec<CauldronParticleOptions> codec() {
+            return CauldronParticleOptions.codec((ParticleType<CauldronParticleOptions>) this);
+        }
 
+        public StreamCodec<? super RegistryFriendlyByteBuf, CauldronParticleOptions> streamCodec() {
+            return CauldronParticleOptions.streamCodec((ParticleType<CauldronParticleOptions>) this);
+        }
+    });
 }

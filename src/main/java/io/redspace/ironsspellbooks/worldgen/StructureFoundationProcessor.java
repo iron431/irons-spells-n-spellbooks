@@ -20,7 +20,7 @@ public class StructureFoundationProcessor extends StructureProcessor {
 
     public final BlockState block;
 
-    private StructureFoundationProcessor(BlockState block) {
+    public StructureFoundationProcessor(BlockState block) {
         this.block = block;
     }
 

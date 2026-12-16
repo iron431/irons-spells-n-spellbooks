@@ -13,7 +13,6 @@ import io.redspace.skillcasting.data.PlayableSound;
 import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
 import io.redspace.skillcasting.util.SkillcastingUtils;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Vec3i;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -112,11 +111,12 @@ public class TeleportSpell extends AbstractSpell {
 
         double ledgeY = level.clip(new ClipContext(Vec3.atBottomCenterOf(pos).add(0, 3, 0), Vec3.atBottomCenterOf(pos),
                 ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty())).getLocation().y;
-        boolean isAir = level.getBlockState(new BlockPos(new Vec3i(pos.getX(), (int) ledgeY, pos.getZ())).above()).isAir();
+        BlockPos above = BlockPos.containing(pos.getX(), ledgeY, pos.getZ()).above();
+        boolean isOpen = level.getBlockState(above).getCollisionShape(level, above).isEmpty();
         boolean los = level.clip(new ClipContext(bbImpact, bbImpact.add(0, ledgeY - pos.getY(), 0),
                 ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, entity)).getType() == HitResult.Type.MISS;
 
-        if (isAir && los && Math.abs(ledgeY - pos.getY()) <= 3) {
+        if (isOpen && los && Math.abs(ledgeY - pos.getY()) <= 3) {
             return new Vec3(pos.getX() + 0.5, ledgeY + 0.001, pos.getZ() + 0.5);
         }
         return level.clip(new ClipContext(bbImpact, bbImpact.add(0, -entity.getBbHeight(), 0),

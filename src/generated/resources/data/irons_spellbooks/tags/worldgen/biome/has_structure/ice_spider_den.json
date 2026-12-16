@@ -1,0 +1,10 @@
+{
+  "remove": [
+    "#c:is_mountain",
+    "#c:is_ocean"
+  ],
+  "values": [
+    "#c:is_snowy",
+    "#c:is_icy"
+  ]
+}

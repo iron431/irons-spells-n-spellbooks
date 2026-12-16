@@ -1,0 +1,194 @@
+{
+  "elements": [
+    {
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "irons_spellbooks:battleground/decorations/burial_1",
+        "processors": "irons_spellbooks:ancient_battlegrounds_randomization",
+        "projection": "rigid"
+      },
+      "weight": 1
+    },
+    {
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "irons_spellbooks:battleground/decorations/burial_2",
+        "processors": "irons_spellbooks:ancient_battlegrounds_randomization",
+        "projection": "rigid"
+      },
+      "weight": 1
+    },
+    {
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "irons_spellbooks:battleground/decorations/burial_3",
+        "processors": "irons_spellbooks:ancient_battlegrounds_randomization",
+        "projection": "rigid"
+      },
+      "weight": 1
+    },
+    {
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "irons_spellbooks:battleground/decorations/burial_4",
+        "processors": "irons_spellbooks:ancient_battlegrounds_randomization",
+        "projection": "rigid"
+      },
+      "weight": 1
+    },
+    {
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "irons_spellbooks:battleground/decorations/armor_1",
+        "processors": "irons_spellbooks:ancient_battlegrounds_randomization",
+        "projection": "rigid"
+      },
+      "weight": 4
+    },
+    {
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "irons_spellbooks:battleground/decorations/armor_2",
+        "processors": "irons_spellbooks:ancient_battlegrounds_randomization",
+        "projection": "rigid"
+      },
+      "weight": 3
+    },
+    {
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "irons_spellbooks:battleground/decorations/banner",
+        "processors": "irons_spellbooks:ancient_battlegrounds_randomization",
+        "projection": "rigid"
+      },
+      "weight": 1
+    },
+    {
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "irons_spellbooks:battleground/decorations/banner_2",
+        "processors": "irons_spellbooks:ancient_battlegrounds_randomization",
+        "projection": "rigid"
+      },
+      "weight": 1
+    },
+    {
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "irons_spellbooks:battleground/decorations/wall_1",
+        "processors": "irons_spellbooks:ancient_battlegrounds_randomization",
+        "projection": "rigid"
+      },
+      "weight": 1
+    },
+    {
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "irons_spellbooks:battleground/decorations/wall_2",
+        "processors": "irons_spellbooks:ancient_battlegrounds_randomization",
+        "projection": "rigid"
+      },
+      "weight": 4
+    },
+    {
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "irons_spellbooks:battleground/decorations/wall_3",
+        "processors": "irons_spellbooks:ancient_battlegrounds_randomization",
+        "projection": "rigid"
+      },
+      "weight": 1
+    },
+    {
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "irons_spellbooks:battleground/decorations/wall_4",
+        "processors": "irons_spellbooks:ancient_battlegrounds_randomization",
+        "projection": "rigid"
+      },
+      "weight": 1
+    },
+    {
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "irons_spellbooks:battleground/decorations/wall_5",
+        "processors": "irons_spellbooks:ancient_battlegrounds_randomization",
+        "projection": "rigid"
+      },
+      "weight": 1
+    },
+    {
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "irons_spellbooks:battleground/decorations/wall_6",
+        "processors": "irons_spellbooks:ancient_battlegrounds_randomization",
+        "projection": "rigid"
+      },
+      "weight": 1
+    },
+    {
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "irons_spellbooks:battleground/decorations/wall_7",
+        "processors": "irons_spellbooks:ancient_battlegrounds_randomization",
+        "projection": "rigid"
+      },
+      "weight": 4
+    },
+    {
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "irons_spellbooks:battleground/decorations/fossil",
+        "processors": "irons_spellbooks:ancient_battlegrounds_randomization",
+        "projection": "rigid"
+      },
+      "weight": 1
+    },
+    {
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "irons_spellbooks:battleground/decorations/skull_pile",
+        "processors": "irons_spellbooks:ancient_battlegrounds_randomization",
+        "projection": "rigid"
+      },
+      "weight": 1
+    },
+    {
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "irons_spellbooks:battleground/decorations/hill_1",
+        "processors": "irons_spellbooks:ancient_battlegrounds_randomization",
+        "projection": "rigid"
+      },
+      "weight": 1
+    },
+    {
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "irons_spellbooks:battleground/decorations/hill_2",
+        "processors": "irons_spellbooks:ancient_battlegrounds_randomization",
+        "projection": "rigid"
+      },
+      "weight": 1
+    },
+    {
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "irons_spellbooks:battleground/decorations/hill_3",
+        "processors": "irons_spellbooks:ancient_battlegrounds_randomization",
+        "projection": "rigid"
+      },
+      "weight": 1
+    },
+    {
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "irons_spellbooks:battleground/decorations/piglin_camp",
+        "processors": "irons_spellbooks:ancient_battlegrounds_randomization",
+        "projection": "rigid"
+      },
+      "weight": 2
+    }
+  ],
+  "fallback": "minecraft:empty"
+}

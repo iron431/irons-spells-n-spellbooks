@@ -123,6 +123,7 @@ import io.redspace.ironsspellbooks.particle.SoulfireRayParticle;
 import io.redspace.ironsspellbooks.particle.SparkParticle;
 import io.redspace.ironsspellbooks.particle.SwirlingParticle;
 import io.redspace.ironsspellbooks.particle.TintedBubblePopParticle;
+import io.redspace.ironsspellbooks.particle.TintedSplashParticle;
 import io.redspace.ironsspellbooks.particle.TraceParticle;
 import io.redspace.ironsspellbooks.particle.UnstableEnderParticle;
 import io.redspace.ironsspellbooks.particle.WispParticle;
@@ -438,6 +439,7 @@ public class ClientSetup {
         event.registerSpriteSet(ParticleRegistry.FALLING_SPARKLE_PARTICLE.get(), FallingSparkleParticle.Provider::new);
         event.registerSpriteSet(ParticleRegistry.RAY_OF_FROST_OUTER_PARTICLE.get(), sprites -> new RayOfFrostParticle.Provider(sprites, false));
         event.registerSpriteSet(ParticleRegistry.RAY_OF_FROST_INNER_PARTICLE.get(), sprites -> new RayOfFrostParticle.Provider(sprites, true));
+        event.registerSpriteSet(ParticleRegistry.TINTED_SPLASH_PARTICLE.get(), TintedSplashParticle.Provider::new);
 
         event.registerSpecial(ParticleRegistry.FALLING_BLOCK_PARTICLE.get(), new FallingBlockParticle.Provider());
         event.registerSpecial(ParticleRegistry.SWIRLING_PARTICLE.get(), new SwirlingParticle.Provider());

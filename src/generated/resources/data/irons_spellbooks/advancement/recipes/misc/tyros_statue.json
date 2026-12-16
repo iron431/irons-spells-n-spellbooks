@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_pyrium": {
+      "conditions": {
+        "items": [
+          {
+            "items": "#c:ingots/pyrium"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "irons_spellbooks:tyros_statue"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_pyrium"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "irons_spellbooks:tyros_statue"
+    ]
+  }
+}

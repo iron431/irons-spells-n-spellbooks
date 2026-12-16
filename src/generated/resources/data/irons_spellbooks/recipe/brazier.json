@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "F": {
+      "item": "minecraft:campfire"
+    },
+    "I": {
+      "tag": "c:nuggets/iron"
+    }
+  },
+  "pattern": [
+    "IFI",
+    " I "
+  ],
+  "result": {
+    "count": 1,
+    "id": "irons_spellbooks:brazier"
+  }
+}

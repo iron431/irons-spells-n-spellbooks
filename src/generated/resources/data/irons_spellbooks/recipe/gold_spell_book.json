@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "G": {
+      "tag": "c:ingots/gold"
+    },
+    "H": {
+      "item": "irons_spellbooks:hogskin"
+    },
+    "M": {
+      "item": "irons_spellbooks:arcane_essence"
+    }
+  },
+  "pattern": [
+    "GMM",
+    "GHH",
+    "GMM"
+  ],
+  "result": {
+    "count": 1,
+    "id": "irons_spellbooks:gold_spell_book"
+  }
+}

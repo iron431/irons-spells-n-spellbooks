@@ -14,6 +14,7 @@ import io.redspace.skillcasting.data.cast.PreventDismount;
 import io.redspace.ironsspellbooks.registries.EntityRegistry;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -52,7 +53,10 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.entity.PartEntity;
+import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 import org.joml.Vector3f;
 import software.bernie.geckolib.animation.AnimatableManager;
 import software.bernie.geckolib.animation.AnimationController;
@@ -65,6 +69,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+@EventBusSubscriber
 public class IceSpiderEntity extends AbstractSpellCastingMob implements Enemy, IAnimatedAttacker, PreventDismount {
 
     @Override
@@ -78,28 +83,35 @@ public class IceSpiderEntity extends AbstractSpellCastingMob implements Enemy, I
         this.yHeadRotO = y;
     }
 
-    private static final EntityDataAccessor<Boolean> DATA_IS_CLIMBING = SynchedEntityData.defineId(IceSpiderEntity.class, EntityDataSerializers.BOOLEAN);
-    private static final EntityDataAccessor<Boolean> DATA_IS_CROUCHING = SynchedEntityData.defineId(IceSpiderEntity.class, EntityDataSerializers.BOOLEAN);
+    protected static final EntityDataAccessor<Boolean> DATA_IS_CLIMBING = SynchedEntityData.defineId(IceSpiderEntity.class, EntityDataSerializers.BOOLEAN);
+    protected static final EntityDataAccessor<Boolean> DATA_IS_CROUCHING = SynchedEntityData.defineId(IceSpiderEntity.class, EntityDataSerializers.BOOLEAN);
     protected static final EntityDataAccessor<Optional<UUID>> DATA_GRAPPLE_UUID = SynchedEntityData.defineId(
             IceSpiderEntity.class, EntityDataSerializers.OPTIONAL_UUID
     );
 
-    private static final AttributeModifier CROUCH_SPEED_MODIFIER = new AttributeModifier(IronsSpellbooks.id("crouching"), -0.30, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+    protected static final AttributeModifier CROUCH_SPEED_MODIFIER = new AttributeModifier(IronsSpellbooks.id("crouching"), -0.30, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
     public static final Vec3 TORSO_OFFSET = new Vec3(0, 18, 0);
-    private static final int EMERGE_TIME = 45;
+    protected static final int EMERGE_TIME = 45;
+    public static final int STOP_HUNTING_THRESHOLD = 18;
+    public static final int START_HUNGRY_THRESHOLD = 10;
+    protected static final int SATIATION_COMBAT_DELAY = 15 * 20;
+    protected static final int SATIATION_HEAL_INTERVAL = 2 * 20;
+    protected static final int SATIATION_DECAY_INTERVAL = 45 * 20;
     public final Vec3[] cornerPins = {Vec3.ZERO, Vec3.ZERO, Vec3.ZERO, Vec3.ZERO};
 
     public Vec3 normal = Vec3.ZERO, lastNormal = Vec3.ZERO;
-    private int emergeTick;
-    int crouchTick;
+    protected int emergeTick;
+    protected int crouchTick;
     public boolean wantsToLeapBack;
     public boolean wantsToCastSpells;
-    IceSpiderPartEntity[] subEntities;
-    IceSpiderAttackGoal attackGoal;
+    protected IceSpiderPartEntity[] subEntities;
+    protected IceSpiderAttackGoal attackGoal;
     @Nullable
-    int grappleTime;
+    protected int grappleTime;
     @Nullable
-    Entity cachedGrappleTarget = null;
+    protected Entity cachedGrappleTarget = null;
+    protected int satiation;
+    protected boolean isHungry;
 
     public IceSpiderEntity(EntityType<? extends PathfinderMob> pEntityType, Level pLevel) {
         super(pEntityType, pLevel);
@@ -114,6 +126,7 @@ public class IceSpiderEntity extends AbstractSpellCastingMob implements Enemy, I
         };
         this.setId(ENTITY_COUNTER.getAndAdd(this.subEntities.length + 1) + 1); // Copy of forge fix to sub entity id's
         this.moveControl = createMoveControl();
+        setSatiation(0);
     }
 
     public IceSpiderEntity(Level level) {
@@ -177,8 +190,74 @@ public class IceSpiderEntity extends AbstractSpellCastingMob implements Enemy, I
     protected void customServerAiStep() {
         super.customServerAiStep();
         tickGrapple();
+        tickSatiationRegen();
+        tickSatiationDecay();
         handleCrouchStatus();
         handleClimbingStatus();
+    }
+
+    public int getSatiation() {
+        return satiation;
+    }
+
+    public void setSatiation(int satiation) {
+        this.satiation = Math.max(0, satiation);
+        updateHungerState();
+    }
+
+    protected void updateHungerState() {
+        if (this.satiation < START_HUNGRY_THRESHOLD) {
+            isHungry = true;
+        } else if (this.satiation >= STOP_HUNTING_THRESHOLD) {
+            isHungry = false;
+        }
+    }
+
+    public void addSatiation(int amount) {
+        setSatiation(this.satiation + amount);
+    }
+
+    public boolean canHuntAnimals() {
+        if (isHungry) {
+            return satiation < STOP_HUNTING_THRESHOLD;
+        } else {
+            return satiation < START_HUNGRY_THRESHOLD;
+        }
+    }
+
+    protected void tickSatiationDecay() {
+        if (satiation > 0 && tickCount % SATIATION_DECAY_INTERVAL == 0) {
+            setSatiation(satiation - 1);
+        }
+    }
+
+    protected void tickSatiationRegen() {
+        if (satiation <= 0 || getHealth() >= getMaxHealth()) {
+            return;
+        }
+        if (getTarget() != null || getGrappleTargetUUID() != null) {
+            return;
+        }
+        if (tickCount - getLastHurtByMobTimestamp() < SATIATION_COMBAT_DELAY) {
+            return;
+        }
+        if (tickCount % SATIATION_HEAL_INTERVAL != 0) {
+            return;
+        }
+        heal(1f);
+        setSatiation(satiation - 1);
+    }
+
+    @SubscribeEvent
+    public static void onPreyKilled(LivingDropsEvent event) {
+        if (!(event.getEntity() instanceof Animal prey)) {
+            return;
+        }
+        if (!(event.getSource().getEntity() instanceof IceSpiderEntity spider)) {
+            return;
+        }
+        spider.addSatiation(Mth.ceil(prey.getMaxHealth()));
+        event.getDrops().removeIf(itemEntity -> itemEntity.getItem().has(DataComponents.FOOD));
     }
 
     private void handleCrouchStatus() {
@@ -344,10 +423,13 @@ public class IceSpiderEntity extends AbstractSpellCastingMob implements Enemy, I
         this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, LivingEntity.class, true, livingEntity ->
                 livingEntity instanceof Player
                         || livingEntity instanceof IronGolem));
-        this.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, LivingEntity.class, true, livingEntity ->
-                livingEntity instanceof Animal
-                        || livingEntity instanceof AbstractVillager
-                        || livingEntity instanceof Raider));
+        this.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, LivingEntity.class, true, livingEntity -> {
+            if (livingEntity instanceof Animal) {
+                return this.canHuntAnimals();
+            }
+            return livingEntity instanceof AbstractVillager
+                    || livingEntity instanceof Raider;
+        }));
     }
 
     @Override
@@ -692,6 +774,8 @@ public class IceSpiderEntity extends AbstractSpellCastingMob implements Enemy, I
             pCompound.putUUID("grappleTarget", getGrappleTargetUUID());
         }
         pCompound.putBoolean("crouching", isCrouching());
+        pCompound.putInt("satiation", satiation);
+        pCompound.putBoolean("is_hungry", isHungry);
     }
 
     @Override
@@ -704,6 +788,8 @@ public class IceSpiderEntity extends AbstractSpellCastingMob implements Enemy, I
         if (pCompound.getBoolean("crouching")) {
             startCrouching();
         }
+        isHungry = pCompound.getBoolean("is_hungry");
+        setSatiation(pCompound.getInt("satiation"));
     }
 
     RawAnimation animationToPlay = null;

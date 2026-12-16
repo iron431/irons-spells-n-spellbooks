@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "L": {
+      "item": "irons_spellbooks:lightning_bottle"
+    },
+    "M": {
+      "tag": "c:ingots/mithril"
+    },
+    "Q": {
+      "tag": "irons_spellbooks:twilight_gale_crystal"
+    },
+    "W": {
+      "item": "irons_spellbooks:weapon_parts"
+    }
+  },
+  "pattern": [
+    " QM",
+    " WQ",
+    "L  "
+  ],
+  "result": {
+    "count": 1,
+    "id": "irons_spellbooks:twilight_gale"
+  }
+}

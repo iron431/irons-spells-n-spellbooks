@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "I": {
+      "item": "minecraft:ice"
+    },
+    "M": {
+      "tag": "c:ingots/mithril"
+    },
+    "V": {
+      "item": "irons_spellbooks:ice_venom_vial"
+    },
+    "W": {
+      "item": "irons_spellbooks:weapon_parts"
+    }
+  },
+  "pattern": [
+    "  M",
+    "VI ",
+    "WV "
+  ],
+  "result": {
+    "count": 1,
+    "id": "irons_spellbooks:boreal_blade"
+  }
+}

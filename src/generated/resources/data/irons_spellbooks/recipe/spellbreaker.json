@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "D": {
+      "tag": "c:gems/diamond"
+    },
+    "M": {
+      "tag": "c:ingots/mithril"
+    },
+    "W": {
+      "item": "irons_spellbooks:weapon_parts"
+    }
+  },
+  "pattern": [
+    "  M",
+    "DM ",
+    "WD "
+  ],
+  "result": {
+    "count": 1,
+    "id": "irons_spellbooks:spellbreaker"
+  }
+}

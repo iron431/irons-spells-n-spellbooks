@@ -1,11 +1,15 @@
 package io.redspace.ironsspellbooks.jei;
 
+import io.redspace.ironsspellbooks.api.item.curios.AffinityData;
 import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
 import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
 import io.redspace.ironsspellbooks.config.ServerConfigs;
+import io.redspace.ironsspellbooks.item.spell_containers.ScrollContainer;
 import io.redspace.ironsspellbooks.registries.ComponentRegistry;
+import io.redspace.ironsspellbooks.registries.ItemRegistry;
 import mezz.jei.api.recipe.vanilla.IVanillaRecipeFactory;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.item.ItemStack;
 
 import java.util.Comparator;
 import java.util.List;
@@ -14,7 +18,7 @@ import java.util.stream.Stream;
 
 /**
  * - Upgrade scroll: (scroll level x) + (scroll level x) = (scroll level x+1)
- * - Imbue Weapon:   weapon + scroll = imbued weapon with spell/level of scroll
+ * - Imbue Weapon:   weapon + scroll = imbued weapon with spell/level of scroll. See {@link ArcaneAnvilImbueHandler}
  * - Upgrade item:   item + upgrade orb =
  **/
 public final class ArcaneAnvilRecipeMaker {
@@ -25,7 +29,6 @@ public final class ArcaneAnvilRecipeMaker {
     static List<ArcaneAnvilJeiRecipe> getRecipes(IVanillaRecipeFactory vanillaRecipeFactory, JeiPlugin.ItemFinder itemFinder) {
         return Stream.of(
                         getScrollRecipes(itemFinder),
-                        getImbueRecipes(itemFinder),
                         getUpgradeRecipes(itemFinder),
                         getAffinityAttuneRecipes(itemFinder))
                 .flatMap(x -> x)
@@ -42,10 +45,6 @@ public final class ArcaneAnvilRecipeMaker {
         }
     }
 
-    private static Stream<ArcaneAnvilJeiRecipe> getImbueRecipes(JeiPlugin.ItemFinder itemFinder) {
-        return itemFinder.imbueable.stream().map(item -> new ArcaneAnvilJeiRecipe(item, (AbstractSpell) null));
-    }
-
     private static Stream<ArcaneAnvilJeiRecipe> getUpgradeRecipes(JeiPlugin.ItemFinder itemFinder) {
         return BuiltInRegistries.ITEM.stream()
                 .filter(item -> item.components().has(ComponentRegistry.UPGRADE_ORB_TYPE.get()))
@@ -54,9 +53,14 @@ public final class ArcaneAnvilRecipeMaker {
     }
 
     private static Stream<ArcaneAnvilJeiRecipe> getAffinityAttuneRecipes(JeiPlugin.ItemFinder itemFinder) {
+        var rings = SpellRegistry.getEnabledSpells().stream().map(spell -> {
+            var ring = new ItemStack(ItemRegistry.AFFINITY_RING.get());
+            AffinityData.set(ring, new AffinityData(spell));
+            return ring;
+        }).toList();
         return SpellRegistry.getEnabledSpells().stream()
                 .sorted(Comparator.comparing(AbstractSpell::getSkillId))
-                .map(ArcaneAnvilJeiRecipe::new);
+                .map(spell -> new ArcaneAnvilJeiRecipe(spell, rings));
     }
 
     //    private static ArcaneAnvilRecipe enumerateScrollCombinations(AbstractSpell spell) {
@@ -76,4 +80,9 @@ public final class ArcaneAnvilRecipeMaker {
 //        return new ArcaneAnvilRecipe(leftInputs, rightInputs, outputs);
 //    }
 
+    static ItemStack getScrollStack(AbstractSpell spell, int spellLevel) {
+        var scrollStack = new ItemStack(ItemRegistry.SCROLL.get());
+        ScrollContainer.set(scrollStack, spell, spellLevel);
+        return scrollStack;
+    }
 }

@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "D": {
+      "item": "irons_spellbooks:dragonskin"
+    },
+    "O": {
+      "tag": "c:obsidians"
+    },
+    "R": {
+      "item": "irons_spellbooks:ruined_book"
+    }
+  },
+  "pattern": [
+    "DOD",
+    "DRD",
+    "DOD"
+  ],
+  "result": {
+    "count": 1,
+    "id": "irons_spellbooks:dragonskin_spell_book"
+  }
+}

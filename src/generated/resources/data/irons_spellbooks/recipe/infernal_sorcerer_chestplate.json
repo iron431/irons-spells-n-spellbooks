@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "A": {
+      "item": "irons_spellbooks:pyromancer_chestplate"
+    },
+    "D": {
+      "item": "irons_spellbooks:divine_soulshard"
+    },
+    "P": {
+      "tag": "c:ingots/pyrium"
+    },
+    "W": {
+      "item": "irons_spellbooks:mithril_weave"
+    }
+  },
+  "pattern": [
+    "P P",
+    "WAW",
+    " D "
+  ],
+  "result": {
+    "count": 1,
+    "id": "irons_spellbooks:infernal_sorcerer_chestplate"
+  }
+}

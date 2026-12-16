@@ -9,13 +9,14 @@ import io.redspace.ironsspellbooks.config.ServerConfigs;
 import io.redspace.ironsspellbooks.fluids.PotionFluid;
 import io.redspace.ironsspellbooks.item.InkItem;
 import io.redspace.ironsspellbooks.item.spell_containers.ScrollContainer;
-import io.redspace.ironsspellbooks.particle.TintedBubblePopParticleOptions;
 import io.redspace.ironsspellbooks.recipe_types.alchemist_cauldron.BrewAlchemistCauldronRecipe;
 import io.redspace.ironsspellbooks.recipe_types.alchemist_cauldron.EmptyAlchemistCauldronRecipe;
 import io.redspace.ironsspellbooks.recipe_types.alchemist_cauldron.FillAlchemistCauldronRecipe;
 import io.redspace.ironsspellbooks.registries.BlockRegistry;
 import io.redspace.ironsspellbooks.registries.FluidRegistry;
 import io.redspace.ironsspellbooks.registries.ItemRegistry;
+import io.redspace.ironsspellbooks.registries.ParticleRegistry;
+import io.redspace.ironsspellbooks.particle.CauldronParticleOptions;
 import io.redspace.ironsspellbooks.registries.RecipeRegistry;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
 import io.redspace.ironsspellbooks.util.ModTags;
@@ -308,7 +309,7 @@ public class AlchemistCauldronTile extends BlockEntity implements WorldlyContain
         if (cauldronTile.isBoiling(blockState)) {
             float waterLevel = cauldronTile.getLiquidSurfaceHeight();
             MagicManager.spawnParticles(level,
-                    new TintedBubblePopParticleOptions(pos),
+                    new CauldronParticleOptions(ParticleRegistry.TINTED_BUBBLE_POP_PARTICLE.get(), pos),
                     pos.getX() + Mth.randomBetween(random, .2f, .8f), pos.getY() + waterLevel + 0.01, pos.getZ() + Mth.randomBetween(random, .2f, .8f),
                     1, 0, 0, 0, 0, false);
         }
@@ -432,7 +433,7 @@ public class AlchemistCauldronTile extends BlockEntity implements WorldlyContain
 
     private void splash(ServerLevel serverLevel, ItemEntity itemEntity) {
         double surfaceY = worldPosition.getY() + getLiquidSurfaceHeight();
-        serverLevel.sendParticles(ParticleTypes.SPLASH, itemEntity.getX(), surfaceY, itemEntity.getZ(), 12, .15, 0, .15, 0);
+        serverLevel.sendParticles(new CauldronParticleOptions(ParticleRegistry.TINTED_SPLASH_PARTICLE.get(), worldPosition), itemEntity.getX(), surfaceY, itemEntity.getZ(), 12, .15, 0, .15, 0);
         serverLevel.playSound(null, itemEntity.getX(), surfaceY, itemEntity.getZ(), SoundEvents.GENERIC_SPLASH, SoundSource.BLOCKS, .4f, Mth.randomBetween(serverLevel.random, .9f, 1.1f));
     }
 
@@ -448,7 +449,7 @@ public class AlchemistCauldronTile extends BlockEntity implements WorldlyContain
         itemEntity.setOnGround(false);
         itemEntity.setDeltaMovement(outward.x, BOUNCE_UP_SPEED, outward.z);
         itemEntity.hasImpulse = true;
-        level.playSound(null, launchPoint.x, launchPoint.y, launchPoint.z, SoundRegistry.FORCE_IMPACT.get(), SoundSource.BLOCKS, .5f, 1f);
+        level.playSound(null, launchPoint.x, launchPoint.y, launchPoint.z, SoundRegistry.FIRE_IMPACT.get(), SoundSource.BLOCKS, .25f, 0.5f);
     }
 
     public void tryMeltInput(ItemStack itemStack) {
@@ -645,14 +646,12 @@ public class AlchemistCauldronTile extends BlockEntity implements WorldlyContain
 
     @Override
     public boolean canPlaceItemThroughFace(int pIndex, ItemStack pItemStack, @Nullable Direction pDirection) {
-        //any non-bottom side can insert a valid item
-        return pDirection != Direction.DOWN && isValidInput(pItemStack) && getItem(pIndex).isEmpty();
+        return isValidInput(pItemStack) && getItem(pIndex).isEmpty();
     }
 
     @Override
     public boolean canTakeItemThroughFace(int pIndex, ItemStack pStack, Direction pDirection) {
-        // can only withdrawl from botoom
-        return pDirection == Direction.DOWN;
+        return true;
     }
 
     @Override
@@ -664,6 +663,12 @@ public class AlchemistCauldronTile extends BlockEntity implements WorldlyContain
     @Override
     public int getContainerSize() {
         return INPUT_SIZE;
+    }
+
+    @Override
+    public int getMaxStackSize() {
+        // each slot holds one recipe input; pipes would fill it with a whole stack
+        return 1;
     }
 
     @Override

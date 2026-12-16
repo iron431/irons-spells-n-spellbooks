@@ -127,7 +127,7 @@ public class CounterspellSpell extends AbstractSpell {
                 break;
             }
         }
-        double distance = castContext.position(PositionAnchor.CASTING_POSITION).distanceTo(end);
+        double distance = Math.min(castContext.position(PositionAnchor.CASTING_POSITION).distanceTo(end), 128);
         for (float i = 1; i < distance; i += .5f) {
             Vec3 pos = start.add(forward.scale(i));
             MagicManager.spawnParticles(level, ParticleTypes.ENCHANT, pos.x, pos.y, pos.z, 1, 0, 0, 0, 0, false);

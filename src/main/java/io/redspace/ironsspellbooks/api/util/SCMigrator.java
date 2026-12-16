@@ -33,9 +33,10 @@ public class SCMigrator {
     ).apply(builder, (id, index, lvl, lock) -> SkillSlot.of(new SkillData(SpellRegistry.getSpell(id), lvl, lock), index)));
 
     public static final Codec<ISkillContainer> CODEC = RecordCodecBuilder.create(builder -> builder.group(
-            Codec.INT.fieldOf(MAX_SLOTS).forGetter(ISkillContainer::getMaxSkillCount),
+            Codec.intRange(0, Integer.MAX_VALUE).fieldOf(MAX_SLOTS).forGetter(ISkillContainer::getMaxSkillCount),
             Codec.BOOL.fieldOf(SPELL_WHEEL).forGetter(ISkillContainer::isSkillWheel),
             Codec.BOOL.fieldOf(MUST_EQUIP).forGetter(ISkillContainer::mustEquip),
             Codec.list(SPELL_SLOT_CODEC).fieldOf(SPELL_DATA).forGetter(ISkillContainer::getActiveSkills)
-    ).apply(builder, SkillContainer::fromSerialized));
+    ).apply(builder, (count, wheel, equip, slots) -> SkillContainer.fromSerialized(count, wheel, equip,
+            slots.stream().filter(slot -> slot.index() >= 0 && slot.index() < count).toList())));
 }

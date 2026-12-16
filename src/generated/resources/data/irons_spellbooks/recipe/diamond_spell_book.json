@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "D": {
+      "tag": "c:gems/diamond"
+    },
+    "E": {
+      "item": "minecraft:enchanted_book"
+    },
+    "H": {
+      "item": "irons_spellbooks:hogskin"
+    },
+    "T": {
+      "item": "irons_spellbooks:magic_cloth"
+    }
+  },
+  "pattern": [
+    "DHH",
+    "TET",
+    "DHH"
+  ],
+  "result": {
+    "count": 1,
+    "id": "irons_spellbooks:diamond_spell_book"
+  }
+}

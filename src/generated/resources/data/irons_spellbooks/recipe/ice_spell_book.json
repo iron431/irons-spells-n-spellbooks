@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "C": {
+      "item": "irons_spellbooks:magic_cloth"
+    },
+    "M": {
+      "item": "irons_spellbooks:mithril_scrap"
+    },
+    "R": {
+      "item": "irons_spellbooks:ruined_book"
+    },
+    "V": {
+      "item": "irons_spellbooks:ice_venom_vial"
+    }
+  },
+  "pattern": [
+    "VVV",
+    "MRM",
+    "CCC"
+  ],
+  "result": {
+    "count": 1,
+    "id": "irons_spellbooks:ice_spell_book"
+  }
+}

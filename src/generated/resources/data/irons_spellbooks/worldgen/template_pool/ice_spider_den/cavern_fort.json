@@ -1,0 +1,15 @@
+{
+  "elements": [
+    {
+      "element": {
+        "element_type": "irons_spellbooks:individual_terrain_element",
+        "location": "irons_spellbooks:ice_spider_den/cavern/fort_underground",
+        "processors": "irons_spellbooks:ice_spider_den_randomizer",
+        "projection": "rigid",
+        "terrain_adjustment": "beard_box"
+      },
+      "weight": 1
+    }
+  ],
+  "fallback": "minecraft:empty"
+}

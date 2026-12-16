@@ -10,7 +10,6 @@ import io.redspace.ironsspellbooks.compat.Curios;
 import io.redspace.ironsspellbooks.config.ServerConfigs;
 import io.redspace.ironsspellbooks.damage.DamageSources;
 import io.redspace.ironsspellbooks.entity.mobs.AntiMagicSusceptible;
-import io.redspace.ironsspellbooks.entity.spells.shield.ShieldEntity;
 import io.redspace.ironsspellbooks.item.CastingItem;
 import io.redspace.ironsspellbooks.item.Scroll;
 import io.redspace.ironsspellbooks.item.SpellBook;
@@ -255,13 +254,13 @@ public class Utils {
 //        return rotation.add(pos);
 //    }
 
-    public static boolean hasLineOfSight(Level level, Vec3 start, Vec3 end, boolean checkForShields) {
-        if (checkForShields) {
-            List<ShieldEntity> shieldEntities = level.getEntitiesOfClass(ShieldEntity.class, new AABB(start, end));
-            if (shieldEntities.size() > 0) {
-                var shieldImpact = checkEntityIntersecting(shieldEntities.get(0), start, end, 0);
-                if (shieldImpact.getType() != HitResult.Type.MISS)
-                    end = shieldImpact.getLocation();
+    public static boolean hasLineOfSight(Level level, Vec3 start, Vec3 end, boolean checkForCollidableEntities) {
+        if (checkForCollidableEntities) {
+            List<Entity> collisions = level.getEntities((Entity) null, new AABB(start, end), e -> e.canBeCollidedWith() && e.canBeHitByProjectile());
+            for (Entity e : collisions) {
+                if (checkEntityIntersecting(e, start, end, 0).getType() != HitResult.Type.MISS) {
+                    return false;
+                }
             }
         }
         return level.clip(new ClipContext(start, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty())).getType() == HitResult.Type.MISS;
@@ -491,7 +490,7 @@ public class Utils {
 
     public static boolean checkMonsterSpawnRules(ServerLevelAccessor pLevel, MobSpawnType pSpawnType, BlockPos pPos, RandomSource pRandom) {
         //Omits monster from spawn where monsters are not allowed, as well as default monster spawning conditions
-        return !pLevel.getBiome(pPos).is(Tags.Biomes.NO_DEFAULT_MONSTERS) && pLevel.getDifficulty() != Difficulty.PEACEFUL && Monster.isDarkEnoughToSpawn(pLevel, pPos, pRandom) && Monster.checkMobSpawnRules(EntityRegistry.NECROMANCER.get(), pLevel, pSpawnType, pPos, pRandom);
+        return !pLevel.getBiome(pPos).is(Tags.Biomes.NO_DEFAULT_MONSTERS) && pLevel.getDifficulty() != Difficulty.PEACEFUL && (MobSpawnType.ignoresLightRequirements(pSpawnType) || Monster.isDarkEnoughToSpawn(pLevel, pPos, pRandom)) && Monster.checkMobSpawnRules(EntityRegistry.NECROMANCER.get(), pLevel, pSpawnType, pPos, pRandom);
     }
 
 //    public static void sendTargetedNotification(ServerPlayer target, LivingEntity caster, AbstractSpell spell) {
@@ -560,7 +559,9 @@ public class Utils {
                     entity.getBlockX() + l + o.getX(), entity.getBlockY() + i1 + o.getY(), entity.getBlockZ() + l + o.getZ()
             )) {
                 BlockState blockstate = entity.level.getBlockState(blockpos);
-                if (blockstate.canEntityDestroy(entity.level(), blockpos, entity) && EventHooks.onEntityDestroyBlock(entity, blockpos, blockstate)) {
+                if (blockstate.getDestroySpeed(entity.level(), blockpos) >=0 &&
+                        blockstate.canEntityDestroy(entity.level(), blockpos, entity) &&
+                        EventHooks.onEntityDestroyBlock(entity, blockpos, blockstate)) {
                     if (entity.level.destroyBlock(blockpos, true, entity)) {
                         entity.level.levelEvent(null, 1022, entity.blockPosition(), 0);
                     }
