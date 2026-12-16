@@ -1,6 +1,6 @@
 package io.redspace.ironsspellbooks.capabilities.magic;
 
-import io.redspace.ironsspellbooks.api.magic.MagicData;
+import io.redspace.ironsspellbooks.data.MagicData;
 import io.redspace.ironsspellbooks.config.ServerConfigs;
 import io.redspace.ironsspellbooks.network.SyncManaPacket;
 import io.redspace.skillcasting.data.cast.CasterRef;
@@ -10,8 +10,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 
-import static io.redspace.ironsspellbooks.api.registry.AttributeRegistry.MANA_REGEN;
-import static io.redspace.ironsspellbooks.api.registry.AttributeRegistry.MAX_MANA;
+import static io.redspace.ironsspellbooks.registries.AttributeRegistry.MANA_REGEN;
+import static io.redspace.ironsspellbooks.registries.AttributeRegistry.MAX_MANA;
 
 public class MagicManager {
     public static final int MANA_REGEN_TICKS = 10;

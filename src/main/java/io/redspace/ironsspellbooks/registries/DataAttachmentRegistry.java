@@ -3,8 +3,8 @@ package io.redspace.ironsspellbooks.registries;
 
 import com.mojang.serialization.Codec;
 import io.redspace.ironsspellbooks.IronsSpellbooks;
-import io.redspace.ironsspellbooks.api.magic.IHolderSensitiveData;
-import io.redspace.ironsspellbooks.api.magic.MagicData;
+import io.redspace.ironsspellbooks.data.IHolderSensitiveData;
+import io.redspace.ironsspellbooks.data.MagicData;
 import io.redspace.ironsspellbooks.effect.EchoingStrikesData;
 import io.redspace.ironsspellbooks.effect.OakskinData;
 import io.redspace.ironsspellbooks.item.armor.IArmorCapeProvider;

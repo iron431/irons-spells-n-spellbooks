@@ -1,6 +1,6 @@
 package io.redspace.ironsspellbooks.block;
 
-import io.redspace.ironsspellbooks.api.util.Utils;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.util.ParticleHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;

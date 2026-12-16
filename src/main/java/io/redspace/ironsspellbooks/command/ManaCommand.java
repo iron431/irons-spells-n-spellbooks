@@ -3,7 +3,7 @@ package io.redspace.ironsspellbooks.command;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.tree.LiteralCommandNode;
-import io.redspace.ironsspellbooks.api.magic.MagicData;
+import io.redspace.ironsspellbooks.data.MagicData;
 import io.redspace.ironsspellbooks.network.SyncManaPacket;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;

@@ -1,6 +1,6 @@
 package io.redspace.ironsspellbooks.entity.spells.snowball;
 
-import io.redspace.ironsspellbooks.api.util.Utils;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
 import io.redspace.ironsspellbooks.entity.spells.AbstractMagicProjectile;
 import io.redspace.ironsspellbooks.registries.EntityRegistry;

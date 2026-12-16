@@ -1,6 +1,6 @@
 package io.redspace.ironsspellbooks.entity.mobs.goals;
 
-import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
+import io.redspace.ironsspellbooks.spells.AbstractSpell;
 import io.redspace.skillcasting.registry.SkillRegistry;
 import io.redspace.skillcasting.util.SkillcastingUtils;
 import net.minecraft.world.entity.Mob;

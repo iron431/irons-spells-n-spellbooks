@@ -1,7 +1,7 @@
 package io.redspace.ironsspellbooks.entity.spells.spectral_hammer;
 
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
-import io.redspace.ironsspellbooks.api.util.Utils;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
 import io.redspace.ironsspellbooks.particle.FallingBlockParticleOption;
 import io.redspace.ironsspellbooks.registries.EntityRegistry;

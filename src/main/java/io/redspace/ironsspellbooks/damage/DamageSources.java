@@ -1,10 +1,10 @@
 package io.redspace.ironsspellbooks.damage;
 
-import io.redspace.ironsspellbooks.api.entity.NoKnockbackProjectile;
-import io.redspace.ironsspellbooks.api.registry.AttributeRegistry;
-import io.redspace.ironsspellbooks.api.spells.SchoolType;
-import io.redspace.ironsspellbooks.api.spells.SpellDamageSource;
-import io.redspace.ironsspellbooks.api.util.Utils;
+import io.redspace.ironsspellbooks.entity.spells.NoKnockbackProjectile;
+import io.redspace.ironsspellbooks.registries.AttributeRegistry;
+import io.redspace.ironsspellbooks.spells.SchoolType;
+import io.redspace.ironsspellbooks.spells.SpellDamageSource;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.skillcasting.summon.SummonHelper;
 import io.redspace.skillcasting.relation.Allyship;
 import net.minecraft.core.Holder;

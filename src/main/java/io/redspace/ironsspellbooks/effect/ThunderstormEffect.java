@@ -1,8 +1,8 @@
 package io.redspace.ironsspellbooks.effect;
 
 import io.redspace.skillcasting.data.cast.CasterRef;
-import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
-import io.redspace.ironsspellbooks.api.util.Utils;
+import io.redspace.ironsspellbooks.registries.SpellRegistry;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.entity.spells.LightningStrike;
 import io.redspace.skillcasting.relation.Allyship;
 import net.minecraft.world.effect.MobEffectCategory;

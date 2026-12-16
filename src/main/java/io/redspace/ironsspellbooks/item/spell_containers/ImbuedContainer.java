@@ -1,8 +1,8 @@
 package io.redspace.ironsspellbooks.item.spell_containers;
 
 import com.mojang.serialization.Codec;
-import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
-import io.redspace.ironsspellbooks.api.util.Utils;
+import io.redspace.ironsspellbooks.spells.AbstractSpell;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.registries.ComponentRegistry;
 import io.redspace.skillcasting.data.selection.SkillSelectionPriority;
 import io.redspace.skillcasting.data.skill.ISkillContainer;

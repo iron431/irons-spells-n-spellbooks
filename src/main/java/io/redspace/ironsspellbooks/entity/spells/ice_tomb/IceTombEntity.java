@@ -1,8 +1,8 @@
 package io.redspace.ironsspellbooks.entity.spells.ice_tomb;
 
-import io.redspace.ironsspellbooks.api.events.SpellHealEvent;
-import io.redspace.ironsspellbooks.api.magic.MagicData;
-import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
+import io.redspace.ironsspellbooks.events.SpellHealEvent;
+import io.redspace.ironsspellbooks.data.MagicData;
+import io.redspace.ironsspellbooks.registries.SpellRegistry;
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
 import io.redspace.ironsspellbooks.entity.mobs.AntiMagicSusceptible;
 import io.redspace.ironsspellbooks.entity.mobs.ice_spider.ICritablePartEntity;

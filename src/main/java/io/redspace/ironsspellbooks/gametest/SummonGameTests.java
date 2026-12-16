@@ -3,7 +3,7 @@ package io.redspace.ironsspellbooks.gametest;
 import io.redspace.ironsspellbooks.IronsSpellbooks;
 import net.minecraft.world.effect.MobEffectInstance;
 import io.redspace.ironsspellbooks.registries.MobEffectRegistry;
-import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
+import io.redspace.ironsspellbooks.registries.SpellRegistry;
 import io.redspace.skillcasting.api.event.SkillRecastEvent;
 import io.redspace.skillcasting.api.event.SummonEvent;
 import io.redspace.skillcasting.data.AbstractSkill;

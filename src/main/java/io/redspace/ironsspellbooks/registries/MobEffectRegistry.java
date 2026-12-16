@@ -2,7 +2,6 @@ package io.redspace.ironsspellbooks.registries;
 
 import io.redspace.ironslib.registry.IronsLibRegistries;
 import io.redspace.ironsspellbooks.IronsSpellbooks;
-import io.redspace.ironsspellbooks.api.registry.AttributeRegistry;
 import io.redspace.ironsspellbooks.effect.AbyssalShroudEffect;
 import io.redspace.ironsspellbooks.effect.AirborneEffect;
 import io.redspace.ironsspellbooks.effect.AngelWingsEffect;

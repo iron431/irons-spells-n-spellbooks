@@ -1,7 +1,7 @@
 package io.redspace.ironsspellbooks.gametest;
 
 import io.redspace.ironsspellbooks.IronsSpellbooks;
-import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
+import io.redspace.ironsspellbooks.registries.SpellRegistry;
 import io.redspace.skillcasting.summon.SummonManager;
 import io.redspace.skillcasting.data.cast.CasterId;
 import io.redspace.skillcasting.config.SkillcastingServerConfig;

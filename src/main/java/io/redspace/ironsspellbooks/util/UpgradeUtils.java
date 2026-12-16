@@ -1,7 +1,7 @@
 package io.redspace.ironsspellbooks.util;
 
 import io.redspace.ironsspellbooks.IronsSpellbooks;
-import io.redspace.ironsspellbooks.api.item.UpgradeData;
+import io.redspace.ironsspellbooks.data.UpgradeData;
 import io.redspace.ironsspellbooks.item.armor.UpgradeOrbType;
 import net.minecraft.core.Holder;
 import net.minecraft.world.entity.EquipmentSlot;

@@ -1,6 +1,6 @@
 package io.redspace.ironsspellbooks.entity.mobs.wizards;
 
-import io.redspace.ironsspellbooks.api.util.Utils;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.skillcasting.animation.IAnimatedAttacker;
 import io.redspace.ironsspellbooks.entity.mobs.abstract_spell_casting_mob.IDrinkPotions;
 import io.redspace.ironsspellbooks.entity.mobs.goals.WarlockAttackGoal;

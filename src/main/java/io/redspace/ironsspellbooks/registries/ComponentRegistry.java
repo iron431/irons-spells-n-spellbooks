@@ -2,10 +2,10 @@ package io.redspace.ironsspellbooks.registries;
 
 import com.mojang.serialization.Codec;
 import io.redspace.ironsspellbooks.IronsSpellbooks;
-import io.redspace.ironsspellbooks.api.item.UpgradeData;
-import io.redspace.ironsspellbooks.api.item.WaywardCompassData;
-import io.redspace.ironsspellbooks.api.item.curios.AffinityData;
-import io.redspace.ironsspellbooks.api.util.SCMigrator;
+import io.redspace.ironsspellbooks.data.UpgradeData;
+import io.redspace.ironsspellbooks.data.WaywardCompassData;
+import io.redspace.ironsspellbooks.data.AffinityData;
+import io.redspace.ironsspellbooks.data.SCMigrator;
 import io.redspace.ironsspellbooks.fluids.PotionFluid;
 import io.redspace.ironsspellbooks.item.FurledMapItem;
 import io.redspace.ironsspellbooks.item.armor.UpgradeOrbType;

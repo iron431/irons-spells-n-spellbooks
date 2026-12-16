@@ -1,6 +1,6 @@
 package io.redspace.ironsspellbooks.item.armor;
 
-import io.redspace.ironsspellbooks.api.registry.AttributeRegistry;
+import io.redspace.ironsspellbooks.registries.AttributeRegistry;
 import io.redspace.ironsspellbooks.entity.armor.priest.PriestArmorModel;
 import io.redspace.ironsspellbooks.entity.armor.priest.PriestArmorRenderer;
 import io.redspace.ironsspellbooks.registries.ArmorMaterialRegistry;

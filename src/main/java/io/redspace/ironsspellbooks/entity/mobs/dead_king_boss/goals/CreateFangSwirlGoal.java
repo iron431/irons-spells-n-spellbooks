@@ -1,8 +1,8 @@
 package io.redspace.ironsspellbooks.entity.mobs.dead_king_boss.goals;
 
 import io.redspace.skillcasting.util.SkillcastingUtils;
-import io.redspace.ironsspellbooks.api.registry.AttributeRegistry;
-import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
+import io.redspace.ironsspellbooks.registries.AttributeRegistry;
+import io.redspace.ironsspellbooks.registries.SpellRegistry;
 import io.redspace.ironsspellbooks.entity.mobs.dead_king_boss.DeadKingBoss;
 import io.redspace.skillcasting.data.component.TargetedEntitiesData;
 import io.redspace.skillcasting.registry.SkillcastingComponentTypes;

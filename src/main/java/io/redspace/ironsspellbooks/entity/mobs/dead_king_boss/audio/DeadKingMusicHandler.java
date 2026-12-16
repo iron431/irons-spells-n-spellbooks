@@ -1,6 +1,6 @@
 package io.redspace.ironsspellbooks.entity.mobs.dead_king_boss.audio;
 
-import io.redspace.ironsspellbooks.api.util.IMusicHandler;
+import io.redspace.ironsspellbooks.data.IMusicHandler;
 import io.redspace.ironsspellbooks.entity.mobs.dead_king_boss.DeadKingBoss;
 import io.redspace.ironsspellbooks.entity.mobs.dead_king_boss.FadeableSoundInstance;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;

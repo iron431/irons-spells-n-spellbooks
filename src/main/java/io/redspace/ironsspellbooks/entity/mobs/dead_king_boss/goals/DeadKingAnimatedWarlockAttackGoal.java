@@ -1,6 +1,6 @@
 package io.redspace.ironsspellbooks.entity.mobs.dead_king_boss.goals;
 
-import io.redspace.ironsspellbooks.api.util.Utils;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.entity.mobs.dead_king_boss.DeadKingBoss;
 import io.redspace.ironsspellbooks.entity.mobs.goals.WarlockAttackGoal;
 import io.redspace.skillcasting.network.SyncAnimationPacket;

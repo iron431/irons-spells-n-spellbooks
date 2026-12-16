@@ -1,7 +1,7 @@
 package io.redspace.ironsspellbooks.entity.spells.ender_chain;
 
-import io.redspace.ironsspellbooks.api.spells.SpellcastingComponentTypes;
-import io.redspace.ironsspellbooks.api.util.Utils;
+import io.redspace.ironsspellbooks.spells.SpellcastingComponentTypes;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
 import io.redspace.ironsspellbooks.entity.spells.AbstractMagicProjectile;
 import io.redspace.ironsspellbooks.registries.EntityRegistry;

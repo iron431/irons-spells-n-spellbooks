@@ -1,9 +1,9 @@
 package io.redspace.ironsspellbooks.player;
 
-import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
-import io.redspace.ironsspellbooks.api.spells.SpellCastSources;
-import io.redspace.ironsspellbooks.api.util.FogManager;
-import io.redspace.ironsspellbooks.api.util.MusicManager;
+import io.redspace.ironsspellbooks.spells.AbstractSpell;
+import io.redspace.ironsspellbooks.spells.SpellCastSources;
+import io.redspace.ironsspellbooks.data.FogManager;
+import io.redspace.ironsspellbooks.data.MusicManager;
 import io.redspace.ironsspellbooks.effect.CustomDescriptionMobEffect;
 import io.redspace.ironsspellbooks.effect.ISyncedMobEffect;
 import io.redspace.ironsspellbooks.effect.guiding_bolt.GuidingBoltManager;

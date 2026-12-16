@@ -2,7 +2,6 @@ package io.redspace.ironsspellbooks.entity.spells.portal;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import io.redspace.ironsspellbooks.api.spells.ICastDataSerializable;
 import io.redspace.ironsspellbooks.util.NBT;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
@@ -11,11 +10,12 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.util.INBTSerializable;
 
 import java.util.Optional;
 import java.util.UUID;
 
-public class PortalData implements ICastDataSerializable {
+public class PortalData implements INBTSerializable<CompoundTag> {
     public PortalPos globalPos1;
     public UUID portalEntityId1;
     public PortalPos globalPos2;
@@ -110,62 +110,6 @@ public class PortalData implements ICastDataSerializable {
         }
 
         return null;
-    }
-
-    @Override
-    public void writeToBuffer(FriendlyByteBuf buffer) {
-        buffer.writeInt(ticksToLive);
-
-        if (globalPos1 != null && portalEntityId1 != null) {
-            buffer.writeBoolean(true);
-            writePortalPosToBuffer(buffer, globalPos1);
-            buffer.writeUUID(portalEntityId1);
-
-            if (globalPos2 != null && portalEntityId2 != null) {
-                buffer.writeBoolean(true);
-                writePortalPosToBuffer(buffer, globalPos2);
-                buffer.writeUUID(portalEntityId2);
-            } else {
-                buffer.writeBoolean(false);
-            }
-        } else {
-            buffer.writeBoolean(false);
-        }
-        buffer.writeBoolean(isBlock);
-    }
-
-    //TODO: make buffer utils class?
-    private void writePortalPosToBuffer(FriendlyByteBuf buffer, PortalPos pos) {
-        buffer.writeResourceKey(pos.dimension());
-        Vec3 vec3 = pos.pos();
-        buffer.writeInt((int) (vec3.x * 10));
-        buffer.writeInt((int) (vec3.y * 10));
-        buffer.writeInt((int) (vec3.z * 10));
-        buffer.writeFloat(pos.rotation());
-    }
-
-    private PortalPos readPortalPosFromBuffer(FriendlyByteBuf buffer) {
-        return PortalPos.of(buffer.readResourceKey(Registries.DIMENSION), new Vec3(buffer.readInt() / 10.0, buffer.readInt() / 10.0, buffer.readInt() / 10.0), buffer.readFloat());
-    }
-
-    @Override
-    public void readFromBuffer(FriendlyByteBuf buffer) {
-        ticksToLive = buffer.readInt();
-        if (buffer.readBoolean()) {
-            globalPos1 = readPortalPosFromBuffer(buffer);
-            portalEntityId1 = buffer.readUUID();
-
-            if (buffer.readBoolean()) {
-                globalPos2 = readPortalPosFromBuffer(buffer);
-                portalEntityId2 = buffer.readUUID();
-            }
-        }
-        this.isBlock = buffer.readBoolean();
-    }
-
-    @Override
-    public void reset() {
-        //nothing to clean up for Portal
     }
 
     @Override

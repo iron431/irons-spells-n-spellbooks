@@ -1,7 +1,7 @@
 package io.redspace.ironsspellbooks.item.weapons;
 
 import io.redspace.ironsspellbooks.item.spell_containers.ImbuedContainer;
-import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
+import io.redspace.ironsspellbooks.registries.SpellRegistry;
 import io.redspace.ironsspellbooks.registries.ComponentRegistry;
 import io.redspace.ironsspellbooks.util.TooltipsUtils;
 import io.redspace.skillcasting.data.skill.SkillData;

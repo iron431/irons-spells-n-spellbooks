@@ -1,6 +1,6 @@
 package io.redspace.ironsspellbooks.entity.mobs.abstract_spell_casting_mob;
 
-import io.redspace.ironsspellbooks.api.util.Utils;
+import io.redspace.ironsspellbooks.util.Utils;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.Mob;
 import org.jetbrains.annotations.NotNull;

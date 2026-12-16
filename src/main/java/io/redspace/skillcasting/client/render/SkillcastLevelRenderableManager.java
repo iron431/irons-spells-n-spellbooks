@@ -96,7 +96,7 @@ public class SkillcastLevelRenderableManager {
      * The arm to pass to {@link #recordHand}, or null when the entity has no hand renderable to draw.
      */
     public static @Nullable HumanoidArm castingHand(LivingEntity entity) {
-        Tracked tracked = TRACKED.get(new CasterId.Entity(entity.getId()));
+        Tracked tracked = TRACKED.get(CasterId.entity(entity));
         if (tracked == null || !tracked.atHand) {
             return null;
         }

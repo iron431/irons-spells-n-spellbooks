@@ -1,6 +1,6 @@
 package io.redspace.ironsspellbooks.entity.spells;
 
-import io.redspace.ironsspellbooks.api.util.Utils;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.util.NBT;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleOptions;

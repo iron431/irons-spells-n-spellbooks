@@ -1,6 +1,6 @@
 package io.redspace.ironsspellbooks.entity.mobs.goals;
 
-import io.redspace.ironsspellbooks.api.util.Utils;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.skillcasting.relation.Allyship;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;

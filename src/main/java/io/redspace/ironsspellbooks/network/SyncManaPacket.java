@@ -1,6 +1,6 @@
 package io.redspace.ironsspellbooks.network;
 
-import io.redspace.ironsspellbooks.api.magic.MagicData;
+import io.redspace.ironsspellbooks.data.MagicData;
 import io.redspace.skillcasting.Skillcasting;
 import io.redspace.skillcasting.data.cast.CasterId;
 import io.redspace.skillcasting.data.cast.CasterRef;

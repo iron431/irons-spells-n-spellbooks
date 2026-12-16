@@ -3,7 +3,7 @@ package io.redspace.ironsspellbooks.mixin.playeranimator;
 import dev.kosmx.playerAnim.api.IPlayable;
 import dev.kosmx.playerAnim.minecraftApi.PlayerAnimationRegistry;
 import dev.kosmx.playerAnim.minecraftApi.codec.AnimationCodecs;
-import io.redspace.ironsspellbooks.api.spells.SpellAnimations;
+import io.redspace.ironsspellbooks.spells.SpellAnimations;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;

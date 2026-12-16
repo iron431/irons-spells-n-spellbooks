@@ -1,7 +1,7 @@
 package io.redspace.ironsspellbooks.gui.inscription_table;
 
-import io.redspace.ironsspellbooks.api.events.InscribeSpellEvent;
-import io.redspace.ironsspellbooks.api.util.Utils;
+import io.redspace.ironsspellbooks.events.InscribeSpellEvent;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.item.SpellBook;
 import io.redspace.ironsspellbooks.item.spell_containers.ScrollContainer;
 import io.redspace.ironsspellbooks.item.spell_containers.SpellbookContainer;

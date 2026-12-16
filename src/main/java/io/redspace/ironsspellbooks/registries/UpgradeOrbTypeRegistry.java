@@ -2,7 +2,6 @@ package io.redspace.ironsspellbooks.registries;
 
 import com.mojang.serialization.Codec;
 import io.redspace.ironsspellbooks.IronsSpellbooks;
-import io.redspace.ironsspellbooks.api.registry.AttributeRegistry;
 import io.redspace.ironsspellbooks.item.armor.UpgradeOrbType;
 import io.redspace.skillcasting.registry.SkillcastingAttributes;
 import net.minecraft.core.Holder;
