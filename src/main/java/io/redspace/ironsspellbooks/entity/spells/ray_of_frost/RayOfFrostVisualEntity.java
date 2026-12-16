@@ -27,7 +27,7 @@ public class RayOfFrostVisualEntity extends Entity implements IEntityWithComplex
     public RayOfFrostVisualEntity(Level level, Vec3 start, Vec3 end, LivingEntity owner) {
         super(EntityRegistry.RAY_OF_FROST_VISUAL_ENTITY.get(), level);
         this.setPos(start.subtract(0, .75f, 0));
-        this.distance = (float) start.distanceTo(end);
+        this.distance = Math.min((float) start.distanceTo(end), 128f);
         Vec2 rotation = Utils.rotationFromDirection(end.subtract(start).normalize()).scale(Mth.RAD_TO_DEG);
         this.setRot(-rotation.y, -rotation.x);
     }
