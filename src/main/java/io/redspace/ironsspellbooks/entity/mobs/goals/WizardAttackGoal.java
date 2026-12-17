@@ -10,6 +10,7 @@ import io.redspace.skillcasting.data.cast.CastType;
 import io.redspace.skillcasting.data.cast.CasterRef;
 import io.redspace.skillcasting.lifecycle.SkillcastingManager;
 import io.redspace.skillcasting.registry.SkillRegistry;
+import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
 import io.redspace.skillcasting.util.SkillcastingUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.BlockTags;
@@ -217,24 +218,27 @@ public class WizardAttackGoal<T extends PathfinderMob & IDrinkPotions> extends G
     }
 
     protected void doMovement(double distanceSquared) {
-        double speed = (isCasting() ? .5f : 1f) * movementSpeed();
-        mob.lookAt(target, 30, 30);
+        double speed = castingSpeedMultiplier() * movementSpeed();
+        float maxTurn = isCasting() ? 180 : 30;
+        mob.lookAt(target, maxTurn, maxTurn);
         //make distance (flee), move into range, or strafe around
         float fleeDist = .275f;
         float ss = getStrafeMultiplier();
-        if (allowFleeing && distanceSquared < spellcastingRangeSqr * (fleeDist * fleeDist)) {
-            // fixme: fleeing is scuffed
-            if (!isActing() && --fleeCooldown <= 0) {
-                Vec3 flee = DefaultRandomPos.getPosAway(this.mob, 16, 7, target.position());
-                if (flee != null) {
-                    this.mob.getNavigation().moveTo(flee.x, flee.y, flee.z, speed * 1.5);
-                } else {
-                    mob.getMoveControl().strafe(-(float) speed * ss, (float) speed * ss);
-                }
-                fleeCooldown = 20;
+        boolean tooClose = allowFleeing && distanceSquared < spellcastingRangeSqr * (fleeDist * fleeDist);
+        if (tooClose && !isActing() && spellAttackDelay > 10 && --fleeCooldown <= 0) {
+            Vec3 flee = DefaultRandomPos.getPosAway(this.mob, 16, 7, target.position());
+            if (flee != null) {
+                this.mob.getNavigation().moveTo(flee.x, flee.y, flee.z, speed * 1.5);
+            } else {
+                mob.getMoveControl().strafe(-(float) speed * ss, (float) speed * ss);
             }
-            seeTime = 0;
-        } else if (distanceSquared < spellcastingRangeSqr && seeTime >= 20) {
+            fleeCooldown = 20;
+            return;
+        }
+        if (tooClose && mob.getNavigation().isInProgress()) {
+            return;
+        }
+        if (distanceSquared < spellcastingRangeSqr && seeTime >= 5) {
             this.mob.getNavigation().stop();
             if (++strafeTime > 25) {
                 if (mob.getRandom().nextDouble() < .1) {
@@ -260,9 +264,17 @@ public class WizardAttackGoal<T extends PathfinderMob & IDrinkPotions> extends G
         }
     }
 
+    private float castingSpeedMultiplier() {
+        ActiveCast cast = SkillcastingData.get(mob).getActiveCast();
+        if (cast == null) {
+            return 1f;
+        }
+        return Mth.clamp(cast.context().getOrDefault(SkillcastingComponentTypes.CASTING_MOVESPEED_MULTIPLIER, 1f), 0, 1);
+    }
+
     protected double movementSpeed() {
-        //fixme: move control already reads speed attribute, we should not be basing speed modifier based on it as well
-        return speedModifier/* * mob.getAttributeValue(Attributes.MOVEMENT_SPEED) * 2*/;
+        // ideally speed modifier should be the raw input, but this use to do wacky logic and this is roughly equivalent without having to change mobs.
+        return speedModifier * .5;
     }
 
     protected void tryJump() {

@@ -15,9 +15,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -173,29 +171,10 @@ public abstract class AbstractSpellCastingMob extends PathfinderMob implements G
         super.customServerAiStep();
 
         handlePotionTick(this);
-
-
-// fixme: full delete? do goals handle this sufficiently?
-//        this.forceLookAtTarget(getTarget());
-
     }
 
     public void cancelCast() {
         SkillcastingManager.cancelCast(CasterRef.entity(this), CastEndReason.INTERRUPTED);
-    }
-
-    private void forceLookAtTarget(LivingEntity target) {
-        if (target != null) {
-            double d0 = target.getX() - this.getX();
-            double d2 = target.getZ() - this.getZ();
-            double d1 = target.getEyeY() - this.getEyeY();
-
-            double d3 = Math.sqrt(d0 * d0 + d2 * d2);
-            float f = (float) (Mth.atan2(d2, d0) * (double) (180F / (float) Math.PI)) - 90.0F;
-            float f1 = (float) (-(Mth.atan2(d1, d3) * (double) (180F / (float) Math.PI)));
-            this.setXRot(f1 % 360);
-            this.setYRot(f % 360);
-        }
     }
 
     /**
