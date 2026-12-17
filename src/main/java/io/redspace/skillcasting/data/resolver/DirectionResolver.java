@@ -17,6 +17,11 @@ public interface DirectionResolver {
 
     Vec3 resolve(CastContext castContext);
 
+    // for client rendering between server ticks
+    default Vec3 resolve(CastContext castContext, float partialTick) {
+        return resolve(castContext);
+    }
+
     default void onServerCastTick(CastContext castContext) {
     }
 

@@ -61,8 +61,19 @@ public final class CastContext {
     }
 
     public Vec3 direction() {
-        DirectionResolver resolver = getOrDefault(SkillcastingComponentTypes.DIRECTION_RESOLVER, CasterDirectionResolver.INSTANCE);
-        Vec3 base = resolver.resolve(this).normalize();
+        return rotate(directionResolver().resolve(this));
+    }
+
+    public Vec3 direction(float partialTick) {
+        return rotate(directionResolver().resolve(this, partialTick));
+    }
+
+    private DirectionResolver directionResolver() {
+        return getOrDefault(SkillcastingComponentTypes.DIRECTION_RESOLVER, CasterDirectionResolver.INSTANCE);
+    }
+
+    private Vec3 rotate(Vec3 direction) {
+        Vec3 base = direction.normalize();
         Vec2 rotation = getOrNull(SkillcastingComponentTypes.ROTATION_MODIFIER);
         return rotation == null ? base : base.xRot(rotation.x).yRot(rotation.y);
     }
