@@ -36,7 +36,7 @@ import org.jetbrains.annotations.Nullable;
 
 public class CastCommand {
     private static final Dynamic3CommandExceptionType ERROR_NO_BLOCK_ENTITY = new Dynamic3CommandExceptionType((x, y, z) -> Component.translatable("commands.skillcasting.cast.no_block_entity", x, y, z));
-    private static final DynamicCommandExceptionType ERROR_UNKNOWN_SKILL = new DynamicCommandExceptionType(id -> Component.translatable("commands.skillcasting.cast.unknown_skill", id));
+    private static final DynamicCommandExceptionType ERROR_UNKNOWN_SKILL = new DynamicCommandExceptionType(id -> Component.translatableEscape("commands.skillcasting.cast.unknown_skill", id));
     private static final SuggestionProvider<CommandSourceStack> SKILLS = (context, builder) -> SharedSuggestionProvider.suggestResource(SkillcastingRegistries.SKILL_REGISTRY.keySet(), builder);
 
     @FunctionalInterface
