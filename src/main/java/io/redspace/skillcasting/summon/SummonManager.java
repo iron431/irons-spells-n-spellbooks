@@ -153,7 +153,9 @@ public final class SummonManager {
             }
             return;
         }
-        if (reason.shouldDestroy()) {
+        if (reason == Entity.RemovalReason.KILLED) {
+            end(summon, data, SummonEvent.Ended.Reason.DIED);
+        } else if (reason.shouldDestroy()) {
             end(summon, data, SummonEvent.Ended.Reason.REMOVED);
         }
     }
