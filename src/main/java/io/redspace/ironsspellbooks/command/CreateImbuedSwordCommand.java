@@ -6,6 +6,7 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import io.redspace.ironsspellbooks.IronsSpellbooks;
+import io.redspace.ironsspellbooks.item.spell_containers.ImbuedContainer;
 import io.redspace.ironsspellbooks.registries.SpellRegistry;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
@@ -71,13 +72,10 @@ public class CreateImbuedSwordCommand {
         if (serverPlayer != null) {
             ItemStack itemstack = new ItemStack(itemInput.getItem());
             if (itemstack.getItem() instanceof SwordItem swordItem) {
-                // fixme: skillcasting does thjis
-//                var spellContainer = ISpellContainer.create(1, true, false).mutableCopy();
-//                spellContainer.addSpell(abstractSpell, spellLevel, false);
-//                ISpellContainer.set(itemstack, spellContainer.toImmutable());
-//                if (serverPlayer.getInventory().add(itemstack)) {
-//                    return 1;
-//                }
+                ImbuedContainer.applyImbue(itemstack, abstractSpell, spellLevel);
+                if (serverPlayer.getInventory().add(itemstack)) {
+                    return 1;
+                }
             }
         }
 

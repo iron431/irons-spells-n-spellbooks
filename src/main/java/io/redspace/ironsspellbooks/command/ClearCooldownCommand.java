@@ -13,8 +13,6 @@ import net.minecraft.server.level.ServerPlayer;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Collection;
-import java.util.List;
-import java.util.Objects;
 
 public class ClearCooldownCommand {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
@@ -30,8 +28,8 @@ public class ClearCooldownCommand {
     }
 
     private static int clearCooldowns(CommandSourceStack source, @Nullable Collection<ServerPlayer> targets) {
-        if (targets == null || targets.isEmpty()) {
-            targets = List.of(Objects.requireNonNull(source.getPlayer(), "Player required"));
+        if (targets == null) {
+            targets = source.getServer().getPlayerList().getPlayers();
         }
         targets.forEach((serverPlayer -> {
             SkillcastingData skillcastingData = SkillcastingData.get(serverPlayer);

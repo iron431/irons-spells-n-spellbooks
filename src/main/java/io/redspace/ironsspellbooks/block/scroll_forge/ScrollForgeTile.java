@@ -72,7 +72,8 @@ public class ScrollForgeTile extends BlockEntity implements MenuProvider, Cleara
     }
 
     public void setRecipeSpell(String spellId) {
-        var skill = SpellRegistry.getSpell(ResourceLocation.parse(spellId));
+        var spellIdLocation = ResourceLocation.tryParse(spellId);
+        var skill = spellIdLocation == null ? null : SpellRegistry.getSpell(spellIdLocation);
         if (skill instanceof AbstractSpell spellSkill) {
             menu.setRecipeSpell(spellSkill);
         } else {
