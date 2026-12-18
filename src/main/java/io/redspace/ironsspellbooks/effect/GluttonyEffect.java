@@ -1,6 +1,7 @@
 package io.redspace.ironsspellbooks.effect;
 
 import io.redspace.ironsspellbooks.data.MagicData;
+import io.redspace.ironsspellbooks.data.ManaChangeSource;
 import io.redspace.ironsspellbooks.network.SyncManaPacket;
 import io.redspace.ironsspellbooks.registries.MobEffectRegistry;
 import net.minecraft.world.effect.MobEffectCategory;
@@ -25,7 +26,7 @@ public class GluttonyEffect extends MagicMobEffect {
                 var gluttony = entity.getEffect(MobEffectRegistry.GLUTTONY);
                 if (gluttony != null) {
                     var pmg = MagicData.get(entity);
-                    pmg.addMana(food.nutrition() * ratioForAmplifier(gluttony.getAmplifier()));
+                    pmg.addMana(food.nutrition() * ratioForAmplifier(gluttony.getAmplifier()), ManaChangeSource.BUFF);
                     SyncManaPacket.syncFor(entity);
                 }
             }

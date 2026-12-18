@@ -27,6 +27,9 @@ import com.google.gson.JsonObject;
 import com.mojang.serialization.JsonOps;
 import io.redspace.ironsspellbooks.IronsSpellbooks;
 import io.redspace.ironsspellbooks.data.UpgradeData;
+import io.redspace.ironsspellbooks.data.MagicData;
+import io.redspace.ironsspellbooks.data.ManaChangeSource;
+import io.redspace.ironsspellbooks.events.ChangeManaEvent;
 import io.redspace.ironsspellbooks.registries.AttributeRegistry;
 import io.redspace.ironsspellbooks.registries.SpellRegistry;
 import io.redspace.ironsspellbooks.damage.DamageSources;
@@ -59,6 +62,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.TickTask;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
@@ -443,6 +447,36 @@ public class SkillcastingGameTests {
         helper.assertFalse(SkillcastingManager.attemptInitiateCast(caster, running, 1, CastSource.of("test", "")), "pressing the running skill should not start a cast");
         helper.assertTrue(caster.skillcastingData().getActiveCast() == null, "pressing the running skill should stop it");
         helper.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void castSpendPostsChangeManaEvent(GameTestHelper helper) {
+        ServerPlayer player = MockPlayers.inLevel(helper);
+        MagicData magicData = MagicData.get(player);
+        magicData.setMana(100);
+        addModifier(helper, player, AttributeRegistry.MANA_REGEN, modifier("no_regen", -1, AttributeModifier.Operation.ADD_VALUE));
+        player.moveTo(helper.absoluteVec(new Vec3(1.5, 2, 1.5)), 0, 90);
+        Holder<AbstractSkill> firebolt = SkillRegistry.holder(SpellRegistry.FIREBOLT_SPELL.get());
+        CasterRef caster = CasterRef.entity(player);
+        CastContext context = SkillcastingManager.buildCastContext(caster, firebolt, 1, CastSource.of("test", EquipmentSlot.MAINHAND));
+        int manaCost = context.getOrDefault(SpellcastingComponentTypes.MANA_COST, 0);
+        Consumer<ChangeManaEvent> halveCastSpend = event -> {
+            if (event.getSource() == ManaChangeSource.SPELL_CAST) {
+                event.setAmount(event.getAmount() / 2);
+            }
+        };
+        NeoForge.EVENT_BUS.addListener(ChangeManaEvent.class, halveCastSpend);
+        helper.assertTrue(SkillcastingManager.initiateCast(caster, context), "firebolt cast should start");
+        helper.runAfterDelay(2, () -> {
+            try {
+                helper.assertTrue(Math.abs(magicData.getMana() - (100 - manaCost / 2f)) < 1e-5,
+                        "halved cast should leave " + (100 - manaCost / 2f) + " mana, left " + magicData.getMana());
+            } finally {
+                NeoForge.EVENT_BUS.unregister(halveCastSpend);
+                player.discard();
+            }
+            helper.succeed();
+        });
     }
 
     @GameTest(template = "empty")

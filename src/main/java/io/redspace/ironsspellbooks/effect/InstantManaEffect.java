@@ -1,6 +1,7 @@
 package io.redspace.ironsspellbooks.effect;
 
 import io.redspace.ironsspellbooks.data.MagicData;
+import io.redspace.ironsspellbooks.data.ManaChangeSource;
 import io.redspace.ironsspellbooks.registries.AttributeRegistry;
 import io.redspace.ironsspellbooks.network.SyncManaPacket;
 import net.minecraft.ChatFormatting;
@@ -38,7 +39,7 @@ public class InstantManaEffect extends CustomDescriptionMobEffect {
         int maxMana = (int) livingEntity.getAttributeValue(AttributeRegistry.MAX_MANA);
         int manaAdd = (int) (i * manaPerAmplifier + (maxMana * (i * manaPerAmplifierPercent)));
         MagicData pmg = MagicData.get(livingEntity);
-        pmg.setMana(pmg.getMana() + manaAdd);
+        pmg.addMana(manaAdd, ManaChangeSource.POTION);
         SyncManaPacket.syncFor(livingEntity);
 
     }

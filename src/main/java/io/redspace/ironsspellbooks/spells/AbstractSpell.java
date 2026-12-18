@@ -5,6 +5,7 @@ import io.redspace.ironsspellbooks.config.spell_config.DefaultConfig;
 import io.redspace.ironsspellbooks.config.spell_config.SpellConfigManager;
 import io.redspace.ironsspellbooks.config.spell_config.SpellConfigParameter;
 import io.redspace.ironsspellbooks.data.MagicData;
+import io.redspace.ironsspellbooks.data.ManaChangeSource;
 import io.redspace.ironsspellbooks.registries.AttributeRegistry;
 import io.redspace.ironsspellbooks.registries.SchoolRegistry;
 import io.redspace.skillcasting.animation.AnimationHolder;
@@ -234,7 +235,7 @@ public abstract class AbstractSpell extends AbstractSkill {
         }
         MagicData magicData = castContext.caster().get().getData(DataAttachmentRegistry.MAGIC_DATA);
         int manaCost = getManaCost(castContext);
-        magicData.setMana(magicData.getMana() - manaCost);
+        magicData.addMana(-manaCost, ManaChangeSource.SPELL_CAST);
         if (castContext.skill().value().getCastType() == CastType.CONTINUOUS && manaCost > magicData.getMana()) {
             SkillcastingManager.cancelCast(castContext.caster(), CastEndReason.INTERRUPTED);
             if (castContext.entityOwner() instanceof ServerPlayer serverPlayer) {

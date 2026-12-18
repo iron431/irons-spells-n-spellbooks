@@ -5,12 +5,15 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.redspace.ironsspellbooks.registries.AttributeRegistry;
 import io.redspace.ironsspellbooks.player.SpinAttackType;
 import io.redspace.ironsspellbooks.registries.DataAttachmentRegistry;
+import io.redspace.ironsspellbooks.events.ChangeManaEvent;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.attachment.IAttachmentHolder;
+import net.neoforged.neoforge.common.NeoForge;
 import org.jetbrains.annotations.Nullable;
 
 public class MagicData implements IHolderSensitiveData {
@@ -86,8 +89,15 @@ public class MagicData implements IHolderSensitiveData {
 
     }
 
-    public void addMana(float mana) {
-        setMana(this.mana + mana);
+    public void addMana(float amount, ManaChangeSource source) {
+        if (holder instanceof ServerPlayer player) {
+            var event = NeoForge.EVENT_BUS.post(new ChangeManaEvent(player, source, amount));
+            if (event.isCanceled()) {
+                return;
+            }
+            amount = event.getAmount();
+        }
+        setMana(Math.max(0, mana + amount));
     }
 
     public static MagicData get(IAttachmentHolder holder) {
