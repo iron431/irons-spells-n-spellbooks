@@ -50,21 +50,25 @@ public class SkillcastLevelRenderableManager {
     }
 
     private static class RenderInfoMutable {
-        Vec3 oldPos = Vec3.ZERO;
-        Vec3 keyPos = Vec3.ZERO;
-        Vec3 oldDir = Vec3.ZERO;
-        Vec3 keyDir = Vec3.ZERO;
+        Vec3 oldPos = null;
+        Vec3 keyPos = null;
+        Vec3 oldDir = null;
+        Vec3 keyDir = null;
+        long lastSampleGameTime = -1;
 
-        void handleUpdate(Vec3 pos, Vec3 dir) {
-            // catch rising edge and automatically update ticking
-            if (!keyPos.equals(pos) || oldPos == Vec3.ZERO) {
+        void handleUpdate(long gameTime, Vec3 pos, Vec3 dir) {
+            if (keyPos == null) {
+                oldPos = pos;
+                keyPos = pos;
+                oldDir = dir;
+                keyDir = dir;
+            } else if (gameTime != lastSampleGameTime) {
                 oldPos = keyPos;
                 keyPos = pos;
-            }
-            if (!keyDir.equals(dir) || oldDir == Vec3.ZERO) {
                 oldDir = keyDir;
                 keyDir = dir;
             }
+            lastSampleGameTime = gameTime;
         }
     }
 
@@ -158,7 +162,7 @@ public class SkillcastLevelRenderableManager {
             PoseStack poseStack = new PoseStack();
             Vec3 castingPosition = activeCast.context().position(PositionAnchor.CASTING_POSITION_CENTER);
             Vec3 castingDirection = activeCast.context().direction();
-            tracked.renderInfo.handleUpdate(castingPosition, castingDirection);
+            tracked.renderInfo.handleUpdate(activeCast.context().level().getGameTime(), castingPosition, castingDirection);
             Vec3 renderPos = tracked.renderInfo.oldPos.lerp(castingPosition, partialTick).subtract(event.getCamera().getPosition());
             Vec3 renderDir = tracked.renderInfo.oldDir.lerp(castingDirection, partialTick);
             poseStack.translate(renderPos.x, renderPos.y, renderPos.z);

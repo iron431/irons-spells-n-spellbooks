@@ -169,13 +169,11 @@ public final class SkillSelectionManager {
         } else {
             var skillsForSource = getOptionsForSlot(skillSelection.lastEquipmentSlot());
             if (!skillsForSource.isEmpty()) {
-                if (skillSelection.lastIndex() < skillsForSource.size()) {
-                    var selection = skillsForSource.get(skillSelection.lastIndex());
-                    makeLocalSelection(skillSelection.lastEquipmentSlot(), skillSelection.lastIndex(), selection.globalIndex(), false);
-                } else {
-                    var selection = skillsForSource.getFirst();
-                    makeLocalSelection(skillSelection.lastEquipmentSlot(), 0, selection.globalIndex(), false);
-                }
+                var selection = skillsForSource.stream()
+                        .filter(option -> option.localIndex() == skillSelection.lastIndex())
+                        .findFirst()
+                        .orElse(skillsForSource.getFirst());
+                makeLocalSelection(skillSelection.lastEquipmentSlot(), selection.localIndex(), selection.globalIndex(), false);
             }
         }
     }

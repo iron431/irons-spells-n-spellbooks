@@ -296,7 +296,7 @@ public final class SkillcastingUtils {
         from = from.normalize();
         to = to.normalize();
         double dot = from.dot(to);
-        double theta = Math.acos(dot) * t;
+        double theta = Math.acos(Mth.clamp(dot, -1, 1)) * t;
         Vec3 relative = to.subtract(from.scale(dot)).normalize();
         Vec3 result = from.scale(Math.cos(theta)).add(relative.scale(Math.sin(theta)));
         return result;

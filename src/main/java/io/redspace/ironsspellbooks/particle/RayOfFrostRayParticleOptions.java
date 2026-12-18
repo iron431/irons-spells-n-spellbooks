@@ -1,6 +1,5 @@
 package io.redspace.ironsspellbooks.particle;
 
-import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.netty.buffer.ByteBuf;
@@ -9,8 +8,6 @@ import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleType;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.phys.Vec3;
-
-import java.util.stream.IntStream;
 
 public class RayOfFrostRayParticleOptions implements ParticleOptions {
     public static StreamCodec<? super ByteBuf, RayOfFrostRayParticleOptions> streamCodec(ParticleType<RayOfFrostRayParticleOptions> particleType) {
@@ -27,12 +24,9 @@ public class RayOfFrostRayParticleOptions implements ParticleOptions {
     public static MapCodec<RayOfFrostRayParticleOptions> codec(ParticleType<RayOfFrostRayParticleOptions> particleType) {
         return RecordCodecBuilder.mapCodec(object ->
                 object.group(
-                        Codec.INT_STREAM.fieldOf("destination").forGetter((option) -> IntStream.of((int) option.destination.x * 10, (int) option.destination.y * 10, (int) option.destination.z * 10))
-                ).apply(object, (stream) -> {
-                            var array = stream.toArray();
-                            return new RayOfFrostRayParticleOptions(particleType, new Vec3(array[0], array[1], array[2]));
-                        }
-                ));
+                        Vec3.CODEC.fieldOf("destination").forGetter(option -> option.destination)
+                ).apply(object, destination -> new RayOfFrostRayParticleOptions(particleType, destination))
+        );
     }
 
     private final ParticleType<RayOfFrostRayParticleOptions> type;

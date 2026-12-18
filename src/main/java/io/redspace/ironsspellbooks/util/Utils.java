@@ -784,16 +784,6 @@ public class Utils {
         target.setTicksFrozen(Math.min(target.getTicksFrozen() + ticks, cap < 0 ? Integer.MAX_VALUE : cap));
     }
 
-    public static Vec3 slerp(double t, Vec3 from, Vec3 to) {
-        from = from.normalize();
-        to = to.normalize();
-        double dot = from.dot(to);
-        double theta = Math.acos(dot) * t;
-        Vec3 relative = to.subtract(from.scale(dot)).normalize();
-        Vec3 result = from.scale(Math.cos(theta)).add(relative.scale(Math.sin(theta)));
-        return result;
-    }
-
     public static boolean isSameItemSameComponentsIgnoreDurability(ItemStack a, ItemStack b) {
         a = a.copy();
         b = b.copy();
