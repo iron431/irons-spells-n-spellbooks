@@ -18,6 +18,7 @@ import io.redspace.ironsspellbooks.item.spell_containers.ScrollContainer;
 import io.redspace.ironsspellbooks.item.spell_containers.SpellbookContainer;
 import io.redspace.ironsspellbooks.item.spell_containers.SpellbookSkillContainer;
 import io.redspace.skillcasting.data.skill.ISkillContainer;
+import io.redspace.skillcasting.data.skill.SkillData;
 import io.redspace.skillcasting.data.skill.SkillContainer;
 import io.redspace.ironsspellbooks.particle.FallingBlockParticleOption;
 import io.redspace.ironsspellbooks.registries.ComponentRegistry;
@@ -853,11 +854,22 @@ public class Utils {
         }
         ISkillContainer legacy = stack.remove(ComponentRegistry.SPELL_CONTAINER);
         if (stack.getItem() instanceof SpellBook) {
-            SpellbookContainer.set(stack, new SpellbookSkillContainer(legacy.getMaxSkillCount(), legacy.isSkillWheel(), legacy.mustEquip(), legacy.getActiveSkills()));
+            var slots = withPresetLocks(legacy, stack.getPrototype().get(ComponentRegistry.SPELLBOOK_CONTAINER.get()));
+            SpellbookContainer.set(stack, new SpellbookSkillContainer(legacy.getMaxSkillCount(), legacy.isSkillWheel(), legacy.mustEquip(), slots));
         } else if (stack.getItem() instanceof Scroll) {
             ScrollContainer.set(stack, SkillContainer.fromSerialized(legacy.getMaxSkillCount(), legacy.isSkillWheel(), legacy.mustEquip(), legacy.getActiveSkills()));
         } else {
-            ImbuedContainer.set(stack, new ImbuedContainer(legacy.getMaxSkillCount(), legacy.isSkillWheel(), legacy.mustEquip(), legacy.getActiveSkills()));
+            var slots = withPresetLocks(legacy, stack.getPrototype().get(ComponentRegistry.IMBUED_SPELL_CONTAINER.get()));
+            ImbuedContainer.set(stack, new ImbuedContainer(legacy.getMaxSkillCount(), legacy.isSkillWheel(), legacy.mustEquip(), slots));
         }
+    }
+
+    // 3.x saved loot and preset imbues locked; only spells the item ships locked stay locked
+    private static List<SkillSlot> withPresetLocks(ISkillContainer legacy, @Nullable ISkillContainer preset) {
+        return legacy.getActiveSkills().stream().map(slot -> {
+            boolean locked = preset != null && preset.getActiveSkills().stream()
+                    .anyMatch(presetSlot -> presetSlot.isLocked() && presetSlot.getSkill() == slot.getSkill());
+            return SkillSlot.of(new SkillData(slot.skillData().getHolder(), slot.getLevel(), locked), slot.index());
+        }).toList();
     }
 }

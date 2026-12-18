@@ -196,7 +196,7 @@ public class ArcaneAnvilMenu extends ItemCombinerMenu {
             if (data != null && data.isLocked() && data.getHolder().equals(scrollSlot.getHolder()) && data.getLevel() < scrollSlot.getLevel()) {
                 result = baseItemStack.copy();
                 spellContainer.removeSkillAtIndex(nextSlotIndex);
-                spellContainer.setSkillAtIndex(new SkillData(scrollSlot.getSkill(), scrollSlot.getLevel(), false), nextSlotIndex);
+                spellContainer.setSkillAtIndex(new SkillData(scrollSlot.getSkill(), scrollSlot.getLevel(), true), nextSlotIndex);
                 if (!result.has(DataComponents.ITEM_NAME)) {
                     result.set(DataComponents.ITEM_NAME, Component.translatable("tooltip.irons_spellbooks.improved_format", result.getHoverName()));
                 }
