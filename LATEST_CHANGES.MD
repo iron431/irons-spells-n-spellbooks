@@ -70,6 +70,7 @@
 - [Breaking] `GatherSkillSelectionEvent#addSource(container, EquipmentSlot, priority)` is now `addSource(container, DataComponentType origin, EquipmentSlot, priority)`
 - Datapack `power_multiplier` and `mana_cost_multiplier` and the `imbuedConsumeMana` server config are applied again
 - [Breaking config] `swordsConsumeMana` and `swordsCooldownMultiplier` in `irons_spellbooks-server.toml` are now `imbuedConsumeMana` and `imbuedCooldownMultiplier`; re-apply custom values
+- [Breaking] The `cooldown_reduction`, `cast_time_reduction` and `casting_movespeed` attributes are `skillcasting:` ids; datapacks and saved modifiers naming the `irons_spellbooks:` ids must use the new ids
 - Skill containers hold at most 128 slots
 - `disableAdventureModeCasting` works again
 - Removed the dead client config `spellBarDisplay` (the skill bar belongs to skillcasting)

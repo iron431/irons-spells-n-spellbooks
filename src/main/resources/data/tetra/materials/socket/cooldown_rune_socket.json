@@ -25,6 +25,6 @@
     ]
   },
   "attributes": {
-    "**irons_spellbooks:cooldown_reduction": 0.25
+    "**skillcasting:cooldown_reduction": 0.25
   }
 }
