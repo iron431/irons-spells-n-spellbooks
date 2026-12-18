@@ -354,7 +354,6 @@ public class ServerPlayerEvents {
             event.setCanceled(true);
             return;
         }
-        var magicData = MagicData.get(livingEntity);
         if (livingEntity.hasEffect(MobEffectRegistry.EVASION)) {
             if (EvasionEffect.doEffect(livingEntity, event.getSource())) {
                 event.setCanceled(true);
@@ -384,9 +383,8 @@ public class ServerPlayerEvents {
     @SubscribeEvent
     public static void onBeforeDamageTaken(LivingDamageEvent.Pre event) {
         var livingEntity = event.getEntity();
-        // fixme: unguarded magic data get
-        var magicData = MagicData.get(livingEntity);
         if (livingEntity.hasEffect(MobEffectRegistry.HEARTSTOP)) {
+            var magicData = MagicData.get(livingEntity);
             magicData.setHeartStopAccumulatedDamage(magicData.getHeartStopAccumulatedDamage() + event.getOriginalDamage() * .5f);
             event.setNewDamage(0);
         }

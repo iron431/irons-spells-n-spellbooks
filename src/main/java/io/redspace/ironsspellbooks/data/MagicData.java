@@ -16,13 +16,15 @@ import net.neoforged.neoforge.attachment.IAttachmentHolder;
 import net.neoforged.neoforge.common.NeoForge;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Optional;
+
 public class MagicData implements IHolderSensitiveData {
 
     public static final Codec<MagicData> CODEC = RecordCodecBuilder.create(builder -> builder.group(
-            LearnedSpellData.CODEC.fieldOf("learnedSpells").forGetter(MagicData::getLearnedSpellData),
+            LearnedSpellData.CODEC.optionalFieldOf("learnedSpells").forGetter(data -> Optional.of(data.getLearnedSpellData())),
             Codec.FLOAT.fieldOf("mana").forGetter(MagicData::getMana),
             Codec.FLOAT.optionalFieldOf("heartstop_damage", 0f).forGetter(MagicData::getHeartStopAccumulatedDamage)
-    ).apply(builder, MagicData::new));
+    ).apply(builder, (learnedSpells, mana, heartStopDamage) -> new MagicData(learnedSpells.orElseGet(LearnedSpellData::new), mana, heartStopDamage)));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, MagicData> STREAM_CODEC = StreamCodec.composite(
             LearnedSpellData.STREAM_CODEC, MagicData::getLearnedSpellData,
@@ -61,6 +63,9 @@ public class MagicData implements IHolderSensitiveData {
 
     public void setHeartStopAccumulatedDamage(float heartStopAccumulatedDamage) {
         this.heartStopAccumulatedDamage = heartStopAccumulatedDamage;
+        if (holder instanceof ServerPlayer player) {
+            player.syncData(DataAttachmentRegistry.MAGIC_DATA);
+        }
     }
 
     public SpinAttackType getSpinAttackType() {
