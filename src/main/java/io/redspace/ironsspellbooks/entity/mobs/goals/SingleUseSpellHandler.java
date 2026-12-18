@@ -32,6 +32,10 @@ public class SingleUseSpellHandler {
         return false;
     }
 
+    public static void clearCooldown(Mob mob) {
+        mob.getPersistentData().remove("irons_spellbooks:single_use_timestamp");
+    }
+
     public void markSingleUseCooldown(Mob mob, int delay) {
         mob.getPersistentData().putLong("irons_spellbooks:single_use_timestamp", mob.level.getGameTime() + delay);
     }

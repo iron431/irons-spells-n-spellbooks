@@ -307,7 +307,10 @@ public class WizardAttackGoal<T extends PathfinderMob & IDrinkPotions> extends G
         }
         int spellLevel = (int) (spell.getMaxLevel() * Mth.lerp(mob.getRandom().nextFloat(), minSpellQuality, maxSpellQuality));
         spellLevel = Math.max(spellLevel, 1);
-        SkillcastingUtils.initiateMobCast(mob, SkillRegistry.holder(spell), spellLevel, null);
+        if (!SkillcastingUtils.initiateMobCast(mob, SkillRegistry.holder(spell), spellLevel, null)) {
+            spellAttackDelay = 5;
+            return;
+        }
         fleeCooldown = 7;
     }
 

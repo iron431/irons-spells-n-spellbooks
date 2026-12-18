@@ -26,8 +26,8 @@ public class ThrownItemRenderer extends EntityRenderer<ThrownItemProjectile> {
             item = Items.STONE.getDefaultInstance();
         }
         poseStack.pushPose();
-        poseStack.mulPose(Axis.YP.rotationDegrees(Mth.lerp(partialTick, entity.yRotO, entity.getYRot())));
-        poseStack.mulPose(Axis.XP.rotationDegrees(-Mth.lerp(partialTick, entity.xRotO, entity.getXRot()) + (entity.tickCount + partialTick) * 36));
+        poseStack.mulPose(Axis.YP.rotationDegrees(180 + Mth.lerp(partialTick, entity.yRotO, entity.getYRot())));
+        poseStack.mulPose(Axis.XP.rotationDegrees(Mth.lerp(partialTick, entity.xRotO, entity.getXRot()) - (entity.tickCount + partialTick) * 36));
         float scale = entity.getScale();
         poseStack.scale(scale, scale, scale);
         Minecraft.getInstance().getItemRenderer().renderStatic(item, ItemDisplayContext.THIRD_PERSON_RIGHT_HAND, packedLight, OverlayTexture.NO_OVERLAY, poseStack, bufferSource, entity.level, 0);

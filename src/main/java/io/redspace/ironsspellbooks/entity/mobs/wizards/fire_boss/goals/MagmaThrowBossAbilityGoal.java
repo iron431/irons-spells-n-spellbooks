@@ -94,6 +94,7 @@ public class MagmaThrowBossAbilityGoal<T extends Mob & IAnimatedAttacker> extend
         fireBomb.setDamage(20);
         fireBomb.setDotDamage(5);
         fireBomb.setRadius(4);
+        fireBomb.setEffectDuration(200);
         return fireBomb;
     }
 

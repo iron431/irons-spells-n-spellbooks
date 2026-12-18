@@ -7,7 +7,6 @@ import io.redspace.skillcasting.data.SkillcastingData;
 import io.redspace.skillcasting.data.cast.CastEndReason;
 import io.redspace.skillcasting.data.cast.CasterRef;
 import io.redspace.skillcasting.lifecycle.SkillcastingManager;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -41,7 +40,6 @@ public abstract class AbstractSpellCastingMob extends PathfinderMob implements G
     private static final AttributeModifier SPEED_MODIFIER_DRINKING = new AttributeModifier(IronsSpellbooks.id("potion_slowdown"), -0.15D, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
 
     private int drinkTime;
-    public long singleAttackCooldownTimestamp;
 
     public ResourceLocation getCurrentAnimationFile() {
         return currentAnimationFile;
@@ -53,18 +51,6 @@ public abstract class AbstractSpellCastingMob extends PathfinderMob implements G
         super(pEntityType, pLevel);
         this.noCulling = true;
         this.lookControl = createLookControl();
-    }
-
-    public boolean canUseSingleAttack() {
-        return level.getGameTime() >= singleAttackCooldownTimestamp;
-    }
-
-    public void setSingleAttackCooldown() {
-        setSingleAttackCooldown(5L * 20 * 60);
-    }
-
-    public void setSingleAttackCooldown(long delay) {
-        this.singleAttackCooldownTimestamp = level.getGameTime() + delay;
     }
 
     @Override
@@ -144,22 +130,6 @@ public abstract class AbstractSpellCastingMob extends PathfinderMob implements G
     @Override
     public boolean canBeLeashed() {
         return false;
-    }
-
-    @Override
-    public void addAdditionalSaveData(CompoundTag pCompound) {
-        super.addAdditionalSaveData(pCompound);
-        if (!canUseSingleAttack()) {
-            pCompound.putLong("usedSpecial", singleAttackCooldownTimestamp);
-        }
-    }
-
-    @Override
-    public void readAdditionalSaveData(CompoundTag pCompound) {
-        super.readAdditionalSaveData(pCompound);
-        if (pCompound.contains("usedSpecial")) {
-            singleAttackCooldownTimestamp = pCompound.getLong("usedSpecial");
-        }
     }
 
     public boolean isCasting() {

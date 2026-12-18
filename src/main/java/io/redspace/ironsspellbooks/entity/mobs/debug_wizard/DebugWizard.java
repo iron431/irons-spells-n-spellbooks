@@ -92,7 +92,9 @@ public class DebugWizard extends AbstractSpellCastingMob implements Enemy {
             spellLevel = pCompound.getInt("spellLevel");
             targetsPlayer = pCompound.getBoolean("targetsPlayer");
             cancelCastAfterTicks = pCompound.getInt("cancelCastAfterTicks");
-            initGoals();
+            if (spell != null) {
+                initGoals();
+            }
         }
     }
 

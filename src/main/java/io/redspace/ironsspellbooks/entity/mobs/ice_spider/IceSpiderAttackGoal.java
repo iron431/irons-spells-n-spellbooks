@@ -27,8 +27,8 @@ public class IceSpiderAttackGoal extends GenericAnimatedWarlockAttackGoal<IceSpi
         var data = SkillcastingData.get(mob);
         if (data.isCasting()) {
             mob.serverTriggerAnimation(data.getActiveCastType() == CastType.INSTANT ? "attack_fang_basic" : "long_cast");
+            mob.wantsToCastSpells = false;
         }
-        mob.wantsToCastSpells = false;
     }
 
     @Override
