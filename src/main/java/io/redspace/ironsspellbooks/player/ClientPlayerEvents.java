@@ -112,6 +112,9 @@ public class ClientPlayerEvents {
         if (!spellContainer.isEmpty()) {
             var additionalLines = new ArrayList<Component>();
             List<SkillSlot> spellSlots = spellContainer.getActiveSkills().stream().filter(slot -> slot.skillData().getSkill() instanceof AbstractSpell).toList();
+            if (spellSlots.isEmpty()) {
+                return;
+            }
             int spellCount = spellSlots.size();
             var header = Component.translatable(spellCount > 1 ? "tooltip.irons_spellbooks.imbued_tooltip_plural" : "tooltip.irons_spellbooks.imbued_tooltip").withStyle(ChatFormatting.GRAY);
             if (spellCount >= 3) {

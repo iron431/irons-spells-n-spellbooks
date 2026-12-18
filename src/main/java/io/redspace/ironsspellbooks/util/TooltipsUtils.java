@@ -2,6 +2,7 @@ package io.redspace.ironsspellbooks.util;
 
 import io.redspace.ironslib.internal.client.ClientInputEvents;
 import io.redspace.ironsspellbooks.IronsSpellbooks;
+import io.redspace.ironsspellbooks.config.ServerConfigs;
 import io.redspace.ironsspellbooks.events.CustomizeScrollModNameEvent;
 import io.redspace.ironsspellbooks.spells.AbstractSpell;
 import io.redspace.ironsspellbooks.spells.SpellCastSources;
@@ -178,6 +179,9 @@ public class TooltipsUtils {
 
     public static Optional<MutableComponent> getManaCostComponent(CastContext castContext) {
         // we do not respect IGNORE_MANA, because that is a gameplay effect, whereas we want definitive statistics returned
+        if (castContext.getCastSource().isType(SpellCastSources.IMBUE) && !ServerConfigs.IMBUES_CONSUME_MANA.get()) {
+            return Optional.empty();
+        }
         int manaCost = castContext.getOrDefault(SpellcastingComponentTypes.MANA_COST, 0);
         var spell = castContext.skill().value();
         if (manaCost > 0) {
@@ -234,9 +238,11 @@ public class TooltipsUtils {
             var spellText = getTitleComponent(spellData, (LocalPlayer) player, SkillcastingManager.buildCastContext(CasterRef.entity(player), spellData.getHolder(), spellData.getLevel(), castSource)).setStyle(Style.EMPTY);
             if (playerSelection != null &&
                     castSource.equipmentSlot().equals(playerSelection.castSource().equipmentSlot()) &&
-                    playerSelection.localIndex() == i) {
+                    playerSelection.localIndex() == activeSpellSlots.get(i).index()) {
                 var shiftMessage = formatActiveSpellTooltip(itemStack, playerSelection.skillData(), castSource, (LocalPlayer) player);
-                shiftMessage.remove(0); // remove buffering empty line
+                if (!shiftMessage.isEmpty()) {
+                    shiftMessage.remove(0); // remove buffering empty line
+                }
                 addShiftTooltip(
                         lines,
                         Component.literal("> ").append(spellText).withStyle(ChatFormatting.YELLOW),
