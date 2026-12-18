@@ -48,10 +48,12 @@ public final class RecastOverlay implements LayeredDraw.Layer {
         }
     }
 
-    int bossbarsActive;
+    int bossbarOffset;
 
     @Override
     public void render(GuiGraphics guiGraphics, DeltaTracker deltaTracker) {
+        int bossbarHeight = bossbarOffset;
+        bossbarOffset = 0;
         if (Minecraft.getInstance().options.hideGui || Minecraft.getInstance().player.isSpectator()) {
             return;
         }
@@ -90,7 +92,7 @@ public final class RecastOverlay implements LayeredDraw.Layer {
             }
             int rowOffset = ROW_HEIGHT * castIndex;
             if (anchor == Anchor.TopCenter) {
-                barY += EDGE_MARGIN + bossbarsActive * 19 + rowOffset;
+                barY += EDGE_MARGIN + bossbarHeight + rowOffset;
             } else if (anchor.m2 == 0) {
                 barY += EDGE_MARGIN + ICON_TOP_OVERHANG + rowOffset;
             } else if (anchor.m2 == 1) {
@@ -134,7 +136,6 @@ public final class RecastOverlay implements LayeredDraw.Layer {
             guiGraphics.drawString(Minecraft.getInstance().font, time, textX, barY + (ORB_WIDTH - Minecraft.getInstance().font.lineHeight) / 2, ChatFormatting.WHITE.getColor());
             castIndex++;
         }
-        bossbarsActive = 0;
     }
 
     private static String formatTime(int ticksRemaining, int totalTicks) {
@@ -152,10 +153,8 @@ public final class RecastOverlay implements LayeredDraw.Layer {
         return time + "s";
     }
 
-    @SubscribeEvent(priority = EventPriority.LOWEST)
+    @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
     public static void countBossBars(CustomizeGuiOverlayEvent.BossEventProgress event) {
-        if (!event.isCanceled()) {
-            RecastOverlay.instance.bossbarsActive++;
-        }
+        RecastOverlay.instance.bossbarOffset += event.getIncrement();
     }
 }

@@ -94,7 +94,9 @@ public class WallOfFireSpell extends AbstractSpell {
 
     @Override
     public void onRecastFinished(CastContext castContext, RecastResult result) {
-        spawnWall(castContext.level(), castContext);
+        if (!result.isInterruption()) {
+            spawnWall(castContext.level(), castContext);
+        }
     }
 
     private void spawnWall(Level level, CastContext castContext) {
