@@ -178,7 +178,7 @@ public class ItemRegistry {
             (properties) -> new ExtendedSwordItem(ExtendedWeaponTier.LEGIONNAIRE_FLAMBERGE, properties.rarity(CinderousRarity.CINDEROUS_RARITY_PROXY.getValue()).fireResistant().attributes(ExtendedSwordItem.createAttributes(ExtendedWeaponTier.LEGIONNAIRE_FLAMBERGE))));
     public static final DeferredHolder<Item, Item> AMETHYST_RAPIER = registerItem("amethyst_rapier",
             (properties) -> new ExtendedSwordItem(ExtendedWeaponTier.AMETHYST_RAPIER, ExtendedSwordItem.imbued(properties.rarity(Rarity.EPIC).fireResistant().attributes(ExtendedSwordItem.createAttributes(ExtendedWeaponTier.AMETHYST_RAPIER)),
-                    new SkillData(SpellRegistry.ECHOING_STRIKES_SPELL, 6))));
+                    new SkillData(SpellRegistry.ECHOING_STRIKES_SPELL, 5))));
     public static final DeferredHolder<Item, Item> MISERY = registerItem("misery",
             (properties) -> new ExtendedSwordItem(ExtendedWeaponTier.MISERY, ExtendedSwordItem.imbued(properties.attributes(ExtendedSwordItem.createAttributes(ExtendedWeaponTier.MISERY)),
                     new SkillData(SpellRegistry.WITHER_SKULL_SPELL, 8))));
