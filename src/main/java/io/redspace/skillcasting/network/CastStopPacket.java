@@ -8,8 +8,6 @@ import io.redspace.skillcasting.data.cast.CasterId;
 import io.redspace.skillcasting.data.cast.CasterRef;
 import io.redspace.skillcasting.data.component.CastComponentMap;
 import io.redspace.skillcasting.data.AbstractSkill;
-import io.redspace.skillcasting.client.ClientSkillCastHelper;
-import io.redspace.skillcasting.client.SkillcastingInputEvents;
 import io.redspace.skillcasting.data.SkillcastingData;
 import io.redspace.skillcasting.registry.SkillcastingRegistries;
 import net.minecraft.core.Holder;
@@ -45,13 +43,6 @@ public record CastStopPacket(CasterId casterId, Holder<AbstractSkill> skill, Cas
             castContext.components().applyFrom(packet.components);
             packet.skill().value().onClientCastComplete(castContext, packet.castEndReason);
             data.endActiveCast();
-            var localPlayer = context.player();
-            if (localPlayer != null && packet.casterId().equals(CasterRef.entity(localPlayer).id())) {
-                ClientSkillCastHelper.setSuppressRightClicks(false);
-                if (SkillcastingInputEvents.isUseKeyDown()) {
-                    SkillcastingInputEvents.hasReleasedSinceCasting = false;
-                }
-            }
         });
     }
 

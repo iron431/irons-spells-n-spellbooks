@@ -53,9 +53,8 @@ public record CastStartPacket(
             data.activateCast(new ActiveCast(castContext, level.getGameTime() - packet.elapsedTicks));
             var localPlayer = context.player();
             if (localPlayer != null && packet.casterId().equals(CasterRef.entity(localPlayer).id())) {
-                if (packet.skill().value().getCastType() == CastType.CONTINUOUS) {
+                if (packet.skill().value().getCastType() != CastType.INSTANT && SkillcastingInputEvents.isUseKeyDown()) {
                     ClientSkillCastHelper.setSuppressRightClicks(true);
-                    SkillcastingInputEvents.hasReleasedSinceCasting = false;
                 }
             }
             castContext.skill().value().onClientCastStart(castContext);

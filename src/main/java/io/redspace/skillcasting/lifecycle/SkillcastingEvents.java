@@ -164,6 +164,7 @@ public final class SkillcastingEvents {
         if (SkillcastingData.has(event.getEntity()) && SkillcastingData.get(event.getEntity()).isCasting() &&
                 !SkillcastingData.get(event.getEntity()).getActiveCast().context().getCastSource().isFromSlot(event.getHand())) {
             event.setCanceled(true);
+            return;
         }
         if (event.getItemStack().has(SkillcastingDataComponents.CASTING_IMPLEMENT)) {
             if (event.getEntity() instanceof ServerPlayer serverPlayer) {

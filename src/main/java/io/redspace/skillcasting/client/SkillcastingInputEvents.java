@@ -22,7 +22,6 @@ import static io.redspace.skillcasting.client.keybinds.KeyMappings.SKILL_WHEEL_K
 import static io.redspace.skillcasting.client.keybinds.KeyMappings.SKILL_WHEEL_TOGGLE_KEYMAP;
 
 public final class SkillcastingInputEvents {
-    public static boolean hasReleasedSinceCasting;
     private static boolean showExpandedTooltip;
 
     @SubscribeEvent
@@ -123,7 +122,6 @@ public final class SkillcastingInputEvents {
         boolean isDown = Minecraft.getInstance().options.keyUse.isDown();
         if (wasUseDown && !isDown) {
             ClientSkillCastHelper.setSuppressRightClicks(false);
-            hasReleasedSinceCasting = true;
         }
         wasUseDown = isDown;
     }
