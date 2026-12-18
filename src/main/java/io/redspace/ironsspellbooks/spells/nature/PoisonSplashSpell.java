@@ -89,12 +89,13 @@ public class PoisonSplashSpell extends AbstractSpell {
     @Override
     public void onCast(ServerLevel level, CastContext castContext) {
         Vec3 spawn = SkillcastingUtils.getTargetedEntityPosition(level, castContext)
-                .orElse(RaycastBuilder.fromCast(castContext, PositionAnchor.CASTING_POSITION)
-                .checkForBlocks(true)
-                .bbInflation(0.35f)
-                .build()
-                .getLocation());
-        spawn = Utils.moveToRelativeGroundLevel(level, spawn, 6);
+                .orElseGet(() -> Utils.moveToRelativeGroundLevel(level,
+                        RaycastBuilder.fromCast(castContext, PositionAnchor.CASTING_POSITION)
+                                .checkForBlocks(true)
+                                .bbInflation(0.35f)
+                                .build()
+                                .getLocation()
+                                .subtract(castContext.direction()).add(0, 2, 0), 5));
 
         PoisonSplash poisonSplash = new PoisonSplash(level);
         SkillcastingUtils.attachToContext(poisonSplash, castContext);

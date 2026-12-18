@@ -140,7 +140,9 @@ public class TeleportSpell extends AbstractSpell {
     }
 
     private float provideDistance(CastContext castContext) {
-        return (float) (Utils.softCapFormula(getSpellPowerMultiplier(castContext)) * getSpellPower(castContext));
+        return (float) (Utils.softCapFormula(getSpellPowerMultiplier(castContext))
+                * (baseSpellPower + spellPowerPerLevel * (castContext.getSkillLevel() - 1))
+                * getConfigPowerMultiplier());
     }
 
     @Override

@@ -19,6 +19,7 @@ import io.redspace.skillcasting.data.PlayableSound;
 import io.redspace.skillcasting.data.cast.CastType;
 import io.redspace.skillcasting.data.cast.PositionAnchor;
 import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
+import io.redspace.skillcasting.relation.Allyship;
 import io.redspace.skillcasting.util.RaycastBuilder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -122,8 +123,8 @@ public class RayOfSiphoningSpell extends AbstractSpell {
             if (hitResult instanceof EntityHitResult entityHitResult) {
                 Entity target = entityHitResult.getEntity();
                 if (target.canBeHitByProjectile()) {
-                    if (target instanceof LivingEntity) {
-                        DamageSources.ignoreNextKnockback((LivingEntity) target);
+                    if (target instanceof LivingEntity livingEntity && Allyship.canHurt(castContext.entityOwner(), target)) {
+                        DamageSources.ignoreNextKnockback(livingEntity);
                     }
                     if (DamageSources.applyDamage(target, castContext.getOrDefault(SkillcastingComponentTypes.DAMAGE, 0f),
                             getDamageSource(castContext, false))) {

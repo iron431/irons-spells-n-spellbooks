@@ -87,11 +87,14 @@ public class ChainCreeperSpell extends AbstractSpell {
     @Override
     public void onCast(ServerLevel level, CastContext castContext) {
         Vec3 spawn = SkillcastingUtils.getTargetedEntityPosition(level, castContext)
-                .orElse(RaycastBuilder.fromCast(castContext, PositionAnchor.CASTING_POSITION)
-                        .checkForBlocks(true)
-                        .bbInflation(0.35f)
-                        .build()
-                        .getLocation());
+                .orElseGet(() -> {
+                    var raycast = RaycastBuilder.fromCast(castContext, PositionAnchor.CASTING_POSITION)
+                            .checkForBlocks(true)
+                            .bbInflation(0.35f)
+                            .build();
+                    return Utils.moveToRelativeGroundLevel(level,
+                            raycast.getLocation().subtract(castContext.direction()).add(0, 2, 0), 5);
+                });
 
         int count = castContext.getOrDefault(SkillcastingComponentTypes.PROJECTILE_COUNT, 0);
         summonCreeperRing(level, spawn.add(0, 0.5, 0), castContext, count);

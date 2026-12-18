@@ -22,7 +22,6 @@ import io.redspace.skillcasting.data.recast.RecastResult;
 import io.redspace.skillcasting.data.cast.CastType;
 import io.redspace.skillcasting.data.SkillcastingData;
 import io.redspace.skillcasting.lifecycle.SkillcastingManager;
-import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
 import io.redspace.skillcasting.util.RaycastBuilder;
 import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ParticleTypes;
@@ -77,12 +76,12 @@ public class CounterspellSpell extends AbstractSpell {
     public void onCast(ServerLevel level, CastContext castContext) {
         Vec3 start = castContext.position(PositionAnchor.CASTING_POSITION);
         Vec3 forward = castContext.direction();
-        Vec3 end = start.add(forward.scale(castContext.getOrDefault(SkillcastingComponentTypes.CAST_RANGE, 0f)));
         List<HitResult> hitResults = RaycastBuilder.fromCast(castContext, PositionAnchor.CASTING_POSITION)
                 .checkForBlocks(true)
                 .bbInflation(0.35f)
                 .filter(Utils::validAntiMagicTarget)
                 .performRaycastWithPiercing(-1);
+        Vec3 end = hitResults.getLast().getLocation();
         for (HitResult hitResult : hitResults) {
             CasterRef target = resolveCasterFromHit(level, hitResult);
             if (target == null) {

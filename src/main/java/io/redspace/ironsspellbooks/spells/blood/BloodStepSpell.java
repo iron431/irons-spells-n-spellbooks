@@ -81,7 +81,9 @@ public class BloodStepSpell extends AbstractSpell {
     public void buildContextComponents(CastContext castContext) {
         super.buildContextComponents(castContext);
         castContext.set(SkillcastingComponentTypes.TELEPORT_RANGE,
-                (float) (Utils.softCapFormula(getSpellPowerMultiplier(castContext)) * getSpellPower(castContext)));
+                (float) (Utils.softCapFormula(getSpellPowerMultiplier(castContext))
+                        * (baseSpellPower + spellPowerPerLevel * (castContext.getSkillLevel() - 1))
+                        * getConfigPowerMultiplier()));
         castContext.set(SkillcastingComponentTypes.EFFECT_DURATION_TICKS, 100);
     }
 

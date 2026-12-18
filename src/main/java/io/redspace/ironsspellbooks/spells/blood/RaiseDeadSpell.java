@@ -100,7 +100,7 @@ public class RaiseDeadSpell extends AbstractSpell {
         float radius = 1.5f + 0.185f * count;
         float spellPower = getSpellPower(castContext);
         Vec3 castOrigin = castContext.position(PositionAnchor.CENTER);
-        float casterYawRad = castContext.getYRot();
+        float casterYawRad = -castContext.getYRot();
         float casterYawDeg = casterYawRad * Mth.RAD_TO_DEG;
         RandomSource random = world.random;
 
@@ -122,6 +122,8 @@ public class RaiseDeadSpell extends AbstractSpell {
             }
             undead.setPos(spawn.x, spawn.y, spawn.z);
             undead.setYRot(casterYawDeg);
+            undead.setYHeadRot(casterYawDeg);
+            undead.setYBodyRot(casterYawDeg);
             undead.setOldPosAndRot();
 
             SummonManager.summon(castContext, undead, SUMMON_DURATION_TICKS);
@@ -151,7 +153,7 @@ public class RaiseDeadSpell extends AbstractSpell {
         Item[] iron = {Items.IRON_BOOTS, Items.IRON_LEGGINGS, Items.IRON_CHESTPLATE, Items.IRON_HELMET};
 
         int minQuality = 12;
-        int maxQuality = (int) (6 * spellPowerPerLevel) + 15;
+        int maxQuality = (int) (getMaxLevel() * spellPowerPerLevel) + 15;
 
         ItemStack[] result = new ItemStack[4];
         for (int i = 0; i < 4; i++) {

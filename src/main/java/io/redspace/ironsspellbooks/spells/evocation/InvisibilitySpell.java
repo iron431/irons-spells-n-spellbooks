@@ -81,7 +81,7 @@ public class InvisibilitySpell extends AbstractSpell {
             for (var armor : entity.getArmorSlots()) {
                 i++;
                 var particle = armor.isEmpty() ? new SparkParticleOptions(0.5f, 0.5f, 0.5f) : new ItemParticleOption(ParticleTypes.ITEM, armor);
-                MagicManager.spawnParticles(level, particle, entity.getX(), entity.getY() + i / 4f, entity.getZ(), 10, 0.1, 0, 0.1, 0.1, false);
+                MagicManager.spawnParticles(level, particle, entity.getX(), entity.getY(i / 4f), entity.getZ(), 10, 0.1, 0, 0.1, 0.1, false);
             }
         }
     }

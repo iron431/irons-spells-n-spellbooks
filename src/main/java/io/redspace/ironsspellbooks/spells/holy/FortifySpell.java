@@ -85,7 +85,7 @@ public class FortifySpell extends AbstractSpell {
         float radius = castContext.getOrDefault(SkillcastingComponentTypes.CAST_RADIUS, 0f);
         int channelTicks = castContext.getOrDefault(SkillcastingComponentTypes.CAST_TIME, castTime);
         TargetedAreaEntity area = TargetedAreaEntity.createTargetAreaEntity(
-                castContext.level(), castContext.position(), radius, 16239960, castContext.entityOwner());
+                castContext.level(), castContext.position(PositionAnchor.BOTTOM_CENTER), radius, 16239960, castContext.entityOwner());
         area.setDuration(channelTicks);
         castContext.set(SkillcastingComponentTypes.ATTACHED_ENTITIES, new TargetedEntitiesData(area));
     }
@@ -106,7 +106,7 @@ public class FortifySpell extends AbstractSpell {
     @Override
     public void onCast(ServerLevel level, CastContext castContext) {
         Entity caster = castContext.entityOwner();
-        Vec3 center = castContext.position();
+        Vec3 center = castContext.position(PositionAnchor.BOTTOM_CENTER);
         float radius = castContext.getOrDefault(SkillcastingComponentTypes.CAST_RADIUS, 0f);
         float power = castContext.getOrDefault(SkillcastingComponentTypes.DAMAGE, 0f);
         level.getEntitiesOfClass(LivingEntity.class,

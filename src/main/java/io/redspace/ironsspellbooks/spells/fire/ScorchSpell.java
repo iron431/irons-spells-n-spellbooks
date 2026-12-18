@@ -29,6 +29,8 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
@@ -92,7 +94,7 @@ public class ScorchSpell extends AbstractSpell {
                 .checkForBlocks(true)
                 .bbInflation(0.2f)
                 .build();
-        Vec3 location = Utils.moveToRelativeGroundLevel(castContext.level(), hitResult.getLocation(), 3, 6);
+        Vec3 location = groundLocation(castContext, hitResult);
         castContext.set(SkillcastingComponentTypes.TARGET_POSITION, location);
         int channelTicks = castContext.getOrDefault(SkillcastingComponentTypes.CAST_TIME, castTime);
         TargetedAreaEntity area = TargetedAreaEntity.createTargetAreaEntity(
@@ -123,7 +125,7 @@ public class ScorchSpell extends AbstractSpell {
                     .checkForBlocks(true)
                     .bbInflation(0.2f)
                     .build();
-            targetArea = Utils.moveToRelativeGroundLevel(level, hitResult.getLocation(), 3, 6);
+            targetArea = groundLocation(castContext, hitResult);
         }
         MagicManager.spawnParticles(level, ParticleTypes.LAVA, targetArea.x, targetArea.y, targetArea.z, 25, 1, 1, 1, 1, true);
         MagicManager.spawnParticles(level, ParticleTypes.LAVA, targetArea.x, targetArea.y + 1, targetArea.z, 25, 0.25, 1.5, 0.25, 1, false);
@@ -155,6 +157,15 @@ public class ScorchSpell extends AbstractSpell {
         fire.setCircular();
         fire.moveTo(targetArea);
         level.addFreshEntity(fire);
+    }
+
+    private Vec3 groundLocation(CastContext castContext, HitResult hitResult) {
+        Vec3 clip = Vec3.ZERO;
+        // push into the next block so wall hits snap onto the ledge
+        if (hitResult instanceof BlockHitResult blockHitResult && blockHitResult.getDirection().getAxis().isHorizontal()) {
+            clip = castContext.direction().scale(0.5);
+        }
+        return Utils.moveToRelativeGroundLevel(castContext.level(), hitResult.getLocation().add(clip), 3, 6);
     }
 
     private float horizontalDistanceSqr(LivingEntity livingEntity, Vec3 vec3) {

@@ -165,8 +165,8 @@ public class TelekinesisSpell extends AbstractSpell {
         }
         if (castDurationRemaining % 10 == 0) {
             int airborne = (int) (travel.x * travel.x + travel.z * travel.z) / 2;
-            targetEntity.addEffect(new MobEffectInstance(MobEffectRegistry.AIRBORNE, 31, airborne));
-            targetEntity.addEffect(new MobEffectInstance(MobEffectRegistry.ANTIGRAVITY, 11, 0));
+            targetEntity.addEffect(new MobEffectInstance(MobEffectRegistry.AIRBORNE, 31, airborne, false, false, true));
+            targetEntity.addEffect(new MobEffectInstance(MobEffectRegistry.ANTIGRAVITY, 11, 0, false, false, true));
         }
         Vec3 deltaMovement = targetEntity.getDeltaMovement();
         Vec3 newMotion = force.subtract(deltaMovement).scale(0.25).add(deltaMovement);

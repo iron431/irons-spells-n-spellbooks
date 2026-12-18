@@ -11,6 +11,7 @@ import io.redspace.ironsspellbooks.network.particles.RegenCloudParticlesPacket;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
 import io.redspace.skillcasting.data.CastContext;
 import io.redspace.skillcasting.data.cast.CastType;
+import io.redspace.skillcasting.data.cast.PositionAnchor;
 import io.redspace.skillcasting.data.PlayableSound;
 import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
 import io.redspace.skillcasting.relation.Allyship;
@@ -84,7 +85,7 @@ public class CloudOfRegenerationSpell extends AbstractSpell {
     @Override
     public void onCast(ServerLevel level, CastContext castContext) {
         Entity caster = castContext.entityOwner();
-        Vec3 center = castContext.position();
+        Vec3 center = castContext.position(PositionAnchor.BOTTOM_CENTER);
         float radius = castContext.getOrDefault(SkillcastingComponentTypes.CAST_RADIUS, RADIUS);
         float healAmount = castContext.getOrDefault(SkillcastingComponentTypes.HEALING, 0f);
         level.getEntitiesOfClass(LivingEntity.class, AABB.ofSize(center, radius * 2, radius * 2, radius * 2))

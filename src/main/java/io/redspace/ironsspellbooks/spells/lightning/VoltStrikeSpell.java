@@ -18,6 +18,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
@@ -81,7 +82,7 @@ public class VoltStrikeSpell extends AbstractSpell {
         float remap = 1 - (Math.max(0, upwardness) * 0.6f);
         Vec3 impulse = forward.scale(3 * multiplier).multiply(1, remap, 1);
         if (entity.onGround()) {
-            entity.setPos(entity.position().add(0, 1.5, 0));
+            entity.move(MoverType.SELF, new Vec3(0, 1.5, 0));
             impulse = impulse.add(0, 0.5, 0);
         } else {
             impulse = impulse.add(0, 0.25, 0);
