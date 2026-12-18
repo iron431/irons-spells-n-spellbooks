@@ -70,6 +70,7 @@
 - [Breaking] `GatherSkillSelectionEvent#addSource(container, EquipmentSlot, priority)` is now `addSource(container, DataComponentType origin, EquipmentSlot, priority)`
 - Datapack `power_multiplier` and `mana_cost_multiplier` and the `imbuedConsumeMana` server config are applied again
 - [Breaking config] `swordsConsumeMana` and `swordsCooldownMultiplier` in `irons_spellbooks-server.toml` are now `imbuedConsumeMana` and `imbuedCooldownMultiplier`; re-apply custom values
+- Skill containers hold at most 128 slots
 - `disableAdventureModeCasting` works again
 - Removed the dead client config `spellBarDisplay` (the skill bar belongs to skillcasting)
 - The 3.x HUD options are back, now in `skillcasting-client.toml` under `UI`: skill bar display mode (Always, Contextual, Never), anchor and offsets; recast overlay anchor and offsets; skill wheel `ignoreGuiScale` and size multiplier. Values set in `irons_spellbooks-client.toml` under 3.x do not carry over. Corner anchors now keep the skill bar and recast overlay fully on screen (they clipped off the edge, and `TopRight` drew at the bottom left); recasts anchored at the bottom stack upward

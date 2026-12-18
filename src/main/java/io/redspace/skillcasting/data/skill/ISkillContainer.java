@@ -5,6 +5,8 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.redspace.skillcasting.Skillcasting;
 import io.redspace.skillcasting.data.selection.SkillSelectionPriority;
 import io.redspace.skillcasting.data.AbstractSkill;
+import io.netty.buffer.ByteBuf;
+import io.netty.handler.codec.DecoderException;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -20,23 +22,34 @@ public interface ISkillContainer {
         C create(int size, boolean skillWheel, boolean mustEquip, List<SkillSlot> slots);
     }
 
+    int MAX_SIZE = 128;
+
     static <C extends ISkillContainer> Codec<C> codec(Factory<C> factory) {
         return RecordCodecBuilder.create(builder -> builder.group(
-                Codec.intRange(0, Integer.MAX_VALUE).fieldOf("size").forGetter(ISkillContainer::getMaxSkillCount),
+                Codec.intRange(0, MAX_SIZE).fieldOf("size").forGetter(ISkillContainer::getMaxSkillCount),
                 Codec.BOOL.fieldOf("wheel").forGetter(ISkillContainer::isSkillWheel),
                 Codec.BOOL.fieldOf("equip").forGetter(ISkillContainer::mustEquip),
                 Codec.list(SkillSlot.CODEC).promotePartial(error -> Skillcasting.LOGGER.warn("Dropped unreadable skill slots: {}", error)).fieldOf("data").forGetter(ISkillContainer::getActiveSkills)
-        ).apply(builder, (size, wheel, equip, slots) -> factory.create(size, wheel, equip,
-                slots.stream().filter(slot -> slot.index() >= 0 && slot.index() < size).toList())));
+        ).apply(builder, (size, wheel, equip, slots) -> fromDecoded(factory, size, wheel, equip, slots)));
     }
 
     static <C extends ISkillContainer> StreamCodec<RegistryFriendlyByteBuf, C> streamCodec(Factory<C> factory) {
+        StreamCodec<ByteBuf, Integer> size = ByteBufCodecs.VAR_INT.map(value -> {
+            if (value < 0 || value > MAX_SIZE) {
+                throw new DecoderException("Skill container size out of range: " + value);
+            }
+            return value;
+        }, value -> value);
         return StreamCodec.composite(
-                ByteBufCodecs.VAR_INT, ISkillContainer::getMaxSkillCount,
+                size, ISkillContainer::getMaxSkillCount,
                 ByteBufCodecs.BOOL, ISkillContainer::isSkillWheel,
                 ByteBufCodecs.BOOL, ISkillContainer::mustEquip,
-                SkillSlot.SKILL_SLOT.apply(ByteBufCodecs.list()), ISkillContainer::getActiveSkills,
-                factory::create);
+                SkillSlot.SKILL_SLOT.apply(ByteBufCodecs.list(MAX_SIZE)), ISkillContainer::getActiveSkills,
+                (count, wheel, equip, slots) -> fromDecoded(factory, count, wheel, equip, slots));
+    }
+
+    private static <C extends ISkillContainer> C fromDecoded(Factory<C> factory, int size, boolean wheel, boolean equip, List<SkillSlot> slots) {
+        return factory.create(size, wheel, equip, slots.stream().filter(slot -> slot.index() >= 0 && slot.index() < size).toList());
     }
 
     int getMaxSkillCount();
