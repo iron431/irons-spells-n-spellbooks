@@ -80,10 +80,9 @@ public class DispenserBlockMixin {
         var caster = CasterRef.block(dispenserblockentity);
         var context = SkillcastingManager.buildCastContext(caster, SkillRegistry.holder(skillSlot.getSkill()), skillSlot.getLevel(), CastSource.of(SpellCastSources.DISPENSER, ""));
         context.set(SkillcastingComponentTypes.IGNORE_COOLDOWN, Unit.INSTANCE);
-        if (stack.is(ItemRegistry.SCROLL)) {
+        if (SkillcastingManager.initiateCast(caster, context) && stack.is(ItemRegistry.SCROLL)) {
             stack.shrink(1);
         }
-        SkillcastingManager.initiateCast(caster, context);
         ci.cancel();
     }
 

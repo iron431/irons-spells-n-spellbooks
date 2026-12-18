@@ -332,6 +332,7 @@ public class ServerPlayerEvents {
             var castingData = SkillcastingData.get(serverPlayer);
             if (castingData.isCasting() && castingData.getActiveCastType() == CastType.CONTINUOUS) {
                 castingData.getActiveCast().context().find(SpellcastingComponentTypes.SCROLL_STACK)
+                        .filter(stack -> ItemStack.isSameItemSameComponents(stack, itemStack))
                         .ifPresent(stack -> {
                             Scroll.removeScrollAfterCast(serverPlayer, itemStack);
                             castingData.getActiveCast().context().remove(SpellcastingComponentTypes.SCROLL_STACK);
