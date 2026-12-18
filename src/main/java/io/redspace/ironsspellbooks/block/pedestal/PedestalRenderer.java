@@ -28,23 +28,24 @@ public class PedestalRenderer implements BlockEntityRenderer<PedestalTile> {
     @Override
     public void render(PedestalTile pedestalTile, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
         ItemStack heldItem = pedestalTile.getHeldItem();
-
+        if (pedestalTile.getLevel() == null) {
+            return;
+        }
         if (!heldItem.isEmpty()) {
-            Player player = Minecraft.getInstance().player;
             float bob = 0;//(float) (Math.sin((player.tickCount + partialTick) * .1f) * .0875f);
-            float rotation = player.tickCount * 2 + partialTick;
+            double rotation = (pedestalTile.getLevel().getGameTime() + partialTick) * 2;
             renderItem(heldItem, ITEM_POS.add(0, bob, 0), rotation, pedestalTile, partialTick, poseStack, bufferSource, packedLight, packedOverlay);
         }
 
     }
 
-    private void renderItem(ItemStack itemStack, Vec3 offset, float yRot, PedestalTile pedestalTile, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
+    private void renderItem(ItemStack itemStack, Vec3 offset, double yRot, PedestalTile pedestalTile, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
         poseStack.pushPose();
         //renderId seems to be some kind of uuid/salt
         int renderId = (int) pedestalTile.getBlockPos().asLong();
 
         poseStack.translate(offset.x, offset.y, offset.z);
-        poseStack.mulPose(Axis.YP.rotationDegrees(yRot));
+        poseStack.mulPose(Axis.YP.rotationDegrees((float) (yRot % 360)));
         if (itemStack.getItem() instanceof SwordItem || itemStack.getItem() instanceof DiggerItem) {
             poseStack.mulPose(Axis.ZP.rotationDegrees(-45));
         }
