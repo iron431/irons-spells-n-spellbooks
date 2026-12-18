@@ -24,7 +24,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSetActionBarTextPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.portal.DimensionTransition;
 import net.minecraft.world.phys.Vec3;
@@ -135,8 +134,6 @@ public class PocketDimensionSpell extends AbstractSpell {
                     portalData.globalPos2.rotation(),
                     serverPlayer.getXRot(),
                     DimensionTransition.DO_NOTHING));
-            castContext.find(SkillcastingComponentTypes.ON_CAST_SOUND)
-                    .ifPresent(sound -> sound.play(pocketLevel, portalData.globalPos2.pos(), SoundSource.PLAYERS));
         }
     }
 }

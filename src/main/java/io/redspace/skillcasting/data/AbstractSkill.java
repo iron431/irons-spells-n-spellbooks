@@ -38,6 +38,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 
@@ -189,9 +190,10 @@ public abstract class AbstractSkill {
      * By default, it plays the {@link SkillcastingComponentTypes#ON_CAST_SOUND}
      */
     public void onPostCast(CastContext castContext) {
+        Level level = castContext.caster().level();
         Vec3 origin = castContext.position(PositionAnchor.ORIGIN);
         castContext.find(SkillcastingComponentTypes.ON_CAST_SOUND)
-                .ifPresent(sound -> castContext.level().playSound(null, origin.x, origin.y, origin.z, sound.soundEventHolder(), SoundSource.NEUTRAL, sound.volume(), sound.samplePitch(castContext.level().getRandom())));
+                .ifPresent(sound -> level.playSound(null, origin.x, origin.y, origin.z, sound.soundEventHolder(), SoundSource.NEUTRAL, sound.volume(), sound.samplePitch(level.getRandom())));
     }
 
     public void onServerCastComplete(CastContext castContext, CastEndReason reason) {
