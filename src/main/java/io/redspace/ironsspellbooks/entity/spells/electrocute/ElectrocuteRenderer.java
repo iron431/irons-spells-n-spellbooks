@@ -4,111 +4,83 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import io.redspace.ironsspellbooks.IronsSpellbooks;
-import io.redspace.ironsspellbooks.render.RenderHelper;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider.Context;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
-import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 
+import java.util.ArrayList;
 import java.util.List;
 
-@OnlyIn(Dist.CLIENT)
-public class ElectrocuteRenderer extends EntityRenderer<ElectrocuteProjectile> {
-    private static ResourceLocation TEXTURES[] = {
-            IronsSpellbooks.id("textures/entity/electric_beams/beam_1.png"),
-            IronsSpellbooks.id("textures/entity/electric_beams/beam_2.png"),
-            IronsSpellbooks.id("textures/entity/electric_beams/beam_3.png"),
-            IronsSpellbooks.id("textures/entity/electric_beams/beam_4.png")
-    };
-    private static ResourceLocation SOLID = IronsSpellbooks.id("textures/entity/electric_beams/solid.png");
+public class ElectrocuteRenderer extends EntityRenderer<ElectrocuteProjectile, ElectrocuteRenderer.ElectrocuteRenderState> {
+    private static final Identifier SOLID = IronsSpellbooks.id("textures/entity/electric_beams/solid.png");
 
-    public ElectrocuteRenderer(Context context) {
-        super(context);
+    public static class ElectrocuteRenderState extends EntityRenderState {
+        public List<Vec3> segments = List.of();
+        public float ownerYaw;
+        public float ownerPitch;
+        public boolean valid;
+    }
+
+    public ElectrocuteRenderer(Context context) { super(context); }
+
+    @Override
+    public ElectrocuteRenderState createRenderState() { return new ElectrocuteRenderState(); }
+
+    @Override
+    public void extractRenderState(ElectrocuteProjectile entity, ElectrocuteRenderState state, float partialTick) {
+        super.extractRenderState(entity, state, partialTick);
+        var owner = entity.getOwner();
+        state.valid = owner != null;
+        if (owner != null) {
+            state.ownerYaw = owner.getYRot();
+            state.ownerPitch = owner.getXRot();
+            state.segments = new ArrayList<>(entity.getBeamCache());
+        } else {
+            state.segments = List.of();
+        }
     }
 
     @Override
-    public void render(ElectrocuteProjectile entity, float yaw, float partialTicks, PoseStack poseStack, MultiBufferSource bufferSource, int light) {
-        if (entity.getOwner() == null)
-            return;
+    public void submit(ElectrocuteRenderState state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera) {
+        if (!state.valid || state.segments.size() < 2) return;
         poseStack.pushPose();
-        PoseStack.Pose pose = poseStack.last();
-        Matrix4f poseMatrix = pose.pose();
-        Matrix3f normalMatrix = pose.normal();
-
-//        RenderSystem.disableDepthTest();
-//        RenderSystem.enableBlend();
-//        RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA,GlStateManager.DestFactor.ONE);
-
-        //VertexConsumer consumer = bufferSource.getBuffer(RenderType.lightning());
-        poseStack.translate(0, entity.getEyeHeight() * .5f, 0);
-        poseStack.mulPose(Axis.YP.rotationDegrees(-entity.getOwner().getYRot()));
-        poseStack.mulPose(Axis.XP.rotationDegrees(entity.getOwner().getXRot()));
-        poseStack.translate(0, 0, 0.1);
-
-
-        List<Vec3> segments = entity.getBeamCache();
-        //irons_spellbooks.LOGGER.debug("ElectrocuteRenderer.segments.length: {}",segments.size());
-
-        VertexConsumer consumer = bufferSource.getBuffer(RenderType.entityTranslucentEmissive(getTextureLocation(entity)));
-        float width = .3f;
-        float height = width;
-        Vec3 start = Vec3.ZERO;//entity.getOwner().getEyePosition().add(entity.getForward().normalize().scale(.15f));
-        for (int i = 0; i < segments.size() - 1; i += 2) {
-            var from = segments.get(i).add(start);
-            var to = segments.get(i + 1).add(start);
-            drawHull(from, to, width, height, pose, consumer, 0, 156, 255, 30);
-            drawHull(from, to, width * .55f, height * .55f, pose, consumer, 63, 178, 255, 30);
-        }
-
-        consumer = bufferSource.getBuffer(RenderHelper.CustomerRenderType.magicNoCull(getTextureLocation(entity)));
-        for (int i = 0; i < segments.size() - 1; i += 2) {
-            var from = segments.get(i).add(start);
-            var to = segments.get(i + 1).add(start);
-            drawHull(from, to, width * .2f, height * .2f, pose, consumer, 255, 255, 255, 255);
-        }
-
-
-//        drawSegment(new Vec3(0, 0, 0), new Vec3(-1, 1, 3), 1, pose, consumer, entity, bufferSource, light);
-//        drawSegment(new Vec3(-1, 1, 3), new Vec3(1, 1, 5), 1, pose, consumer, entity, bufferSource, light);
+        poseStack.translate(0, state.eyeHeight * .5f, 0);
+        poseStack.mulPose(new Matrix4f().rotation(Axis.YP.rotationDegrees(-state.ownerYaw)));
+        poseStack.mulPose(new Matrix4f().rotation(Axis.XP.rotationDegrees(state.ownerPitch)));
+        poseStack.translate(0, 0, .1);
+        collector.submitCustomGeometry(poseStack, RenderTypes.entityTranslucentEmissive(SOLID),
+                (pose, buffer) -> drawSegments(state.segments, pose.pose(), buffer, .3f, .3f, 0, 156, 255, 30));
+        collector.submitCustomGeometry(poseStack, RenderTypes.entityTranslucentEmissive(SOLID),
+                (pose, buffer) -> drawSegments(state.segments, pose.pose(), buffer, .06f, .06f, 255, 255, 255, 255));
         poseStack.popPose();
-        super.render(entity, yaw, partialTicks, poseStack, bufferSource, light);
+        super.submit(state, poseStack, collector, camera);
     }
 
-    public void drawHull(Vec3 from, Vec3 to, float width, float height, PoseStack.Pose pose, VertexConsumer consumer, int r, int g, int b, int a) {
-        //Bottom
-        drawQuad(from.subtract(0, height * .5f, 0), to.subtract(0, height * .5f, 0), width, 0, pose, consumer, r, g, b, a);
-        //Top
-        drawQuad(from.add(0, height * .5f, 0), to.add(0, height * .5f, 0), width, 0, pose, consumer, r, g, b, a);
-        //Left
-        drawQuad(from.subtract(width * .5f, 0, 0), to.subtract(width * .5f, 0, 0), 0, height, pose, consumer, r, g, b, a);
-        //Right
-        drawQuad(from.add(width * .5f, 0, 0), to.add(width * .5f, 0, 0), 0, height, pose, consumer, r, g, b, a);
+    private static void drawSegments(List<Vec3> segments, Matrix4f matrix, VertexConsumer consumer,
+                                     float width, float height, int r, int g, int b, int a) {
+        for (int i = 0; i < segments.size() - 1; i += 2) {
+            Vec3 from = segments.get(i);
+            Vec3 to = segments.get(i + 1);
+            drawQuad(from.subtract(0, height * .5f, 0), to.subtract(0, height * .5f, 0), width, matrix, consumer, r, g, b, a);
+            drawQuad(from.add(0, height * .5f, 0), to.add(0, height * .5f, 0), width, matrix, consumer, r, g, b, a);
+            drawQuad(from.subtract(width * .5f, 0, 0), to.subtract(width * .5f, 0, 0), height, matrix, consumer, r, g, b, a);
+            drawQuad(from.add(width * .5f, 0, 0), to.add(width * .5f, 0, 0), height, matrix, consumer, r, g, b, a);
+        }
     }
 
-    public void drawQuad(Vec3 from, Vec3 to, float width, float height, PoseStack.Pose pose, VertexConsumer consumer, int r, int g, int b, int a) {
-        Matrix4f poseMatrix = pose.pose();
-        Matrix3f normalMatrix = pose.normal();
-
-        //to = new Vec3(1, 0, 10);
-        float halfWidth = width * .5f;
-        float halfHeight = height * .5f;
-        //float height = (float) (Math.random() * .25f) + .25f;
-        consumer.addVertex(poseMatrix, (float) from.x - halfWidth, (float) from.y - halfHeight, (float) from.z).setColor(r, g, b, a).setUv(0f, 1f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(240).setNormal(0f, 1f, 0f);
-        consumer.addVertex(poseMatrix, (float) from.x + halfWidth, (float) from.y + halfHeight, (float) from.z).setColor(r, g, b, a).setUv(1f, 1f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(240).setNormal(0f, 1f, 0f);
-        consumer.addVertex(poseMatrix, (float) to.x + halfWidth, (float) to.y + halfHeight, (float) to.z).setColor(r, g, b, a).setUv(1f, 0f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(240).setNormal(0f, 1f, 0f);
-        consumer.addVertex(poseMatrix, (float) to.x - halfWidth, (float) to.y - halfHeight, (float) to.z).setColor(r, g, b, a).setUv(0f, 0f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(240).setNormal(0f, 1f, 0f);
-    }
-
-    @Override
-    public ResourceLocation getTextureLocation(ElectrocuteProjectile p_115264_) {
-        //return TEXTURES[(int) (Math.random() * 4)];
-        return SOLID;
+    private static void drawQuad(Vec3 from, Vec3 to, float width, Matrix4f matrix, VertexConsumer consumer,
+                                 int r, int g, int b, int a) {
+        float half = width * .5f;
+        consumer.addVertex(matrix, (float)from.x - half, (float)from.y - half, (float)from.z).setColor(r, g, b, a).setUv(0, 1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(240).setNormal(0, 1, 0);
+        consumer.addVertex(matrix, (float)from.x + half, (float)from.y + half, (float)from.z).setColor(r, g, b, a).setUv(1, 1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(240).setNormal(0, 1, 0);
+        consumer.addVertex(matrix, (float)to.x + half, (float)to.y + half, (float)to.z).setColor(r, g, b, a).setUv(1, 0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(240).setNormal(0, 1, 0);
+        consumer.addVertex(matrix, (float)to.x - half, (float)to.y - half, (float)to.z).setColor(r, g, b, a).setUv(0, 0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(240).setNormal(0, 1, 0);
     }
 }

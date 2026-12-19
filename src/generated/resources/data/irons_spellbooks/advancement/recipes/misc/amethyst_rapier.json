@@ -1,32 +1,32 @@
 {
-  "parent": "minecraft:recipes/root",
-  "criteria": {
-    "has_parts": {
-      "conditions": {
-        "items": [
-          {
-            "items": "irons_spellbooks:weapon_parts"
-          }
-        ]
-      },
-      "trigger": "minecraft:inventory_changed"
-    },
-    "has_the_recipe": {
-      "conditions": {
-        "recipe": "irons_spellbooks:amethyst_rapier"
-      },
-      "trigger": "minecraft:recipe_unlocked"
-    }
-  },
-  "requirements": [
-    [
-      "has_the_recipe",
-      "has_parts"
-    ]
-  ],
-  "rewards": {
-    "recipes": [
-      "irons_spellbooks:amethyst_rapier"
-    ]
-  }
+    "parent":  "minecraft:recipes/root",
+    "criteria":  {
+                     "has_parts":  {
+                                       "conditions":  {
+                                                          "items":  [
+                                                                        {
+                                                                            "items":  "irons_spellbooks:weapon_parts"
+                                                                        }
+                                                                    ]
+                                                      },
+                                       "trigger":  "minecraft:inventory_changed"
+                                   },
+                     "has_the_recipe":  {
+                                            "conditions":  {
+                                                               "recipes":  "irons_spellbooks:amethyst_rapier"
+                                                           },
+                                            "trigger":  "minecraft:recipe_unlocked"
+                                        }
+                 },
+    "requirements":  [
+                         [
+                             "has_the_recipe",
+                             "has_parts"
+                         ]
+                     ],
+    "rewards":  {
+                    "recipes":  [
+                                    "irons_spellbooks:amethyst_rapier"
+                                ]
+                }
 }

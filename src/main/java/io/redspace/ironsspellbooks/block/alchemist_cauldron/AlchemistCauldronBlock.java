@@ -1,6 +1,6 @@
 package io.redspace.ironsspellbooks.block.alchemist_cauldron;
 
-import com.mojang.serialization.MapCodec;
+
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
 import io.redspace.ironsspellbooks.damage.DamageSources;
 import io.redspace.ironsspellbooks.damage.ISSDamageTypes;
@@ -9,8 +9,10 @@ import io.redspace.ironsspellbooks.registries.FluidRegistry;
 import io.redspace.ironsspellbooks.util.ParticleHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.InsideBlockEffectApplier;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
@@ -30,13 +32,13 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 public class AlchemistCauldronBlock extends BaseEntityBlock {
     public AlchemistCauldronBlock() {
-        super(Properties.ofFullCopy(Blocks.CAULDRON).lightLevel((blockState) -> 3));
+        super(io.redspace.ironsspellbooks.util.BlockRegistrationProperties.withId("alchemist_cauldron", Properties.ofFullCopy(Blocks.CAULDRON).lightLevel((blockState) -> 3)));
     }
 
     //    private static final VoxelShape INSIDE = box(2, 4, 2, 14, 16, 14);
@@ -57,7 +59,7 @@ public class AlchemistCauldronBlock extends BaseEntityBlock {
 
     @javax.annotation.Nullable
     protected static <T extends BlockEntity> BlockEntityTicker<T> createTicker(Level pLevel, BlockEntityType<T> pServerType, BlockEntityType<? extends AlchemistCauldronTile> pClientType) {
-        return pLevel.isClientSide ? null : createTickerHelper(pServerType, pClientType, AlchemistCauldronTile::serverTick);
+        return pLevel.isClientSide() ? null : createTickerHelper(pServerType, pClientType, AlchemistCauldronTile::serverTick);
     }
 
     public VoxelShape getShape(BlockState pState, BlockGetter pLevel, BlockPos pPos, CollisionContext pContext) {
@@ -65,7 +67,7 @@ public class AlchemistCauldronBlock extends BaseEntityBlock {
     }
 
     @Override
-    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult blockHitResult) {
+    protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult blockHitResult) {
         if (level.getBlockEntity(pos) instanceof AlchemistCauldronTile tile) {
             return tile.handleUse(level.getBlockState(pos), level, pos, player, hand);
         }
@@ -73,20 +75,27 @@ public class AlchemistCauldronBlock extends BaseEntityBlock {
     }
 
     @Override
-    public void entityInside(BlockState blockState, Level level, BlockPos pos, Entity entity) {
-        if (entity instanceof ItemEntity itemEntity && itemEntity.isAlive() && !level.isClientSide
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        if (level.getBlockEntity(pos) instanceof AlchemistCauldronTile tile) {
+            return tile.handleUse(level.getBlockState(pos), level, pos, player, InteractionHand.MAIN_HAND);
+        }
+        return InteractionResult.PASS;
+    }
+    @Override
+    public void entityInside(BlockState blockState, Level level, BlockPos pos, Entity entity, InsideBlockEffectApplier effectApplier, boolean isPrecise) {
+        if (entity instanceof ItemEntity itemEntity && itemEntity.isAlive() && !level.isClientSide()
                 && level.getBlockEntity(pos) instanceof AlchemistCauldronTile cauldronTile) {
             cauldronTile.acceptDroppedItem(itemEntity);
         }
         if (entity.tickCount % 20 == 0) {
             if (level.getBlockEntity(pos) instanceof AlchemistCauldronTile cauldronTile) {
-                if (entity instanceof LivingEntity livingEntity && livingEntity.hurt(DamageSources.get(level, ISSDamageTypes.CAULDRON), 2) && !livingEntity.level.isClientSide()) {
+                if (entity instanceof LivingEntity livingEntity && DamageSources.applyDamage(livingEntity, 2, DamageSources.get(level, ISSDamageTypes.CAULDRON)) && !livingEntity.level().isClientSide()) {
                     MagicManager.spawnParticles(level, ParticleHelper.BLOOD, entity.getX(), entity.getY() + entity.getBbHeight() / 2, entity.getZ(), 20, .05, .05, .05, .1, false);
-                    cauldronTile.fluidInventory.fill(new FluidStack(FluidRegistry.BLOOD, 250), IFluidHandler.FluidAction.EXECUTE);
+                    cauldronTile.fluidInventory.fill(new FluidStack(FluidRegistry.BLOOD, 250), true);
                 }
             }
         }
-        super.entityInside(blockState, level, pos, entity);
+        super.entityInside(blockState, level, pos, entity, effectApplier, isPrecise);
     }
 
     @Nullable
@@ -96,26 +105,14 @@ public class AlchemistCauldronBlock extends BaseEntityBlock {
     }
 
     @Override
-    public void onRemove(BlockState pState, Level pLevel, BlockPos pPos, BlockState pNewState, boolean pIsMoving) {
-        if (pState.getBlock() != pNewState.getBlock()) {
-            BlockEntity blockEntity = pLevel.getBlockEntity(pPos);
-            if (blockEntity instanceof AlchemistCauldronTile cauldronTile) {
-                cauldronTile.drops();
-            }
-        }
-        super.onRemove(pState, pLevel, pPos, pNewState, pIsMoving);
+    protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean movedByPiston) {
+        if (level.getBlockEntity(pos) instanceof AlchemistCauldronTile cauldronTile) cauldronTile.drops();
+        super.affectNeighborsAfterRemoval(state, level, pos, movedByPiston);
     }
 
     @Override
     @SuppressWarnings("deprecation")
     public @NotNull RenderShape getRenderShape(@NotNull BlockState blockState) {
         return RenderShape.MODEL;
-    }
-
-    public static final MapCodec<AlchemistCauldronBlock> CODEC = simpleCodec((t) -> new AlchemistCauldronBlock());
-
-    @Override
-    protected MapCodec<? extends BaseEntityBlock> codec() {
-        return CODEC;
     }
 }

@@ -1,21 +1,17 @@
 {
-  "type": "minecraft:crafting_shaped",
-  "category": "misc",
-  "key": {
-    "F": {
-      "tag": "c:bookshelves"
-    },
-    "R": {
-      "item": "irons_spellbooks:arcane_essence"
-    }
-  },
-  "pattern": [
-    "FFF",
-    "FRF",
-    "FFF"
-  ],
-  "result": {
-    "count": 8,
-    "id": "irons_spellbooks:wisewood_bookshelf"
-  }
+    "type":  "minecraft:crafting_shaped",
+    "category":  "misc",
+    "key":  {
+                "F":  "#c:bookshelves",
+                "R":  "irons_spellbooks:arcane_essence"
+            },
+    "pattern":  [
+                    "FFF",
+                    "FRF",
+                    "FFF"
+                ],
+    "result":  {
+                   "count":  8,
+                   "id":  "irons_spellbooks:wisewood_bookshelf"
+               }
 }

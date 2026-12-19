@@ -1,10 +1,5 @@
 package io.redspace.ironsspellbooks.player;
 
-import dev.kosmx.playerAnim.api.layered.IAnimation;
-import dev.kosmx.playerAnim.api.layered.KeyframeAnimationPlayer;
-import dev.kosmx.playerAnim.api.layered.ModifierLayer;
-import dev.kosmx.playerAnim.minecraftApi.PlayerAnimationAccess;
-import dev.kosmx.playerAnim.minecraftApi.PlayerAnimationRegistry;
 import io.redspace.ironsspellbooks.IronsSpellbooks;
 import io.redspace.ironsspellbooks.api.entity.IMagicEntity;
 import io.redspace.ironsspellbooks.api.magic.MagicData;
@@ -31,7 +26,6 @@ import io.redspace.ironsspellbooks.network.casting.CancelCastPacket;
 import io.redspace.ironsspellbooks.registries.ComponentRegistry;
 import io.redspace.ironsspellbooks.registries.MobEffectRegistry;
 import io.redspace.ironsspellbooks.registries.UpgradeOrbTypeRegistry;
-import io.redspace.ironsspellbooks.render.SpellRenderingHelper;
 import io.redspace.ironsspellbooks.spells.CastingMobAimingData;
 import io.redspace.ironsspellbooks.spells.blood.RayOfSiphoningSpell;
 import io.redspace.ironsspellbooks.spells.ender.RecallSpell;
@@ -51,7 +45,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.network.chat.contents.TranslatableContents;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -66,7 +60,6 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.fml.loading.FMLLoader;
 import net.neoforged.neoforge.client.event.ClientChatReceivedEvent;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
@@ -77,7 +70,7 @@ import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -96,8 +89,7 @@ public class ClientPlayerEvents {
             //it takes +80% Casting Movespeed to reach maximum speed (zero penalty)
             float castingSpeedModifier = (float) event.getEntity().getAttributeValue(AttributeRegistry.CASTING_MOVESPEED);
             float speed = baseCastingSpeed + castingSpeedModifier - 1;
-            event.getInput().forwardImpulse *= speed;
-            event.getInput().leftImpulse *= speed;
+            scaleClientMoveVector(event.getInput(), speed);
         }
     }
 
@@ -116,7 +108,7 @@ public class ClientPlayerEvents {
     @SubscribeEvent
     public static void onPlayerOpenScreen(ScreenEvent.Opening event) {
         if (ClientMagicData.isCasting()) {
-            PacketDistributor.sendToServer(new CancelCastPacket(SpellRegistry.getSpell(ClientMagicData.getCastingSpellId()).getCastType() == CastType.CONTINUOUS));
+            ClientPacketDistributor.sendToServer(new CancelCastPacket(SpellRegistry.getSpell(ClientMagicData.getCastingSpellId()).getCastType() == CastType.CONTINUOUS));
         }
     }
 
@@ -161,13 +153,13 @@ public class ClientPlayerEvents {
                         if (spellData.getCastingSpellId().equals(SpellRegistry.RAY_OF_SIPHONING_SPELL.get().getSpellId())) {
                             HitResult hit;
                             if (entity instanceof Mob mob && MagicData.getPlayerMagicData(mob).getAdditionalCastData() instanceof CastingMobAimingData aimingData) {
-                                hit = RaycastBuilder.begin(entity.level, entity)
+                                hit = RaycastBuilder.begin(entity.level(), entity)
                                         .start(entity.getEyePosition())
                                         .end(entity.getEyePosition().add(aimingData.getForward(entity).scale(RayOfSiphoningSpell.getRange(0))))
                                         .checkForBlocks(true)
                                         .build();
                             } else {
-                                hit = RaycastBuilder.begin(entity.level, entity)
+                                hit = RaycastBuilder.begin(entity.level(), entity)
                                         .range(RayOfSiphoningSpell.getRange(0))
                                         .checkForBlocks(true)
                                         .build();
@@ -180,7 +172,7 @@ public class ClientPlayerEvents {
                                         Utils.getRandomScaled(.2f),
                                         Utils.getRandomScaled(.2f)
                                 );
-                                entity.level.addParticle(ParticleHelper.SIPHON, impact.x + motion.x, impact.y + motion.y, impact.z + motion.z, motion.x, motion.y, motion.z);
+                                entity.level().addParticle(ParticleHelper.SIPHON, impact.x + motion.x, impact.y + motion.y, impact.z + motion.z, motion.x, motion.y, motion.z);
                             }
                         } else if (spellData.getCastingSpellId().equals(SpellRegistry.RECALL_SPELL.get().getSpellId())) {
                             RecallSpell.ambientParticles(livingEntity, spellData);
@@ -202,29 +194,16 @@ public class ClientPlayerEvents {
     }
 
     @SubscribeEvent
-    public static void beforeLivingRender(RenderLivingEvent.Pre<? extends LivingEntity, ? extends EntityModel<? extends LivingEntity>> event) {
+    public static void beforeLivingRender(RenderLivingEvent.Pre<?, ?, ?> event) {
         var player = Minecraft.getInstance().player;
         if (player == null)
             return;
 
-        var livingEntity = event.getEntity();
-        if (livingEntity.hasEffect(MobEffectRegistry.TRUE_INVISIBILITY) && livingEntity.isInvisibleTo(player)) {
+        if (event.getRenderState().isInvisible) {
             event.setCanceled(true);
         }
     }
-
-    @SubscribeEvent
-    public static void afterLivingRender(RenderLivingEvent.Post<? extends LivingEntity, ? extends EntityModel<? extends LivingEntity>> event) {
-        var livingEntity = event.getEntity();
-        if (livingEntity instanceof Player) {
-            var syncedData = ClientMagicData.getSyncedSpellData(livingEntity);
-            if (syncedData.isCasting()) {
-                SpellRenderingHelper.renderSpellHelper(syncedData, livingEntity, event.getPoseStack(), event.getMultiBufferSource(), event.getPartialTick());
-            }
-        }
-    }
-
-    @SubscribeEvent
+@SubscribeEvent
     public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
         MinecraftInstanceHelper.ifPlayerPresent(player -> {
             if (player.getUUID().equals(event.getEntity().getUUID())) {
@@ -394,17 +373,22 @@ public class ClientPlayerEvents {
     private static void handleUpgradeOrbTooltip(ItemStack stack, LocalPlayer player, List<Component> lines, boolean advanced) {
         var upgradeKey = stack.get(ComponentRegistry.UPGRADE_ORB_TYPE);
         if (upgradeKey != null) {
-            var upgrade = UpgradeOrbTypeRegistry.upgradeTypeRegistry(player.registryAccess()).get(upgradeKey.location());
-            if (upgrade == null) {
+            // A missing datapack registry must never crash item tooltip rendering (notably Creative inventory).
+            final java.util.Optional<? extends net.minecraft.core.Holder<io.redspace.ironsspellbooks.item.armor.UpgradeOrbType>> upgradeHolder;
+            try {
+                upgradeHolder = UpgradeOrbTypeRegistry.upgradeTypeRegistry(player.registryAccess()).get(upgradeKey.identifier());
+            } catch (IllegalStateException missingRegistry) {
                 return;
             }
+            if (upgradeHolder.isEmpty()) {
+                return;
+            }
+            var upgrade = upgradeHolder.get().value();
             var newlines = new ArrayList<Component>();
             newlines.add(Component.empty());
             newlines.add(UpgradeOrbItem.TOOLTIP_HEADER);
-            var text =
-                    Component.literal(" ").append(Component.translatable("attribute.modifier.plus." + upgrade.operation().id(),
-                            ItemAttributeModifiers.ATTRIBUTE_MODIFIER_FORMAT.format(upgrade.amount() * (upgrade.operation() == AttributeModifier.Operation.ADD_VALUE ? 1 : 100)),
-                            Component.translatable(upgrade.attribute().value().getDescriptionId())).withStyle(ChatFormatting.BLUE));
+            var text = Component.literal(" " + (upgrade.amount() >= 0 ? "+" : "") + String.format(java.util.Locale.ROOT, "%.2f", upgrade.amount()) + " ")
+                    .append(Component.translatable(upgrade.attribute().value().getDescriptionId())).withStyle(ChatFormatting.BLUE);
             newlines.add(text);
             int i = advanced ? TooltipsUtils.indexOfAdvancedText(lines, stack) : lines.size();
             lines.addAll(i < 0 ? lines.size() : i, newlines);
@@ -448,25 +432,13 @@ public class ClientPlayerEvents {
     @SubscribeEvent
     public static void onChatReceived(ClientChatReceivedEvent event) {
         //Test if it is a player (main or other) and the message
-        if (!FMLLoader.isProduction()) {
-            var str = event.getMessage().getString();
-            if (str.contains("armorstand")) {
-                int id = 0;
-                int i = str.indexOf('[');
-                double[] ad = new double[3];
-                for (int c = 0; c < 100; c++) {
-                    int j = str.indexOf(',', i + 1);
-                    if (j >= 0) {
-                        ad[id++] = Double.parseDouble(str.substring(i + 1, j));
-                    } else {
-                        ad[id] = Double.parseDouble(str.substring(i + 1, str.indexOf(']')));
-                        break;
-                    }
-                    i = j;
-                }
-                CursedArmorStandModel.rightArmPos = ad;
-            }
-
-        }
     }
-}
+    private static void scaleClientMoveVector(net.minecraft.client.player.ClientInput input, float scale) {
+        try {
+            var field = net.minecraft.client.player.ClientInput.class.getDeclaredField("moveVector");
+            field.setAccessible(true);
+            field.set(input, input.getMoveVector().scale(scale));
+        } catch (ReflectiveOperationException | RuntimeException exception) {
+            IronsSpellbooks.LOGGER.warn("Unable to scale client movement input for spell casting.", exception);
+        }
+    }}

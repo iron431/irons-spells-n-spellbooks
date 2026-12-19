@@ -1,5 +1,7 @@
 package io.redspace.ironsspellbooks.entity.spells.ice_block;
 
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
 import io.redspace.ironsspellbooks.api.util.Utils;
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
@@ -26,10 +28,10 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.entity.IEntityWithComplexSpawn;
 import org.jetbrains.annotations.NotNull;
-import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.AnimatableManager;
-import software.bernie.geckolib.util.GeckoLibUtil;
+import com.geckolib.animatable.GeoEntity;
+import com.geckolib.animatable.instance.AnimatableInstanceCache;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.util.GeckoLibUtil;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -83,23 +85,23 @@ public class IceBlockProjectile extends AbstractMagicProjectile implements GeoEn
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag tag) {
+    protected void addAdditionalSaveData(ValueOutput tag) {
         super.addAdditionalSaveData(tag);
         if (this.targetUUID != null) {
-            tag.putUUID("Target", this.targetUUID);
+            io.redspace.ironsspellbooks.util.NbtCompat.putUUID(tag, "Target", this.targetUUID);
         }
         if (this.airTime > 0) {
             tag.putInt("airTime", airTime);
         }
     }
 
-    protected void readAdditionalSaveData(CompoundTag tag) {
+    protected void readAdditionalSaveData(ValueInput tag) {
         super.readAdditionalSaveData(tag);
-        if (tag.hasUUID("Target")) {
-            this.targetUUID = tag.getUUID("Target");
+        if (tag.getIntArray("Target").isPresent() || tag.getString("Target").isPresent()) {
+            this.targetUUID = io.redspace.ironsspellbooks.util.NbtCompat.getUUID(tag, "Target");
         }
-        if (tag.contains("airTime")) {
-            this.airTime = tag.getInt("airTime");
+        if (tag.getInt("airTime").isPresent()) {
+            this.airTime = tag.getIntOr("airTime", 0);
         }
     }
 
@@ -116,7 +118,7 @@ public class IceBlockProjectile extends AbstractMagicProjectile implements GeoEn
     }
 
     private void doFallingDamage(Entity target) {
-        if (level.isClientSide)
+        if (level.isClientSide())
             return;
         if (!canHitEntity(target) || victims.contains(target))
             return;
@@ -202,7 +204,7 @@ public class IceBlockProjectile extends AbstractMagicProjectile implements GeoEn
     private void handleFalling() {
         this.setDeltaMovement(getDeltaMovement().add(0, -.15, 0));
         //server logic only
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             if (onGround()) {
                 doImpactDamage();
                 playSound(SoundRegistry.ICE_BLOCK_IMPACT.get(), 2.5f, .8f + random.nextFloat() * .4f);
@@ -231,7 +233,7 @@ public class IceBlockProjectile extends AbstractMagicProjectile implements GeoEn
     }
 
     @Override
-    public boolean canBeCollidedWith() {
+    public boolean canBeCollidedWith(Entity entity) {
         return true;
     }
 

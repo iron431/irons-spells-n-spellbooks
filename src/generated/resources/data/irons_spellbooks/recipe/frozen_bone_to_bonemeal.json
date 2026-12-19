@@ -1,13 +1,11 @@
 {
-  "type": "minecraft:crafting_shapeless",
-  "category": "misc",
-  "ingredients": [
-    {
-      "item": "irons_spellbooks:frozen_bone"
-    }
-  ],
-  "result": {
-    "count": 3,
-    "id": "minecraft:bone_meal"
-  }
+    "type":  "minecraft:crafting_shapeless",
+    "category":  "misc",
+    "ingredients":  [
+                        "irons_spellbooks:frozen_bone"
+                    ],
+    "result":  {
+                   "count":  3,
+                   "id":  "minecraft:bone_meal"
+               }
 }

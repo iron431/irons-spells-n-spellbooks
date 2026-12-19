@@ -10,42 +10,37 @@ import io.redspace.ironsspellbooks.api.util.RaycastBuilder;
 import io.redspace.ironsspellbooks.capabilities.magic.SyncedSpellData;
 import io.redspace.ironsspellbooks.spells.CastingMobAimingData;
 import io.redspace.ironsspellbooks.spells.blood.RayOfSiphoningSpell;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
-
-@OnlyIn(Dist.CLIENT)
 public class SpellRenderingHelper {
-    public static final ResourceLocation SOLID = IronsSpellbooks.id("textures/entity/ray/solid.png");
-    public static final ResourceLocation BEACON = IronsSpellbooks.id("textures/entity/ray/beacon_beam.png");
-    public static final ResourceLocation STRAIGHT_GLOW = IronsSpellbooks.id("textures/entity/ray/ribbon_glow.png");
-    public static final ResourceLocation TWISTING_GLOW = IronsSpellbooks.id("textures/entity/ray/twisting_glow.png");
+    public static final Identifier SOLID = IronsSpellbooks.id("textures/entity/ray/solid.png");
+    public static final Identifier BEACON = IronsSpellbooks.id("textures/entity/ray/beacon_beam.png");
+    public static final Identifier STRAIGHT_GLOW = IronsSpellbooks.id("textures/entity/ray/ribbon_glow.png");
+    public static final Identifier TWISTING_GLOW = IronsSpellbooks.id("textures/entity/ray/twisting_glow.png");
 
-    public static void renderSpellHelper(SyncedSpellData spellData, LivingEntity castingMob, PoseStack poseStack, MultiBufferSource bufferSource, float partialTicks) {
+    public static void renderSpellHelper(SyncedSpellData spellData, LivingEntity castingMob, PoseStack poseStack, SubmitNodeCollector collector, float partialTicks) {
         if (SpellRegistry.RAY_OF_SIPHONING_SPELL.get().getSpellId().equals(spellData.getCastingSpellId())) {
-            renderRayOfSiphoning(castingMob, poseStack, bufferSource, partialTicks);
+            renderRayOfSiphoning(castingMob, poseStack, collector, partialTicks);
         }
     }
 
-    public static void renderRayOfSiphoning(LivingEntity entity, PoseStack poseStack, MultiBufferSource bufferSource, float partialTicks) {
+    public static void renderRayOfSiphoning(LivingEntity entity, PoseStack poseStack, SubmitNodeCollector collector, float partialTicks) {
 
         poseStack.pushPose();
         poseStack.translate(0, entity.getEyeHeight() * .8f, 0);
 
-        var pose = poseStack.last();
         Vec3 end;
         Vec3 rayEndPos;
         if (entity instanceof Mob mob && MagicData.getPlayerMagicData(mob).getAdditionalCastData() instanceof CastingMobAimingData aimingData) {
-            rayEndPos = RaycastBuilder.begin(entity.level, entity)
+            rayEndPos = RaycastBuilder.begin(entity.level(), entity)
                     .start(entity.getEyePosition())
                     .end(entity.getEyePosition().add(aimingData.getAimPosition(partialTicks).subtract(entity.getEyePosition(partialTicks)).normalize().scale(RayOfSiphoningSpell.getRange(0))))
                     .checkForBlocks(true)
@@ -84,8 +79,9 @@ public class SpellRenderingHelper {
         //angle = atan o/a
         float xRot = (float) Mth.atan2(dy, dxz);
         //IronsSpellbooks.LOGGER.debug("xRot: {}", xRot);
-        poseStack.mulPose(Axis.YP.rotation(-yRot));
-        poseStack.mulPose(Axis.XP.rotation(-xRot));
+        poseStack.mulPose(new Matrix4f().rotation(Axis.YP.rotation(-yRot)));
+        poseStack.mulPose(new Matrix4f().rotation(Axis.XP.rotation(-xRot)));
+        java.util.List<Vec3[]> segments = new java.util.ArrayList<>();
         Vec3 start = Vec3.ZERO;
         for (float j = 1; j <= distance; j += .5f) {
             Vec3 wiggle = new Vec3(
@@ -93,18 +89,21 @@ public class SpellRenderingHelper {
                     Mth.sin(deltaTicks * .8f + 100) * .02f,
                     Mth.cos(deltaTicks * .8f) * .02f
             );
-            //end = dir.scale(Math.min(j, distance)).add(wiggle);
             end = new Vec3(0, 0, Math.min(j, distance)).add(wiggle);
-            VertexConsumer inner = bufferSource.getBuffer(RenderType.entityTranslucent(BEACON, true));
-            drawHull(start, end, radius, radius, pose, inner, r, g, b, a, min, max);
-            //drawHull(start, end, .25f, .25f, pose, outer, r / 2, g / 2, b / 2, a / 2);
-            VertexConsumer outer = bufferSource.getBuffer(RenderType.entityTranslucent(TWISTING_GLOW));
-            drawQuad(start, end, radius * 4f, 0, pose, outer, r, g, b, a, min, max);
-            drawQuad(start, end, 0, radius * 4f, pose, outer, r, g, b, a, min, max);
+            segments.add(new Vec3[]{start, end});
             start = end;
-
         }
-        poseStack.popPose();
+        collector.submitCustomGeometry(poseStack, RenderTypes.entityTranslucent(BEACON), (renderPose, inner) -> {
+            for (Vec3[] segment : segments) {
+                drawHull(segment[0], segment[1], radius, radius, renderPose, inner, r, g, b, a, min, max);
+            }
+        });
+        collector.submitCustomGeometry(poseStack, RenderTypes.entityTranslucent(TWISTING_GLOW), (renderPose, outer) -> {
+            for (Vec3[] segment : segments) {
+                drawQuad(segment[0], segment[1], radius * 4f, 0, renderPose, outer, r, g, b, a, min, max);
+                drawQuad(segment[0], segment[1], 0, radius * 4f, renderPose, outer, r, g, b, a, min, max);
+            }
+        });        poseStack.popPose();
     }
 
     public static void drawHull(Vec3 from, Vec3 to, float width, float height, PoseStack.Pose pose, VertexConsumer consumer, int r, int g, int b, int a, float uvMin, float uvMax) {

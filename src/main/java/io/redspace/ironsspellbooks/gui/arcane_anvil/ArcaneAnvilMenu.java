@@ -30,7 +30,7 @@ import java.util.List;
 
 public class ArcaneAnvilMenu extends ItemCombinerMenu {
     public ArcaneAnvilMenu(int pContainerId, Inventory inventory, ContainerLevelAccess containerLevelAccess) {
-        super(MenuRegistry.ARCANE_ANVIL_MENU.get(), pContainerId, inventory, containerLevelAccess);
+        super(MenuRegistry.ARCANE_ANVIL_MENU.get(), pContainerId, inventory, containerLevelAccess, createSlotDefinition());
     }
 
     private final List<ItemStack> additionalDrops = new ArrayList<>();
@@ -152,7 +152,8 @@ public class ArcaneAnvilMenu extends ItemCombinerMenu {
             else if (modifierItemStack.is(ItemRegistry.SHRIVING_STONE.get())) {
                 result = Utils.handleShriving(baseItemStack);
                 UpgradeData upgradeData = UpgradeData.getUpgradeData(baseItemStack);
-                upgradeData.upgrades().forEach((upgrade, count) -> upgrade.value().containerItem().map(stack -> {
+                upgradeData.upgrades().forEach((upgrade, count) -> upgrade.value().containerItem().map(holder -> {
+                    ItemStack stack = new ItemStack(holder);
                     stack.setCount(count);
                     return stack;
                 }).ifPresent(additionalDrops::add));
@@ -182,13 +183,12 @@ public class ArcaneAnvilMenu extends ItemCombinerMenu {
         resultSlots.setItem(0, result);
     }
 
-    @Override
-    protected ItemCombinerMenuSlotDefinition createInputSlotDefinitions() {
-        return ItemCombinerMenuSlotDefinition.create().withSlot(0, 27, 47, (p_266635_) -> {
-            return true;
-        }).withSlot(1, 76, 47, (p_266634_) -> {
-            return true;
-        }).withResultSlot(2, 134, 47).build();
+    private static ItemCombinerMenuSlotDefinition createSlotDefinition() {
+        return ItemCombinerMenuSlotDefinition.create()
+                .withSlot(0, 27, 47, stack -> true)
+                .withSlot(1, 76, 47, stack -> true)
+                .withResultSlot(2, 134, 47)
+                .build();
     }
 
     @Override

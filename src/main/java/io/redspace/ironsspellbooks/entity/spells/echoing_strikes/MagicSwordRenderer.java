@@ -1,44 +1,55 @@
 package io.redspace.ironsspellbooks.entity.spells.echoing_strikes;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.math.Axis;
+
 import io.redspace.ironsspellbooks.render.RenderHelper;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
-import org.jetbrains.annotations.Nullable;
-import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.cache.object.BakedGeoModel;
-import software.bernie.geckolib.model.GeoModel;
-import software.bernie.geckolib.renderer.GeoEntityRenderer;
-import software.bernie.geckolib.util.Color;
+import com.geckolib.animatable.GeoEntity;
+import com.geckolib.constant.dataticket.DataTicket;
+import com.geckolib.renderer.base.RenderPassInfo;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import io.redspace.ironsspellbooks.entity.mobs.BasicGeoRenderState;
+import com.geckolib.model.GeoModel;
+import io.redspace.ironsspellbooks.render.SimpleGeoEntityRenderer;
 
 import java.util.function.Supplier;
 
-public class MagicSwordRenderer<T extends Entity & GeoEntity> extends GeoEntityRenderer<T> {
+public class MagicSwordRenderer<T extends Entity & GeoEntity> extends SimpleGeoEntityRenderer<T> {
     public MagicSwordRenderer(EntityRendererProvider.Context renderManager, Supplier<GeoModel<T>> model) {
         super(renderManager, model.get());
     }
 
+    private static final DataTicket<Float> YAW = DataTicket.create("irons_spellbooks:magic_sword_yaw", Float.class);
+    private static final DataTicket<Float> PITCH = DataTicket.create("irons_spellbooks:magic_sword_pitch", Float.class);
+    private static final DataTicket<Float> HEIGHT = DataTicket.create("irons_spellbooks:magic_sword_height", Float.class);
+
     @Override
-    public void preRender(PoseStack poseStack, T entity, BakedGeoModel model, @Nullable MultiBufferSource bufferSource, @Nullable VertexConsumer buffer, boolean isReRender, float partialTicks, int packedLight, int packedOverlay, int colour) {
-        super.preRender(poseStack, entity, model, bufferSource, buffer, isReRender, partialTicks, packedLight, packedOverlay, colour);
-        poseStack.translate(0, entity.getBbHeight() * .5f, 0);
-        poseStack.mulPose(Axis.YP.rotationDegrees(Mth.lerp(partialTicks, entity.yRotO, entity.getYRot())));
-        poseStack.mulPose(Axis.XP.rotationDegrees(-Mth.lerp(partialTicks, entity.xRotO, entity.getXRot())));
+    public void addRenderData(T animatable, Void instance, BasicGeoRenderState state, float partialTick) {
+        super.addRenderData(animatable, instance, state, partialTick);
+        state.addGeckolibData(YAW, Mth.lerp(partialTick, animatable.yRotO, animatable.getYRot()));
+        state.addGeckolibData(PITCH, -Mth.lerp(partialTick, animatable.xRotO, animatable.getXRot()));
+        state.addGeckolibData(HEIGHT, animatable.getBbHeight() * .5f);
     }
 
     @Override
-    public @Nullable RenderType getRenderType(T animatable, ResourceLocation texture, @Nullable MultiBufferSource bufferSource, float partialTick) {
+    public void preRenderPass(RenderPassInfo<BasicGeoRenderState> info, SubmitNodeCollector collector) {
+        var pose = info.poseStack();
+        pose.translate(0, info.getGeckolibData(HEIGHT), 0);
+        pose.rotateDegrees(com.mojang.math.Axis.YP, info.getGeckolibData(YAW));
+        pose.rotateDegrees(com.mojang.math.Axis.XP, info.getGeckolibData(PITCH));
+        super.preRenderPass(info, collector);
+    }
+
+    @Override
+    public RenderType getRenderType(BasicGeoRenderState state, Identifier texture) {
         return RenderHelper.CustomerRenderType.magic(texture);
     }
 
     @Override
-    public Color getRenderColor(T animatable, float partialTick, int packedLight) {
-        return Color.LIGHT_GRAY;
+    public int getRenderColor(T animatable, Void instance, float partialTick) {
+        return 0xFFD3D3D3;
     }
 }

@@ -6,7 +6,7 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "functions": [
+          "modifier": [
             {
               "add": false,
               "count": {
@@ -14,7 +14,7 @@
                 "max": 16.0,
                 "min": 7.0
               },
-              "function": "minecraft:set_count"
+              "type": "minecraft:set_count"
             }
           ],
           "name": "minecraft:gunpowder"
@@ -27,7 +27,7 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "functions": [
+          "modifier": [
             {
               "add": false,
               "count": {
@@ -35,7 +35,7 @@
                 "max": 16.0,
                 "min": 7.0
               },
-              "function": "minecraft:set_count"
+              "type": "minecraft:set_count"
             }
           ],
           "name": "minecraft:charcoal"
@@ -58,9 +58,9 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "functions": [
+          "modifier": [
             {
-              "function": "irons_spellbooks:randomize_ring_enhancement",
+              "type": "irons_spellbooks:randomize_ring_enhancement",
               "spell_filter": {
                 "school": "irons_spellbooks:fire"
               }
@@ -70,9 +70,9 @@
         },
         {
           "type": "minecraft:item",
-          "functions": [
+          "modifier": [
             {
-              "function": "irons_spellbooks:randomize_spell",
+              "type": "irons_spellbooks:randomize_spell",
               "quality": {
                 "type": "minecraft:uniform",
                 "max": 1.0,

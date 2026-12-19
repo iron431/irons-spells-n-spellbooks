@@ -8,8 +8,10 @@ import io.redspace.ironsspellbooks.entity.mobs.wizards.fire_boss.NotIdioticNavig
 import io.redspace.ironsspellbooks.registries.EntityRegistry;
 import io.redspace.ironsspellbooks.registries.ParticleRegistry;
 import net.minecraft.core.BlockPos;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtUtils;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import io.redspace.ironsspellbooks.util.NbtCompat;
+
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -25,14 +27,14 @@ import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
-import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.AnimatableManager;
-import software.bernie.geckolib.animation.AnimationController;
-import software.bernie.geckolib.animation.AnimationState;
-import software.bernie.geckolib.animation.PlayState;
-import software.bernie.geckolib.animation.RawAnimation;
-import software.bernie.geckolib.util.GeckoLibUtil;
+import com.geckolib.animatable.GeoEntity;
+import com.geckolib.animatable.instance.AnimatableInstanceCache;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.AnimationController;
+import com.geckolib.animation.state.AnimationTest;
+import com.geckolib.animation.object.PlayState;
+import com.geckolib.animation.RawAnimation;
+import com.geckolib.util.GeckoLibUtil;
 
 import javax.annotation.Nullable;
 import java.util.UUID;
@@ -43,20 +45,20 @@ public class ScapegoatEntity extends PathfinderMob implements AntiMagicSusceptib
 
         @Override
         public boolean canUse() {
-            return targetPos != null && ScapegoatEntity.this.distanceToSqr(ScapegoatEntity.this.targetPos.getCenter()) > 1.5 * 1.5;
+            return ScapegoatEntity.this.targetPos != null && ScapegoatEntity.this.distanceToSqr(Vec3.atCenterOf(ScapegoatEntity.this.targetPos)) > 1.5 * 1.5;
         }
 
         @Override
         public void tick() {
-            if (targetPos == null) {
+            if (ScapegoatEntity.this.targetPos == null) {
                 // logically impossible
                 return;
             }
             var path = ScapegoatEntity.this.navigation.getPath();
             if (path != null && path.isDone() || (path == null && (pathingDelay-- <= 0 || tickCount < 20))) {
                 pathingDelay = 30;
-                Vec3 flee = ScapegoatEntity.this.targetPos.getCenter();
-//                Vec3 flee = Optional.ofNullable(DefaultRandomPos.getPosTowards(ScapegoatEntity.this, 16, 7, ScapegoatEntity.this.targetPos.getCenter(), 1f)).orElse(ScapegoatEntity.this.targetPos.getCenter());
+                Vec3 flee = Vec3.atCenterOf(ScapegoatEntity.this.targetPos);
+//                Vec3 flee = Optional.ofNullable(DefaultRandomPos.getPosTowards(ScapegoatEntity.this, 16, 7, Vec3.atCenterOf(this.targetPos), 1f)).orElse(Vec3.atCenterOf(this.targetPos));
                 ScapegoatEntity.this.getNavigation().moveTo(flee.x, flee.y, flee.z, 1);
             }
         }
@@ -124,7 +126,7 @@ public class ScapegoatEntity extends PathfinderMob implements AntiMagicSusceptib
         } else if (jumpDelay == 0) {
             jumpDelay = 20;
             this.playSound(SoundEvents.GOAT_DEATH, 2f, 1f + random.nextFloat() * .2f);
-            if (level.isClientSide) {
+            if (level.isClientSide()) {
                 animationToPlay = RawAnimation.begin().thenPlay("scapegoat_run_accent");
             }
         }
@@ -151,9 +153,9 @@ public class ScapegoatEntity extends PathfinderMob implements AntiMagicSusceptib
     }
 
     @Override
-    public boolean hurt(DamageSource source, float amount) {
-        if (!DamageSources.isFriendlyFireBetween(source.getEntity(), this.getOwner()) && super.hurt(source, amount)) {
-            if (level instanceof ServerLevel serverLevel) {
+    public boolean hurtServer(ServerLevel serverLevel, DamageSource source, float amount) {
+        if (!DamageSources.isFriendlyFireBetween(source.getEntity(), this.getOwner()) && super.hurtServer(serverLevel, source, amount)) {
+            if (!serverLevel.isClientSide()) {
                 poofParticles(10, 0.4f);
             }
             return true;
@@ -184,7 +186,7 @@ public class ScapegoatEntity extends PathfinderMob implements AntiMagicSusceptib
     }
 
     public void poofParticles(int amount, float strength) {
-        if (level.isClientSide) return;
+        if (level.isClientSide()) return;
         Vec3 pos = this.getBoundingBox().getCenter();
         MagicManager.spawnParticles(level, ParticleRegistry.FALLING_SPARKLE_PARTICLE.get(), pos.x, pos.y + 0.5, pos.z, amount, .1, .1, .1, .3 * strength, false);
     }
@@ -204,28 +206,26 @@ public class ScapegoatEntity extends PathfinderMob implements AntiMagicSusceptib
     }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag compound) {
-        super.addAdditionalSaveData(compound);
+    protected void addAdditionalSaveData(ValueOutput output) {
+        super.addAdditionalSaveData(output);
         if (this.ownerUUID != null) {
-            compound.putUUID("Owner", this.ownerUUID);
+            NbtCompat.putUUID(output, "Owner", this.ownerUUID);
         }
         if (this.targetPos != null) {
-            compound.put("scapegoat_target", NbtUtils.writeBlockPos(this.targetPos));
+            output.store("scapegoat_target", BlockPos.CODEC, this.targetPos);
         }
         if (durationRemaining > 0) {
-            compound.putInt("duration_remaining", durationRemaining);
+            output.putInt("duration_remaining", durationRemaining);
         }
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag compound) {
-        super.readAdditionalSaveData(compound);
-        if (compound.hasUUID("Owner")) {
-            this.ownerUUID = compound.getUUID("Owner");
-            this.cachedOwner = null;
-        }
-        NbtUtils.readBlockPos(compound, "scapegoat_target").ifPresent(p_325838_ -> this.targetPos = p_325838_);
-        this.durationRemaining = compound.getInt("duration_remaining");
+    protected void readAdditionalSaveData(ValueInput input) {
+        super.readAdditionalSaveData(input);
+        this.ownerUUID = NbtCompat.getUUID(input, "Owner");
+        this.cachedOwner = null;
+        this.targetPos = input.read("scapegoat_target", BlockPos.CODEC).orElse(null);
+        this.durationRemaining = input.getIntOr("duration_remaining", 0);
     }
 
     public static AttributeSupplier.Builder prepareAttributes() {
@@ -243,10 +243,10 @@ public class ScapegoatEntity extends PathfinderMob implements AntiMagicSusceptib
      */
     RawAnimation animationToPlay = null;
 
-    private PlayState animationPredicate(AnimationState<ScapegoatEntity> event) {
-        var controller = event.getController();
+    private PlayState animationPredicate(AnimationTest<ScapegoatEntity> event) {
+        var controller = event.controller();
         if (this.animationToPlay != null) {
-            controller.forceAnimationReset();
+            controller.reset();
             controller.setAnimation(animationToPlay);
             animationToPlay = null;
         }
@@ -255,7 +255,7 @@ public class ScapegoatEntity extends PathfinderMob implements AntiMagicSusceptib
 
     private final RawAnimation ANIMATION = RawAnimation.begin().thenPlay("emerge");
 
-    private final AnimationController controller = new AnimationController(this, "controller", 0, this::animationPredicate);
+    private final AnimationController controller = new AnimationController<>("controller", this::animationPredicate);
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllerRegistrar) {

@@ -1,38 +1,34 @@
 package io.redspace.ironsspellbooks.entity.spells.summoned_weapons;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.geckolib.renderer.base.RenderPassInfo;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import io.redspace.ironsspellbooks.render.RenderHelper;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.resources.ResourceLocation;
-import org.jetbrains.annotations.Nullable;
-import software.bernie.geckolib.cache.object.BakedGeoModel;
-import software.bernie.geckolib.model.GeoModel;
-import software.bernie.geckolib.renderer.GeoEntityRenderer;
-import software.bernie.geckolib.util.Color;
+import net.minecraft.resources.Identifier;
+import com.geckolib.model.GeoModel;
+import io.redspace.ironsspellbooks.render.SimpleGeoEntityRenderer;
 
 import java.util.function.Supplier;
 
-public class SummonedSwordRenderer extends GeoEntityRenderer<SummonedWeaponEntity> {
+public class SummonedSwordRenderer extends SimpleGeoEntityRenderer<SummonedWeaponEntity> {
     public SummonedSwordRenderer(EntityRendererProvider.Context renderManager, Supplier<GeoModel<SummonedWeaponEntity>> model) {
         super(renderManager, model.get());
     }
 
     @Override
-    public void preRender(PoseStack poseStack, SummonedWeaponEntity entity, BakedGeoModel model, @Nullable MultiBufferSource bufferSource, @Nullable VertexConsumer buffer, boolean isReRender, float partialTicks, int packedLight, int packedOverlay, int colour) {
-        super.preRender(poseStack, entity, model, bufferSource, buffer, isReRender, partialTicks, packedLight, packedOverlay, colour);
-        poseStack.translate(0, entity.getBbHeight() * .5f, 0);
+    public void preRenderPass(RenderPassInfo<io.redspace.ironsspellbooks.entity.mobs.BasicGeoRenderState> info, SubmitNodeCollector collector) {
+        info.poseStack().translate(0, info.renderState().boundingBoxHeight * .5f, 0);
+        super.preRenderPass(info, collector);
     }
 
     @Override
-    public @Nullable RenderType getRenderType(SummonedWeaponEntity animatable, ResourceLocation texture, @Nullable MultiBufferSource bufferSource, float partialTick) {
+    public RenderType getRenderType(io.redspace.ironsspellbooks.entity.mobs.BasicGeoRenderState state, Identifier texture) {
         return RenderHelper.CustomerRenderType.magic(texture);
     }
 
     @Override
-    public Color getRenderColor(SummonedWeaponEntity animatable, float partialTick, int packedLight) {
-        return Color.LIGHT_GRAY;
+    public int getRenderColor(SummonedWeaponEntity animatable, Void instance, float partialTick) {
+        return 0xFFD3D3D3;
     }
 }

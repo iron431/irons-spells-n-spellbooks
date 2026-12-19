@@ -66,14 +66,14 @@ public class FieryDaggerSwarmAbilityGoal extends AnimatedActionGoal<FireBossEnti
                         .zRot(Mth.lerp(i / (count - 1f), 0, -Mth.PI))
                         .yRot(yAngle)
                         .add(0, mob.getEyeHeight(), 0);
-                FieryDaggerEntity dagger = new FieryDaggerEntity(mob.level);
+                FieryDaggerEntity dagger = new FieryDaggerEntity(mob.level());
                 dagger.setOwner(mob);
                 dagger.ownerTrack = offset;
                 dagger.setTarget(mob.getTarget());
                 dagger.setPos(pos.add(offset.yRot(mob.getYRot())));
                 dagger.delay = delay + i * 2;
                 dagger.setDamage((float) (mob.getAttributeValue(Attributes.ATTACK_DAMAGE) * .75));
-                mob.level.addFreshEntity(dagger);
+                mob.level().addFreshEntity(dagger);
             }
         }
     }

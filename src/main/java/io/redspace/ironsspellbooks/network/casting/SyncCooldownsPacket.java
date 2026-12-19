@@ -7,14 +7,14 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 import java.util.Map;
 
 public class SyncCooldownsPacket implements CustomPacketPayload {
     private final Map<String, CooldownInstance> spellCooldowns;
-    public static final CustomPacketPayload.Type<SyncCooldownsPacket> TYPE = new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "sync_cooldowns"));
+    public static final CustomPacketPayload.Type<SyncCooldownsPacket> TYPE = new CustomPacketPayload.Type<>(Identifier.fromNamespaceAndPath(IronsSpellbooks.MODID, "sync_cooldowns"));
     public static final StreamCodec<RegistryFriendlyByteBuf, SyncCooldownsPacket> STREAM_CODEC = CustomPacketPayload.codec(SyncCooldownsPacket::write, SyncCooldownsPacket::new);
 
     public static String readSpellID(FriendlyByteBuf buffer) {
@@ -41,11 +41,11 @@ public class SyncCooldownsPacket implements CustomPacketPayload {
     }
 
     public SyncCooldownsPacket(FriendlyByteBuf buf) {
-        this.spellCooldowns = buf.readMap(SyncCooldownsPacket::readSpellID, SyncCooldownsPacket::readCoolDownInstance);
+        this.spellCooldowns = buf.readMap(SyncCooldownsPacket::readSpellID, (buffer, key) -> SyncCooldownsPacket.readCoolDownInstance(buffer));
     }
 
     public void write(FriendlyByteBuf buf) {
-        buf.writeMap(spellCooldowns, SyncCooldownsPacket::writeSpellId, SyncCooldownsPacket::writeCoolDownInstance);
+        buf.writeMap(spellCooldowns, SyncCooldownsPacket::writeSpellId, (buffer, key, value) -> SyncCooldownsPacket.writeCoolDownInstance(buffer, value));
     }
 
     public static void handle(SyncCooldownsPacket packet, IPayloadContext context) {

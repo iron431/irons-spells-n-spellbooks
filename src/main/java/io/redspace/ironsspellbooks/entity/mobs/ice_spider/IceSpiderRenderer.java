@@ -1,34 +1,51 @@
 package io.redspace.ironsspellbooks.entity.mobs.ice_spider;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.geckolib.constant.DataTickets;
+import com.geckolib.constant.dataticket.DataTicket;
+import com.geckolib.renderer.base.RenderPassInfo;
+import com.geckolib.renderer.GeoEntityRenderer;
 import io.redspace.ironsspellbooks.api.util.Utils;
-import net.minecraft.client.renderer.MultiBufferSource;
+import io.redspace.ironsspellbooks.entity.mobs.HumanoidGeoRenderState;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.world.phys.Vec3;
-import org.jetbrains.annotations.Nullable;
+import org.joml.Matrix4f;
 import org.joml.Vector3f;
-import software.bernie.geckolib.cache.object.BakedGeoModel;
-import software.bernie.geckolib.renderer.GeoEntityRenderer;
 
-public class IceSpiderRenderer extends GeoEntityRenderer<IceSpiderEntity> {
-    public IceSpiderRenderer(EntityRendererProvider.Context renderManager) {
-        super(renderManager, new IceSpiderModel());
+public class IceSpiderRenderer extends GeoEntityRenderer<IceSpiderEntity, HumanoidGeoRenderState> {
+    private static final DataTicket<Vec3> NORMAL = DataTicket.create("irons_spellbooks:ice_spider_normal", Vec3.class);
+
+    public IceSpiderRenderer(EntityRendererProvider.Context context) {
+        super(context, new IceSpiderModel());
+    }
+
+@Override
+    public HumanoidGeoRenderState createRenderState(IceSpiderEntity animatable, Void instance) {
+        return new HumanoidGeoRenderState();
+    }
+
+@Override
+    public void addRenderData(IceSpiderEntity animatable, Void instance, HumanoidGeoRenderState state, float partialTick) {
+        super.addRenderData(animatable, instance, state, partialTick);
+        double dx = animatable.getX() - animatable.xo;
+        double dz = animatable.getZ() - animatable.zo;
+        boolean moving = dx * dx + dz * dz > 2.5E-5;
+        state.addGeckolibData(DataTickets.IS_MOVING, moving);
+        state.addGeckolibData(NORMAL, Utils.lerp(partialTick, animatable.lastNormal, animatable.normal));
     }
 
     @Override
-    public void preRender(PoseStack poseStack, IceSpiderEntity entity, BakedGeoModel model, @Nullable MultiBufferSource bufferSource, @Nullable VertexConsumer buffer, boolean isReRender, float partialTick, int packedLight, int packedOverlay, int colour) {
-        super.preRender(poseStack, entity, model, bufferSource, buffer, isReRender, partialTick, packedLight, packedOverlay, colour);
-        Vec3 normal = Utils.lerp(partialTick, entity.lastNormal, entity.normal);
-        poseStack.mulPose(Utils.rotationBetweenVectors(new Vector3f(0, 1, 0), cast(normal)));
+    public void preRenderPass(RenderPassInfo<HumanoidGeoRenderState> info, SubmitNodeCollector collector) {
+        Vec3 normal = info.getGeckolibData(NORMAL);
+        if (normal != null) {
+            Vector3f direction = new Vector3f((float)normal.x, (float)normal.y, (float)normal.z);
+            info.poseStack().mulPose(new Matrix4f().rotation(Utils.rotationBetweenVectors(new Vector3f(0,1,0), direction)));
+        }
+        super.preRenderPass(info, collector);
     }
 
     @Override
-    protected float getDeathMaxRotation(IceSpiderEntity animatable) {
+    protected float getDeathMaxRotation(com.geckolib.renderer.base.GeoRenderState state) {
         return 180f;
-    }
-
-    private Vector3f cast(Vec3 vec3) {
-        return new Vector3f((float) vec3.x, (float) vec3.y, (float) vec3.z);
     }
 }

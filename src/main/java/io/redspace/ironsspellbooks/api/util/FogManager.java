@@ -24,7 +24,7 @@ public class FogManager {
     }
 
     public static void createEvent(Entity entity, FogEvent event) {
-        createEvent(entity.level.dimension(), entity.getUUID(), event);
+        createEvent(entity.level().dimension(), entity.getUUID(), event);
     }
 
     public static void createEvent(ResourceKey<Level> dimension, UUID id, FogEvent event) {
@@ -58,7 +58,7 @@ public class FogManager {
     @SubscribeEvent
     public static void fog(ViewportEvent.ComputeFogColor event) {
         if (Minecraft.getInstance().player != null) {
-            var manager = getManagerFor(Minecraft.getInstance().player.level.dimension());
+            var manager = getManagerFor(Minecraft.getInstance().player.level().dimension());
             if (!manager.fogEvents.isEmpty() || manager.lastEvent != null) {
                 FogEvent fogEvent = manager.fogEvents.isEmpty() ? manager.lastEvent : manager.fogEvents.lastEntry().getValue();
                 float fogRed, fogGreen, fogBlue;

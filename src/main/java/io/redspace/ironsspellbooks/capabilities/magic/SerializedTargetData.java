@@ -55,12 +55,12 @@ public class SerializedTargetData implements ICastDataSerializable {
     @Override
     public CompoundTag serializeNBT(HolderLookup.Provider provider) {
         CompoundTag tag = new CompoundTag();
-        tag.putUUID("target", this.targetUUID);
+        tag.putString("target", this.targetUUID.toString());
         return tag;
     }
 
     @Override
     public void deserializeNBT(HolderLookup.Provider provider, CompoundTag nbt) {
-        this.targetUUID = nbt.getUUID("target");
+        this.targetUUID = java.util.UUID.fromString(nbt.getStringOr("target", ""));
     }
 }

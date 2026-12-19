@@ -17,8 +17,8 @@ public class OverlayRegistry {
 
         event.registerBelow(VanillaGuiLayers.CROSSHAIR, IronsSpellbooks.id("cast_bar"), CastBarOverlay.instance);
         event.registerAbove(VanillaGuiLayers.AIR_LEVEL, IronsSpellbooks.id("mana_overlay"), ManaBarOverlay.instance);
-        event.registerAbove(VanillaGuiLayers.EXPERIENCE_BAR, IronsSpellbooks.id("spell_bar"), SpellBarOverlay.instance);
-        event.registerAbove(VanillaGuiLayers.EXPERIENCE_BAR, IronsSpellbooks.id("recast_bar"), RecastOverlay.instance);
+        event.registerAbove(VanillaGuiLayers.EXPERIENCE_LEVEL, IronsSpellbooks.id("spell_bar"), SpellBarOverlay.instance);
+        event.registerAbove(VanillaGuiLayers.EXPERIENCE_LEVEL, IronsSpellbooks.id("recast_bar"), RecastOverlay.instance);
 
         event.registerAboveAll(IronsSpellbooks.id("spell_wheel"), SpellWheelOverlay.instance);
         event.registerAboveAll(IronsSpellbooks.id("screen_effects"), ScreenEffectsOverlay.instance);

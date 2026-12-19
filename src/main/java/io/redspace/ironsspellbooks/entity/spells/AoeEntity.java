@@ -1,5 +1,7 @@
 package io.redspace.ironsspellbooks.entity.spells;
 
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import io.redspace.ironsspellbooks.api.entity.NoKnockbackProjectile;
 import io.redspace.ironsspellbooks.api.util.Utils;
 import net.minecraft.core.particles.ParticleOptions;
@@ -12,6 +14,7 @@ import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
+import io.redspace.ironsspellbooks.damage.DamageSources;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.fluids.FluidType;
 
@@ -95,7 +98,7 @@ public abstract class AoeEntity extends Projectile implements NoKnockbackProject
     public void tick() {
         super.tick();
         if (tickCount > getDelay()) {
-            if (!level.isClientSide) {
+            if (!level.isClientSide()) {
                 if (tickCount > duration + getDelay()) {
                     discard();
                     return;
@@ -112,7 +115,7 @@ public abstract class AoeEntity extends Projectile implements NoKnockbackProject
     }
 
     protected void checkHits() {
-        if (level.isClientSide)
+        if (level.isClientSide())
             return;
         List<LivingEntity> targets = this.level.getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(this.getInflation().x, this.getInflation().y, this.getInflation().z));
         boolean hit = false;
@@ -146,7 +149,7 @@ public abstract class AoeEntity extends Projectile implements NoKnockbackProject
 
     @Override
     protected boolean canHitEntity(Entity pTarget) {
-        return (getOwner() == null || (pTarget != getOwner() && !getOwner().isAlliedTo(pTarget))) && super.canHitEntity(pTarget);
+        return (getOwner() == null || (pTarget != getOwner() && !getOwner().isAlliedTo(pTarget) && !DamageSources.isTyrosSummonAlly(getOwner(), pTarget))) && super.canHitEntity(pTarget);
     }
 
     /**
@@ -194,7 +197,7 @@ public abstract class AoeEntity extends Projectile implements NoKnockbackProject
     }
 
     public void ambientParticles() {
-        if (!level.isClientSide)
+        if (!level.isClientSide())
             return;
         getParticle().ifPresent(this::ambientParticles);
     }
@@ -232,13 +235,13 @@ public abstract class AoeEntity extends Projectile implements NoKnockbackProject
     }
 
     public void setRadius(float pRadius) {
-        if (!this.level.isClientSide) {
+        if (!this.level.isClientSide()) {
             this.getEntityData().set(DATA_RADIUS, Mth.clamp(pRadius, 0.0F, 32.0F));
         }
     }
 
     public void setDuration(int duration) {
-        if (!this.level.isClientSide) {
+        if (!this.level.isClientSide()) {
             this.duration = duration;
         }
     }
@@ -248,7 +251,7 @@ public abstract class AoeEntity extends Projectile implements NoKnockbackProject
     }
 
     public void setDelay(int delay) {
-        if (!this.level.isClientSide) {
+        if (!this.level.isClientSide()) {
             this.entityData.set(DATA_DELAY, delay);
         }
     }
@@ -286,7 +289,7 @@ public abstract class AoeEntity extends Projectile implements NoKnockbackProject
         return EntityDimensions.scalable(this.getRadius() * 2.0F, 1.2F);
     }
 
-    protected void addAdditionalSaveData(CompoundTag pCompound) {
+    protected void addAdditionalSaveData(ValueOutput pCompound) {
         pCompound.putInt("Age", this.tickCount);
         pCompound.putInt("Duration", this.duration);
         pCompound.putInt("ReapplicationDelay", this.reapplicationDelay);
@@ -302,26 +305,26 @@ public abstract class AoeEntity extends Projectile implements NoKnockbackProject
 
     }
 
-    protected void readAdditionalSaveData(CompoundTag pCompound) {
-        this.tickCount = pCompound.getInt("Age");
-        if (pCompound.getInt("Duration") > 0)
-            this.duration = pCompound.getInt("Duration");
-        if (pCompound.getInt("ReapplicationDelay") > 0)
-            this.reapplicationDelay = pCompound.getInt("ReapplicationDelay");
-        if (pCompound.getInt("Radius") > 0)
-            this.setRadius(pCompound.getFloat("Radius"));
-        if (pCompound.getInt("DurationOnUse") > 0)
-            this.durationOnUse = pCompound.getInt("DurationOnUse");
-        if (pCompound.getInt("RadiusOnUse") > 0)
-            this.radiusOnUse = pCompound.getFloat("RadiusOnUse");
-        if (pCompound.getInt("RadiusPerTick") > 0)
-            this.radiusPerTick = pCompound.getFloat("RadiusPerTick");
-        if (pCompound.getInt("EffectDuration") > 0)
-            this.effectDuration = pCompound.getInt("EffectDuration");
-        if (pCompound.getInt("Delay") > 0)
-            setDelay(pCompound.getInt("Delay"));
-        this.setDamage(pCompound.getFloat("Damage"));
-        if (pCompound.getBoolean("Circular"))
+    protected void readAdditionalSaveData(ValueInput pCompound) {
+        this.tickCount = pCompound.getIntOr("Age", 0);
+        if (pCompound.getIntOr("Duration", 0) > 0)
+            this.duration = pCompound.getIntOr("Duration", 0);
+        if (pCompound.getIntOr("ReapplicationDelay", 0) > 0)
+            this.reapplicationDelay = pCompound.getIntOr("ReapplicationDelay", 0);
+        if (pCompound.getIntOr("Radius", 0) > 0)
+            this.setRadius(pCompound.getFloatOr("Radius", 0f));
+        if (pCompound.getIntOr("DurationOnUse", 0) > 0)
+            this.durationOnUse = pCompound.getIntOr("DurationOnUse", 0);
+        if (pCompound.getIntOr("RadiusOnUse", 0) > 0)
+            this.radiusOnUse = pCompound.getFloatOr("RadiusOnUse", 0f);
+        if (pCompound.getIntOr("RadiusPerTick", 0) > 0)
+            this.radiusPerTick = pCompound.getFloatOr("RadiusPerTick", 0f);
+        if (pCompound.getIntOr("EffectDuration", 0) > 0)
+            this.effectDuration = pCompound.getIntOr("EffectDuration", 0);
+        if (pCompound.getIntOr("Delay", 0) > 0)
+            setDelay(pCompound.getIntOr("Delay", 0));
+        this.setDamage(pCompound.getFloatOr("Damage", 0f));
+        if (pCompound.getBooleanOr("Circular", false))
             setCircular();
 
         super.readAdditionalSaveData(pCompound);

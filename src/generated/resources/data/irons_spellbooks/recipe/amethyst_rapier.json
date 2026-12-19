@@ -1,39 +1,33 @@
 {
-  "type": "minecraft:crafting_shaped",
-  "category": "misc",
-  "key": {
-    "A": {
-      "item": "minecraft:amethyst_shard"
-    },
-    "C": {
-      "item": "minecraft:chain"
-    },
-    "W": {
-      "item": "irons_spellbooks:weapon_parts"
-    }
-  },
-  "pattern": [
-    "  A",
-    "CA ",
-    "WC "
-  ],
-  "result": {
-    "components": {
-      "irons_spellbooks:spell_container": {
-        "data": [
-          {
-            "id": "irons_spellbooks:echoing_strikes",
-            "index": 0,
-            "level": 5,
-            "locked": true
-          }
-        ],
-        "maxSpells": 1,
-        "mustEquip": false,
-        "spellWheel": true
-      }
-    },
-    "count": 1,
-    "id": "irons_spellbooks:amethyst_rapier"
-  }
+    "type":  "minecraft:crafting_shaped",
+    "category":  "misc",
+    "key":  {
+                "A":  "minecraft:amethyst_shard",
+                "C":  "minecraft:iron_chain",
+                "W":  "irons_spellbooks:weapon_parts"
+            },
+    "pattern":  [
+                    "  A",
+                    "CA ",
+                    "WC "
+                ],
+    "result":  {
+                   "components":  {
+                                      "irons_spellbooks:spell_container":  {
+                                                                               "data":  [
+                                                                                            {
+                                                                                                "id":  "irons_spellbooks:echoing_strikes",
+                                                                                                "index":  0,
+                                                                                                "level":  5,
+                                                                                                "locked":  true
+                                                                                            }
+                                                                                        ],
+                                                                               "maxSpells":  1,
+                                                                               "mustEquip":  false,
+                                                                               "spellWheel":  true
+                                                                           }
+                                  },
+                   "count":  1,
+                   "id":  "irons_spellbooks:amethyst_rapier"
+               }
 }

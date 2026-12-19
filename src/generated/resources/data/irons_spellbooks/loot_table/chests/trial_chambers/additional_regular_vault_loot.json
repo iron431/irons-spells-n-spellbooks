@@ -10,9 +10,9 @@
         },
         {
           "type": "minecraft:item",
-          "functions": [
+          "modifier": [
             {
-              "function": "irons_spellbooks:randomize_spell",
+              "type": "irons_spellbooks:randomize_spell",
               "quality": {
                 "type": "minecraft:uniform",
                 "max": 0.75,
@@ -25,7 +25,7 @@
         },
         {
           "type": "minecraft:loot_table",
-          "functions": [
+          "modifier": [
             {
               "add": false,
               "count": {
@@ -33,7 +33,7 @@
                 "max": 2.0,
                 "min": 1.0
               },
-              "function": "minecraft:set_count"
+              "type": "minecraft:set_count"
             }
           ],
           "value": "irons_spellbooks:magic_items/good_ink",
@@ -46,7 +46,7 @@
         },
         {
           "type": "minecraft:item",
-          "functions": [
+          "modifier": [
             {
               "add": false,
               "count": {
@@ -54,7 +54,7 @@
                 "max": 20.0,
                 "min": 10.0
               },
-              "function": "minecraft:set_count"
+              "type": "minecraft:set_count"
             }
           ],
           "name": "irons_spellbooks:arcane_essence",

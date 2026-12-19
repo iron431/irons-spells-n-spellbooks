@@ -32,11 +32,11 @@ public class TeleportationAmuletItem extends SimpleDescriptiveCurio {
 
     private void handleCurse(SlotContext slotContext, ItemStack stack) {
         var entity = slotContext.entity();
-        if (entity != null && !slotContext.entity().level.isClientSide && !canUse(entity)) {
+        if (entity != null && !slotContext.entity().level.isClientSide() && !canUse(entity)) {
             CuriosApi.getCuriosInventory(slotContext.entity()).ifPresent(
                     handler ->
                     {
-                        var equippedStack = handler.getEquippedCurios().getStackInSlot(slotContext.index());
+                        var equippedStack = handler.getStacksHandler(slotContext.identifier()).map(curios -> curios.getStacks().getStackInSlot(slotContext.index())).orElse(ItemStack.EMPTY);
                         if (ItemStack.matches(stack, equippedStack)) {
                             handler.setEquippedCurio(slotContext.identifier(), slotContext.index(), ItemStack.EMPTY);
                             createItemEntity(slotContext.entity().level, stack, slotContext.entity().position());

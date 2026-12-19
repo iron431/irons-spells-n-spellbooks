@@ -1,16 +1,12 @@
 {
-  "type": "minecraft:crafting_shapeless",
-  "category": "misc",
-  "ingredients": [
-    {
-      "item": "minecraft:leather_helmet"
-    },
-    {
-      "item": "irons_spellbooks:arcane_essence"
-    }
-  ],
-  "result": {
-    "count": 1,
-    "id": "irons_spellbooks:wandering_magician_helmet"
-  }
+    "type":  "minecraft:crafting_shapeless",
+    "category":  "misc",
+    "ingredients":  [
+                        "minecraft:leather_helmet",
+                        "irons_spellbooks:arcane_essence"
+                    ],
+    "result":  {
+                   "count":  1,
+                   "id":  "irons_spellbooks:wandering_magician_helmet"
+               }
 }

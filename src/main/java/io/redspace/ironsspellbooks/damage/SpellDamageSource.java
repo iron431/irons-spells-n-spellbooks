@@ -35,7 +35,7 @@ public class SpellDamageSource extends DamageSource {
 
     //TODO: need a better way to get the registry access without going through the level each time
     private static Holder<DamageType> getHolderFromResource(Entity entity, ResourceKey<DamageType> damageTypeResourceKey) {
-        var option = entity.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolder(damageTypeResourceKey);
+        var option = entity.level().registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).get(damageTypeResourceKey);
         if (option.isPresent()) {
             return option.get();
         } else {

@@ -1,4 +1,5 @@
 package io.redspace.ironsspellbooks.item.weapons;
+import net.minecraft.world.InteractionResult;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -11,7 +12,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
+
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -19,6 +20,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.TooltipDisplay;
+import java.util.function.Consumer;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.NotNull;
 
@@ -34,7 +37,7 @@ public class AutoloaderCrossbow extends CrossbowItem {
         super(pProperties);
     }
 
-    public InteractionResultHolder<ItemStack> use(Level pLevel, Player player, InteractionHand pHand) {
+    public InteractionResult use(Level pLevel, Player player, InteractionHand pHand) {
         ItemStack itemstack = player.getItemInHand(pHand);
         //If we are charged, shoot.
         if (isCharged(itemstack)) {
@@ -43,9 +46,9 @@ public class AutoloaderCrossbow extends CrossbowItem {
             if (!player.getProjectile(itemstack).isEmpty()) {
                 startLoading(player, itemstack);
             } else {
-                player.playSound(SoundEvents.ITEM_BREAK, 0.75f, 1.5f);
+                player.playSound(SoundEvents.ITEM_BREAK.value(), 0.75f, 1.5f);
             }
-            return InteractionResultHolder.consume(itemstack);
+            return InteractionResult.CONSUME;
         } else if (isLoading(itemstack)) {
             if (player.isCrouching()) {
                 setLoadingTicks(itemstack, 0);
@@ -53,11 +56,11 @@ public class AutoloaderCrossbow extends CrossbowItem {
             }
         } else if (!player.getProjectile(itemstack).isEmpty()) {
             startLoading(player, itemstack);
-            return InteractionResultHolder.consume(itemstack);
+            return InteractionResult.CONSUME;
         } else {
-            return InteractionResultHolder.fail(itemstack);
+            return InteractionResult.FAIL;
         }
-        return InteractionResultHolder.pass(itemstack);
+        return InteractionResult.PASS;
     }
 
     public static void startLoading(Player player, ItemStack itemstack) {
@@ -66,20 +69,15 @@ public class AutoloaderCrossbow extends CrossbowItem {
     }
 
     @Override
-    public boolean shouldCauseReequipAnimation(ItemStack oldStack, ItemStack newStack, boolean slotChanged) {
-        return slotChanged;
-    }
-
-    @Override
-    public void inventoryTick(@NotNull ItemStack itemstack, @NotNull Level pLevel, @NotNull Entity pEntity, int pSlotId, boolean pIsSelected) {
+    public void inventoryTick(@NotNull ItemStack itemstack, @NotNull net.minecraft.server.level.ServerLevel pLevel, @NotNull Entity pEntity, @NotNull net.minecraft.world.entity.EquipmentSlot pSlotId) {
         handleTicking(itemstack, pLevel, pEntity);
-        super.inventoryTick(itemstack, pLevel, pEntity, pSlotId, pIsSelected);
+        super.inventoryTick(itemstack, pLevel, pEntity, pSlotId);
     }
 
     @Override
     public boolean onEntityItemUpdate(@NotNull ItemStack stack, @NotNull ItemEntity entity) {
         int i = getLoadingTicks(stack);
-        handleTicking(stack, entity.level, entity);
+        handleTicking(stack, entity.level(), entity);
         if (i != getLoadingTicks(stack)) {
             //Force item entity to re-sync to client. a bit of a brute force, but the alternative would be making access transforms on synced entity data's dirty handling. this should be fine.
             ItemStack cloneStack = stack.copy();
@@ -89,7 +87,7 @@ public class AutoloaderCrossbow extends CrossbowItem {
     }
 
     protected static void handleTicking(ItemStack itemStack, Level level, @NotNull Entity entity) {
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             if (isLoading(itemStack)) {
                 int i = getLoadingTicks(itemStack);
                 if (i > (entity instanceof LivingEntity livingEntity ? getChargeDuration(itemStack, livingEntity) : 1.25f * 20 * 3)) {
@@ -132,10 +130,12 @@ public class AutoloaderCrossbow extends CrossbowItem {
     }
 
     @Override
-    public void appendHoverText(ItemStack pStack, TooltipContext context, List<Component> pTooltip, TooltipFlag pFlag) {
-        TooltipsUtils.addShiftTooltip(pTooltip, List.of(
+    public void appendHoverText(ItemStack pStack, TooltipContext context, TooltipDisplay display, Consumer<Component> tooltip, TooltipFlag pFlag) {
+        List<Component> lines = new java.util.ArrayList<>();
+        TooltipsUtils.addShiftTooltip(lines, List.of(
                 Component.translatable("item.irons_spellbooks.autoloader_crossbow.desc").withStyle(ChatFormatting.YELLOW)));
-        super.appendHoverText(pStack, context, pTooltip, pFlag);
+        lines.forEach(tooltip);
+        super.appendHoverText(pStack, context, display, tooltip, pFlag);
     }
 
     public record LoadStateComponent(boolean isLoading, int loadTimestamp) {

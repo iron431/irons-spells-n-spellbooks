@@ -1,5 +1,6 @@
 package io.redspace.ironsspellbooks.command;
 
+import net.minecraft.server.permissions.Permissions;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.BoolArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
@@ -20,7 +21,7 @@ public class CreateDebugWizardCommand {
 
     public static void register(CommandDispatcher<CommandSourceStack> pDispatcher) {
         pDispatcher.register(Commands.literal("createDebugWizard").requires((commandSourceStack) -> {
-            return commandSourceStack.hasPermission(2);
+            return commandSourceStack.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER);
         }).then(Commands.argument("spell", SpellArgument.spellArgument())
                 .then(Commands.argument("spellLevel", IntegerArgumentType.integer(1))
                         .then(Commands.argument("targetsPlayer", BoolArgumentType.bool())
@@ -48,9 +49,9 @@ public class CreateDebugWizardCommand {
 
         var serverPlayer = source.getPlayer();
         if (serverPlayer != null) {
-            var debugWizard = new DebugWizard(EntityRegistry.DEBUG_WIZARD.get(), serverPlayer.level, spell, spellLevel, targetsPlayer, cancelAfterTicks);
+            var debugWizard = new DebugWizard(EntityRegistry.DEBUG_WIZARD.get(), serverPlayer.level(), spell, spellLevel, targetsPlayer, cancelAfterTicks);
             debugWizard.setPos(serverPlayer.position());
-            if (serverPlayer.level.addFreshEntity(debugWizard)) {
+            if (serverPlayer.level().addFreshEntity(debugWizard)) {
                 return 1;
             }
         }

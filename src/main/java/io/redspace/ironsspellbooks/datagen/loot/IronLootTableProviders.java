@@ -2,6 +2,7 @@ package io.redspace.ironsspellbooks.datagen.loot;
 
 import io.redspace.ironsspellbooks.IronsSpellbooks;
 import io.redspace.ironsspellbooks.block.ice_spider_egg.IceSpiderEggBlock;
+import io.redspace.ironslib.statue.block.statue_block.AbstractStatueBlock;
 import io.redspace.ironsspellbooks.loot.RandomizeSpellFunction;
 import io.redspace.ironsspellbooks.loot.SpellFilter;
 import io.redspace.ironsspellbooks.registries.BlockRegistry;
@@ -92,7 +93,13 @@ public class IronLootTableProviders {
             this.add(BlockRegistry.INSCRIPTION_TABLE_BLOCK.get(), block -> this.unconditionalSingleItemTable(block));
             this.add(BlockRegistry.PEDESTAL_BLOCK.get(), block -> this.unconditionalSingleItemTable(block));
             this.add(BlockRegistry.SCROLL_FORGE_BLOCK.get(), block -> this.unconditionalSingleItemTable(block));
-            this.add(BlockRegistry.TYROS_STATUE_BLOCK.get(), block -> this.unconditionalSingleItemTable(block));
+                        this.add(BlockRegistry.TYROS_STATUE_BLOCK.get(), block -> LootTable.lootTable().withPool(LootPool.lootPool()
+                    .when(LootItemBlockStatePropertyCondition.hasBlockStateProperties(block)
+                            .setProperties(StatePropertiesPredicate.Builder.properties()
+                                    .hasProperty(AbstractStatueBlock.X_POS, 0)
+                                    .hasProperty(AbstractStatueBlock.Y_POS, 0)
+                                    .hasProperty(AbstractStatueBlock.Z_POS, 0)))
+                    .add(LootItem.lootTableItem(block))));
             this.add(BlockRegistry.BLOOD_CAULDRON_BLOCK.get(), block -> this.unconditionalSingleItemTable(Items.CAULDRON));
             this.add(BlockRegistry.BOOK_STACK.get(), block -> this.createSingleItemTableWithSilkTouch(block, Items.BOOK, ConstantValue.exactly(3)));
             this.add(BlockRegistry.ARMOR_PILE_BLOCK.get(), block -> LootTable.lootTable().withPool(LootPool.lootPool()

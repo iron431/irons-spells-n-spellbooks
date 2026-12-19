@@ -10,13 +10,13 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 public class CancelCastPacket implements CustomPacketPayload {
     private final boolean triggerCooldown;
-    public static final CustomPacketPayload.Type<CancelCastPacket> TYPE = new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "cancel_cast"));
+    public static final CustomPacketPayload.Type<CancelCastPacket> TYPE = new CustomPacketPayload.Type<>(Identifier.fromNamespaceAndPath(IronsSpellbooks.MODID, "cancel_cast"));
     public static final StreamCodec<RegistryFriendlyByteBuf, CancelCastPacket> STREAM_CODEC = CustomPacketPayload.codec(CancelCastPacket::write, CancelCastPacket::new);
 
     public CancelCastPacket(boolean triggerCooldown) {
@@ -43,7 +43,7 @@ public class CancelCastPacket implements CustomPacketPayload {
                 if (playerMagicData.getCastSource() == CastSource.SCROLL && spellData.getSpell().getCastType() == CastType.CONTINUOUS) {
                     Scroll.attemptRemoveScrollAfterCast(serverPlayer);
                 }
-                playerMagicData.getCastingSpell().getSpell().onServerCastComplete(serverPlayer.level, spellData.getLevel(), serverPlayer, playerMagicData, true);
+                playerMagicData.getCastingSpell().getSpell().onServerCastComplete(serverPlayer.level(), spellData.getLevel(), serverPlayer, playerMagicData, true);
             }
         }
     }

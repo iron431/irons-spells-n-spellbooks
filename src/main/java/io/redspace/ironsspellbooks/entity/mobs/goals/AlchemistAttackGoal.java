@@ -8,10 +8,11 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.component.SwingAnimation;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.projectile.ThrownPotion;
+import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownSplashPotion;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.PotionContents;
@@ -55,7 +56,7 @@ public class AlchemistAttackGoal extends WizardAttackGoal {
         return (AlchemistAttackGoal) super.setIsFlying();
     }
 
-    public static final List<Holder<MobEffect>> ATTACK_POTIONS = List.of(MobEffects.WEAKNESS, MobEffects.BLINDNESS, MobEffects.LEVITATION, MobEffects.MOVEMENT_SLOWDOWN, MobEffects.DIG_SLOWDOWN);
+    public static final List<Holder<MobEffect>> ATTACK_POTIONS = List.of(MobEffects.WEAKNESS, MobEffects.BLINDNESS, MobEffects.LEVITATION, MobEffects.SLOWNESS, MobEffects.MINING_FATIGUE);
 
     @Override
     protected void doSpellAction() {
@@ -68,7 +69,7 @@ public class AlchemistAttackGoal extends WizardAttackGoal {
             if (hasLineOfSight && mob.getRandom().nextFloat() * (attackWeight + supportWeight) > supportWeight) {
                 // We want the potion amplifier to scale with the "difficulty" of our target, with a chunk of randomness. For vanilla players, this will stick to from I-II.
                 int amplifier = (mob.getRandom().nextFloat() < 0.75f ? 0 : 1) + (target.getMaxHealth() > 30 ? (mob.getRandom().nextFloat() < 0.5f ? 0 : 1) : 0);
-                var effect = target.isInvertedHealAndHarm() ? MobEffects.HEAL : MobEffects.HARM;
+                var effect = target.isInvertedHealAndHarm() ? MobEffects.INSTANT_HEALTH : MobEffects.INSTANT_DAMAGE;
                 if (mob.getRandom().nextFloat() < 0.45f) {
                     //Effect, instead of damage
                     for (int i = 0; i < ATTACK_POTIONS.size(); i++) {
@@ -81,12 +82,12 @@ public class AlchemistAttackGoal extends WizardAttackGoal {
                 }
                 //PotionUtils.setCustomEffects(potion, List.of(new MobEffectInstance(effect, effect.isInstantenous() ? 0 : 200, amplifier)));
                 //Utils.setPotion(potion, Potions.WATER); //"Empty" potion skips rendering color. "water" checks for the effect and renders properly
-                potion.set(DataComponents.POTION_CONTENTS, new PotionContents(Potions.WATER).withEffectAdded(new MobEffectInstance(effect, effect.value().isInstantenous() ? 0 : 200, amplifier)));
+                potion.set(DataComponents.POTION_CONTENTS, new PotionContents(Potions.WATER).withEffectAdded(new MobEffectInstance(effect, 1, amplifier)));
             } else {
                 Utils.setPotion(potion, Potions.STRONG_HEALING);
                 targetedEntity = this.mob;
             }
-            ThrownPotion thrownpotion = new ThrownPotion(this.mob.level, this.mob);
+            ThrownSplashPotion thrownpotion = new ThrownSplashPotion(this.mob.level(), this.mob, potion);
             thrownpotion.setItem(potion);
             thrownpotion.setXRot(thrownpotion.getXRot() - -20.0F);
             Vec3 vec3 = targetedEntity.getDeltaMovement();
@@ -96,10 +97,10 @@ public class AlchemistAttackGoal extends WizardAttackGoal {
             double d3 = Math.sqrt(d0 * d0 + d2 * d2);
             thrownpotion.shoot(d0, d1 + d3 * 0.2D, d2, (float) Mth.clampedLerp(0.5f, 1.25f, this.mob.distanceToSqr(targetedEntity) / throwRangeSqr), 8.0F);
             if (!this.mob.isSilent()) {
-                this.mob.level.playSound(null, this.mob.getX(), this.mob.getY(), this.mob.getZ(), SoundEvents.WITCH_THROW, this.mob.getSoundSource(), 1.0F, 0.8F + this.mob.getRandom().nextFloat() * 0.4F);
+                this.mob.level().playSound(null, this.mob.getX(), this.mob.getY(), this.mob.getZ(), SoundEvents.WITCH_THROW, this.mob.getSoundSource(), 1.0F, 0.8F + this.mob.getRandom().nextFloat() * 0.4F);
             }
-            this.mob.level.addFreshEntity(thrownpotion);
-            this.mob.swing(InteractionHand.MAIN_HAND, true);
+            this.mob.level().addFreshEntity(thrownpotion);
+            this.mob.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, true);
         } else {
             super.doSpellAction();
         }

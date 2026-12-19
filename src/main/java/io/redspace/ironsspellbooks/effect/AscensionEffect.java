@@ -1,5 +1,6 @@
 package io.redspace.ironsspellbooks.effect;
 
+import net.minecraft.server.level.ServerLevel;
 import io.redspace.ironsspellbooks.util.ParticleHelper;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.world.effect.MobEffectCategory;
@@ -14,7 +15,7 @@ public class AscensionEffect extends MagicMobEffect implements ISyncedMobEffect 
     }
 
     @Override
-    public boolean applyEffectTick(LivingEntity pLivingEntity, int pAmplifier) {
+    public boolean applyEffectTick(ServerLevel serverLevel, LivingEntity pLivingEntity, int pAmplifier) {
         pLivingEntity.resetFallDistance();
         return true;
     }
@@ -39,7 +40,7 @@ public class AscensionEffect extends MagicMobEffect implements ISyncedMobEffect 
 
     @Override
     public void clientTick(LivingEntity livingEntity, MobEffectInstance instance) {
-        if (livingEntity.level instanceof ClientLevel level) {
+        if (livingEntity.level() instanceof ClientLevel level) {
             ambientParticles(level, livingEntity);
         }
     }

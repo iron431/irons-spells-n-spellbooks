@@ -54,7 +54,6 @@ public class SpellFilter {
             Codec.BOOL.optionalFieldOf("force", false).forGetter(f -> f.force),
             Codec.list(SpellRegistry.REGISTRY.byNameCodec()).fieldOf("spells").forGetter(f -> f.spells)).apply(builder, SpellFilter::new));
 
-    private static final Codec<SpellFilter> NO_FILTER_CODEC = Codec.unit(new SpellFilter());
     public static final Codec<SpellFilter> CODEC = Codec.either(SCHOOL_CODEC, SPELLS_CODEC).xmap(
             Either::unwrap,
             SpellFilter::toEither

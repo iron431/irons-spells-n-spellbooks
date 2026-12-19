@@ -1,81 +1,51 @@
 package io.redspace.ironsspellbooks.entity.spells.ice_tomb;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import io.redspace.ironsspellbooks.IronsSpellbooks;
-import net.minecraft.client.model.EntityModel;
+import io.redspace.ironsspellbooks.render.RenderSubmitUtils;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.*;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderer;
-import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.EntityRendererProvider.Context;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
+import org.joml.Matrix4f;
 
-public class IceTombRenderer extends EntityRenderer<IceTombEntity> {
-
-    public static final ResourceLocation NOCULL = IronsSpellbooks.id("textures/entity/ice_tomb/ice_tomb.png");
-    public static final ResourceLocation CULL = IronsSpellbooks.id("textures/entity/ice_tomb/ice_tomb_cull.png");
-    private final IceTombModel model;
-
-    public IceTombRenderer(EntityRendererProvider.Context pContext) {
-        super(pContext);
-        this.model = new IceTombModel(pContext.bakeLayer(IceTombModel.LAYER_LOCATION));
+public class IceTombRenderer extends EntityRenderer<IceTombEntity, IceTombRenderer.TombRenderState> {
+    public static final Identifier NOCULL=IronsSpellbooks.id("textures/entity/ice_tomb/ice_tomb.png");
+    public static final Identifier CULL=IronsSpellbooks.id("textures/entity/ice_tomb/ice_tomb_cull.png");
+    private final ModelPart model;
+    public static class TombRenderState extends EntityRenderState { public float xScale,yScale,yRot; }
+    public IceTombRenderer(Context context){super(context);model=context.bakeLayer(IceTombModel.LAYER_LOCATION).getChild("model");}
+    @Override public TombRenderState createRenderState(){return new TombRenderState();}
+    @Override public void extractRenderState(IceTombEntity entity,TombRenderState state,float partialTick){
+        super.extractRenderState(entity,state,partialTick);
+        state.yRot=net.minecraft.util.Mth.lerp(partialTick,entity.yRotO,entity.getYRot()); state.xScale=entity.getBbWidth()/entity.getType().getDimensions().width();
+        state.yScale=entity.getBbHeight()/entity.getType().getDimensions().height();
     }
-
-    public void render(IceTombEntity entity, float yaw, float partialTicks, PoseStack poseStack, MultiBufferSource multiBufferSource, int light) {
+    @Override public void submit(TombRenderState state,PoseStack poseStack,SubmitNodeCollector collector,CameraRenderState camera){
         poseStack.pushPose();
-        poseStack.mulPose(Axis.YP.rotationDegrees(-entity.getYRot()));
-        float xScaleFactor = entity.getBbWidth() / entity.getType().getDimensions().width();
-        float yScaleFactor = entity.getBbHeight() / entity.getType().getDimensions().height();
-        poseStack.scale(xScaleFactor, -yScaleFactor, -xScaleFactor);
-        poseStack.translate(0, -1.501, 0);
-        this.model.setupAnim(entity, partialTicks, 0.0F, 0.0F, entity.getYRot(), entity.getXRot());
-        VertexConsumer vertexconsumer = multiBufferSource.getBuffer(RenderType.entityTranslucent(NOCULL));
-        this.model.renderToBuffer(poseStack, vertexconsumer, light, OverlayTexture.NO_OVERLAY, -1);
-        vertexconsumer = multiBufferSource.getBuffer(RenderType.entityTranslucentCull(CULL));
-        this.model.renderToBuffer(poseStack, vertexconsumer, light, OverlayTexture.NO_OVERLAY, -1);
+        poseStack.mulPose(new Matrix4f().rotation(Axis.YP.rotationDegrees(-state.yRot)));
+        poseStack.scale(state.xScale,-state.yScale,-state.xScale);
+        poseStack.translate(0,-1.501,0);
+        RenderSubmitUtils.submitPart(collector,poseStack,RenderTypes.entityTranslucent(NOCULL),model,state.lightCoords,OverlayTexture.NO_OVERLAY,-1);
+        RenderSubmitUtils.submitPart(collector,poseStack,RenderTypes.entityTranslucentCull(CULL),model,state.lightCoords,OverlayTexture.NO_OVERLAY,-1);
         poseStack.popPose();
+        super.submit(state,poseStack,collector,camera);
     }
-
-    @Override
-    public ResourceLocation getTextureLocation(IceTombEntity pEntity) {
-        return NOCULL;
-    }
-
-    public static class IceTombModel extends EntityModel<IceTombEntity> {
-        public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "ice_tomb"), "main");
-        private final ModelPart model;
-
-        public IceTombModel(ModelPart root) {
-            this.model = root.getChild("model");
-        }
-
-        public static LayerDefinition createBodyLayer() {
-            MeshDefinition meshdefinition = new MeshDefinition();
-            PartDefinition partdefinition = meshdefinition.getRoot();
-
-            PartDefinition bb_main = partdefinition.addOrReplaceChild("model", CubeListBuilder.create().texOffs(0, 0).addBox(-8.0F, -36.0F, -8.0F, 16.0F, 36.0F, 16.0F, new CubeDeformation(0.0F))
-                    .texOffs(40, 67).addBox(4.0F, -9.0F, 4.0F, 6.0F, 9.0F, 6.0F, new CubeDeformation(0.0F))
-                    .texOffs(0, 52).addBox(1.0F, -24.0F, -11.0F, 10.0F, 24.0F, 10.0F, new CubeDeformation(0.0F))
-                    .texOffs(64, 0).addBox(-8.0F, -36.0F, -8.0F, 16.0F, 36.0F, 16.0F, new CubeDeformation(-0.01F))
-                    .texOffs(40, 52).addBox(-10.0F, -9.0F, -10.0F, 6.0F, 9.0F, 6.0F, new CubeDeformation(0.0F))
-                    .texOffs(0, 86).addBox(-11.0F, -24.0F, 1.0F, 10.0F, 24.0F, 10.0F, new CubeDeformation(0.0F)), PartPose.offset(0.0F, 24.0F, 0.0F));
-
-            return LayerDefinition.create(meshdefinition, 128, 128);
-        }
-
-        @Override
-        public void renderToBuffer(PoseStack poseStack, VertexConsumer vertexConsumer, int packedLight, int packedOverlay, int pColor) {
-            model.render(poseStack, vertexConsumer, packedLight, packedOverlay, pColor);
-        }
-
-        @Override
-        public void setupAnim(IceTombEntity entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
+    public static class IceTombModel {
+        public static final ModelLayerLocation LAYER_LOCATION=new ModelLayerLocation(Identifier.fromNamespaceAndPath(IronsSpellbooks.MODID,"ice_tomb"),"main");
+        public static LayerDefinition createBodyLayer(){
+            MeshDefinition mesh=new MeshDefinition();PartDefinition root=mesh.getRoot();
+            root.addOrReplaceChild("model",CubeListBuilder.create().texOffs(0,0).addBox(-8,-36,-8,16,36,16).texOffs(40,67).addBox(4,-9,4,6,9,6).texOffs(0,52).addBox(1,-24,-11,10,24,10).texOffs(64,0).addBox(-8,-36,-8,16,36,16,new CubeDeformation(-.01f)).texOffs(40,52).addBox(-10,-9,-10,6,9,6).texOffs(0,86).addBox(-11,-24,1,10,24,10),PartPose.offset(0,24,0));
+            return LayerDefinition.create(mesh,128,128);
         }
     }
 }

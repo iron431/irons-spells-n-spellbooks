@@ -1,13 +1,16 @@
 {
   "type": "irons_spellbooks:append_loot",
-  "conditions": [
-    {
-      "condition": "minecraft:entity_properties",
-      "entity": "this",
-      "predicate": {
-        "type": "minecraft:evoker"
+  "condition": {
+    "type": "minecraft:all_of",
+    "terms": [
+      {
+        "type": "minecraft:entity_properties",
+        "entity": "this",
+        "predicate": {
+          "minecraft:entity_type": "minecraft:evoker"
+        }
       }
-    }
-  ],
+    ]
+  },
   "key": "irons_spellbooks:entities/additional_evoker_loot"
 }

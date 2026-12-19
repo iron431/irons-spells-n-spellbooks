@@ -1,5 +1,7 @@
 package io.redspace.ironsspellbooks.entity.mobs.abstract_spell_casting_mob;
 
+import net.minecraft.server.level.ServerLevel;
+
 import com.google.common.collect.Maps;
 import io.redspace.ironsspellbooks.IronsSpellbooks;
 import io.redspace.ironsspellbooks.api.entity.IMagicEntity;
@@ -17,10 +19,12 @@ import io.redspace.ironsspellbooks.spells.ender.TeleportSpell;
 import io.redspace.ironsspellbooks.spells.fire.BurningDashSpell;
 import io.redspace.ironsspellbooks.util.Log;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
@@ -36,21 +40,21 @@ import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.AnimatableManager;
-import software.bernie.geckolib.animation.AnimationController;
-import software.bernie.geckolib.animation.AnimationState;
-import software.bernie.geckolib.animation.PlayState;
-import software.bernie.geckolib.util.GeckoLibUtil;
+import com.geckolib.animatable.GeoEntity;
+import com.geckolib.animatable.instance.AnimatableInstanceCache;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.AnimationController;
+import com.geckolib.animation.state.AnimationTest;
+import com.geckolib.animation.object.PlayState;
+import com.geckolib.util.GeckoLibUtil;
 
 import javax.annotation.Nullable;
 import java.util.HashMap;
 
 public abstract class AbstractSpellCastingMob extends PathfinderMob implements GeoEntity, IMagicEntity {
-    public static final ResourceLocation modelResource = ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "geo/abstract_casting_mob.geo.json");
-    public static final ResourceLocation textureResource = ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "textures/entity/abstract_casting_mob/abstract_casting_mob.png");
-    public static final ResourceLocation animationInstantCast = ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "animations/casting_animations.json");
+    public static final Identifier modelResource = Identifier.fromNamespaceAndPath(IronsSpellbooks.MODID, "geo/abstract_casting_mob");
+    public static final Identifier textureResource = Identifier.fromNamespaceAndPath(IronsSpellbooks.MODID, "textures/entity/abstract_casting_mob/abstract_casting_mob.png");
+    public static final Identifier animationInstantCast = Identifier.fromNamespaceAndPath(IronsSpellbooks.MODID, "casting_animations");
     //private static final EntityDataAccessor<SyncedSpellData> DATA_SPELL = SynchedEntityData.defineId(AbstractSpellCastingMob.class, SyncedSpellData.SYNCED_SPELL_DATA);
     private static final EntityDataAccessor<Boolean> DATA_CANCEL_CAST = SynchedEntityData.defineId(AbstractSpellCastingMob.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> DATA_DRINKING_POTION = SynchedEntityData.defineId(AbstractSpellCastingMob.class, EntityDataSerializers.BOOLEAN);
@@ -66,7 +70,6 @@ public abstract class AbstractSpellCastingMob extends PathfinderMob implements G
     protected AbstractSpellCastingMob(EntityType<? extends PathfinderMob> pEntityType, Level pLevel) {
         super(pEntityType, pLevel);
         playerMagicData.setSyncedData(new SyncedSpellData(this));
-        this.noCulling = true;
         this.lookControl = createLookControl();
     }
 
@@ -133,7 +136,7 @@ public abstract class AbstractSpellCastingMob extends PathfinderMob implements G
     }
 
     public void startDrinkingPotion() {
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             setDrinkingPotion(true);
             drinkTime = 35;
             AttributeInstance attributeinstance = this.getAttribute(Attributes.MOVEMENT_SPEED);
@@ -147,7 +150,7 @@ public abstract class AbstractSpellCastingMob extends PathfinderMob implements G
         this.heal(Math.min(Math.max(10, getMaxHealth() / 10), getMaxHealth() / 4));
         this.getAttribute(Attributes.MOVEMENT_SPEED).removeModifier(SPEED_MODIFIER_DRINKING);
         if (!this.isSilent()) {
-            this.level.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.WITCH_DRINK, this.getSoundSource(), 1.0F, 0.8F + this.random.nextFloat() * 0.4F);
+            this.level.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.WITCH_DRINK, this.getSoundSource(), 1.0F, 0.8F + this.getRandom().nextFloat() * 0.4F);
         }
     }
 
@@ -155,7 +158,7 @@ public abstract class AbstractSpellCastingMob extends PathfinderMob implements G
     public void onSyncedDataUpdated(EntityDataAccessor<?> pKey) {
         super.onSyncedDataUpdated(pKey);
 
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             return;
         }
 
@@ -168,27 +171,30 @@ public abstract class AbstractSpellCastingMob extends PathfinderMob implements G
     }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag pCompound) {
-        super.addAdditionalSaveData(pCompound);
-        playerMagicData.getSyncedData().saveNBTData(pCompound, level.registryAccess());
-        pCompound.putBoolean("usedSpecial", hasUsedSingleAttack);
+    protected void addAdditionalSaveData(ValueOutput output) {
+        super.addAdditionalSaveData(output);
+        CompoundTag syncedData = new CompoundTag();
+        playerMagicData.getSyncedData().saveNBTData(syncedData, level.registryAccess());
+        output.store("synced_spell_data", CompoundTag.CODEC, syncedData);
+        output.putBoolean("usedSpecial", hasUsedSingleAttack);
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag pCompound) {
-        super.readAdditionalSaveData(pCompound);
+    protected void readAdditionalSaveData(ValueInput input) {
+        super.readAdditionalSaveData(input);
         var syncedSpellData = new SyncedSpellData(this);
-        syncedSpellData.loadNBTData(pCompound, level.registryAccess());
+        CompoundTag syncedData = input.read("synced_spell_data", CompoundTag.CODEC).orElseGet(CompoundTag::new);
+        syncedSpellData.loadNBTData(syncedData, level.registryAccess());
         if (syncedSpellData.isCasting()) {
             this.recreateSpell = true;
         }
         playerMagicData.setSyncedData(syncedSpellData);
-        hasUsedSingleAttack = pCompound.getBoolean("usedSpecial");
+        hasUsedSingleAttack = input.getBooleanOr("usedSpecial", false);
     }
 
     public void cancelCast() {
         if (isCasting()) {
-            if (level.isClientSide) {
+            if (level.isClientSide()) {
                 cancelCastAnimation = true;
             } else {
                 //Need to ensure we pass a different value if we want the data to sync
@@ -201,7 +207,7 @@ public abstract class AbstractSpellCastingMob extends PathfinderMob implements G
     }
 
     public void castComplete() {
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             if (castingSpell != null) {
                 castingSpell.getSpell().onServerCastComplete(level, castingSpell.getLevel(), this, playerMagicData, false);
             }
@@ -213,7 +219,7 @@ public abstract class AbstractSpellCastingMob extends PathfinderMob implements G
     }
 
     public void setSyncedSpellData(SyncedSpellData syncedSpellData) {
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             return;
         }
 
@@ -225,13 +231,19 @@ public abstract class AbstractSpellCastingMob extends PathfinderMob implements G
             IronsSpellbooks.LOGGER.debug("ASCM.setSyncedSpellData playerMagicData:{}, priorIsCastingState:{}, spell:{}", playerMagicData, isCasting, castingSpell);
         }
 
+        // Handle the end transition before checking castingSpell: synced data clears
+        // the spell reference on completion, but the animation controller still needs
+        // castComplete() to release its casting/leg animation state.
+        if (!playerMagicData.isCasting() && isCasting) {
+            castComplete();
+            return;
+        }
+
         if (castingSpell == null) {
             return;
         }
 
-        if (!playerMagicData.isCasting() && isCasting) {
-            castComplete();
-        } else if (playerMagicData.isCasting() && !isCasting)/* if (syncedSpellData.getCastingSpellType().getCastType() == CastType.CONTINUOUS)*/ {
+        if (playerMagicData.isCasting() && !isCasting)/* if (syncedSpellData.getCastingSpellType() == CastType.CONTINUOUS)*/ {
             var spell = playerMagicData.getCastingSpell().getSpell();
 
             initiateCastSpell(spell, playerMagicData.getCastingSpellLevel());
@@ -245,8 +257,8 @@ public abstract class AbstractSpellCastingMob extends PathfinderMob implements G
     }
 
     @Override
-    protected void customServerAiStep() {
-        super.customServerAiStep();
+    protected void customServerAiStep(ServerLevel serverLevel) {
+        super.customServerAiStep(serverLevel);
         if (recreateSpell) {
             recreateSpell = false;
             var syncedSpellData = playerMagicData.getSyncedData();
@@ -302,7 +314,7 @@ public abstract class AbstractSpellCastingMob extends PathfinderMob implements G
 
     public void initiateCastSpell(AbstractSpell spell, int spellLevel) {
         if (Log.SPELL_DEBUG) {
-            IronsSpellbooks.LOGGER.debug("ASCM.initiateCastSpell: spellType:{} spellLevel:{}, isClient:{}", spell.getSpellId(), spellLevel, level.isClientSide);
+            IronsSpellbooks.LOGGER.debug("ASCM.initiateCastSpell: spellType:{} spellLevel:{}, isClient:{}", spell.getSpellId(), spellLevel, level.isClientSide());
         }
 
         if (spell == SpellRegistry.none()) {
@@ -310,7 +322,7 @@ public abstract class AbstractSpellCastingMob extends PathfinderMob implements G
             return;
         }
 
-        if (level.isClientSide) {
+        if (level.isClientSide()) {
             cancelCastAnimation = false;
         }
 
@@ -320,9 +332,9 @@ public abstract class AbstractSpellCastingMob extends PathfinderMob implements G
             forceLookAtTarget(getTarget());
         }
 
-        if (!level.isClientSide && !castingSpell.getSpell().checkPreCastConditions(level, spellLevel, this, playerMagicData)) {
+        if (!level.isClientSide() && !castingSpell.getSpell().checkPreCastConditions(level, spellLevel, this, playerMagicData)) {
             if (Log.SPELL_DEBUG) {
-                IronsSpellbooks.LOGGER.debug("ASCM.precastfailed: spellType:{} spellLevel:{}, isClient:{}", spell.getSpellId(), spellLevel, level.isClientSide);
+                IronsSpellbooks.LOGGER.debug("ASCM.precastfailed: spellType:{} spellLevel:{}, isClient:{}", spell.getSpellId(), spellLevel, level.isClientSide());
             }
 
             castingSpell = null;
@@ -342,7 +354,7 @@ public abstract class AbstractSpellCastingMob extends PathfinderMob implements G
 
         playerMagicData.initiateCast(castingSpell.getSpell(), castingSpell.getLevel(), castingSpell.getSpell().getEffectiveCastTime(castingSpell.getLevel(), this), CastSource.MOB, SpellSelectionManager.MAINHAND);
 
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             castingSpell.getSpell().onServerPreCast(level, castingSpell.getLevel(), this, playerMagicData);
         }
     }
@@ -424,9 +436,10 @@ public abstract class AbstractSpellCastingMob extends PathfinderMob implements G
     private AbstractSpell instantCastSpellType = SpellRegistry.none();
     private boolean cancelCastAnimation = false;
     private boolean animatingLegs = false;
-    private final AnimationController animationControllerOtherCast = new AnimationController(this, "other_casting", 0, this::otherCastingPredicate);
-    private final AnimationController animationControllerInstantCast = new AnimationController(this, "instant_casting", 0, this::instantCastingPredicate);
-    private final AnimationController animationControllerLongCast = new AnimationController(this, "long_casting", 0, this::longCastingPredicate);
+    private static int walkDiagnosticSamples = 0;
+    private final AnimationController animationControllerOtherCast = new AnimationController<>("other_casting", 0, this::otherCastingPredicate);
+    private final AnimationController animationControllerInstantCast = new AnimationController<>("instant_casting", 0, this::instantCastingPredicate);
+    private final AnimationController animationControllerLongCast = new AnimationController<>("long_casting", 0, this::longCastingPredicate);
 
     @Override
     public AnimatableInstanceCache getAnimatableInstanceCache() {
@@ -438,7 +451,6 @@ public abstract class AbstractSpellCastingMob extends PathfinderMob implements G
         GeoEntity.super.triggerAnim(controllerName, animName);
     }
 
-    @Override
     public double getBoneResetTime() {
         return 5;
     }
@@ -451,63 +463,118 @@ public abstract class AbstractSpellCastingMob extends PathfinderMob implements G
         //controllerRegistrar.add(new AnimationController(this, "idle", 0, this::idlePredicate));
     }
 
-    private PlayState instantCastingPredicate(AnimationState event) {
+    protected boolean resetCastingControllersWhenStopped() {
+        return false;
+    }
+
+    private PlayState stopCastingController(AnimationController<?> controller) {
+        if (resetCastingControllersWhenStopped()) {
+            controller.reset();
+        }
+        return PlayState.STOP;
+    }
+
+    private PlayState instantCastingPredicate(AnimationTest event) {
+        var controller = event.controller();
         if (cancelCastAnimation) {
-            return PlayState.STOP;
+            animatingLegs = false;
+            lastCastSpellType = SpellRegistry.none();
+            return stopCastingController(controller);
         }
 
-        var controller = event.getController();
-        if (instantCastSpellType != SpellRegistry.none() && controller.getAnimationState() == AnimationController.State.STOPPED) {
+        if (instantCastSpellType != SpellRegistry.none() && io.redspace.ironsspellbooks.util.GeckoCompat.isStopped(controller)) {
             setStartAnimationFromSpell(controller, instantCastSpellType);
             instantCastSpellType = SpellRegistry.none();
+        } else if (instantCastSpellType == SpellRegistry.none() && io.redspace.ironsspellbooks.util.GeckoCompat.isStopped(controller)) {
+            // This controller may be idle while a LONG or CONTINUOUS cast is
+            // active on another controller. Only clear state owned by an instant cast.
+            if (lastCastSpellType == SpellRegistry.none()
+                    || lastCastSpellType.getCastType() == CastType.INSTANT) {
+                animatingLegs = false;
+                lastCastSpellType = SpellRegistry.none();
+            }
+            return stopCastingController(controller);
         }
         return PlayState.CONTINUE;
     }
 
-    private PlayState longCastingPredicate(AnimationState event) {
-        var controller = event.getController();
+    private PlayState longCastingPredicate(AnimationTest event) {
+        var controller = event.controller();
+        boolean controllerStopped = io.redspace.ironsspellbooks.util.GeckoCompat.isStopped(controller);
 
-        if (cancelCastAnimation || (controller.getAnimationState() == AnimationController.State.STOPPED && !(isCasting() && castingSpell != null && castingSpell.getSpell().getCastType() == CastType.LONG))) {
-            return PlayState.STOP;
+        if (cancelCastAnimation) {
+            animatingLegs = false;
+            lastCastSpellType = SpellRegistry.none();
+            return stopCastingController(controller);
         }
 
-        if (isCasting()) {
-            if (controller.getAnimationState() == AnimationController.State.STOPPED) {
-                setStartAnimationFromSpell(controller, castingSpell.getSpell());
+        if (controllerStopped) {
+            if (isCasting()) {
+                if (castingSpell != null && castingSpell.getSpell().getCastType() == CastType.LONG) {
+                    setStartAnimationFromSpell(controller, castingSpell.getSpell());
+                    return PlayState.CONTINUE;
+                }
+
+                // The instant/continuous controller owns the current cast.
+                // Do not erase its shared cast type just because this one is idle.
+                return stopCastingController(controller);
             }
-        } else if (lastCastSpellType.getCastType() == CastType.LONG) {
+
+            // Let pass-style LONG clips finish naturally, then clear their final pose.
+            if (lastCastSpellType == SpellRegistry.none()
+                    || lastCastSpellType.getCastType() == CastType.LONG) {
+                animatingLegs = false;
+                lastCastSpellType = SpellRegistry.none();
+            }
+            return stopCastingController(controller);
+        }
+
+        if (!isCasting() && lastCastSpellType.getCastType() == CastType.LONG) {
             setFinishAnimationFromSpell(controller, lastCastSpellType);
         }
-
         return PlayState.CONTINUE;
     }
 
-    private PlayState otherCastingPredicate(AnimationState event) {
+    private PlayState otherCastingPredicate(AnimationTest event) {
+        var controller = event.controller();
         if (cancelCastAnimation) {
-            return PlayState.STOP;
+            animatingLegs = false;
+            lastCastSpellType = SpellRegistry.none();
+            return stopCastingController(controller);
         }
 
-        var controller = event.getController();
-        if (isCasting() && castingSpell != null && controller.getAnimationState() == AnimationController.State.STOPPED) {
+        if (isCasting() && castingSpell != null) {
             if (castingSpell.getSpell().getCastType() == CastType.CONTINUOUS) {
-                setStartAnimationFromSpell(controller, castingSpell.getSpell());
+                if (io.redspace.ironsspellbooks.util.GeckoCompat.isStopped(controller)) {
+                    setStartAnimationFromSpell(controller, castingSpell.getSpell());
+                }
+                return PlayState.CONTINUE;
+            }
+
+            // Long and instant casts are handled by their dedicated controllers.
+            // Clear a previous continuous-cast pose instead of layering it over those clips.
+            if (resetCastingControllersWhenStopped()) {
+                return stopCastingController(controller);
             }
             return PlayState.CONTINUE;
         }
 
-        if (isCasting()) {
-            return PlayState.CONTINUE;
-        } else {
-            return PlayState.STOP;
+        // The "other" controller owns continuous casts. Long and instant casts
+        // are finalized by their dedicated controllers, which also need
+        // lastCastSpellType to choose the correct finish animation.
+        if (lastCastSpellType.getCastType() != CastType.LONG
+                && lastCastSpellType.getCastType() != CastType.INSTANT) {
+            animatingLegs = false;
+            lastCastSpellType = SpellRegistry.none();
         }
+        return stopCastingController(controller);
     }
-
     private void setStartAnimationFromSpell(AnimationController controller, AbstractSpell spell) {
         spell.getCastStartAnimation().getForMob().ifPresentOrElse(animationBuilder -> {
             if (Log.SPELL_DEBUG) {
                 IronsSpellbooks.LOGGER.debug("ASCM.setStartAnimationFromSpell {}", animationBuilder);
             }
-            controller.forceAnimationReset();
+            controller.reset();
             controller.setAnimation(animationBuilder);
             lastCastSpellType = spell;
             cancelCastAnimation = false;
@@ -517,6 +584,7 @@ public abstract class AbstractSpellCastingMob extends PathfinderMob implements G
                 IronsSpellbooks.LOGGER.debug("ASCM.setStartAnimationFromSpell cancelCastAnimation");
             }
             cancelCastAnimation = true;
+            animatingLegs = false;
         });
     }
 
@@ -529,8 +597,9 @@ public abstract class AbstractSpellCastingMob extends PathfinderMob implements G
             if (Log.SPELL_DEBUG) {
                 IronsSpellbooks.LOGGER.debug("ASCM.setFinishAnimationFromSpell {}", animationBuilder);
             }
-            controller.forceAnimationReset();
+            controller.reset();
             controller.setAnimation(animationBuilder);
+            animatingLegs = spell.getCastFinishAnimation().animatesLegs;
             lastCastSpellType = SpellRegistry.none();
             cancelCastAnimation = false;
         }, () -> {
@@ -538,14 +607,16 @@ public abstract class AbstractSpellCastingMob extends PathfinderMob implements G
                 IronsSpellbooks.LOGGER.debug("ASCM.setFinishAnimationFromSpell cancelCastAnimation");
             }
             cancelCastAnimation = true;
+            animatingLegs = false;
+            lastCastSpellType = SpellRegistry.none();
         });
     }
 
     public boolean isAnimating() {
         return isCasting()
-                || (animationControllerLongCast.getAnimationState() == AnimationController.State.RUNNING)
-                || (animationControllerOtherCast.getAnimationState() == AnimationController.State.RUNNING)
-                || (animationControllerInstantCast.getAnimationState() == AnimationController.State.RUNNING);
+                || (io.redspace.ironsspellbooks.util.GeckoCompat.isRunning(animationControllerLongCast))
+                || (io.redspace.ironsspellbooks.util.GeckoCompat.isRunning(animationControllerOtherCast))
+                || (io.redspace.ironsspellbooks.util.GeckoCompat.isRunning(animationControllerInstantCast));
     }
 
     public boolean shouldBeExtraAnimated() {

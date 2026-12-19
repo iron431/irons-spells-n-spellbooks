@@ -1,22 +1,14 @@
 {
-  "type": "minecraft:crafting_shapeless",
-  "category": "misc",
-  "ingredients": [
-    {
-      "item": "irons_spellbooks:hogskin"
-    },
-    {
-      "item": "irons_spellbooks:hogskin"
-    },
-    {
-      "item": "irons_spellbooks:hogskin"
-    },
-    {
-      "item": "irons_spellbooks:hogskin"
-    }
-  ],
-  "result": {
-    "count": 4,
-    "id": "minecraft:leather"
-  }
+    "type":  "minecraft:crafting_shapeless",
+    "category":  "misc",
+    "ingredients":  [
+                        "irons_spellbooks:hogskin",
+                        "irons_spellbooks:hogskin",
+                        "irons_spellbooks:hogskin",
+                        "irons_spellbooks:hogskin"
+                    ],
+    "result":  {
+                   "count":  4,
+                   "id":  "minecraft:leather"
+               }
 }

@@ -1,8 +1,7 @@
 package io.redspace.ironsspellbooks.gui.overlays;
 
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.client.renderer.RenderPipelines;
+
 import io.redspace.ironsspellbooks.IronsSpellbooks;
 import io.redspace.ironsspellbooks.api.util.Utils;
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
@@ -12,23 +11,20 @@ import io.redspace.ironsspellbooks.util.TooltipsUtils;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.LayeredDraw;
-import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.neoforged.neoforge.client.gui.GuiLayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec2;
-import org.joml.Matrix4f;
 import org.joml.Vector4f;
 
-public class SpellWheelOverlay implements LayeredDraw.Layer {
+public class SpellWheelOverlay implements GuiLayer {
     public static SpellWheelOverlay instance = new SpellWheelOverlay();
 
-    public final static ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "textures/gui/icons.png");
+    public final static Identifier TEXTURE = Identifier.fromNamespaceAndPath(IronsSpellbooks.MODID, "textures/gui/icons.png");
 
     private final Vector4f lineColor = new Vector4f(1f, .85f, .7f, 1f);
     private final Vector4f radialButtonColor = new Vector4f(.04f, .03f, .01f, .6f);
@@ -62,8 +58,9 @@ public class SpellWheelOverlay implements LayeredDraw.Layer {
         Minecraft.getInstance().mouseHandler.grabMouse();
     }
 
-    public void render(GuiGraphics guiHelper, DeltaTracker deltaTracker) {
-        if (Minecraft.getInstance().options.hideGui || Minecraft.getInstance().player.isSpectator() || !active) {
+    public void render(GuiGraphicsExtractor guiHelper, DeltaTracker deltaTracker) {
+        if (ScreenEffectsOverlay.inscriptionTableOpen) return;
+        if (Minecraft.getInstance().player == null || Minecraft.getInstance().player.isSpectator() || !active) {
             return;
         }
         var screenWidth = guiHelper.guiWidth();
@@ -72,7 +69,7 @@ public class SpellWheelOverlay implements LayeredDraw.Layer {
         var minecraft = Minecraft.getInstance();
         Player player = minecraft.player;
 
-        if (player == null || minecraft.screen != null || minecraft.mouseHandler.isMouseGrabbed()) {
+        if (player == null || minecraft.mouseHandler.isMouseGrabbed()) {
             close();
             return;
         }
@@ -84,8 +81,8 @@ public class SpellWheelOverlay implements LayeredDraw.Layer {
             close();
             return;
         }
-        PoseStack poseStack = guiHelper.pose();
-        poseStack.pushPose();
+        var poseStack = guiHelper.pose();
+        poseStack.pushMatrix();
         float guiScale = 1f;
         if (ClientConfigs.SPELL_WHEEL_CONSISTENT_SIZE.get()) {
             float invertedGuiScaleFactor = (float) (1 / minecraft.getWindow().getGuiScale());
@@ -94,8 +91,8 @@ public class SpellWheelOverlay implements LayeredDraw.Layer {
         }
         int centerX = screenWidth / 2;
         int centerY = screenHeight / 2;
-        poseStack.translate(centerX, centerY, 0);
-        poseStack.scale(guiScale, guiScale, 1);
+        poseStack.translate(centerX, centerY);
+        poseStack.scale(new org.joml.Vector2f(guiScale, guiScale));
         centerX = 0;
         centerY = 0;
 
@@ -139,22 +136,22 @@ public class SpellWheelOverlay implements LayeredDraw.Layer {
         var cooldownTicks = MagicManager.getEffectiveSpellCooldown(spell, player, swsm.getSpellSlot(wheelSelection).getCastSource());
         var cooldownTime = Component.translatable("tooltip.irons_spellbooks.cooldown_length_seconds", Utils.timeFromTicks(cooldownTicks, 2)).withStyle(ChatFormatting.YELLOW);
 
-        drawTextBackground(guiHelper, centerX, centerY, ringOuterEdge + textHeight - textTitleMargin - font.lineHeight, textCenterMargin, Math.max(2, info.size()) * font.lineHeight);
-        guiHelper.drawString(font, title, (int) (centerX - font.width(title) / 2), (int) (centerY - (ringOuterEdge + textHeight)), 0xFFFFFF, true);
+        // Text background intentionally omitted: legacy 1.21 quad collapsed to a vertical artifact in 26.3.
+        guiHelper.text(font, title, (int) (centerX - font.width(title) / 2), (int) (centerY - (ringOuterEdge + textHeight)), 0xFFFFFFFF, true);
         int infoHeight = (int) (centerY - (ringOuterEdge + textHeight) + font.lineHeight + textTitleMargin);
-        guiHelper.drawString(font, level, (int) (centerX - font.width(level) - textCenterMargin), infoHeight, 0xFFFFFF, true);
+        guiHelper.text(font, level, (int) (centerX - font.width(level) - textCenterMargin), infoHeight, 0xFFFFFFFF, true);
         if (spell.getManaCost(spellLevel) > 0) {
             infoHeight += font.lineHeight;
-            guiHelper.drawString(font, mana, (int) (centerX - font.width(mana) - textCenterMargin), infoHeight, 0xFFFFFF, true);
+            guiHelper.text(font, mana, (int) (centerX - font.width(mana) - textCenterMargin), infoHeight, 0xFFFFFFFF, true);
         }
         if (cooldownTicks > 0) {
             infoHeight += font.lineHeight;
-            guiHelper.drawString(font, cooldownTime, (int) (centerX - font.width(cooldownTime) - textCenterMargin), infoHeight, 0xFFFFFF, true);
+            guiHelper.text(font, cooldownTime, (int) (centerX - font.width(cooldownTime) - textCenterMargin), infoHeight, 0xFFFFFFFF, true);
         }
 
         for (int i = 0; i < info.size(); i++) {
             var line = info.get(i);
-            guiHelper.drawString(font, line, (int) (centerX + textCenterMargin), (int) (centerY - (ringOuterEdgeMax + textHeight) + font.lineHeight * (i + 1) + textTitleMargin), 0x3be33b, true);
+            guiHelper.text(font, line, (int) (centerX + textCenterMargin), (int) (centerY - (ringOuterEdgeMax + textHeight) + font.lineHeight * (i + 1) + textTitleMargin), 0xFF3BE33B, true);
         }
 
         //Spell Icons
@@ -168,191 +165,155 @@ public class SpellWheelOverlay implements LayeredDraw.Layer {
             var currentSpell = swsm.getSpellData(i);
             if (currentSpell != null) {
                 var texture = currentSpell.getSpell().getSpellIconResource();
-                poseStack.pushPose();
-                poseStack.translate(centerX, centerY, 0);
-                poseStack.scale(scale, scale, scale);
+                poseStack.pushMatrix();
+                poseStack.translate(centerX, centerY);
+                poseStack.scale(new org.joml.Vector2f(scale, scale));
 
                 //Icon
                 int iconWidth = 16 / 2;
                 int borderWidth = 32 / 2;
                 int cdWidth = 16 / 2;
-                guiHelper.blit(texture, (int) locations[i].x - iconWidth, (int) locations[i].y - iconWidth, 0, 0, 16, 16, 16, 16);
+                guiHelper.blit(RenderPipelines.GUI_TEXTURED, texture, (int) locations[i].x - iconWidth, (int) locations[i].y - iconWidth, 0, 0, 16, 16, 16, 16);
                 /*
                 Border
                  */
-                guiHelper.blit(TEXTURE, (int) locations[i].x - borderWidth, (int) locations[i].y - borderWidth, swsm.getSelectionIndex() == i ? 32 : 0, 106, 32, 32);
+                guiHelper.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, (int) locations[i].x - borderWidth, (int) locations[i].y - borderWidth, swsm.getSelectionIndex() == i ? 32 : 0, 106, 32, 32, 256, 256);
                 /*
                 Cooldown
                  */
                 float f = ClientMagicData.getCooldownPercent(currentSpell.getSpell());
                 if (f > 0) {
-                    RenderSystem.enableBlend();
                     int pixels = (int) (16 * f + 1f);
-                    guiHelper.blit(TEXTURE, (int) locations[i].x - cdWidth, (int) locations[i].y + cdWidth - pixels, 47, 87, 16, pixels);
+                    guiHelper.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, (int) locations[i].x - cdWidth, (int) locations[i].y + cdWidth - pixels, 47, 87, 16, pixels, 256, 256);
                 }
-                poseStack.popPose();
+                poseStack.popMatrix();
             }
         }
 
 
-        poseStack.popPose();
+        poseStack.popMatrix();
     }
 
-    private void drawTextBackground(GuiGraphics guiHelper, float centerX, float centerY, float textYOffset, int textCenterMargin, int textHeight) {
-//        guiHelper.fill(0, 0, (int) (centerX * 2), (int) (centerY * 2), 0);
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
-        //final Tesselator tesselator = Tesselator.getInstance();
-        //final BufferBuilder buffer = tesselator.getBuilder();
-        //buffer.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+    private void submitWheelQuad(GuiGraphicsExtractor gui, float[] xy, int[] colors) {
+        var state = ((io.redspace.ironsspellbooks.mixin.GuiGraphicsExtractorAccessor) gui).irons_spellbooks$getGuiRenderState();
+        state.addGuiElement(new SpellWheelQuadRenderState(gui.pose(), xy, colors));
+    }
 
+    private int wheelColor(Vector4f color, float alpha) {
+        int a = Mth.clamp((int) (alpha * 255), 0, 255);
+        int r = Mth.clamp((int) (color.x() * 255), 0, 255);
+        int g = Mth.clamp((int) (color.y() * 255), 0, 255);
+        int b = Mth.clamp((int) (color.z() * 255), 0, 255);
+        return (a << 24) | (r << 16) | (g << 8) | b;
+    }
+
+    private void drawTextBackground(GuiGraphicsExtractor gui, float centerX, float centerY, float textYOffset, int textCenterMargin, int textHeight) {
         centerY = centerY - textYOffset - 2;
         int heightMax = textHeight / 2 + 4;
         int heightMin = 0;
-        int widthMax = 70;
-        int widthMin = 0;
-
-        widthMin = -1;
-        widthMax = 1;
-
-        final VertexConsumer vertexConsumer = guiHelper.bufferSource().getBuffer(RenderType.gui());
-        Matrix4f m = guiHelper.pose().last().pose();
-//        vertexConsumer.addVertex(m, centerX + widthMin, centerY + heightMin, 0f).setColor(radialButtonColor.x(), radialButtonColor.y(), radialButtonColor.z(), 0);
-//        vertexConsumer.addVertex(m, centerX + widthMin, centerY + heightMax, 0f).setColor(radialButtonColor.x(), radialButtonColor.y(), radialButtonColor.z(), radialButtonColor.w());
-//        vertexConsumer.addVertex(m, centerX + widthMax, centerY + heightMax, 0f).setColor(radialButtonColor.x(), radialButtonColor.y(), radialButtonColor.z(), radialButtonColor.w());
-//        vertexConsumer.addVertex(m, centerX + widthMax, centerY + heightMin, 0f).setColor(radialButtonColor.x(), radialButtonColor.y(), radialButtonColor.z(), 0);
-
-        vertexConsumer.addVertex(m, centerX + widthMin, centerY + heightMin + heightMax, 0f).setColor(radialButtonColor.x(), radialButtonColor.y(), radialButtonColor.z(), radialButtonColor.w());
-        vertexConsumer.addVertex(m, centerX + widthMin, centerY + heightMax + heightMax, 0f).setColor(radialButtonColor.x(), radialButtonColor.y(), radialButtonColor.z(), 0);
-        vertexConsumer.addVertex(m, centerX + widthMax, centerY + heightMax + heightMax, 0f).setColor(radialButtonColor.x(), radialButtonColor.y(), radialButtonColor.z(), 0);
-        vertexConsumer.addVertex(m, centerX + widthMax, centerY + heightMin + heightMax, 0f).setColor(radialButtonColor.x(), radialButtonColor.y(), radialButtonColor.z(), radialButtonColor.w());
-        vertexConsumer.addVertex(m, centerX + widthMin, centerY + heightMin, 0f).setColor(radialButtonColor.x(), radialButtonColor.y(), radialButtonColor.z(), 0);
-        vertexConsumer.addVertex(m, centerX + widthMin, centerY + heightMax, 0f).setColor(radialButtonColor.x(), radialButtonColor.y(), radialButtonColor.z(), radialButtonColor.w());
-        vertexConsumer.addVertex(m, centerX + widthMax, centerY + heightMax, 0f).setColor(radialButtonColor.x(), radialButtonColor.y(), radialButtonColor.z(), radialButtonColor.w());
-        vertexConsumer.addVertex(m, centerX + widthMax, centerY + heightMin, 0f).setColor(radialButtonColor.x(), radialButtonColor.y(), radialButtonColor.z(), 0);
-//
-//        buffer.vertex(centerX - widthMax, centerY - heightMax, getBlitOffset()).setColor(radialButtonColor.x(), radialButtonColor.y(), radialButtonColor.z(), 0);
-//        buffer.vertex(centerX - widthMax, centerY - heightMin, getBlitOffset()).setColor(radialButtonColor.x(), radialButtonColor.y(), radialButtonColor.z(), radialButtonColor.w());
-//        buffer.vertex(centerX + widthMin, centerY - heightMin, getBlitOffset()).setColor(radialButtonColor.x(), radialButtonColor.y(), radialButtonColor.z(), radialButtonColor.w());
-//        buffer.vertex(centerX + widthMin, centerY - heightMax, getBlitOffset()).setColor(radialButtonColor.x(), radialButtonColor.y(), radialButtonColor.z(), 0);
-
-
-        //tesselator.end();
-        //FIXME: 1.21: still necessary after removal of buffer builder? still necessary post 1.20 at all?
-        RenderSystem.disableBlend();
+        int widthMin = -1;
+        int widthMax = 1;
+        int opaque = wheelColor(radialButtonColor, radialButtonColor.w());
+        int transparent = wheelColor(radialButtonColor, 0);
+        submitWheelQuad(gui, new float[]{
+                centerX + widthMin, centerY + heightMin + heightMax,
+                centerX + widthMin, centerY + heightMax + heightMax,
+                centerX + widthMax, centerY + heightMax + heightMax,
+                centerX + widthMax, centerY + heightMin + heightMax
+        }, new int[]{opaque, transparent, transparent, opaque});
+        submitWheelQuad(gui, new float[]{
+                centerX + widthMin, centerY + heightMin,
+                centerX + widthMin, centerY + heightMax,
+                centerX + widthMax, centerY + heightMax,
+                centerX + widthMax, centerY + heightMin
+        }, new int[]{transparent, opaque, opaque, transparent});
     }
 
-    private void drawRadialBackgrounds(GuiGraphics guiGraphics, float centerX, float centerY, int selectedSpellIndex) {
+    /** Original 1.21 wheel geometry, submitted as real per-vertex quads to the 26.3 GUI queue. */
+    private void drawRadialBackgrounds(GuiGraphicsExtractor gui, float centerX, float centerY, int selectedSpellIndex) {
         float quarterCircle = Mth.HALF_PI;
         int totalSpellsAvailable = ClientMagicData.getSpellSelectionManager().getSpellCount();
-        int segments;
-        if (totalSpellsAvailable < 6) {
-            segments = totalSpellsAvailable % 2 == 1 ? 15 : 12;
-        } else {
-            segments = totalSpellsAvailable * 2;
-        }
+        int segments = totalSpellsAvailable < 6
+                ? (totalSpellsAvailable % 2 == 1 ? 15 : 12)
+                : totalSpellsAvailable * 2;
         float radiansPerObject = 2 * Mth.PI / segments;
         float radiansPerSpell = 2 * Mth.PI / totalSpellsAvailable;
         ringOuterEdge = Math.max(ringOuterEdgeMin, ringOuterEdgeMax);
+
         for (int i = 0; i < segments; i++) {
-            final float beginRadians = i * radiansPerObject - (quarterCircle + (radiansPerSpell / 2));
-            final float endRadians = (i + 1) * radiansPerObject - (quarterCircle + (radiansPerSpell / 2));
+            float begin = i * radiansPerObject - (quarterCircle + radiansPerSpell / 2);
+            float end = (i + 1) * radiansPerObject - (quarterCircle + radiansPerSpell / 2);
+            float x1Inner = Mth.cos(begin) * ringInnerEdge;
+            float x2Inner = Mth.cos(end) * ringInnerEdge;
+            float y1Inner = Mth.sin(begin) * ringInnerEdge;
+            float y2Inner = Mth.sin(end) * ringInnerEdge;
+            float x1Outer = Mth.cos(begin) * ringOuterEdge;
+            float x2Outer = Mth.cos(end) * ringOuterEdge;
+            float y1Outer = Mth.sin(begin) * ringOuterEdge;
+            float y2Outer = Mth.sin(end) * ringOuterEdge;
 
-            final float x1m1 = Mth.cos(beginRadians) * ringInnerEdge;
-            final float x2m1 = Mth.cos(endRadians) * ringInnerEdge;
-            final float y1m1 = Mth.sin(beginRadians) * ringInnerEdge;
-            final float y2m1 = Mth.sin(endRadians) * ringInnerEdge;
+            boolean highlighted = (i * totalSpellsAvailable) / segments == selectedSpellIndex;
+            Vector4f fill = highlighted ? highlightColor : radialButtonColor;
+            submitWheelQuad(gui, new float[]{
+                    centerX + x1Inner, centerY + y1Inner,
+                    centerX + x2Inner, centerY + y2Inner,
+                    centerX + x2Outer, centerY + y2Outer,
+                    centerX + x1Outer, centerY + y1Outer
+            }, new int[]{
+                    wheelColor(fill, fill.w()), wheelColor(fill, fill.w()),
+                    wheelColor(fill, 0), wheelColor(fill, 0)
+            });
 
-            final float x1m2 = Mth.cos(beginRadians) * ringOuterEdge;
-            final float x2m2 = Mth.cos(endRadians) * ringOuterEdge;
-            final float y1m2 = Mth.sin(beginRadians) * ringOuterEdge;
-            final float y2m2 = Mth.sin(endRadians) * ringOuterEdge;
-
-            boolean isHighlighted = (i * totalSpellsAvailable) / segments == selectedSpellIndex;
-
-            Vector4f color = radialButtonColor;
-            if (isHighlighted) color = highlightColor;
-
-            final VertexConsumer vertexConsumer = guiGraphics.bufferSource().getBuffer(RenderType.gui());
-            final Matrix4f m = guiGraphics.pose().last().pose();
-
-            vertexConsumer.addVertex(m, centerX + x1m1, centerY + y1m1, 0).setColor(color.x(), color.y(), color.z(), color.w());
-            vertexConsumer.addVertex(m, centerX + x2m1, centerY + y2m1, 0).setColor(color.x(), color.y(), color.z(), color.w());
-            vertexConsumer.addVertex(m, centerX + x2m2, centerY + y2m2, 0).setColor(color.x(), color.y(), color.z(), 0);
-            vertexConsumer.addVertex(m, centerX + x1m2, centerY + y1m2, 0).setColor(color.x(), color.y(), color.z(), 0);
-
-            //Category line
-            color = lineColor;
-            float categoryLineWidth = 2;
-            final float categoryLineOuterEdge = ringInnerEdge + categoryLineWidth;
-
-            final float x1m3 = Mth.cos(beginRadians) * categoryLineOuterEdge;
-            final float x2m3 = Mth.cos(endRadians) * categoryLineOuterEdge;
-            final float y1m3 = Mth.sin(beginRadians) * categoryLineOuterEdge;
-            final float y2m3 = Mth.sin(endRadians) * categoryLineOuterEdge;
-
-            vertexConsumer.addVertex(m, centerX + x1m1, centerY + y1m1, 0).setColor(color.x(), color.y(), color.z(), color.w());
-            vertexConsumer.addVertex(m, centerX + x2m1, centerY + y2m1, 0).setColor(color.x(), color.y(), color.z(), color.w());
-            vertexConsumer.addVertex(m, centerX + x2m3, centerY + y2m3, 0).setColor(color.x(), color.y(), color.z(), color.w());
-            vertexConsumer.addVertex(m, centerX + x1m3, centerY + y1m3, 0).setColor(color.x(), color.y(), color.z(), color.w());
-
+            float categoryLineOuterEdge = ringInnerEdge + 2;
+            float x1Line = Mth.cos(begin) * categoryLineOuterEdge;
+            float x2Line = Mth.cos(end) * categoryLineOuterEdge;
+            float y1Line = Mth.sin(begin) * categoryLineOuterEdge;
+            float y2Line = Mth.sin(end) * categoryLineOuterEdge;
+            int line = wheelColor(lineColor, lineColor.w());
+            submitWheelQuad(gui, new float[]{
+                    centerX + x1Inner, centerY + y1Inner,
+                    centerX + x2Inner, centerY + y2Inner,
+                    centerX + x2Line, centerY + y2Line,
+                    centerX + x1Line, centerY + y1Line
+            }, new int[]{line, line, line, line});
         }
     }
 
-    private void drawDividingLines(GuiGraphics guiHelper, float centerX, float centerY) {
+    private void drawDividingLines(GuiGraphicsExtractor gui, float centerX, float centerY) {
         int totalSpellsAvailable = ClientMagicData.getSpellSelectionManager().getSpellCount();
-
-        if (totalSpellsAvailable <= 1)
-            return;
+        if (totalSpellsAvailable <= 1) return;
 
         float quarterCircle = Mth.HALF_PI;
         float radiansPerSpell = 2 * Mth.PI / totalSpellsAvailable;
         ringOuterEdge = Math.max(ringOuterEdgeMin, ringOuterEdgeMax);
-
         for (int i = 0; i < totalSpellsAvailable; i++) {
-            final float closeWidth = 8 * Mth.DEG_TO_RAD;
-            final float farWidth = closeWidth / 4;
-            final float beginCloseRadians = i * radiansPerSpell - (quarterCircle + (radiansPerSpell / 2)) - (closeWidth / 4);
-            final float endCloseRadians = beginCloseRadians + closeWidth;
-            final float beginFarRadians = i * radiansPerSpell - (quarterCircle + (radiansPerSpell / 2)) - (farWidth / 4);
-            final float endFarRadians = beginCloseRadians + farWidth;
+            float closeWidth = 8 * Mth.DEG_TO_RAD;
+            float farWidth = closeWidth / 4;
+            float beginClose = i * radiansPerSpell - (quarterCircle + radiansPerSpell / 2) - (closeWidth / 4);
+            float endClose = beginClose + closeWidth;
+            float beginFar = i * radiansPerSpell - (quarterCircle + radiansPerSpell / 2) - (farWidth / 4);
+            float endFar = beginClose + farWidth;
 
-            final float x1m1 = Mth.cos(beginCloseRadians) * ringInnerEdge;
-            final float x2m1 = Mth.cos(endCloseRadians) * ringInnerEdge;
-            final float y1m1 = Mth.sin(beginCloseRadians) * ringInnerEdge;
-            final float y2m1 = Mth.sin(endCloseRadians) * ringInnerEdge;
-
-            final float x1m2 = Mth.cos(beginFarRadians) * ringOuterEdge * 1.4f;
-            final float x2m2 = Mth.cos(endFarRadians) * ringOuterEdge * 1.4f;
-            final float y1m2 = Mth.sin(beginFarRadians) * ringOuterEdge * 1.4f;
-            final float y2m2 = Mth.sin(endFarRadians) * ringOuterEdge * 1.4f;
-
-            Vector4f color = lineColor;
-            final VertexConsumer vertexConsumer = guiHelper.bufferSource().getBuffer(RenderType.gui());
-            Matrix4f m = guiHelper.pose().last().pose();
-
-            vertexConsumer.addVertex(m, centerX + x1m1, centerY + y1m1, 0).setColor(color.x(), color.y(), color.z(), color.w());
-            vertexConsumer.addVertex(m, centerX + x2m1, centerY + y2m1, 0).setColor(color.x(), color.y(), color.z(), color.w());
-            vertexConsumer.addVertex(m, centerX + x2m2, centerY + y2m2, 0).setColor(color.x(), color.y(), color.z(), 0);
-            vertexConsumer.addVertex(m, centerX + x1m2, centerY + y1m2, 0).setColor(color.x(), color.y(), color.z(), 0);
+            float x1Inner = Mth.cos(beginClose) * ringInnerEdge;
+            float x2Inner = Mth.cos(endClose) * ringInnerEdge;
+            float y1Inner = Mth.sin(beginClose) * ringInnerEdge;
+            float y2Inner = Mth.sin(endClose) * ringInnerEdge;
+            float x1Outer = Mth.cos(beginFar) * ringOuterEdge * 1.4f;
+            float x2Outer = Mth.cos(endFar) * ringOuterEdge * 1.4f;
+            float y1Outer = Mth.sin(beginFar) * ringOuterEdge * 1.4f;
+            float y2Outer = Mth.sin(endFar) * ringOuterEdge * 1.4f;
+            int opaque = wheelColor(lineColor, lineColor.w());
+            int transparent = wheelColor(lineColor, 0);
+            submitWheelQuad(gui, new float[]{
+                    centerX + x1Inner, centerY + y1Inner,
+                    centerX + x2Inner, centerY + y2Inner,
+                    centerX + x2Outer, centerY + y2Outer,
+                    centerX + x1Outer, centerY + y1Outer
+            }, new int[]{opaque, opaque, transparent, transparent});
         }
     }
 
-    private void setOpaqueTexture(ResourceLocation texture) {
-        RenderSystem.setShader(GameRenderer::getPositionTexShader);
-        RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
-        RenderSystem.setShaderTexture(0, texture);
-    }
-
-    private void setTranslucentTexture(ResourceLocation texture) {
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
-        RenderSystem.setShader(GameRenderer::getRendertypeTranslucentShader);
-        RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
-        RenderSystem.setShaderTexture(0, texture);
-    }
-
-    private boolean inTriangle(final double x1, final double y1, final double x2, final double y2,
+private boolean inTriangle(final double x1, final double y1, final double x2, final double y2,
                                final double x3, final double y3, final double x, final double y) {
         final double ab = (x1 - x) * (y2 - y) - (x2 - x) * (y1 - y);
         final double bc = (x2 - x) * (y3 - y) - (x3 - x) * (y2 - y);

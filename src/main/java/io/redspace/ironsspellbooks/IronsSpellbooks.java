@@ -12,14 +12,13 @@ import io.redspace.ironsspellbooks.config.ServerConfigs;
 import io.redspace.ironsspellbooks.registries.*;
 import io.redspace.ironsspellbooks.setup.ModSetup;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.packs.PackLocationInfo;
 import net.minecraft.server.packs.PackSelectionConfig;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.PathPackResources;
-import net.minecraft.server.packs.repository.BuiltInPackSource;
 import net.minecraft.server.packs.repository.Pack;
 import net.minecraft.server.packs.repository.PackSource;
 import net.neoforged.bus.api.IEventBus;
@@ -31,7 +30,7 @@ import net.neoforged.fml.event.lifecycle.InterModEnqueueEvent;
 import net.neoforged.fml.event.lifecycle.InterModProcessEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.AddPackFindersEvent;
-import net.neoforged.neoforge.event.AddReloadListenerEvent;
+import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
 import org.jetbrains.annotations.NotNull;
 import org.slf4j.Logger;
 
@@ -77,31 +76,30 @@ public class IronsSpellbooks {
         MobEffectRegistry.register(modEventBus);
         ParticleRegistry.register(modEventBus);
         SoundRegistry.register(modEventBus);
-        FeatureRegistry.register(modEventBus);
         PotionRegistry.register(modEventBus);
         CommandArgumentRegistry.register(modEventBus);
-        StructureProcessorRegistry.register(modEventBus);
-        StructureElementRegistry.register(modEventBus);
         CreativeTabRegistry.register(modEventBus);
         DataAttachmentRegistry.register(modEventBus);
-        ArmorMaterialRegistry.register(modEventBus);
         ComponentRegistry.register(modEventBus);
         PoiTypeRegistry.register(modEventBus);
         FluidRegistry.register(modEventBus);
         RecipeRegistry.register(modEventBus);
+        FeatureRegistry.register(modEventBus);
+        StructureElementRegistry.register(modEventBus);
+        StructureProcessorRegistry.register(modEventBus);
 
         modEventBus.addListener(this::addPackFinders);
         NeoForge.EVENT_BUS.addListener(this::addServerDataListeners);
 
         //ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, ClientConfigs.SPEC,"irons_spellbooks-client.toml");
-        modContainer.registerConfig(ModConfig.Type.CLIENT, ClientConfigs.SPEC, String.format("%s-client.toml", IronsSpellbooks.MODID));
-        modContainer.registerConfig(ModConfig.Type.SERVER, ServerConfigs.SPEC, String.format("%s-server.toml", IronsSpellbooks.MODID));
+        modContainer.registerConfig(ModConfig.Type.CLIENT, ClientConfigs.SPEC);
+        modContainer.registerConfig(ModConfig.Type.SYNCED, ServerConfigs.SPEC);
 
     }
 
-    public void addServerDataListeners(AddReloadListenerEvent event) {
+    public void addServerDataListeners(AddServerReloadListenersEvent event) {
         SpellConfigManager.INSTANCE = new SpellConfigManager();
-        event.addListener(SpellConfigManager.INSTANCE);
+        event.addListener(IronsSpellbooks.id("spell_config"), SpellConfigManager.INSTANCE);
     }
 
     public void addPackFinders(AddPackFindersEvent event) {
@@ -119,10 +117,20 @@ public class IronsSpellbooks {
     private static void addBuiltinPack(AddPackFindersEvent event, String filename, Component displayName) throws IOException {
         filename = "builtin_resource_packs/" + filename;
         String id = "builtin/" + filename;
-        var resourcePath = ModList.get().getModFileById(MODID).getFile().findResource(filename);
+        var resourcePath = ModList.get().getModFileById(MODID).getFile().getContents().getContentRoots().stream().findFirst().orElseThrow().resolve(filename);
         var pack = Pack.readMetaAndCreate(
                 new PackLocationInfo(id, displayName, PackSource.BUILT_IN, Optional.empty()),
-                BuiltInPackSource.fromName((path) -> new PathPackResources(path, resourcePath)),
+                new Pack.ResourcesSupplier() {
+                    @Override
+                    public net.minecraft.server.packs.PackMetadataResources openMetadata(PackLocationInfo info) {
+                        return new PathPackResources(info, resourcePath);
+                    }
+
+                    @Override
+                    public java.util.stream.Stream<net.minecraft.server.packs.PackResources> openResources(PackLocationInfo info, Pack.Metadata metadata) {
+                        return java.util.stream.Stream.of(new PathPackResources(info, resourcePath));
+                    }
+                },
                 PackType.CLIENT_RESOURCES,
                 new PackSelectionConfig(false, Pack.Position.TOP, false)
         );
@@ -139,7 +147,7 @@ public class IronsSpellbooks {
                 collect(Collectors.toList()));
     }
 
-    public static ResourceLocation id(@NotNull String path) {
-        return ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, path);
+    public static Identifier id(@NotNull String path) {
+        return Identifier.fromNamespaceAndPath(IronsSpellbooks.MODID, path);
     }
 }

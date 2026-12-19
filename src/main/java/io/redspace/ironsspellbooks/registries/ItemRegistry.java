@@ -1,4 +1,5 @@
 package io.redspace.ironsspellbooks.registries;
+import net.minecraft.world.item.equipment.ArmorType;
 
 import io.redspace.ironsspellbooks.IronsSpellbooks;
 import io.redspace.ironsspellbooks.api.item.weapons.ExtendedSwordItem;
@@ -85,13 +86,13 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
-import net.minecraft.world.item.ArmorItem;
+
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.DiscFragmentItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.common.DeferredSpawnEggItem;
+import io.redspace.ironsspellbooks.compat.DeferredSpawnEggItem;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
@@ -101,7 +102,7 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 
 public class ItemRegistry {
-    private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(Registries.ITEM, IronsSpellbooks.MODID);
+    private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(IronsSpellbooks.MODID);
 
     public static void register(IEventBus eventBus) {
         ITEMS.register(eventBus);
@@ -186,7 +187,17 @@ public class ItemRegistry {
     public static final DeferredHolder<Item, Item> MISERY = registerItem("misery",
             (properties) -> new MagicSwordItem(ExtendedWeaponTier.MISERY, properties.attributes(ExtendedSwordItem.createAttributes(ExtendedWeaponTier.MISERY)), SpellDataRegistryHolder.of(new SpellDataRegistryHolder(SpellRegistry.WITHER_SKULL_SPELL, 8))));
     public static final DeferredHolder<Item, Item> SCROLL = registerItem("scroll",
-            (properties) -> new Scroll(new Item.Properties().rarity(Rarity.UNCOMMON)));
+            (properties) -> new Scroll(properties.rarity(Rarity.UNCOMMON)));
+    // Internal model carriers: make each school scroll model part of the 26.3 item-model bake.
+    public static final DeferredHolder<Item, Item> SCROLL_MODEL_BLOOD = registerItem("scroll_blood_model", Item::new);
+    public static final DeferredHolder<Item, Item> SCROLL_MODEL_ELDRITCH = registerItem("scroll_eldritch_model", Item::new);
+    public static final DeferredHolder<Item, Item> SCROLL_MODEL_ENDER = registerItem("scroll_ender_model", Item::new);
+    public static final DeferredHolder<Item, Item> SCROLL_MODEL_EVOCATION = registerItem("scroll_evocation_model", Item::new);
+    public static final DeferredHolder<Item, Item> SCROLL_MODEL_FIRE = registerItem("scroll_fire_model", Item::new);
+    public static final DeferredHolder<Item, Item> SCROLL_MODEL_HOLY = registerItem("scroll_holy_model", Item::new);
+    public static final DeferredHolder<Item, Item> SCROLL_MODEL_ICE = registerItem("scroll_ice_model", Item::new);
+    public static final DeferredHolder<Item, Item> SCROLL_MODEL_LIGHTNING = registerItem("scroll_lightning_model", Item::new);
+    public static final DeferredHolder<Item, Item> SCROLL_MODEL_NATURE = registerItem("scroll_nature_model", Item::new);
     public static final DeferredHolder<Item, Item> AUTOLOADER_CROSSBOW = registerItem("autoloader_crossbow",
             (properties) -> new AutoloaderCrossbow(properties.stacksTo(1).durability(465)));
     public static final DeferredHolder<Item, Item> HITHER_THITHER_WAND = registerItem("hither_thither_wand",
@@ -233,7 +244,7 @@ public class ItemRegistry {
                     () -> new MobEffectInstance(MobEffectRegistry.OAKSKIN, 2400, 6), true));
     public static final DeferredHolder<Item, Item> GREATER_HEALING_POTION = registerItem("greater_healing_potion",
             (properties) -> new SimpleElixir(properties.stacksTo(4),
-                    () -> new MobEffectInstance(MobEffects.HEAL, 1, 2)));
+                    () -> new MobEffectInstance(MobEffects.INSTANT_HEALTH, 1, 2)));
     public static final DeferredHolder<Item, Item> INVISIBILITY_ELIXIR = registerItem("invisibility_elixir",
             (properties) -> new SimpleElixir(properties.stacksTo(4),
                     () -> new MobEffectInstance(MobEffectRegistry.TRUE_INVISIBILITY, 20 * 15, 0, false, false, true)));
@@ -358,11 +369,11 @@ public class ItemRegistry {
             (properties) -> new Item(properties.rarity(Rarity.EPIC).component(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true).fireResistant()));
 
     public static final DeferredHolder<Item, Item> TRANSLATED_ARCHEVOKER_LOGBOOK = registerItem("archevoker_logbook_translated",
-            (properties) -> new ArchevokerLogbookItem(true, new Item.Properties().component(DataComponents.WRITTEN_BOOK_CONTENT, ArchevokerLogbookItem.TRANSLATED_CONTENTS)));
+            (properties) -> new ArchevokerLogbookItem(true, properties.component(DataComponents.WRITTEN_BOOK_CONTENT, ArchevokerLogbookItem.TRANSLATED_CONTENTS)));
     public static final DeferredHolder<Item, Item> UNTRANSLATED_ARCHEVOKER_LOGBOOK = registerItem("archevoker_logbook_untranslated",
-            (properties) -> new ArchevokerLogbookItem(false, new Item.Properties().component(DataComponents.WRITTEN_BOOK_CONTENT, ArchevokerLogbookItem.UNTRANSLATED_CONTENTS)));
+            (properties) -> new ArchevokerLogbookItem(false, properties.component(DataComponents.WRITTEN_BOOK_CONTENT, ArchevokerLogbookItem.UNTRANSLATED_CONTENTS)));
     public static final DeferredHolder<Item, ChronicleItem> THE_CHRONICLE = registerItem("chronicle",
-            (properties) -> new ChronicleItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)));
+            (properties) -> new ChronicleItem(properties.stacksTo(1).rarity(Rarity.EPIC)));
 
     public static final DeferredHolder<Item, Item> CINDEROUS_SOULCALLER = registerItem("cinderous_soulcaller",
             (properties) -> new CinderousSoulcallerItem(properties.stacksTo(1).rarity(CinderousRarity.CINDEROUS_RARITY_PROXY.getValue()).fireResistant()));
@@ -380,174 +391,174 @@ public class ItemRegistry {
      * Block Items
      */
     public static final DeferredHolder<Item, Item> INSCRIPTION_TABLE_BLOCK_ITEM = registerItem("inscription_table",
-            (properties) -> new BlockItem(BlockRegistry.INSCRIPTION_TABLE_BLOCK.get(), new Item.Properties()));
+            (properties) -> new BlockItem(BlockRegistry.INSCRIPTION_TABLE_BLOCK.get(), properties));
     public static final DeferredHolder<Item, Item> ACANE_ANVIL_BLOCK_ITEM = registerItem("arcane_anvil",
-            (properties) -> new BlockItem(BlockRegistry.ARCANE_ANVIL_BLOCK.get(), new Item.Properties().rarity(Rarity.EPIC)));
+            (properties) -> new BlockItem(BlockRegistry.ARCANE_ANVIL_BLOCK.get(), properties.rarity(Rarity.EPIC)));
     public static final DeferredHolder<Item, Item> SCROLL_FORGE_BLOCK = registerItem("scroll_forge",
-            (properties) -> new BlockItem(BlockRegistry.SCROLL_FORGE_BLOCK.get(), new Item.Properties().rarity(Rarity.UNCOMMON)));
+            (properties) -> new BlockItem(BlockRegistry.SCROLL_FORGE_BLOCK.get(), properties.rarity(Rarity.UNCOMMON)));
     public static final DeferredHolder<Item, Item> PEDESTAL_BLOCK_ITEM = registerItem("pedestal",
-            (properties) -> new BlockItem(BlockRegistry.PEDESTAL_BLOCK.get(), new Item.Properties()));
+            (properties) -> new BlockItem(BlockRegistry.PEDESTAL_BLOCK.get(), properties));
     public static final DeferredHolder<Item, Item> ARMOR_PILE_BLOCK_ITEM = registerItem("armor_pile",
-            (properties) -> new BlockItem(BlockRegistry.ARMOR_PILE_BLOCK.get(), new Item.Properties()));
+            (properties) -> new BlockItem(BlockRegistry.ARMOR_PILE_BLOCK.get(), properties));
     public static final DeferredHolder<Item, Item> MITHRIL_ORE_BLOCK_ITEM = registerItem("mithril_ore",
-            (properties) -> new BlockItem(BlockRegistry.MITHRIL_ORE.get(), new Item.Properties()));
+            (properties) -> new BlockItem(BlockRegistry.MITHRIL_ORE.get(), properties));
     public static final DeferredHolder<Item, Item> MITHRIL_ORE_DEEPSLATE_BLOCK_ITEM = registerItem("deepslate_mithril_ore",
-            (properties) -> new BlockItem(BlockRegistry.MITHRIL_ORE_DEEPSLATE.get(), new Item.Properties()));
+            (properties) -> new BlockItem(BlockRegistry.MITHRIL_ORE_DEEPSLATE.get(), properties));
     public static final DeferredHolder<Item, Item> ALCHEMIST_CAULDRON_BLOCK_ITEM = registerItem("alchemist_cauldron",
-            (properties) -> new BlockItem(BlockRegistry.ALCHEMIST_CAULDRON.get(), new Item.Properties()));
+            (properties) -> new BlockItem(BlockRegistry.ALCHEMIST_CAULDRON.get(), properties));
     public static final DeferredHolder<Item, Item> FIREFLY_JAR_ITEM = registerItem("firefly_jar",
-            (properties) -> new BlockItem(BlockRegistry.FIREFLY_JAR.get(), new Item.Properties()));
+            (properties) -> new BlockItem(BlockRegistry.FIREFLY_JAR.get(), properties));
     public static final DeferredHolder<Item, Item> PORTAL_FRAME_ITEM = registerItem("portal_frame",
-            (properties) -> new PortalFrameBlockItem(new Item.Properties().fireResistant().rarity(Rarity.RARE)));
+            (properties) -> new PortalFrameBlockItem(properties.fireResistant().rarity(Rarity.RARE)));
     public static final DeferredHolder<Item, Item> BRAZIER_ITEM = registerItem("brazier",
-            (properties) -> new BlockItem(BlockRegistry.BRAZIER_FIRE.get(), new Item.Properties()));
+            (properties) -> new BlockItem(BlockRegistry.BRAZIER_FIRE.get(), properties));
     public static final DeferredHolder<Item, Item> SOUL_BRAZIER_ITEM = registerItem("brazier_soul",
-            (properties) -> new BlockItem(BlockRegistry.BRAZIER_SOUL.get(), new Item.Properties()));
+            (properties) -> new BlockItem(BlockRegistry.BRAZIER_SOUL.get(), properties));
     public static final DeferredHolder<Item, Item> CINDEROUS_KEYSTONE_BLOCK_ITEM = registerItem("cinderous_soul_rune",
-            (properties) -> new BlockItem(BlockRegistry.CINDEROUS_KEYSTONE.get(), new Item.Properties().rarity(CinderousRarity.CINDEROUS_RARITY_PROXY.getValue())));
+            (properties) -> new BlockItem(BlockRegistry.CINDEROUS_KEYSTONE.get(), properties.rarity(CinderousRarity.CINDEROUS_RARITY_PROXY.getValue())));
     public static final DeferredHolder<Item, Item> ICE_SPIDER_EGG_BLOCK_ITEM = registerItem("ice_spider_egg",
-            (properties) -> new BlockItem(BlockRegistry.ICE_SPIDER_EGG.get(), new Item.Properties().rarity(Rarity.RARE)));
+            (properties) -> new BlockItem(BlockRegistry.ICE_SPIDER_EGG.get(), properties.rarity(Rarity.RARE)));
     public static final DeferredHolder<Item, Item> COOKED_ICE_SPIDER_EGG_BLOCK_ITEM = registerItem("cooked_ice_spider_egg",
-            (properties) -> new BlockItem(BlockRegistry.COOKED_ICE_SPIDER_EGG.get(), new Item.Properties().stacksTo(1)));
+            (properties) -> new BlockItem(BlockRegistry.COOKED_ICE_SPIDER_EGG.get(), properties.stacksTo(1)));
     public static final DeferredHolder<Item, Item> BOOK_STACK_BLOCK_ITEM = registerItem("book_stack",
-            (properties) -> new SimpleDescriptiveBlockItem(BlockRegistry.BOOK_STACK.get(), new Item.Properties()));
+            (properties) -> new SimpleDescriptiveBlockItem(BlockRegistry.BOOK_STACK.get(), properties));
     public static final DeferredHolder<Item, Item> WISEWOOD_BOOKSHELF_BLOCK_ITEM = registerItem("wisewood_bookshelf",
-            (properties) -> new BlockItem(BlockRegistry.WISEWOOD_BOOKSHELF.get(), new Item.Properties()));
+            (properties) -> new BlockItem(BlockRegistry.WISEWOOD_BOOKSHELF.get(), properties));
     public static final DeferredHolder<Item, Item> WISEWOOD_CHISELED_BOOKSHELF_BLOCK_ITEM = registerItem("wisewood_chiseled_bookshelf",
-            (properties) -> new BlockItem(BlockRegistry.WISEWOOD_CHISELLED_BOOKSHELF.get(), new Item.Properties()));
+            (properties) -> new BlockItem(BlockRegistry.WISEWOOD_CHISELLED_BOOKSHELF.get(), properties));
     public static final DeferredHolder<Item, Item> NETHER_BRICK_PILLAR_BLOCK_ITEM = registerItem("nether_brick_pillar",
-            (properties) -> new BlockItem(BlockRegistry.NETHER_BRICK_PILLAR.get(), new Item.Properties()));
+            (properties) -> new BlockItem(BlockRegistry.NETHER_BRICK_PILLAR.get(), properties));
     public static final DeferredHolder<Item, Item> TYROS_STATUE_BLOCK_ITEM = registerItem("tyros_statue",
-            (properties) -> new BlockItem(BlockRegistry.TYROS_STATUE_BLOCK.get(), new Item.Properties()));
+            (properties) -> new BlockItem(BlockRegistry.TYROS_STATUE_BLOCK.get(), properties));
     public static final DeferredHolder<Item, Item> BONE_VAULT_BLOCK_ITEM = registerItem("bone_vault",
-            (properties) -> new BlockItem(BlockRegistry.BONE_VAULT_BLOCK.get(), new Item.Properties()));
+            (properties) -> new BlockItem(BlockRegistry.BONE_VAULT_BLOCK.get(), properties));
     public static final DeferredHolder<Item, Item> CINDEROUS_VAULT_BLOCK_ITEM = registerItem("cinderous_vault",
-            (properties) -> new BlockItem(BlockRegistry.CINDEROUS_VAULT_BLOCK.get(), new Item.Properties().rarity(CinderousRarity.CINDEROUS_RARITY_PROXY.getValue())));
+            (properties) -> new BlockItem(BlockRegistry.CINDEROUS_VAULT_BLOCK.get(), properties.rarity(CinderousRarity.CINDEROUS_RARITY_PROXY.getValue())));
 
     /**
      * Armor
      */
     public static final DeferredHolder<Item, Item> WANDERING_MAGICIAN_HELMET = registerItem("wandering_magician_helmet",
-            (properties) -> new WanderingMagicianArmorItem(ArmorItem.Type.HELMET, properties.stacksTo(1).durability(ArmorItem.Type.HELMET.getDurability(22))));
+            (properties) -> new WanderingMagicianArmorItem(ArmorType.HELMET, properties.stacksTo(1).durability(ArmorType.HELMET.getDurability(22))));
     public static final DeferredHolder<Item, Item> WANDERING_MAGICIAN_CHESTPLATE = registerItem("wandering_magician_chestplate",
-            (properties) -> new WanderingMagicianArmorItem(ArmorItem.Type.CHESTPLATE, properties.stacksTo(1).durability(ArmorItem.Type.CHESTPLATE.getDurability(22))));
+            (properties) -> new WanderingMagicianArmorItem(ArmorType.CHESTPLATE, properties.stacksTo(1).durability(ArmorType.CHESTPLATE.getDurability(22))));
     public static final DeferredHolder<Item, Item> WANDERING_MAGICIAN_LEGGINGS = registerItem("wandering_magician_leggings",
-            (properties) -> new WanderingMagicianArmorItem(ArmorItem.Type.LEGGINGS, properties.stacksTo(1).durability(ArmorItem.Type.LEGGINGS.getDurability(22))));
+            (properties) -> new WanderingMagicianArmorItem(ArmorType.LEGGINGS, properties.stacksTo(1).durability(ArmorType.LEGGINGS.getDurability(22))));
     public static final DeferredHolder<Item, Item> WANDERING_MAGICIAN_BOOTS = registerItem("wandering_magician_boots",
-            (properties) -> new WanderingMagicianArmorItem(ArmorItem.Type.BOOTS, properties.stacksTo(1).durability(ArmorItem.Type.BOOTS.getDurability(22))));
+            (properties) -> new WanderingMagicianArmorItem(ArmorType.BOOTS, properties.stacksTo(1).durability(ArmorType.BOOTS.getDurability(22))));
 
     public static final DeferredHolder<Item, Item> PUMPKIN_HELMET = registerItem("pumpkin_helmet",
-            (properties) -> new PumpkinArmorItem(ArmorItem.Type.HELMET, properties.stacksTo(1).durability(ArmorItem.Type.HELMET.getDurability(26))));
+            (properties) -> new PumpkinArmorItem(ArmorType.HELMET, properties.stacksTo(1).durability(ArmorType.HELMET.getDurability(26))));
     public static final DeferredHolder<Item, Item> PUMPKIN_CHESTPLATE = registerItem("pumpkin_chestplate",
-            (properties) -> new PumpkinArmorItem(ArmorItem.Type.CHESTPLATE, properties.stacksTo(1).durability(ArmorItem.Type.CHESTPLATE.getDurability(26))));
+            (properties) -> new PumpkinArmorItem(ArmorType.CHESTPLATE, properties.stacksTo(1).durability(ArmorType.CHESTPLATE.getDurability(26))));
     public static final DeferredHolder<Item, Item> PUMPKIN_LEGGINGS = registerItem("pumpkin_leggings",
-            (properties) -> new PumpkinArmorItem(ArmorItem.Type.LEGGINGS, properties.stacksTo(1).durability(ArmorItem.Type.LEGGINGS.getDurability(26))));
+            (properties) -> new PumpkinArmorItem(ArmorType.LEGGINGS, properties.stacksTo(1).durability(ArmorType.LEGGINGS.getDurability(26))));
     public static final DeferredHolder<Item, Item> PUMPKIN_BOOTS = registerItem("pumpkin_boots",
-            (properties) -> new PumpkinArmorItem(ArmorItem.Type.BOOTS, properties.stacksTo(1).durability(ArmorItem.Type.BOOTS.getDurability(26))));
+            (properties) -> new PumpkinArmorItem(ArmorType.BOOTS, properties.stacksTo(1).durability(ArmorType.BOOTS.getDurability(26))));
 
     public static final DeferredHolder<Item, Item> PYROMANCER_HELMET = registerItem("pyromancer_helmet",
-            (properties) -> new PyromancerArmorItem(ArmorItem.Type.HELMET, properties.stacksTo(1).durability(ArmorItem.Type.HELMET.getDurability(37))));
+            (properties) -> new PyromancerArmorItem(ArmorType.HELMET, properties.stacksTo(1).durability(ArmorType.HELMET.getDurability(37))));
     public static final DeferredHolder<Item, Item> PYROMANCER_CHESTPLATE = registerItem("pyromancer_chestplate",
-            (properties) -> new PyromancerArmorItem(ArmorItem.Type.CHESTPLATE, properties.stacksTo(1).durability(ArmorItem.Type.CHESTPLATE.getDurability(37))));
+            (properties) -> new PyromancerArmorItem(ArmorType.CHESTPLATE, properties.stacksTo(1).durability(ArmorType.CHESTPLATE.getDurability(37))));
     public static final DeferredHolder<Item, Item> PYROMANCER_LEGGINGS = registerItem("pyromancer_leggings",
-            (properties) -> new PyromancerArmorItem(ArmorItem.Type.LEGGINGS, properties.stacksTo(1).durability(ArmorItem.Type.LEGGINGS.getDurability(37))));
+            (properties) -> new PyromancerArmorItem(ArmorType.LEGGINGS, properties.stacksTo(1).durability(ArmorType.LEGGINGS.getDurability(37))));
     public static final DeferredHolder<Item, Item> PYROMANCER_BOOTS = registerItem("pyromancer_boots",
-            (properties) -> new PyromancerArmorItem(ArmorItem.Type.BOOTS, properties.stacksTo(1).durability(ArmorItem.Type.BOOTS.getDurability(37))));
+            (properties) -> new PyromancerArmorItem(ArmorType.BOOTS, properties.stacksTo(1).durability(ArmorType.BOOTS.getDurability(37))));
 
     public static final DeferredHolder<Item, Item> ELECTROMANCER_HELMET = registerItem("electromancer_helmet",
-            (properties) -> new ElectromancerArmorItem(ArmorItem.Type.HELMET, properties.stacksTo(1).durability(ArmorItem.Type.HELMET.getDurability(37))));
+            (properties) -> new ElectromancerArmorItem(ArmorType.HELMET, properties.stacksTo(1).durability(ArmorType.HELMET.getDurability(37))));
     public static final DeferredHolder<Item, Item> ELECTROMANCER_CHESTPLATE = registerItem("electromancer_chestplate",
-            (properties) -> new ElectromancerArmorItem(ArmorItem.Type.CHESTPLATE, properties.stacksTo(1).durability(ArmorItem.Type.CHESTPLATE.getDurability(37))));
+            (properties) -> new ElectromancerArmorItem(ArmorType.CHESTPLATE, properties.stacksTo(1).durability(ArmorType.CHESTPLATE.getDurability(37))));
     public static final DeferredHolder<Item, Item> ELECTROMANCER_LEGGINGS = registerItem("electromancer_leggings",
-            (properties) -> new ElectromancerArmorItem(ArmorItem.Type.LEGGINGS, properties.stacksTo(1).durability(ArmorItem.Type.LEGGINGS.getDurability(37))));
+            (properties) -> new ElectromancerArmorItem(ArmorType.LEGGINGS, properties.stacksTo(1).durability(ArmorType.LEGGINGS.getDurability(37))));
     public static final DeferredHolder<Item, Item> ELECTROMANCER_BOOTS = registerItem("electromancer_boots",
-            (properties) -> new ElectromancerArmorItem(ArmorItem.Type.BOOTS, properties.stacksTo(1).durability(ArmorItem.Type.BOOTS.getDurability(37))));
+            (properties) -> new ElectromancerArmorItem(ArmorType.BOOTS, properties.stacksTo(1).durability(ArmorType.BOOTS.getDurability(37))));
 
     public static final DeferredHolder<Item, Item> ARCHEVOKER_HELMET = registerItem("archevoker_helmet",
-            (properties) -> new ArchevokerArmorItem(ArmorItem.Type.HELMET, properties.stacksTo(1).durability(ArmorItem.Type.HELMET.getDurability(37))));
+            (properties) -> new ArchevokerArmorItem(ArmorType.HELMET, properties.stacksTo(1).durability(ArmorType.HELMET.getDurability(37))));
     public static final DeferredHolder<Item, Item> ARCHEVOKER_CHESTPLATE = registerItem("archevoker_chestplate",
-            (properties) -> new ArchevokerArmorItem(ArmorItem.Type.CHESTPLATE, properties.stacksTo(1).durability(ArmorItem.Type.CHESTPLATE.getDurability(37))));
+            (properties) -> new ArchevokerArmorItem(ArmorType.CHESTPLATE, properties.stacksTo(1).durability(ArmorType.CHESTPLATE.getDurability(37))));
     public static final DeferredHolder<Item, Item> ARCHEVOKER_LEGGINGS = registerItem("archevoker_leggings",
-            (properties) -> new ArchevokerArmorItem(ArmorItem.Type.LEGGINGS, properties.stacksTo(1).durability(ArmorItem.Type.LEGGINGS.getDurability(37))));
+            (properties) -> new ArchevokerArmorItem(ArmorType.LEGGINGS, properties.stacksTo(1).durability(ArmorType.LEGGINGS.getDurability(37))));
     public static final DeferredHolder<Item, Item> ARCHEVOKER_BOOTS = registerItem("archevoker_boots",
-            (properties) -> new ArchevokerArmorItem(ArmorItem.Type.BOOTS, properties.stacksTo(1).durability(ArmorItem.Type.BOOTS.getDurability(37))));
+            (properties) -> new ArchevokerArmorItem(ArmorType.BOOTS, properties.stacksTo(1).durability(ArmorType.BOOTS.getDurability(37))));
 
     public static final DeferredHolder<Item, Item> CULTIST_HELMET = registerItem("cultist_helmet",
-            (properties) -> new CultistArmorItem(ArmorItem.Type.HELMET, properties.stacksTo(1).durability(ArmorItem.Type.HELMET.getDurability(37))));
+            (properties) -> new CultistArmorItem(ArmorType.HELMET, properties.stacksTo(1).durability(ArmorType.HELMET.getDurability(37))));
     public static final DeferredHolder<Item, Item> CULTIST_CHESTPLATE = registerItem("cultist_chestplate",
-            (properties) -> new CultistArmorItem(ArmorItem.Type.CHESTPLATE, properties.stacksTo(1).durability(ArmorItem.Type.CHESTPLATE.getDurability(37))));
+            (properties) -> new CultistArmorItem(ArmorType.CHESTPLATE, properties.stacksTo(1).durability(ArmorType.CHESTPLATE.getDurability(37))));
     public static final DeferredHolder<Item, Item> CULTIST_LEGGINGS = registerItem("cultist_leggings",
-            (properties) -> new CultistArmorItem(ArmorItem.Type.LEGGINGS, properties.stacksTo(1).durability(ArmorItem.Type.LEGGINGS.getDurability(37))));
+            (properties) -> new CultistArmorItem(ArmorType.LEGGINGS, properties.stacksTo(1).durability(ArmorType.LEGGINGS.getDurability(37))));
     public static final DeferredHolder<Item, Item> CULTIST_BOOTS = registerItem("cultist_boots",
-            (properties) -> new CultistArmorItem(ArmorItem.Type.BOOTS, properties.stacksTo(1).durability(ArmorItem.Type.BOOTS.getDurability(37))));
+            (properties) -> new CultistArmorItem(ArmorType.BOOTS, properties.stacksTo(1).durability(ArmorType.BOOTS.getDurability(37))));
 
     public static final DeferredHolder<Item, Item> CRYOMANCER_HELMET = registerItem("cryomancer_helmet",
-            (properties) -> new CryomancerArmorItem(ArmorItem.Type.HELMET, properties.stacksTo(1).durability(ArmorItem.Type.HELMET.getDurability(37))));
+            (properties) -> new CryomancerArmorItem(ArmorType.HELMET, properties.stacksTo(1).durability(ArmorType.HELMET.getDurability(37))));
     public static final DeferredHolder<Item, Item> CRYOMANCER_CHESTPLATE = registerItem("cryomancer_chestplate",
-            (properties) -> new CryomancerArmorItem(ArmorItem.Type.CHESTPLATE, properties.stacksTo(1).durability(ArmorItem.Type.CHESTPLATE.getDurability(37))));
+            (properties) -> new CryomancerArmorItem(ArmorType.CHESTPLATE, properties.stacksTo(1).durability(ArmorType.CHESTPLATE.getDurability(37))));
     public static final DeferredHolder<Item, Item> CRYOMANCER_LEGGINGS = registerItem("cryomancer_leggings",
-            (properties) -> new CryomancerArmorItem(ArmorItem.Type.LEGGINGS, properties.stacksTo(1).durability(ArmorItem.Type.LEGGINGS.getDurability(37))));
+            (properties) -> new CryomancerArmorItem(ArmorType.LEGGINGS, properties.stacksTo(1).durability(ArmorType.LEGGINGS.getDurability(37))));
     public static final DeferredHolder<Item, Item> CRYOMANCER_BOOTS = registerItem("cryomancer_boots",
-            (properties) -> new CryomancerArmorItem(ArmorItem.Type.BOOTS, properties.stacksTo(1).durability(ArmorItem.Type.BOOTS.getDurability(37))));
+            (properties) -> new CryomancerArmorItem(ArmorType.BOOTS, properties.stacksTo(1).durability(ArmorType.BOOTS.getDurability(37))));
 
     public static final DeferredHolder<Item, Item> SHADOWWALKER_HELMET = registerItem("shadowwalker_helmet",
-            (properties) -> new ShadowwalkerArmorItem(ArmorItem.Type.HELMET, properties.stacksTo(1).durability(ArmorItem.Type.HELMET.getDurability(37))));
+            (properties) -> new ShadowwalkerArmorItem(ArmorType.HELMET, properties.stacksTo(1).durability(ArmorType.HELMET.getDurability(37))));
     public static final DeferredHolder<Item, Item> SHADOWWALKER_CHESTPLATE = registerItem("shadowwalker_chestplate",
-            (properties) -> new ShadowwalkerArmorItem(ArmorItem.Type.CHESTPLATE, properties.stacksTo(1).durability(ArmorItem.Type.CHESTPLATE.getDurability(37))));
+            (properties) -> new ShadowwalkerArmorItem(ArmorType.CHESTPLATE, properties.stacksTo(1).durability(ArmorType.CHESTPLATE.getDurability(37))));
     public static final DeferredHolder<Item, Item> SHADOWWALKER_LEGGINGS = registerItem("shadowwalker_leggings",
-            (properties) -> new ShadowwalkerArmorItem(ArmorItem.Type.LEGGINGS, properties.stacksTo(1).durability(ArmorItem.Type.LEGGINGS.getDurability(37))));
+            (properties) -> new ShadowwalkerArmorItem(ArmorType.LEGGINGS, properties.stacksTo(1).durability(ArmorType.LEGGINGS.getDurability(37))));
     public static final DeferredHolder<Item, Item> SHADOWWALKER_BOOTS = registerItem("shadowwalker_boots",
-            (properties) -> new ShadowwalkerArmorItem(ArmorItem.Type.BOOTS, properties.stacksTo(1).durability(ArmorItem.Type.BOOTS.getDurability(37))));
+            (properties) -> new ShadowwalkerArmorItem(ArmorType.BOOTS, properties.stacksTo(1).durability(ArmorType.BOOTS.getDurability(37))));
 
     public static final DeferredHolder<Item, Item> PRIEST_HELMET = registerItem("priest_helmet",
-            (properties) -> new PriestArmorItem(ArmorItem.Type.HELMET, properties.stacksTo(1).durability(ArmorItem.Type.HELMET.getDurability(37))));
+            (properties) -> new PriestArmorItem(ArmorType.HELMET, properties.stacksTo(1).durability(ArmorType.HELMET.getDurability(37))));
     public static final DeferredHolder<Item, Item> PRIEST_CHESTPLATE = registerItem("priest_chestplate",
-            (properties) -> new PriestArmorItem(ArmorItem.Type.CHESTPLATE, properties.stacksTo(1).durability(ArmorItem.Type.CHESTPLATE.getDurability(37))));
+            (properties) -> new PriestArmorItem(ArmorType.CHESTPLATE, properties.stacksTo(1).durability(ArmorType.CHESTPLATE.getDurability(37))));
     public static final DeferredHolder<Item, Item> PRIEST_LEGGINGS = registerItem("priest_leggings",
-            (properties) -> new PriestArmorItem(ArmorItem.Type.LEGGINGS, properties.stacksTo(1).durability(ArmorItem.Type.LEGGINGS.getDurability(37))));
+            (properties) -> new PriestArmorItem(ArmorType.LEGGINGS, properties.stacksTo(1).durability(ArmorType.LEGGINGS.getDurability(37))));
     public static final DeferredHolder<Item, Item> PRIEST_BOOTS = registerItem("priest_boots",
-            (properties) -> new PriestArmorItem(ArmorItem.Type.BOOTS, properties.stacksTo(1).durability(ArmorItem.Type.BOOTS.getDurability(37))));
+            (properties) -> new PriestArmorItem(ArmorType.BOOTS, properties.stacksTo(1).durability(ArmorType.BOOTS.getDurability(37))));
 
     public static final DeferredHolder<Item, Item> PLAGUED_HELMET = registerItem("plagued_helmet",
-            (properties) -> new PlaguedArmorItem(ArmorItem.Type.HELMET, properties.stacksTo(1).durability(ArmorItem.Type.HELMET.getDurability(37))));
+            (properties) -> new PlaguedArmorItem(ArmorType.HELMET, properties.stacksTo(1).durability(ArmorType.HELMET.getDurability(37))));
     public static final DeferredHolder<Item, Item> PLAGUED_CHESTPLATE = registerItem("plagued_chestplate",
-            (properties) -> new PlaguedArmorItem(ArmorItem.Type.CHESTPLATE, properties.stacksTo(1).durability(ArmorItem.Type.CHESTPLATE.getDurability(37))));
+            (properties) -> new PlaguedArmorItem(ArmorType.CHESTPLATE, properties.stacksTo(1).durability(ArmorType.CHESTPLATE.getDurability(37))));
     public static final DeferredHolder<Item, Item> PLAGUED_LEGGINGS = registerItem("plagued_leggings",
-            (properties) -> new PlaguedArmorItem(ArmorItem.Type.LEGGINGS, properties.stacksTo(1).durability(ArmorItem.Type.LEGGINGS.getDurability(37))));
+            (properties) -> new PlaguedArmorItem(ArmorType.LEGGINGS, properties.stacksTo(1).durability(ArmorType.LEGGINGS.getDurability(37))));
     public static final DeferredHolder<Item, Item> PLAGUED_BOOTS = registerItem("plagued_boots",
-            (properties) -> new PlaguedArmorItem(ArmorItem.Type.BOOTS, properties.stacksTo(1).durability(ArmorItem.Type.BOOTS.getDurability(37))));
+            (properties) -> new PlaguedArmorItem(ArmorType.BOOTS, properties.stacksTo(1).durability(ArmorType.BOOTS.getDurability(37))));
 
     public static final DeferredHolder<Item, Item> NETHERITE_MAGE_HELMET = registerItem("netherite_mage_helmet",
-            (properties) -> new NetheriteMageArmorItem(ArmorItem.Type.HELMET, properties.stacksTo(1).fireResistant().durability(ArmorItem.Type.HELMET.getDurability(37))));
+            (properties) -> new NetheriteMageArmorItem(ArmorType.HELMET, properties.stacksTo(1).fireResistant().durability(ArmorType.HELMET.getDurability(37))));
     public static final DeferredHolder<Item, Item> NETHERITE_MAGE_CHESTPLATE = registerItem("netherite_mage_chestplate",
-            (properties) -> new NetheriteMageArmorItem(ArmorItem.Type.CHESTPLATE, properties.stacksTo(1).fireResistant().durability(ArmorItem.Type.CHESTPLATE.getDurability(37))));
+            (properties) -> new NetheriteMageArmorItem(ArmorType.CHESTPLATE, properties.stacksTo(1).fireResistant().durability(ArmorType.CHESTPLATE.getDurability(37))));
     public static final DeferredHolder<Item, Item> NETHERITE_MAGE_LEGGINGS = registerItem("netherite_mage_leggings",
-            (properties) -> new NetheriteMageArmorItem(ArmorItem.Type.LEGGINGS, properties.stacksTo(1).fireResistant().durability(ArmorItem.Type.LEGGINGS.getDurability(37))));
+            (properties) -> new NetheriteMageArmorItem(ArmorType.LEGGINGS, properties.stacksTo(1).fireResistant().durability(ArmorType.LEGGINGS.getDurability(37))));
     public static final DeferredHolder<Item, Item> NETHERITE_MAGE_BOOTS = registerItem("netherite_mage_boots",
-            (properties) -> new NetheriteMageArmorItem(ArmorItem.Type.BOOTS, properties.stacksTo(1).fireResistant().durability(ArmorItem.Type.BOOTS.getDurability(37))));
+            (properties) -> new NetheriteMageArmorItem(ArmorType.BOOTS, properties.stacksTo(1).fireResistant().durability(ArmorType.BOOTS.getDurability(37))));
 
     public static final DeferredHolder<Item, Item> WIZARD_HELMET = registerItem("wizard_helmet",
-            (properties) -> new WizardArmorItem(ArmorItem.Type.HELMET, properties.stacksTo(1).durability(ArmorItem.Type.HELMET.getDurability(37))));
+            (properties) -> new WizardArmorItem(ArmorType.HELMET, properties.stacksTo(1).durability(ArmorType.HELMET.getDurability(37))));
     public static final DeferredHolder<Item, Item> WIZARD_HAT = registerItem("wizard_hat",
-            (properties) -> new WizardArmorItem(ArmorItem.Type.HELMET, properties.stacksTo(1).durability(ArmorItem.Type.HELMET.getDurability(37)).component(ComponentRegistry.CLOTHING_VARIANT, "hat")));
+            (properties) -> new WizardArmorItem(ArmorType.HELMET, properties.stacksTo(1).durability(ArmorType.HELMET.getDurability(37)).component(ComponentRegistry.CLOTHING_VARIANT, "hat")));
     public static final DeferredHolder<Item, Item> WIZARD_CHESTPLATE = registerItem("wizard_chestplate",
-            (properties) -> new WizardArmorItem(ArmorItem.Type.CHESTPLATE, properties.stacksTo(1).durability(ArmorItem.Type.CHESTPLATE.getDurability(37))));
+            (properties) -> new WizardArmorItem(ArmorType.CHESTPLATE, properties.stacksTo(1).durability(ArmorType.CHESTPLATE.getDurability(37))));
     public static final DeferredHolder<Item, Item> WIZARD_LEGGINGS = registerItem("wizard_leggings",
-            (properties) -> new WizardArmorItem(ArmorItem.Type.LEGGINGS, properties.stacksTo(1).durability(ArmorItem.Type.LEGGINGS.getDurability(37))));
+            (properties) -> new WizardArmorItem(ArmorType.LEGGINGS, properties.stacksTo(1).durability(ArmorType.LEGGINGS.getDurability(37))));
     public static final DeferredHolder<Item, Item> WIZARD_BOOTS = registerItem("wizard_boots",
-            (properties) -> new WizardArmorItem(ArmorItem.Type.BOOTS, properties.stacksTo(1).durability(ArmorItem.Type.BOOTS.getDurability(37))));
+            (properties) -> new WizardArmorItem(ArmorType.BOOTS, properties.stacksTo(1).durability(ArmorType.BOOTS.getDurability(37))));
 
     public static final DeferredHolder<Item, Item> PALADIN_CHESTPLATE = registerItem("paladin_chestplate",
-            (properties) -> new PaladinArmorItem(ArmorItem.Type.CHESTPLATE, properties.stacksTo(1).rarity(Rarity.EPIC).fireResistant().durability(ArmorItem.Type.CHESTPLATE.getDurability(37))));
+            (properties) -> new PaladinArmorItem(ArmorType.CHESTPLATE, properties.stacksTo(1).rarity(Rarity.EPIC).fireResistant().durability(ArmorType.CHESTPLATE.getDurability(37))));
     public static final DeferredHolder<Item, Item> BOOTS_OF_SPEED = registerItem("speed_boots",
-            (properties) -> new BootsOfSpeedArmorItem(ArmorItem.Type.BOOTS, properties.stacksTo(1).rarity(Rarity.EPIC).fireResistant().durability(ArmorItem.Type.BOOTS.getDurability(37))));
+            (properties) -> new BootsOfSpeedArmorItem(ArmorType.BOOTS, properties.stacksTo(1).rarity(Rarity.EPIC).fireResistant().durability(ArmorType.BOOTS.getDurability(37))));
     public static final DeferredHolder<Item, Item> INFERNAL_SORCERER_CHESTPLATE = registerItem("infernal_sorcerer_chestplate",
-            (properties) -> new InfernalSorcererArmorItem(ArmorItem.Type.CHESTPLATE, properties.stacksTo(1).rarity(Rarity.EPIC).fireResistant().durability(ArmorItem.Type.CHESTPLATE.getDurability(37))));
+            (properties) -> new InfernalSorcererArmorItem(ArmorType.CHESTPLATE, properties.stacksTo(1).rarity(Rarity.EPIC).fireResistant().durability(ArmorType.CHESTPLATE.getDurability(37))));
 
     public static final DeferredHolder<Item, Item> TARNISHED_CROWN = registerItem("tarnished_helmet",
-            (properties) -> new TarnishedCrownArmorItem(ArmorItem.Type.HELMET, properties.stacksTo(1).rarity(Rarity.UNCOMMON).durability(ArmorItem.Type.HELMET.getDurability(26))));
+            (properties) -> new TarnishedCrownArmorItem(ArmorType.HELMET, properties.stacksTo(1).rarity(Rarity.UNCOMMON).durability(ArmorType.HELMET.getDurability(26))));
     public static final DeferredHolder<Item, Item> DEV_CROWN = registerItem("gold_crown",
-            (properties) -> new GoldCrownArmorItem(ArmorItem.Type.HELMET, properties.stacksTo(1).rarity(Rarity.EPIC)));
+            (properties) -> new GoldCrownArmorItem(ArmorType.HELMET, properties.stacksTo(1).rarity(Rarity.EPIC)));
 
     /**
      * Curios
@@ -579,21 +590,21 @@ public class ItemRegistry {
     public static final Supplier<CurioBaseItem> CONCENTRATION_AMULET = registerItem("concentration_amulet",
             (properties) -> new SimpleDescriptiveCurio(properties.stacksTo(1), Curios.NECKLACE_SLOT));
     public static final Supplier<CurioBaseItem> LURKER_RING = registerItem("lurker_ring",
-            (properties) -> new LurkerRing(new Item.Properties().stacksTo(1)));
+            (properties) -> new LurkerRing(properties.stacksTo(1)));
     public static final Supplier<CurioBaseItem> AMETHYST_RESONANCE_NECKLACE = registerItem("amethyst_resonance_charm",
             (properties) -> new CurioBaseItem(properties.stacksTo(1)).withAttributes(Curios.NECKLACE_SLOT, new AttributeContainer(AttributeRegistry.MANA_REGEN, 0.15, AttributeModifier.Operation.ADD_MULTIPLIED_BASE)));
     public static final Supplier<CurioBaseItem> INVISIBILITY_RING = registerItem("invisibility_ring",
             (properties) -> new InvisibiltyRing(properties.stacksTo(1)));
     public static final Supplier<CurioBaseItem> EXPULSION_RING = registerItem("expulsion_ring",
-            (properties) -> new ExpulsionRing(new Item.Properties().stacksTo(1)));
+            (properties) -> new ExpulsionRing(properties.stacksTo(1)));
     public static final Supplier<CurioBaseItem> VISIBILITY_RING = registerItem("visibility_ring",
             (properties) -> new VisibilityRing(properties.stacksTo(1)));
     public static final Supplier<CurioBaseItem> TELEPORTATION_AMULET = registerItem("teleportation_amulet",
             (properties) -> new TeleportationAmuletItem(properties.stacksTo(1).fireResistant()));
     public static final Supplier<CurioBaseItem> SIGNET_OF_THE_BETRAYER = registerItem("betrayer_signet",
-            (properties) -> new BetrayerSignetRingItem(new Item.Properties().stacksTo(1).rarity(CinderousRarity.CINDEROUS_RARITY_PROXY.getValue()).fireResistant()).withAttributes(Curios.RING_SLOT, new AttributeContainer(AttributeRegistry.ELDRITCH_SPELL_POWER, 0.10, AttributeModifier.Operation.ADD_MULTIPLIED_BASE)));
+            (properties) -> new BetrayerSignetRingItem(properties.stacksTo(1).rarity(CinderousRarity.CINDEROUS_RARITY_PROXY.getValue()).fireResistant()).withAttributes(Curios.RING_SLOT, new AttributeContainer(AttributeRegistry.ELDRITCH_SPELL_POWER, 0.10, AttributeModifier.Operation.ADD_MULTIPLIED_BASE)));
     public static final Supplier<CurioBaseItem> WICKED_BONE_RING = registerItem("wicked_bone_ring",
-            (properties) -> new WickedBoneRingItem(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON).fireResistant()));
+            (properties) -> new WickedBoneRingItem(properties.stacksTo(1).rarity(Rarity.UNCOMMON).fireResistant()));
 
     /**
      * Music Discs
@@ -637,6 +648,6 @@ public class ItemRegistry {
      * Item Registration Abstraction. Helpful in general, but especially to prepare for 26.1.2 Registration Changes
      */
     private static <T extends Item> DeferredHolder<Item, T> registerItem(String name, Function<Item.Properties, T> itemFactory) {
-        return ITEMS.register(name, () -> itemFactory.apply(new Item.Properties()));
+        return ITEMS.registerItem(name, itemFactory);
     }
 }

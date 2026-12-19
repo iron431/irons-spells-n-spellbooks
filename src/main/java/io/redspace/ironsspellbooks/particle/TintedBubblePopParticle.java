@@ -1,17 +1,14 @@
 package io.redspace.ironsspellbooks.particle;
 
+import net.minecraft.util.RandomSource;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleProvider;
-import net.minecraft.client.particle.ParticleRenderType;
+import io.redspace.ironsspellbooks.compat.particle.ParticleRenderType;
 import net.minecraft.client.particle.SpriteSet;
-import net.minecraft.client.particle.TextureSheetParticle;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
+import io.redspace.ironsspellbooks.compat.particle.TextureSheetParticle;
 import org.jetbrains.annotations.NotNull;
 import org.joml.Vector3f;
-
-@OnlyIn(Dist.CLIENT)
 public class TintedBubblePopParticle extends TextureSheetParticle {
     private final SpriteSet sprites;
 
@@ -47,8 +44,6 @@ public class TintedBubblePopParticle extends TextureSheetParticle {
     public @NotNull ParticleRenderType getRenderType() {
         return ParticleRenderType.PARTICLE_SHEET_OPAQUE;
     }
-
-    @OnlyIn(Dist.CLIENT)
     public static class Provider implements ParticleProvider<CauldronParticleOptions> {
         private final SpriteSet sprites;
 
@@ -65,7 +60,7 @@ public class TintedBubblePopParticle extends TextureSheetParticle {
                 double xSpeed,
                 double ySpeed,
                 double zSpeed
-        ) {
+        , RandomSource random) {
             return new TintedBubblePopParticle(level, x, y, z, xSpeed, ySpeed, zSpeed, this.sprites, options.tint(level));
         }
     }

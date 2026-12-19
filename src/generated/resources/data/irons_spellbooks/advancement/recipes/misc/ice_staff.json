@@ -1,32 +1,32 @@
 {
-  "parent": "minecraft:recipes/root",
-  "criteria": {
-    "has_helve": {
-      "conditions": {
-        "items": [
-          {
-            "items": "irons_spellbooks:frosted_helve"
-          }
-        ]
-      },
-      "trigger": "minecraft:inventory_changed"
-    },
-    "has_the_recipe": {
-      "conditions": {
-        "recipe": "irons_spellbooks:ice_staff"
-      },
-      "trigger": "minecraft:recipe_unlocked"
-    }
-  },
-  "requirements": [
-    [
-      "has_the_recipe",
-      "has_helve"
-    ]
-  ],
-  "rewards": {
-    "recipes": [
-      "irons_spellbooks:ice_staff"
-    ]
-  }
+    "parent":  "minecraft:recipes/root",
+    "criteria":  {
+                     "has_helve":  {
+                                       "conditions":  {
+                                                          "items":  [
+                                                                        {
+                                                                            "items":  "irons_spellbooks:frosted_helve"
+                                                                        }
+                                                                    ]
+                                                      },
+                                       "trigger":  "minecraft:inventory_changed"
+                                   },
+                     "has_the_recipe":  {
+                                            "conditions":  {
+                                                               "recipes":  "irons_spellbooks:ice_staff"
+                                                           },
+                                            "trigger":  "minecraft:recipe_unlocked"
+                                        }
+                 },
+    "requirements":  [
+                         [
+                             "has_the_recipe",
+                             "has_helve"
+                         ]
+                     ],
+    "rewards":  {
+                    "recipes":  [
+                                    "irons_spellbooks:ice_staff"
+                                ]
+                }
 }

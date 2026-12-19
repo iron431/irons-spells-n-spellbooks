@@ -9,11 +9,14 @@ import io.redspace.ironsspellbooks.entity.spells.magma_ball.FireField;
 import io.redspace.ironsspellbooks.particle.BlastwaveParticleOptions;
 import io.redspace.ironsspellbooks.registries.EntityRegistry;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
-import io.redspace.ironsspellbooks.util.NBT;
+
 import io.redspace.ironsspellbooks.util.ParticleHelper;
 import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import io.redspace.ironsspellbooks.util.NbtCompat;
+import io.redspace.ironsspellbooks.damage.DamageSources;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
@@ -31,10 +34,10 @@ import net.neoforged.neoforge.entity.IEntityWithComplexSpawn;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
-import software.bernie.geckolib.animatable.GeoAnimatable;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.AnimatableManager;
-import software.bernie.geckolib.util.GeckoLibUtil;
+import com.geckolib.animatable.GeoAnimatable;
+import com.geckolib.animatable.instance.AnimatableInstanceCache;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.util.GeckoLibUtil;
 
 import java.util.Optional;
 import java.util.UUID;
@@ -84,7 +87,7 @@ public class FieryDaggerEntity extends AbstractMagicProjectile implements IEntit
 
     private void createFireField() {
         FireField fireField = new FireField(this.level);
-        fireField.setOwner(level.getNearestEntity(FireBossEntity.class, TargetingConditions.forNonCombat().ignoreLineOfSight().ignoreInvisibilityTesting(), null, getX(), getY(), getZ(), this.getBoundingBox().inflate(32)));
+        fireField.setOwner(level.getEntitiesOfClass(FireBossEntity.class, this.getBoundingBox().inflate(32), boss -> true).stream().min(java.util.Comparator.comparingDouble(boss -> this.distanceToSqr(boss))).orElse(null));
         fireField.setPos(Utils.moveToRelativeGroundLevel(level, this.position(), 3));
         fireField.setRadius(this.explosionRadius + 1);
         fireField.setCircular();
@@ -98,8 +101,8 @@ public class FieryDaggerEntity extends AbstractMagicProjectile implements IEntit
     @Override
     protected void onHitEntity(@NotNull EntityHitResult entityHitResult) {
         super.onHitEntity(entityHitResult);
-        entityHitResult.getEntity().hurt(new DamageSource(level.damageSources().damageTypes.getHolderOrThrow(ISSDamageTypes.FIRE_MAGIC), this, getOwner()), getDamage());
-        entityHitResult.getEntity().invulnerableTime = 0;
+        DamageSource source = new DamageSource(DamageSources.getHolderFromResource(this, ISSDamageTypes.FIRE_MAGIC), this, getOwner());
+        DamageSources.applyDamage(entityHitResult.getEntity(), getDamage(), source);
     }
 
     @Override
@@ -132,7 +135,7 @@ public class FieryDaggerEntity extends AbstractMagicProjectile implements IEntit
                 dagger.delay = this.delay + Utils.random.nextInt(20);
                 dagger.setDeltaMovement(0, getSpeed(), 0);
                 dagger.deltaMovementOld = dagger.getDeltaMovement();
-                dagger.moveTo(pos);
+                dagger.setPos(pos);
                 dagger.isGrounded = true;
                 level.addFreshEntity(dagger);
             }
@@ -177,7 +180,7 @@ public class FieryDaggerEntity extends AbstractMagicProjectile implements IEntit
                     onHit(hitResult);
                 }
             }
-            if (level.isClientSide) {
+            if (level.isClientSide()) {
                 level.addParticle(ParticleHelper.EMBERS, getX(), getY() + getBbHeight() * .5f, getZ(), 0, 0, 0);
             }
         } else {
@@ -244,29 +247,25 @@ public class FieryDaggerEntity extends AbstractMagicProjectile implements IEntit
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag tag) {
-        super.addAdditionalSaveData(tag);
-        tag.putInt("delay", delay);
+    protected void addAdditionalSaveData(ValueOutput output) {
+        super.addAdditionalSaveData(output);
+        output.putInt("delay", delay);
         if (ownerTrack != null) {
-            tag.put("ownerTrack", NBT.writeVec3Pos(ownerTrack));
+            output.store("ownerTrack", Vec3.CODEC, ownerTrack);
         }
         if (targetEntity != null) {
-            tag.putUUID("target", targetEntity);
+            NbtCompat.putUUID(output, "target", targetEntity);
         }
-        tag.putInt("Age", age);
+        output.putInt("Age", age);
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag tag) {
-        super.readAdditionalSaveData(tag);
-        this.delay = tag.getInt("delay");
-        if (tag.hasUUID("ownerTrack")) {
-            this.ownerTrack = NBT.readVec3(tag.getCompound("ownerTrack"));
-        }
-        if (tag.hasUUID("target")) {
-            this.targetEntity = tag.getUUID("target");
-        }
-        this.age = tag.getInt("Age");
+    protected void readAdditionalSaveData(ValueInput input) {
+        super.readAdditionalSaveData(input);
+        this.delay = input.getIntOr("delay", 0);
+        this.ownerTrack = input.read("ownerTrack", Vec3.CODEC).orElse(null);
+        this.targetEntity = NbtCompat.getUUID(input, "target");
+        this.age = input.getIntOr("Age", 0);
     }
 
     /*
@@ -322,8 +321,4 @@ public class FieryDaggerEntity extends AbstractMagicProjectile implements IEntit
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
 
-    @Override
-    public double getTick(Object object) {
-        return tickCount;
-    }
 }

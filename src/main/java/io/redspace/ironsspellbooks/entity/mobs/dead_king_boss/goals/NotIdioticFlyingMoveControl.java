@@ -6,6 +6,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.control.MoveControl;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 
 public class NotIdioticFlyingMoveControl extends MoveControl {
@@ -28,6 +29,9 @@ public class NotIdioticFlyingMoveControl extends MoveControl {
             this.mob.setSpeed(f1);
             this.mob.setZza(this.strafeForwards);
             this.mob.setXxa(this.strafeRight);
+            if (this.hoversInPlace) {
+                stopVerticalDrift();
+            }
         } else if (this.operation == Operation.MOVE_TO) {
             this.mob.setNoGravity(true);
             double d0 = this.wantedX - this.mob.getX();
@@ -38,6 +42,9 @@ public class NotIdioticFlyingMoveControl extends MoveControl {
                 this.mob.setYya(0.0F);
                 this.mob.setZza(0.0F);
                 this.operation = Operation.WAIT;
+                if (this.hoversInPlace) {
+                    stopVerticalDrift();
+                }
                 return;
             }
 
@@ -53,18 +60,49 @@ public class NotIdioticFlyingMoveControl extends MoveControl {
                 this.mob.setXRot(this.rotlerp(this.mob.getXRot(), f2, (float) this.maxTurn));
                 if (d1 > 0 || Math.abs(d1) > mob.getBoundingBox().getYsize()) {
                     this.mob.setYya((d1 > 0.0 ? effectiveFlyspeed : -effectiveFlyspeed) * .5f);
-                } else if (mob.tickCount % 20 == 0 && mob.level.clip(new ClipContext(mob.position(), mob.position().add(0, -hoverHeight, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, CollisionContext.empty())).getType() == HitResult.Type.BLOCK) {
+                } else if (mob.tickCount % 20 == 0 && mob.level().clip(new ClipContext(mob.position(), mob.position().add(0, -hoverHeight, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, CollisionContext.empty())).getType() == HitResult.Type.BLOCK) {
                     this.mob.setYya(effectiveFlyspeed * .5f);
                 }
+            }
+            if (this.hoversInPlace) {
+                // The final-phase boss has no gravity so spell/attack impulses otherwise
+                // remain as vertical momentum and can carry it far above the arena.
+                // Keep vertical velocity aligned with the requested altitude and bounded
+                // by its normal flight input; horizontal flight remains untouched.
+                stabilizeVerticalMomentum(d1, Math.max(0.05D, Math.abs(effectiveFlyspeed) * 0.5D));
             }
         } else {
             if (!this.hoversInPlace) {
                 this.mob.setNoGravity(false);
+            } else {
+                stopVerticalDrift();
             }
             this.mob.setYya(0.0F);
             this.mob.setZza(0.0F);
             this.mob.setXxa(0.0F);
         }
         this.operation = Operation.WAIT;
+    }
+
+    private void stopVerticalDrift() {
+        Vec3 movement = this.mob.getDeltaMovement();
+        if (Math.abs(movement.y) > 1.0E-6D) {
+            this.mob.setDeltaMovement(movement.x, 0.0D, movement.z);
+        }
+    }
+
+    private void stabilizeVerticalMomentum(double verticalDifference, double maxVerticalSpeed) {
+        Vec3 movement = this.mob.getDeltaMovement();
+        double vertical = Mth.clamp(movement.y, -maxVerticalSpeed, maxVerticalSpeed);
+        if (verticalDifference > 1.0E-5D) {
+            vertical = Math.max(0.0D, vertical);
+        } else if (verticalDifference < -1.0E-5D) {
+            vertical = Math.min(0.0D, vertical);
+        } else {
+            vertical = 0.0D;
+        }
+        if (Math.abs(vertical - movement.y) > 1.0E-6D) {
+            this.mob.setDeltaMovement(movement.x, vertical, movement.z);
+        }
     }
 }

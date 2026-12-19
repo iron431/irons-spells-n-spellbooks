@@ -1,0 +1,20 @@
+{
+    "input":  {
+                  "item":  "minecraft:potion",
+                  "potion_contents":  {
+                                          "potion":  "irons_spellbooks:instant_mana_one"
+                                      }
+              },
+    "reagent":  {
+                    "item":  "minecraft:glowstone_dust"
+                },
+    "output":  {
+                   "id":  "minecraft:potion",
+                   "components":  {
+                                      "minecraft:potion_contents":  {
+                                                                        "potion":  "irons_spellbooks:instant_mana_two"
+                                                                    }
+                                  }
+               },
+    "type":  "minecraft:brewing"
+}

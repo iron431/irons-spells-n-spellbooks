@@ -1,5 +1,7 @@
 package io.redspace.ironsspellbooks.block.ice_spider_egg;
 
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.ServerLevel;
 import com.mojang.serialization.MapCodec;
 import io.redspace.ironsspellbooks.IronsSpellbooks;
 import io.redspace.ironsspellbooks.api.util.Utils;
@@ -37,16 +39,9 @@ import java.util.Comparator;
 import java.util.Random;
 
 public class IceSpiderEggBlock extends Block {
-    public static final MapCodec<IceSpiderEggBlock> CODEC = simpleCodec(IceSpiderEggBlock::new);
 
     public static final BooleanProperty EGG_FROSTED = BooleanProperty.create("frosted");
-
-    @Override
-    protected MapCodec<? extends Block> codec() {
-        return CODEC;
-    }
-
-    public IceSpiderEggBlock(Properties properties) {
+public IceSpiderEggBlock(Properties properties) {
         super(properties);
         this.registerDefaultState(this.stateDefinition.any().setValue(EGG_FROSTED, false));
     }
@@ -58,7 +53,7 @@ public class IceSpiderEggBlock extends Block {
     }
 
     @Override
-    public void playerDestroy(Level level, @NotNull Player player, BlockPos pos, BlockState state, @Nullable BlockEntity blockEntity, ItemStack tool) {
+    public void playerDestroy(ServerLevel level, @NotNull ServerPlayer player, BlockPos pos, BlockState state, @Nullable BlockEntity blockEntity, ItemStack tool) {
         super.playerDestroy(level, player, pos, state, blockEntity, tool);
         if (state.is(BlockRegistry.ICE_SPIDER_EGG)) {
             boolean isFrosted = state.getValue(EGG_FROSTED);
@@ -103,7 +98,7 @@ public class IceSpiderEggBlock extends Block {
         //todo:profile
         BlockPos center = player.blockPosition();
         Vec3 origin = player.getBoundingBox().getCenter();
-        var level = player.level;
+        var level = player.level();
         int range = 24;
         IceSpiderEntity spider = new IceSpiderEntity(level);
         spider.setPersistenceRequired();
@@ -147,14 +142,14 @@ public class IceSpiderEggBlock extends Block {
         var level = spider.level;
         Vec3 originalPos = spider.position();
         pos = Utils.moveToRelativeGroundLevel(level, pos, 2);
-        spider.moveTo(pos);
+        spider.setPos(pos);
         Vec3 adjustedPos = level.findFreePosition(spider, Shapes.create(spider.getBoundingBox()), pos, 0.25, 0.25, 0.25).orElse(pos);
-        spider.moveTo(adjustedPos);
+        spider.setPos(adjustedPos);
         var bb = spider.getBoundingBox();
         if (level.noCollision(bb) && !level.containsAnyLiquid(bb)) {
             return true;
         }
-        spider.moveTo(originalPos);
+        spider.setPos(originalPos);
         return false;
     }
 

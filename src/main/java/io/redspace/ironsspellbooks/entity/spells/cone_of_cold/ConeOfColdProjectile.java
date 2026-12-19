@@ -24,7 +24,7 @@ public class ConeOfColdProjectile extends AbstractConeProjectile {
     @Override
     public void spawnParticles() {
         var owner = getOwner();
-        if (!level.isClientSide || owner == null) {
+        if (!level.isClientSide() || owner == null) {
             return;
         }
         Vec3 rotation = owner.getLookAngle().normalize();

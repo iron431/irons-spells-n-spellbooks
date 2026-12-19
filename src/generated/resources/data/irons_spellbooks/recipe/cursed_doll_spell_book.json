@@ -1,38 +1,34 @@
 {
-  "type": "minecraft:crafting_shaped",
-  "category": "misc",
-  "key": {
-    "B": {
-      "item": "irons_spellbooks:bloody_vellum"
-    },
-    "I": {
-      "item": "irons_spellbooks:arcane_ingot"
-    },
-    "R": {
-      "item": "irons_spellbooks:ruined_book"
-    }
-  },
-  "pattern": [
-    "IB ",
-    "BRB",
-    " BI"
-  ],
-  "result": {
-    "components": {
-      "irons_spellbooks:affinity_data": {
-        "bonuses": {
-          "irons_spellbooks:blood_slash": 1,
-          "irons_spellbooks:blood_step": 1
-        }
-      },
-      "irons_spellbooks:spell_container": {
-        "data": [],
-        "maxSpells": 10,
-        "mustEquip": true,
-        "spellWheel": true
-      }
-    },
-    "count": 1,
-    "id": "irons_spellbooks:cursed_doll_spell_book"
-  }
+    "type":  "minecraft:crafting_shaped",
+    "category":  "misc",
+    "key":  {
+                "B":  "irons_spellbooks:bloody_vellum",
+                "I":  "irons_spellbooks:arcane_ingot",
+                "R":  "irons_spellbooks:ruined_book"
+            },
+    "pattern":  [
+                    "IB ",
+                    "BRB",
+                    " BI"
+                ],
+    "result":  {
+                   "components":  {
+                                      "irons_spellbooks:affinity_data":  {
+                                                                             "bonuses":  {
+                                                                                             "irons_spellbooks:blood_slash":  1,
+                                                                                             "irons_spellbooks:blood_step":  1
+                                                                                         }
+                                                                         },
+                                      "irons_spellbooks:spell_container":  {
+                                                                               "data":  [
+
+                                                                                        ],
+                                                                               "maxSpells":  10,
+                                                                               "mustEquip":  true,
+                                                                               "spellWheel":  true
+                                                                           }
+                                  },
+                   "count":  1,
+                   "id":  "irons_spellbooks:cursed_doll_spell_book"
+               }
 }

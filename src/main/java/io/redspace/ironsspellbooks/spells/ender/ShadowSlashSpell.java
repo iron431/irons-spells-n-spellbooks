@@ -18,13 +18,13 @@ import io.redspace.ironsspellbooks.util.ModTags;
 import io.redspace.ironsspellbooks.util.ParticleHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.ClipContext;
@@ -39,7 +39,7 @@ import java.util.Optional;
 
 @AutoSpellConfig
 public class ShadowSlashSpell extends AbstractSpell {
-    private final ResourceLocation spellId = ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "shadow_slash");
+    private final Identifier spellId = Identifier.fromNamespaceAndPath(IronsSpellbooks.MODID, "shadow_slash");
 
     @Override
     public List<MutableComponent> getUniqueInfo(int spellLevel, LivingEntity caster) {
@@ -72,7 +72,7 @@ public class ShadowSlashSpell extends AbstractSpell {
     }
 
     @Override
-    public ResourceLocation getSpellResource() {
+    public Identifier getSpellResource() {
         return spellId;
     }
 
@@ -112,8 +112,8 @@ public class ShadowSlashSpell extends AbstractSpell {
             for (Entity targetEntity : damageEntities) {
                 if (targetEntity instanceof Projectile projectile &&
                         !projectile.noPhysics &&
-                        !(projectile instanceof AbstractArrow arrow && ((AbstractArrowAccessor) arrow).isInGround()) &&
-                        !projectile.getType().is(ModTags.CANT_PARRY)) {
+                        !(projectile instanceof AbstractArrow arrow && ((AbstractArrowAccessor) arrow).irons$isInGround()) &&
+                        !projectile.typeHolder().is(ModTags.CANT_PARRY)) {
                     projectileEffects = true;
                     projectile.setOwner(entity);
                     projectile.shoot(forward.x, forward.y, forward.z, (float) projectile.getDeltaMovement().length(), 0f);
@@ -129,7 +129,7 @@ public class ShadowSlashSpell extends AbstractSpell {
                                 Utils.clampedKnockbackResistanceFactor(targetEntity, .2f, 1f) * .1f);
                         targetEntity.setDeltaMovement(targetEntity.getDeltaMovement().add(knockback));
 
-                        targetEntity.hurtMarked = true;
+                        targetEntity.syncVelocity = true;
                     }
                 }
             }
@@ -141,7 +141,7 @@ public class ShadowSlashSpell extends AbstractSpell {
         Vec3 rayVector = end.subtract(entity.getEyePosition());
         Vec3 impulse = rayVector.scale(1 / 6f).add(0, 0.1, 0);
         entity.setDeltaMovement(entity.getDeltaMovement().scale(0.2).add(impulse));
-        entity.hurtMarked = true;
+        entity.syncVelocity = true;
         entity.addEffect(new MobEffectInstance(MobEffectRegistry.FALL_DAMAGE_IMMUNITY, 20, 0, false, false, true));
 
         forward = impulse.normalize(); // recalculate forward as the direction we are actually moving

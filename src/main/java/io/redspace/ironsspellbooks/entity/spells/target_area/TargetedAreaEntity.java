@@ -1,5 +1,7 @@
 package io.redspace.ironsspellbooks.entity.spells.target_area;
 
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import io.redspace.ironsspellbooks.api.util.Utils;
 import io.redspace.ironsspellbooks.registries.EntityRegistry;
 import net.minecraft.nbt.CompoundTag;
@@ -81,6 +83,11 @@ public class TargetedAreaEntity extends Entity {
     }
 
     @Override
+    public boolean hurtServer(ServerLevel level, net.minecraft.world.damagesource.DamageSource source, float amount) {
+        return false;
+    }
+
+    @Override
     public void tick() {
         this.firstTick = false;
         var owner = getOwner();
@@ -96,7 +103,7 @@ public class TargetedAreaEntity extends Entity {
         if (shouldFade && this.tickCount >= duration - 10) {
             this.entityData.set(DATA_FADING, true);
         }
-        if (!level.isClientSide
+        if (!level.isClientSide()
                 && (duration > 0 && tickCount > duration
                 || duration == 0 && tickCount > 20 * 20
                 || (hasOwner && (owner == null || owner.isRemoved())))
@@ -137,7 +144,7 @@ public class TargetedAreaEntity extends Entity {
     }
 
     public void setRadius(float pRadius) {
-        if (!this.level.isClientSide) {
+        if (!this.level.isClientSide()) {
             this.getEntityData().set(DATA_RADIUS, Mth.clamp(pRadius, 0.0F, 32.0F));
         }
     }
@@ -155,7 +162,7 @@ public class TargetedAreaEntity extends Entity {
     }
 
     public void setColor(int color) {
-        if (!this.level.isClientSide) {
+        if (!this.level.isClientSide()) {
             this.getEntityData().set(DATA_COLOR, color);
         }
     }
@@ -186,7 +193,7 @@ public class TargetedAreaEntity extends Entity {
         this.setPos(d0, d1, d2);
     }
 
-    protected void addAdditionalSaveData(CompoundTag tag) {
+    protected void addAdditionalSaveData(ValueOutput tag) {
         tag.putFloat("Radius", this.getRadius());
         tag.putInt("Color", this.getColorRaw());
         tag.putInt("Age", this.tickCount);
@@ -194,21 +201,17 @@ public class TargetedAreaEntity extends Entity {
         if (duration > 0)
             tag.putInt("Duration", duration);
         if (ownerUUID != null)
-            tag.putUUID("Owner", ownerUUID);
+            io.redspace.ironsspellbooks.util.NbtCompat.putUUID(tag, "Owner", ownerUUID);
     }
 
-    protected void readAdditionalSaveData(CompoundTag tag) {
-        this.setRadius(tag.getFloat("Radius"));
-        this.setColor(tag.getInt("Color"));
-        this.tickCount = (tag.getInt("Age"));
-        this.shouldFade = (tag.getBoolean("ShouldFade"));
-        if (tag.contains("Duration")) {
-            this.duration = tag.getInt("Duration");
-        }
-        if (tag.contains("Owner")) {
-            this.ownerUUID = tag.getUUID("Owner");
-            hasOwner = true;
-        }
+    protected void readAdditionalSaveData(ValueInput tag) {
+        this.setRadius(tag.getFloatOr("Radius", 0f));
+        this.setColor(tag.getIntOr("Color", 0));
+        this.tickCount = (tag.getIntOr("Age", 0));
+        this.shouldFade = (tag.getBooleanOr("ShouldFade", false));
+        this.duration = tag.getIntOr("Duration", 0);
+        this.ownerUUID = io.redspace.ironsspellbooks.util.NbtCompat.getUUID(tag, "Owner");
+        hasOwner = this.ownerUUID != null;
     }
 
     @Override

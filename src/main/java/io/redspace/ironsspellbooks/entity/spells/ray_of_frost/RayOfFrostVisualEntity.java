@@ -1,5 +1,7 @@
 package io.redspace.ironsspellbooks.entity.spells.ray_of_frost;
 
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import io.redspace.ironsspellbooks.api.util.Utils;
 import io.redspace.ironsspellbooks.registries.EntityRegistry;
 import net.minecraft.nbt.CompoundTag;
@@ -33,6 +35,11 @@ public class RayOfFrostVisualEntity extends Entity implements IEntityWithComplex
     }
 
     @Override
+    public boolean hurtServer(net.minecraft.server.level.ServerLevel level, net.minecraft.world.damagesource.DamageSource source, float amount) {
+        return false;
+    }
+
+    @Override
     public void tick() {
         if (++tickCount > lifetime) {
             this.discard();
@@ -55,12 +62,12 @@ public class RayOfFrostVisualEntity extends Entity implements IEntityWithComplex
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag pCompound) {
+    protected void readAdditionalSaveData(ValueInput pCompound) {
 
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag pCompound) {
+    protected void addAdditionalSaveData(ValueOutput pCompound) {
 
     }
 

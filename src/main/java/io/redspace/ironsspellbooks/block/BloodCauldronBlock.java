@@ -12,8 +12,9 @@ import net.minecraft.core.cauldron.CauldronInteraction;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
-import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.InsideBlockEffectApplier;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -31,11 +32,11 @@ import net.minecraft.world.level.gameevent.GameEvent;
 public class BloodCauldronBlock extends LayeredCauldronBlock {
 
     public BloodCauldronBlock() {
-        super(Biome.Precipitation.NONE, getInteractionMap(), Properties.ofFullCopy(Blocks.CAULDRON));
+        super(Biome.Precipitation.NONE, getInteractionMap(), io.redspace.ironsspellbooks.util.BlockRegistrationProperties.withId("blood_cauldron", Properties.ofFullCopy(Blocks.CAULDRON)));
     }
 
     @Override
-    public void entityInside(BlockState blockState, Level level, BlockPos pos, Entity entity) {
+    protected void entityInside(BlockState blockState, Level level, BlockPos pos, Entity entity, InsideBlockEffectApplier effectApplier, boolean isPrecise) {
         if (entity.tickCount % 20 == 0) {
             attemptCookEntity(blockState, level, pos, entity, () -> {
                 level.setBlockAndUpdate(pos, blockState.cycle(LayeredCauldronBlock.LEVEL));
@@ -43,11 +44,11 @@ public class BloodCauldronBlock extends LayeredCauldronBlock {
             });
         }
 
-        super.entityInside(blockState, level, pos, entity);
+        super.entityInside(blockState, level, pos, entity, effectApplier, isPrecise);
     }
 
     public static void attemptCookEntity(BlockState blockState, Level level, BlockPos pos, Entity entity, CookExecution execution) {
-        if (level.isClientSide) {
+        if (level.isClientSide()) {
             return;
         }
         if (!CampfireBlock.isLitCampfire(level.getBlockState(pos.below()))) {
@@ -58,8 +59,8 @@ public class BloodCauldronBlock extends LayeredCauldronBlock {
         }
         if (entity instanceof LivingEntity livingEntity &&
                 livingEntity.getBoundingBox().intersects(cauldron.defaultBlockState().getInteractionShape(level, pos).bounds().move(pos)) &&
-                livingEntity.hurt(DamageSources.get(level, ISSDamageTypes.CAULDRON), 2) &&
-                !livingEntity.getType().is(ModTags.CANT_PRODUCE_BLOOD)) {
+                (level instanceof net.minecraft.server.level.ServerLevel serverLevel && hurtServerAndReturnTrue(livingEntity, serverLevel)) &&
+                !livingEntity.getType().builtInRegistryHolder().is(ModTags.CANT_PRODUCE_BLOOD)) {
             MagicManager.spawnParticles(level, ParticleHelper.BLOOD, entity.getX(), entity.getY() + entity.getBbHeight() / 2, entity.getZ(), 20, .05, .05, .05, .1, false);
             if (Utils.random.nextDouble() <= .5 && !isCauldronFull(blockState)) {
                 execution.execute();
@@ -67,18 +68,22 @@ public class BloodCauldronBlock extends LayeredCauldronBlock {
         }
     }
 
+    private static boolean hurtServerAndReturnTrue(LivingEntity entity, net.minecraft.server.level.ServerLevel level) {
+        entity.hurtServer(level, DamageSources.get(level, ISSDamageTypes.CAULDRON), 2);
+        return true;
+    }
     private static boolean isCauldronFull(BlockState blockState) {
         if (!blockState.hasProperty(LEVEL))
             return false;
         else return blockState.getValue(LayeredCauldronBlock.LEVEL) == 3;
     }
 
-    public static CauldronInteraction.InteractionMap getInteractionMap() {
-        var map = CauldronInteraction.newInteractionMap("blood_cauldron");
+    public static CauldronInteraction.Dispatcher getInteractionMap() {
+        var map = new CauldronInteraction.Dispatcher();
 
         // Take Blood
-        map.map().put(Items.GLASS_BOTTLE, (blockState, level, blockPos, player, hand, itemStack) -> {
-            if (!level.isClientSide) {
+        map.put(Items.GLASS_BOTTLE, (blockState, level, blockPos, player, hand, itemStack) -> {
+            if (!level.isClientSide()) {
                 Item item = itemStack.getItem();
                 player.setItemInHand(hand, ItemUtils.createFilledResult(itemStack, player, new ItemStack(ItemRegistry.BLOOD_VIAL.get())));
                 player.awardStat(Stats.USE_CAULDRON);
@@ -88,7 +93,7 @@ public class BloodCauldronBlock extends LayeredCauldronBlock {
                 level.gameEvent(null, GameEvent.FLUID_PICKUP, blockPos);
             }
 
-            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+            return (level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.CONSUME);
         });
 
         return map;

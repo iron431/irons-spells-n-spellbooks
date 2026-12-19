@@ -55,9 +55,9 @@ public class MagmaThrowBossAbilityGoal<T extends Mob & IMagicEntity & IAnimatedA
             //targeted orbs
             if (target != null) {
                 var range = mob.getAttributeValue(Attributes.FOLLOW_RANGE);
-                var targets = mob.level.getEntitiesOfClass(target.getClass(), mob.getBoundingBox().inflate(range, 8, range));
+                var targets = mob.level().getEntitiesOfClass(target.getClass(), mob.getBoundingBox().inflate(range, 8, range));
                 for (LivingEntity entity : targets) {
-                    if (Utils.hasLineOfSight(mob.level, mob, entity, false)) {
+                    if (Utils.hasLineOfSight(mob.level(), mob, entity, false)) {
                         FireBomb fireBomb = fireBomb();
                         double horizontalSpeed = 0.5;
                         Vec3 horizontal = entity.position().subtract(mob.position()).multiply(1, 0, 1);
@@ -71,7 +71,7 @@ public class MagmaThrowBossAbilityGoal<T extends Mob & IMagicEntity & IAnimatedA
                         Vec3 estMovement = entity.getDeltaMovement().multiply(1, 0, 1).scale(ticks);
                         Vec3 trajectory = horizontal.normalize().scale(horizontalSpeed).add(0, verticalSpeed, 0).add(estMovement);
                         fireBomb.setDeltaMovement(trajectory);
-                        mob.level.addFreshEntity(fireBomb);
+                        mob.level().addFreshEntity(fireBomb);
                     }
                 }
             }
@@ -81,7 +81,7 @@ public class MagmaThrowBossAbilityGoal<T extends Mob & IMagicEntity & IAnimatedA
                 Vec3 motion = Utils.getRandomVec3(0.85).add(0, 3, 0).scale(0.3);
                 fireBomb.setDeltaMovement(motion);
 
-                mob.level.addFreshEntity(fireBomb);
+                mob.level().addFreshEntity(fireBomb);
             }
         }
         if (abilityTimer >= ANIM_DURATION) {
@@ -90,8 +90,8 @@ public class MagmaThrowBossAbilityGoal<T extends Mob & IMagicEntity & IAnimatedA
     }
 
     protected FireBomb fireBomb() {
-        FireBomb fireBomb = new FireBomb(mob.level, mob);
-        fireBomb.moveTo(mob.getEyePosition());
+        FireBomb fireBomb = new FireBomb(mob.level(), mob);
+        fireBomb.setPos(mob.getEyePosition());
         fireBomb.setDamage(20);
         fireBomb.setAoeDamage(5);
         fireBomb.setExplosionRadius(4);

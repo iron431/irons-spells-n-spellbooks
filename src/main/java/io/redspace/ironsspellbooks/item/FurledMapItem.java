@@ -1,8 +1,10 @@
 package io.redspace.ironsspellbooks.item;
+import net.minecraft.world.InteractionResult;
 
 import com.mojang.datafixers.util.Pair;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.redspace.ironsspellbooks.IronsSpellbooks;
 import io.redspace.ironsspellbooks.config.ServerConfigs;
 import io.redspace.ironsspellbooks.registries.ComponentRegistry;
 import io.redspace.ironsspellbooks.registries.ItemRegistry;
@@ -21,12 +23,12 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.game.ClientboundSetActionBarTextPacket;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
+
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -53,21 +55,21 @@ public class FurledMapItem extends Item {
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+    public InteractionResult use(Level level, Player player, InteractionHand hand) {
         if (level instanceof ServerLevel serverlevel) {
             level.playSound(null, player, SoundEvents.UI_CARTOGRAPHY_TABLE_TAKE_RESULT, player.getSoundSource(), 1.0F, 1.0F);
             ItemStack itemStack = player.getItemInHand(hand);
-            player.getCooldowns().addCooldown(itemStack.getItem(), 50);
+            player.getCooldowns().addCooldown(itemStack, 50);
 
             if (itemStack.has(ComponentRegistry.FURLED_MAP_COMPONENT)) {
                 var furledMapData = itemStack.get(ComponentRegistry.FURLED_MAP_COMPONENT);
                 ResourceKey<Structure> structureResourceKey = ResourceKey.create(Registries.STRUCTURE, furledMapData.destinationResource);
-                var holder = serverlevel.registryAccess().registryOrThrow(Registries.STRUCTURE).getHolder(structureResourceKey).map(HolderSet::direct);
+                var holder = serverlevel.registryAccess().lookupOrThrow(Registries.STRUCTURE).get(structureResourceKey.identifier()).map(HolderSet::direct);
                 if (furledMapData.dimension().isPresent()) {
                     var dimensionRestriction = furledMapData.dimension().get();
                     if (!serverlevel.dimension().equals(dimensionRestriction)) {
                         ((ServerPlayer) player).connection.send(new ClientboundSetActionBarTextPacket(Component.translatable("item.irons_spellbooks.furled_map.dimension_fail").withStyle(ChatFormatting.RED)));
-                        return InteractionResultHolder.fail(itemStack);
+                        return InteractionResult.FAIL;
                     }
                 }
                 if (holder.isPresent()) {
@@ -76,11 +78,13 @@ public class FurledMapItem extends Item {
                         var blockpos = pair.getFirst();
                         ItemStack mapStack = MapItem.create(serverlevel, blockpos.getX(), blockpos.getZ(), (byte) 2, true, true);
                         MapItem.renderBiomePreviewMap(serverlevel, mapStack);
-                        MapItemSavedData.addTargetDecoration(mapStack, blockpos, "red_x", MapDecorationTypes.RED_X);
+                        String targetMarker = structureResourceKey.identifier().equals(IronsSpellbooks.id("citadel"))
+                                ? "irons_spellbooks_citadel_target" : "red_x";
+                        MapItemSavedData.addTargetDecoration(mapStack, blockpos, targetMarker, MapDecorationTypes.RED_X);
                         furledMapData.descriptionOverride.ifPresent(component -> mapStack.set(DataComponents.CUSTOM_NAME, component));
 
                         replaceItem(player, mapStack, hand);
-                        return InteractionResultHolder.sidedSuccess(itemStack, level.isClientSide);
+                        return (level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.CONSUME);
                     }
                 }
             }
@@ -99,21 +103,21 @@ public class FurledMapItem extends Item {
         }
     }
 
-    public static final ResourceKey<Level> OVERWORLD = ResourceKey.create(Registries.DIMENSION, ResourceLocation.withDefaultNamespace("overworld"));
-    public static final ResourceKey<Level> NETHER = ResourceKey.create(Registries.DIMENSION, ResourceLocation.withDefaultNamespace("the_nether"));
+    public static final ResourceKey<Level> OVERWORLD = ResourceKey.create(Registries.DIMENSION, Identifier.withDefaultNamespace("overworld"));
+    public static final ResourceKey<Level> NETHER = ResourceKey.create(Registries.DIMENSION, Identifier.withDefaultNamespace("the_nether"));
 
-    public static ItemStack of(ResourceLocation structure, MutableComponent descriptor) {
+    public static ItemStack of(Identifier structure, MutableComponent descriptor) {
         ItemStack itemStack = new ItemStack(ItemRegistry.FURLED_MAP.get());
         FurledMapData.set(itemStack, new FurledMapData(structure, Optional.empty(), Optional.of(descriptor)));
         FurledMapData.setLoreHelper(itemStack, Component.translatable("item.irons_spellbooks.furled_map_descriptor_framing", descriptor).setStyle(Style.EMPTY.withColor(ChatFormatting.GOLD)));
         return itemStack;
     }
 
-    public static ItemStack of(ResourceLocation structure, ResourceKey<Level> exclusiveDimension, MutableComponent descriptor) {
+    public static ItemStack of(Identifier structure, ResourceKey<Level> exclusiveDimension, MutableComponent descriptor) {
         return of(structure, exclusiveDimension, descriptor, false);
     }
 
-    public static ItemStack of(ResourceLocation structure, ResourceKey<Level> exclusiveDimension, MutableComponent descriptor, boolean ancient) {
+    public static ItemStack of(Identifier structure, ResourceKey<Level> exclusiveDimension, MutableComponent descriptor, boolean ancient) {
         ItemStack itemStack = new ItemStack(ancient ? ItemRegistry.ANCIENT_FURLED_MAP.get() : ItemRegistry.FURLED_MAP.get());
         FurledMapData.set(itemStack, new FurledMapData(structure, Optional.of(exclusiveDimension), Optional.of(descriptor)));
         FurledMapData.setLoreHelper(itemStack, Component.translatable("item.irons_spellbooks.furled_map_descriptor_framing", descriptor).setStyle(Style.EMPTY.withColor(ChatFormatting.GOLD)));
@@ -121,15 +125,15 @@ public class FurledMapItem extends Item {
     }
 
 
-    public record FurledMapData(ResourceLocation destinationResource, Optional<ResourceKey<Level>> dimension,
+    public record FurledMapData(Identifier destinationResource, Optional<ResourceKey<Level>> dimension,
                                 Optional<Component> descriptionOverride) {
         public static final Codec<FurledMapData> CODEC = RecordCodecBuilder.create(builder -> builder.group(
-                ResourceLocation.CODEC.fieldOf("destination").forGetter(FurledMapData::destinationResource),
+                Identifier.CODEC.fieldOf("destination").forGetter(FurledMapData::destinationResource),
                 ResourceKey.codec(Registries.DIMENSION).optionalFieldOf("dimension").forGetter(FurledMapData::dimension),
                 ComponentSerialization.CODEC.optionalFieldOf("descriptionOverride").forGetter(FurledMapData::descriptionOverride)
         ).apply(builder, FurledMapData::new));
 
-        public static final StreamCodec<RegistryFriendlyByteBuf, ResourceLocation> RESOURCELOCATION_STREAM_CODEC = StreamCodec.of((buf, loc) -> buf.writeUtf(loc.toString()), (buf) -> ResourceLocation.parse(buf.readUtf()));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Identifier> RESOURCELOCATION_STREAM_CODEC = StreamCodec.of((buf, loc) -> buf.writeUtf(loc.toString()), (buf) -> Identifier.parse(buf.readUtf()));
         public static final StreamCodec<RegistryFriendlyByteBuf, FurledMapData> STREAM_CODEC = StreamCodec.composite(
                 RESOURCELOCATION_STREAM_CODEC,
                 FurledMapData::destinationResource,

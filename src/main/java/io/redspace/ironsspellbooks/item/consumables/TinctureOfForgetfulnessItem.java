@@ -10,6 +10,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.block.VaultBlock;
 import net.minecraft.world.level.block.entity.vault.VaultBlockEntity;
@@ -17,6 +18,7 @@ import net.minecraft.world.level.block.entity.vault.VaultServerData;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
+import java.util.function.Consumer;
 import java.util.Set;
 
 public class TinctureOfForgetfulnessItem extends Item {
@@ -27,9 +29,9 @@ public class TinctureOfForgetfulnessItem extends Item {
     }
 
     @Override
-    public void appendHoverText(@NotNull ItemStack pStack, @NotNull TooltipContext context, @NotNull List<Component> pTooltipComponents, @NotNull TooltipFlag pIsAdvanced) {
-        super.appendHoverText(pStack, context, pTooltipComponents, pIsAdvanced);
-        pTooltipComponents.add(DESCRIPTION);
+    public void appendHoverText(ItemStack pStack, Item.TooltipContext context, TooltipDisplay display, Consumer<Component> tooltip, TooltipFlag pIsAdvanced) {
+        super.appendHoverText(pStack, context, display, tooltip, pIsAdvanced);
+        tooltip.accept(DESCRIPTION);
     }
 
     @Override
@@ -42,7 +44,7 @@ public class TinctureOfForgetfulnessItem extends Item {
             return super.useOn(context);
         }
 
-        if (level.isClientSide) {
+        if (level.isClientSide()) {
             return InteractionResult.SUCCESS;
         }
 
@@ -64,7 +66,7 @@ public class TinctureOfForgetfulnessItem extends Item {
         vaultBlockEntity.setChanged();
         level.sendBlockUpdated(pos, state, state, 3);
         level.playSound(null, pos, SoundEvents.APPLY_EFFECT_BAD_OMEN, SoundSource.BLOCKS, 1f, 1f);
-        level.playSound(null, pos, SoundEvents.HONEY_DRINK, SoundSource.BLOCKS, 1f, 1f);
+        level.playSound(null, pos, SoundEvents.HONEY_DRINK.value(), SoundSource.BLOCKS, 1f, 1f);
         if (!player.getAbilities().instabuild) {
             context.getItemInHand().shrink(1);
         }

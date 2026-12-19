@@ -14,11 +14,9 @@ import io.redspace.ironsspellbooks.util.Log;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import top.theillusivec4.curios.api.CuriosApi;
@@ -54,14 +52,14 @@ public class SpellSelectionManager {
     private void init(Player player) {
         if (player == null) return;
 
-        if (player.level.isClientSide) {
+        if (player.level().isClientSide()) {
             spellSelection = ClientMagicData.getSyncedSpellData(player).getSpellSelection();
         } else {
             spellSelection = MagicData.getPlayerMagicData(player).getSyncedData().getSpellSelection();
         }
 
         if (Log.SPELL_SELECTION) {
-            IronsSpellbooks.LOGGER.debug("SpellSelectionManager init.begin spellSelection:{} valid:{} index:{} isClient:{}", spellSelection, selectionValid, selectionIndex, player.level.isClientSide);
+            IronsSpellbooks.LOGGER.debug("SpellSelectionManager init.begin spellSelection:{} valid:{} index:{} isClient:{}", spellSelection, selectionValid, selectionIndex, player.level().isClientSide());
         }
 
         initCurioItems(player);
@@ -81,7 +79,7 @@ public class SpellSelectionManager {
         }
 
         if (Log.SPELL_SELECTION) {
-            IronsSpellbooks.LOGGER.debug("SpellSelectionManager init.end spellSelection:{} valid:{} index:{} isClient:{}", spellSelection, selectionValid, selectionIndex, player.level.isClientSide);
+            IronsSpellbooks.LOGGER.debug("SpellSelectionManager init.end spellSelection:{} valid:{} index:{} isClient:{}", spellSelection, selectionValid, selectionIndex, player.level().isClientSide());
         }
     }
 
@@ -185,8 +183,6 @@ public class SpellSelectionManager {
             }
         }
     }
-
-    @OnlyIn(Dist.CLIENT)
     public void makeSelection(int index) {
         if (index != selectionIndex && index >= 0 && index < selectionOptionList.size()) {
             var item = selectionOptionList.get(index);
@@ -197,9 +193,9 @@ public class SpellSelectionManager {
     private void makeLocalSelection(String slot, int slotIndex, int globalIndex, boolean doSync) {
         selectionIndex = globalIndex;
         selectionValid = true;
-        if (doSync && player.level.isClientSide) {
+        if (doSync && player.level().isClientSide()) {
             spellSelection.makeSelection(slot, slotIndex);
-            PacketDistributor.sendToServer(new SelectSpellPacket(spellSelection));
+            ClientPacketDistributor.sendToServer(new SelectSpellPacket(spellSelection));
         }
     }
 
@@ -209,8 +205,8 @@ public class SpellSelectionManager {
         }
 
         this.spellSelection = spellSelection;
-        if (player.level.isClientSide) {
-            PacketDistributor.sendToServer(new SelectSpellPacket(spellSelection));
+        if (player.level().isClientSide()) {
+            ClientPacketDistributor.sendToServer(new SelectSpellPacket(spellSelection));
         } else {
             MagicData.getPlayerMagicData(player).getSyncedData().setSpellSelection(spellSelection);
         }

@@ -1,5 +1,7 @@
 package io.redspace.ironsspellbooks.entity.spells.firefly_swarm;
 
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import io.redspace.ironsspellbooks.api.magic.MagicData;
 import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
 import io.redspace.ironsspellbooks.api.util.Utils;
@@ -61,7 +63,7 @@ public class FireflySwarmProjectile extends PathfinderMob implements AntiMagicSu
 
     @Override
     public void tick() {
-        if (level.isClientSide) {
+        if (level.isClientSide()) {
             for (int i = 0; i < 2; i++) {
                 var motion = Utils.getRandomVec3(.05f).add(this.getDeltaMovement());
                 var spawn = Utils.getRandomVec3(.25f);
@@ -75,8 +77,8 @@ public class FireflySwarmProjectile extends PathfinderMob implements AntiMagicSu
     }
 
     @Override
-    protected void customServerAiStep() {
-        super.customServerAiStep();
+    protected void customServerAiStep(ServerLevel serverLevel) {
+        super.customServerAiStep(serverLevel);
 
         LivingEntity target = getTarget();
         if (target != null) {
@@ -179,27 +181,23 @@ public class FireflySwarmProjectile extends PathfinderMob implements AntiMagicSu
     }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag pCompound) {
+    public void addAdditionalSaveData(ValueOutput pCompound) {
         super.addAdditionalSaveData(pCompound);
         if (this.targetUUID != null) {
-            pCompound.putUUID("Target", this.targetUUID);
+            io.redspace.ironsspellbooks.util.NbtCompat.putUUID(pCompound, "Target", this.targetUUID);
         }
         if (this.ownerUUID != null) {
-            pCompound.putUUID("Owner", this.ownerUUID);
+            io.redspace.ironsspellbooks.util.NbtCompat.putUUID(pCompound, "Owner", this.ownerUUID);
         }
         pCompound.putInt("Age", this.tickCount);
         pCompound.putFloat("Damage", this.damage);
     }
 
-    public void readAdditionalSaveData(CompoundTag pCompound) {
-        if (pCompound.hasUUID("Target")) {
-            this.targetUUID = pCompound.getUUID("Target");
-        }
-        if (pCompound.hasUUID("Owner")) {
-            this.ownerUUID = pCompound.getUUID("Owner");
-        }
-        this.tickCount = pCompound.getInt("Age");
-        this.damage = pCompound.getFloat("Damage");
+    public void readAdditionalSaveData(ValueInput pCompound) {
+        pCompound.read("Target", net.minecraft.core.UUIDUtil.CODEC).ifPresent(uuid -> this.targetUUID = uuid);
+        pCompound.read("Owner", net.minecraft.core.UUIDUtil.CODEC).ifPresent(uuid -> this.ownerUUID = uuid);
+        this.tickCount = pCompound.getIntOr("Age", 0);
+        this.damage = pCompound.getFloatOr("Damage", 0f);
     }
 
     @Override

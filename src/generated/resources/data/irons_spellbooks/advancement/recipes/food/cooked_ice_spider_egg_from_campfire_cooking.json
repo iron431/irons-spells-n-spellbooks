@@ -1,32 +1,32 @@
 {
-  "parent": "minecraft:recipes/root",
-  "criteria": {
-    "has_egg": {
-      "conditions": {
-        "items": [
-          {
-            "items": "irons_spellbooks:prepared_ice_spider_egg"
-          }
-        ]
-      },
-      "trigger": "minecraft:inventory_changed"
-    },
-    "has_the_recipe": {
-      "conditions": {
-        "recipe": "irons_spellbooks:cooked_ice_spider_egg_from_campfire_cooking"
-      },
-      "trigger": "minecraft:recipe_unlocked"
-    }
-  },
-  "requirements": [
-    [
-      "has_the_recipe",
-      "has_egg"
-    ]
-  ],
-  "rewards": {
-    "recipes": [
-      "irons_spellbooks:cooked_ice_spider_egg_from_campfire_cooking"
-    ]
-  }
+    "parent":  "minecraft:recipes/root",
+    "criteria":  {
+                     "has_egg":  {
+                                     "conditions":  {
+                                                        "items":  [
+                                                                      {
+                                                                          "items":  "irons_spellbooks:prepared_ice_spider_egg"
+                                                                      }
+                                                                  ]
+                                                    },
+                                     "trigger":  "minecraft:inventory_changed"
+                                 },
+                     "has_the_recipe":  {
+                                            "conditions":  {
+                                                               "recipes":  "irons_spellbooks:cooked_ice_spider_egg_from_campfire_cooking"
+                                                           },
+                                            "trigger":  "minecraft:recipe_unlocked"
+                                        }
+                 },
+    "requirements":  [
+                         [
+                             "has_the_recipe",
+                             "has_egg"
+                         ]
+                     ],
+    "rewards":  {
+                    "recipes":  [
+                                    "irons_spellbooks:cooked_ice_spider_egg_from_campfire_cooking"
+                                ]
+                }
 }

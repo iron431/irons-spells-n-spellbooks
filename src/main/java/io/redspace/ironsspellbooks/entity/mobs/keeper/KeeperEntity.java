@@ -1,12 +1,14 @@
 package io.redspace.ironsspellbooks.entity.mobs.keeper;
 
 import io.redspace.ironsspellbooks.IronsSpellbooks;
+import io.redspace.ironsspellbooks.damage.DamageSources;
 import io.redspace.ironsspellbooks.api.util.Utils;
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
 import io.redspace.ironsspellbooks.entity.mobs.IAnimatedAttacker;
 import io.redspace.ironsspellbooks.entity.mobs.abstract_spell_casting_mob.AbstractSpellCastingMob;
 import io.redspace.ironsspellbooks.entity.mobs.goals.melee.AttackAnimationData;
 import io.redspace.ironsspellbooks.entity.mobs.wizards.fire_boss.NotIdioticNavigation;
+import io.redspace.ironsspellbooks.entity.mobs.wizards.fire_boss.FireBossEntity;
 import io.redspace.ironsspellbooks.registries.EntityRegistry;
 import io.redspace.ironsspellbooks.registries.ItemRegistry;
 import io.redspace.ironsspellbooks.registries.ParticleRegistry;
@@ -14,6 +16,8 @@ import io.redspace.ironsspellbooks.registries.SoundRegistry;
 import io.redspace.ironsspellbooks.util.ModTags;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -32,6 +36,7 @@ import net.minecraft.world.entity.ai.control.BodyRotationControl;
 import net.minecraft.world.entity.ai.control.LookControl;
 import net.minecraft.world.entity.ai.control.MoveControl;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
@@ -44,12 +49,17 @@ import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.entity.IEntityWithComplexSpawn;
-import software.bernie.geckolib.animation.*;
-import software.bernie.geckolib.animation.AnimationState;
+import com.geckolib.animation.*;
+import com.geckolib.animation.state.AnimationTest;
+import com.geckolib.animation.object.PlayState;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.state.AnimationTest;
 
+import java.util.EnumSet;
 import javax.annotation.Nullable;
 
 public class KeeperEntity extends AbstractSpellCastingMob implements Enemy, IAnimatedAttacker, IEntityWithComplexSpawn {
@@ -134,8 +144,8 @@ public class KeeperEntity extends AbstractSpellCastingMob implements Enemy, IAni
     }
 
     @Override
-    protected boolean shouldDropLoot() {
-        return super.shouldDropLoot() && !isSummoned();
+    protected boolean shouldDropLoot(ServerLevel serverLevel) {
+        return super.shouldDropLoot(serverLevel) && !isSummoned();
     }
 
     @Override
@@ -146,9 +156,15 @@ public class KeeperEntity extends AbstractSpellCastingMob implements Enemy, IAni
     @Override
     public void tick() {
         super.tick();
+        if (!level.isClientSide() && isSummoned() && tickCount % 10 == 0) {
+            LivingEntity target = getTarget();
+            if (target != null && !isWithinTyrosRange(target)) {
+                setTarget(null);
+            }
+        }
         if (riseAnimTick > 0) {
             riseAnimTick--;
-            if (!level.isClientSide) {
+            if (!level.isClientSide()) {
                 Vec3 vec3 = this.getBoundingBox().getCenter();
                 MagicManager.spawnParticles(level, ParticleRegistry.EMBEROUS_ASH_PARTICLE.get(), vec3.x, vec3.y, vec3.z, 5, 0.2, 0.2, 0.2, 0.05, false);
             }
@@ -172,14 +188,108 @@ public class KeeperEntity extends AbstractSpellCastingMob implements Enemy, IAni
     protected void registerGoals() {
         this.goalSelector.addGoal(0, new FloatGoal(this));
         this.goalSelector.addGoal(4, new KeeperAnimatedWarlockAttackGoal(this, 1f, 10, 30));
-        this.goalSelector.addGoal(4, new WaterAvoidingRandomStrollGoal(this, 1.0D));
+        this.goalSelector.addGoal(4, new WaterAvoidingRandomStrollGoal(this, 1.0D) {
+            @Override
+            public boolean canUse() {
+                return !KeeperEntity.this.isSummoned() && super.canUse();
+            }
+        });
+        this.goalSelector.addGoal(5, new FollowTyrosGoal());
         this.goalSelector.addGoal(6, new RandomLookAroundGoal(this));
 
-        this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
-        this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
-        this.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, Mob.class, true, (entity) -> !(entity.getType().is(ModTags.INFERNAL_ALLIES))));
+        this.targetSelector.addGoal(1, new HurtByTargetGoal(this) {
+            @Override
+            public boolean canUse() {
+                LivingEntity attacker = KeeperEntity.this.getLastHurtByMob();
+                return super.canUse() && (attacker == null || isWithinTyrosRange(attacker));
+            }
+        });
+        this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true,
+                (entity, serverLevel) -> isWithinTyrosRange(entity)));
+        this.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, Mob.class, true,
+                (entity, serverLevel) -> !entity.getType().builtInRegistryHolder().is(ModTags.INFERNAL_ALLIES)
+                        && !(isSummoned() && entity instanceof FireBossEntity)
+                        && isWithinTyrosRange(entity)));
     }
 
+    private FireBossEntity findSummonLeader() {
+        if (!isSummoned() || level.isClientSide()) {
+            return null;
+        }
+
+        FireBossEntity nearest = null;
+        double nearestDistance = 64.0D * 64.0D;
+        for (FireBossEntity candidate : level.getEntitiesOfClass(FireBossEntity.class, getBoundingBox().inflate(64.0D))) {
+            if (!candidate.isAlive()) {
+                continue;
+            }
+            double distance = distanceToSqr(candidate);
+            if (distance < nearestDistance) {
+                nearestDistance = distance;
+                nearest = candidate;
+            }
+        }
+        return nearest;
+    }
+
+    private boolean isWithinTyrosRange(LivingEntity target) {
+        if (!isSummoned()) {
+            return true;
+        }
+        FireBossEntity leader = findSummonLeader();
+        return leader != null && target.distanceToSqr(leader) <= 12.0D * 12.0D;
+    }
+
+    private final class FollowTyrosGoal extends Goal {
+        @Nullable
+        private FireBossEntity leader;
+        private int pathRecalculationDelay;
+
+        private FollowTyrosGoal() {
+            setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK));
+        }
+
+        @Override
+        public boolean canUse() {
+            if (!isSummoned() || getTarget() != null) {
+                return false;
+            }
+            leader = findSummonLeader();
+            return leader != null && distanceToSqr(leader) > 6.0D * 6.0D;
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return isSummoned()
+                    && getTarget() == null
+                    && leader != null
+                    && leader.isAlive()
+                    && distanceToSqr(leader) > 3.0D * 3.0D;
+        }
+
+        @Override
+        public void start() {
+            pathRecalculationDelay = 0;
+        }
+
+        @Override
+        public void tick() {
+            if (leader == null) {
+                return;
+            }
+            getLookControl().setLookAt(leader, 30.0F, 30.0F);
+            if (pathRecalculationDelay-- <= 0) {
+                pathRecalculationDelay = 10;
+                getNavigation().moveTo(leader, 1.15D);
+            }
+        }
+
+        @Override
+        public void stop() {
+            leader = null;
+            getNavigation().stop();
+        }
+    }
     @Override
     protected BodyRotationControl createBodyControl() {
         return new BodyRotationControl(this);
@@ -189,7 +299,7 @@ public class KeeperEntity extends AbstractSpellCastingMob implements Enemy, IAni
         return new LookControl(this) {
             //This allows us to more rapidly turn towards our target. Helps to make sure his targets are aligned with his swing animations
             @Override
-            protected float rotateTowards(float pFrom, float pTo, float pMaxDelta) {
+            public float rotateTowards(float pFrom, float pTo, float pMaxDelta) {
                 return super.rotateTowards(pFrom, pTo, pMaxDelta * 2.5f);
             }
         };
@@ -230,7 +340,7 @@ public class KeeperEntity extends AbstractSpellCastingMob implements Enemy, IAni
     }
 
     @Override
-    public SpawnGroupData finalizeSpawn(ServerLevelAccessor pLevel, DifficultyInstance pDifficulty, MobSpawnType pReason, @Nullable SpawnGroupData pSpawnData) {
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor pLevel, DifficultyInstance pDifficulty, EntitySpawnReason pReason, @Nullable SpawnGroupData pSpawnData) {
         RandomSource randomsource = Utils.random;
         this.populateDefaultEquipmentSlots(randomsource, pDifficulty);
         return pSpawnData;
@@ -259,7 +369,11 @@ public class KeeperEntity extends AbstractSpellCastingMob implements Enemy, IAni
     }
 
     @Override
-    public boolean hurt(DamageSource pSource, float pAmount) {
+    public boolean hurtServer(ServerLevel serverLevel, DamageSource pSource, float pAmount) {
+        if (isSummoned() && (DamageSources.isTyrosSummonAlly(pSource.getEntity(), this)
+                || DamageSources.isTyrosSummonAlly(pSource.getDirectEntity(), this))) {
+            return false;
+        }
         if (pSource.getDirectEntity() instanceof Projectile projectile) {
             pAmount *= .75f;
         }
@@ -267,7 +381,7 @@ public class KeeperEntity extends AbstractSpellCastingMob implements Enemy, IAni
             Utils.doMobBreakSuffocatingBlocks(this);
         }
 
-        return super.hurt(pSource, pAmount);
+        return super.hurtServer(serverLevel, pSource, pAmount);
     }
 
     @Override
@@ -281,11 +395,11 @@ public class KeeperEntity extends AbstractSpellCastingMob implements Enemy, IAni
     }
 
     @Override
-    public boolean isInvulnerableTo(DamageSource pSource) {
-        return super.isInvulnerableTo(pSource) || pSource.is(DamageTypeTags.IS_FALL);
+    public boolean isInvulnerableTo(ServerLevel serverLevel, DamageSource pSource) {
+        return super.isInvulnerableTo(serverLevel, pSource) || pSource.is(DamageTypeTags.IS_FALL);
     }
 
-    private final AnimationController<KeeperEntity> meleeController = new AnimationController<>(this, "keeper_animations", 0, this::predicate);
+    private final AnimationController<KeeperEntity> meleeController = new AnimationController<>("keeper_animations", 0, this::predicate);
     RawAnimation animationToPlay = null;
 
     @Override
@@ -298,11 +412,11 @@ public class KeeperEntity extends AbstractSpellCastingMob implements Enemy, IAni
         }
     }
 
-    private PlayState predicate(AnimationState<KeeperEntity> animationEvent) {
-        var controller = animationEvent.getController();
+    private PlayState predicate(AnimationTest<KeeperEntity> animationEvent) {
+        var controller = animationEvent.controller();
 
         if (this.animationToPlay != null) {
-            controller.forceAnimationReset();
+            controller.reset();
             controller.setAnimation(animationToPlay);
             animationToPlay = null;
         }
@@ -316,9 +430,10 @@ public class KeeperEntity extends AbstractSpellCastingMob implements Enemy, IAni
     }
 
 
+
     @Override
     public boolean isAnimating() {
-        return meleeController.getAnimationState() != AnimationController.State.STOPPED || super.isAnimating();
+        return !io.redspace.ironsspellbooks.util.GeckoCompat.isStopped(meleeController) || super.isAnimating();
     }
 
     @Override
@@ -327,29 +442,26 @@ public class KeeperEntity extends AbstractSpellCastingMob implements Enemy, IAni
     }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag pCompound) {
-        super.addAdditionalSaveData(pCompound);
+    protected void addAdditionalSaveData(ValueOutput output) {
+        super.addAdditionalSaveData(output);
         if (isSummoned()) {
-            pCompound.putBoolean("summoned", true);
+            output.putBoolean("summoned", true);
         }
         if (isRestored()) {
-            pCompound.putBoolean("restored", true);
+            output.putBoolean("restored", true);
         }
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag pCompound) {
-        super.readAdditionalSaveData(pCompound);
-        if (pCompound.getBoolean("summoned")) {
+    protected void readAdditionalSaveData(ValueInput input) {
+        super.readAdditionalSaveData(input);
+        if (input.getBooleanOr("summoned", false)) {
             setIsSummoned();
         }
-        if (pCompound.getBoolean("restored")) {
+        if (input.getBooleanOr("restored", false)) {
             setIsRestored();
         }
     }
 
-    @Override
-    public boolean isAlliedTo(Entity pEntity) {
-        return super.isAlliedTo(pEntity) || pEntity.getType().is(ModTags.INFERNAL_ALLIES);
-    }
+
 }

@@ -4,7 +4,8 @@ import io.redspace.ironsspellbooks.api.spells.ICastDataSerializable;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.NbtUtils;
+import net.minecraft.nbt.IntArrayTag;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.entity.Entity;
 
@@ -61,7 +62,7 @@ public class MultiTargetEntityCastData implements ICastDataSerializable {
     public CompoundTag serializeNBT(HolderLookup.Provider provider) {
         CompoundTag tag = new CompoundTag();
         ListTag uuids = new ListTag();
-        targetUUIDs.stream().map(NbtUtils::createUUID).forEach(uuids::add);
+        targetUUIDs.stream().map(UUIDUtil::uuidToIntArray).map(IntArrayTag::new).forEach(uuids::add);
         tag.put("targets", uuids);
         return tag;
     }
@@ -69,7 +70,7 @@ public class MultiTargetEntityCastData implements ICastDataSerializable {
     @Override
     public void deserializeNBT(HolderLookup.Provider provider, CompoundTag nbt) {
         targetUUIDs = new ArrayList<>();
-        ListTag listTag = nbt.getList("targets", 11);
-        listTag.stream().map(NbtUtils::loadUUID).forEach(targetUUIDs::add);
+        ListTag listTag = nbt.getList("targets").orElseGet(ListTag::new);
+        listTag.stream().filter(IntArrayTag.class::isInstance).map(IntArrayTag.class::cast).map(tag -> UUIDUtil.uuidFromIntArray(tag.getAsIntArray())).forEach(targetUUIDs::add);
     }
 }

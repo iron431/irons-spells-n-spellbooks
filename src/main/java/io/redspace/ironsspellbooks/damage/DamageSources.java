@@ -6,6 +6,8 @@ import io.redspace.ironsspellbooks.api.registry.AttributeRegistry;
 import io.redspace.ironsspellbooks.api.spells.SchoolType;
 import io.redspace.ironsspellbooks.api.util.Utils;
 import io.redspace.ironsspellbooks.entity.mobs.IMagicSummon;
+import io.redspace.ironsspellbooks.entity.mobs.keeper.KeeperEntity;
+import io.redspace.ironsspellbooks.entity.mobs.wizards.fire_boss.FireBossEntity;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
@@ -13,6 +15,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -33,7 +36,7 @@ public class DamageSources {
     }
 
     public static Holder<DamageType> getHolderFromResource(Entity entity, ResourceKey<DamageType> damageTypeResourceKey) {
-        var option = entity.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolder(damageTypeResourceKey);
+        var option = entity.level().registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).get(damageTypeResourceKey);
         if (option.isPresent()) {
             return option.get();
         } else {
@@ -58,32 +61,27 @@ public class DamageSources {
                 }
                 livingAttacker.setLastHurtMob(target);
             }
-            return livingTarget.hurt(damageSource, adjustedDamage);
+            return livingTarget.level() instanceof ServerLevel serverLevel && livingTarget.hurtServer(serverLevel, damageSource, adjustedDamage);
         } else {
-            return target.hurt(damageSource, baseAmount);
+            return target.level() instanceof ServerLevel serverLevel && target.hurtServer(serverLevel, damageSource, baseAmount);
         }
     }
 
     private static final HashMap<UUID, Integer> knockbackImmunes = new HashMap<>();
 
     public static void ignoreNextKnockback(LivingEntity livingEntity) {
-        if (livingEntity.getServer() != null) {
-            var tickCount = livingEntity.getServer().getTickCount();
-            //help manage memory
-            knockbackImmunes.entrySet().removeIf(entry -> tickCount - entry.getValue() >= 10);
-            //enter entity
-            knockbackImmunes.put(livingEntity.getUUID(), tickCount);
-        }
+        if (!(livingEntity.level() instanceof ServerLevel serverLevel)) return;
+        int tickCount = serverLevel.getServer().getTickCount();
+        knockbackImmunes.entrySet().removeIf(entry -> tickCount - entry.getValue() >= 10);
+        knockbackImmunes.put(livingEntity.getUUID(), tickCount);
     }
 
     @SubscribeEvent
     public static void cancelKnockback(LivingKnockBackEvent event) {
-        //IronsSpellbooks.LOGGER.debug("DamageSources.cancelKnockback {}", event.getEntity().getName().getString());
         var entity = event.getEntity();
-        if (entity.getServer() != null && knockbackImmunes.containsKey(event.getEntity().getUUID())) {
-            if (entity.getServer().getTickCount() - knockbackImmunes.get(entity.getUUID()) <= 1) {
-                event.setCanceled(true);
-            }
+        if (!(entity.level() instanceof ServerLevel serverLevel)) return;
+        if (knockbackImmunes.containsKey(entity.getUUID())) {
+            if (serverLevel.getServer().getTickCount() - knockbackImmunes.get(entity.getUUID()) <= 1) event.setCanceled(true);
             knockbackImmunes.remove(entity.getUUID());
         }
     }
@@ -92,7 +90,7 @@ public class DamageSources {
     public static void postHitEffects(LivingDamageEvent.Post event) {
         var damageSource = event.getSource();
         if (damageSource instanceof SpellDamageSource spellDamageSource && spellDamageSource.hasPostHitEffects()) {
-            float actualDamage = event.getNewDamage();
+            float actualDamage = event.getHealthDamage();
             var target = event.getEntity();
             var attacker = event.getSource().getEntity();
             if (attacker instanceof LivingEntity livingAttacker) {
@@ -126,14 +124,20 @@ public class DamageSources {
                 return;
             }
             if (summoner instanceof LivingEntity livingSummoner) {
-                event.setAmount(event.getAmount() * (float) livingSummoner.getAttributeValue(AttributeRegistry.SUMMON_DAMAGE));
+                // 26.3 rejects negative incoming damage amounts. Clamp summon scaling at zero so a malformed/negative attribute cannot crash entity ticking.\r\nevent.setAmount(Math.max(0.0F, event.getAmount() * (float) livingSummoner.getAttributeValue(AttributeRegistry.SUMMON_DAMAGE)));
             }
         }
     }
 
+    public static boolean isTyrosSummonAlly(@Nullable Entity first, @Nullable Entity second) {
+        return (first instanceof FireBossEntity && second instanceof KeeperEntity secondKeeper && secondKeeper.isSummoned()) || (second instanceof FireBossEntity && first instanceof KeeperEntity firstKeeper && firstKeeper.isSummoned());
+    }
     public static boolean isFriendlyFireBetween(@Nullable Entity attacker, @Nullable Entity target) {
         if (attacker == null || target == null) {
             return false;
+        }
+        if (isTyrosSummonAlly(attacker, target)) {
+            return true;
         }
         if (attacker instanceof IMagicSummon summon) {
             var tmp = summon.getSummoner();

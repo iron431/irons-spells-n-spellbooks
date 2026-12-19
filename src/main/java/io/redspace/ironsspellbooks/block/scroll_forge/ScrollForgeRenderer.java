@@ -6,130 +6,115 @@ import com.mojang.math.Axis;
 import io.redspace.ironsspellbooks.IronsSpellbooks;
 import io.redspace.ironsspellbooks.item.InkItem;
 import io.redspace.ironsspellbooks.util.ModTags;
-import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
-import net.minecraft.client.renderer.entity.ItemRenderer;
+import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
+import net.minecraft.client.renderer.item.ItemModelResolver;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.core.Direction;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Matrix3f;
-import org.joml.Matrix4f;
+import org.jspecify.annotations.Nullable;
 
-
-public class ScrollForgeRenderer implements BlockEntityRenderer<ScrollForgeTile> {
-    private static final ResourceLocation PAPER_TEXTURE = ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "textures/block/scroll_forge_paper.png");
-    private static final ResourceLocation SIGIL_TEXTURE = ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "textures/block/scroll_forge_sigil.png");
-    ItemRenderer itemRenderer;
-
-    public ScrollForgeRenderer(BlockEntityRendererProvider.Context context) {
-        this.itemRenderer = context.getItemRenderer();
+public class ScrollForgeRenderer implements BlockEntityRenderer<ScrollForgeTile, ScrollForgeRenderer.State> {
+    private static final Identifier PAPER_TEXTURE = Identifier.fromNamespaceAndPath(IronsSpellbooks.MODID, "textures/block/scroll_forge_paper.png");
+    public static class State extends BlockEntityRenderState {
+        @Nullable public ItemStackRenderState ink;
+        @Nullable public ItemStackRenderState focus;
+        public boolean paper;
+        public int facingDegrees;
     }
 
-    private static final Vec3 INK_POS = new Vec3(.175, .876, .25);
-    private static final Vec3 FOCUS_POS = new Vec3(.75, .876, .4);
-    private static final Vec3 PAPER_POS = new Vec3(.5, .876, .7);
+    private final ItemModelResolver itemModelResolver;
+    public ScrollForgeRenderer(BlockEntityRendererProvider.Context context) {
+        this.itemModelResolver = context.itemModelResolver();
+    }
 
     @Override
-    public void render(ScrollForgeTile scrollForgeTile, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
-        ItemStack inkStack = scrollForgeTile.getStackInSlot(0);
-        ItemStack paperStack = scrollForgeTile.getStackInSlot(1);
-        ItemStack focusStack = scrollForgeTile.getItemHandler().getStackInSlot(2);
+    public State createRenderState() { return new State(); }
 
+    @Override
+    public void extractRenderState(ScrollForgeTile tile, State state, float partialTick, Vec3 cameraPosition,
+                                   net.minecraft.client.renderer.feature.ModelFeatureRenderer.@Nullable CrumblingOverlay breakProgress) {
+        BlockEntityRenderer.super.extractRenderState(tile, state, partialTick, cameraPosition, breakProgress);
+        ItemStack inkStack = tile.getStackInSlot(0);
+        ItemStack focusStack = tile.getStackInSlot(2);
+        ItemStack paperStack = tile.getStackInSlot(1);
+        state.ink = null;
+        state.focus = null;
         if (!inkStack.isEmpty() && inkStack.getItem() instanceof InkItem) {
-            renderItem(inkStack, INK_POS, 15, scrollForgeTile, partialTick, poseStack, bufferSource, packedLight, packedOverlay);
+            state.ink = new ItemStackRenderState();
+            itemModelResolver.updateForTopItem(state.ink, inkStack, ItemDisplayContext.FIXED, tile.getLevel(), null, (int)tile.getBlockPos().asLong());
         }
         if (!focusStack.isEmpty() && focusStack.is(ModTags.SCHOOL_FOCUS)) {
-            renderItem(focusStack, FOCUS_POS, 5, scrollForgeTile, partialTick, poseStack, bufferSource, packedLight, packedOverlay);
+            state.focus = new ItemStackRenderState();
+            itemModelResolver.updateForTopItem(state.focus, focusStack, ItemDisplayContext.FIXED, tile.getLevel(), null, (int)tile.getBlockPos().asLong()+1);
         }
-
-        if (!paperStack.isEmpty() && paperStack.is(Items.PAPER)) {
-            poseStack.pushPose();
-            rotatePoseWithBlock(poseStack, scrollForgeTile);
-            poseStack.translate(PAPER_POS.x, PAPER_POS.y, PAPER_POS.z);
-            poseStack.mulPose(Axis.YP.rotationDegrees(85));
-            poseStack.mulPose(Axis.XP.rotationDegrees(180));
-            VertexConsumer consumer = bufferSource.getBuffer(RenderType.entityCutout(PAPER_TEXTURE));
-            var light = LevelRenderer.getLightColor(scrollForgeTile.getLevel(), scrollForgeTile.getBlockPos());
-
-            drawQuad(.45f, poseStack.last(), consumer, light);
-            poseStack.popPose();
-
-        }
-
-        /*
-        //Test Sigil
-        float angle = (Minecraft.getInstance().player.tickCount + partialTick )%360;
-        poseStack.pushPose();
-        rotatePoseWithBlock(poseStack, scrollForgeTile);
-        poseStack.translate(INK_POS.x, INK_POS.y, INK_POS.z);
-        poseStack.mulPose(Axis.YP.rotationDegrees(angle));
-        poseStack.mulPose(Axis.XP.rotationDegrees(180));
-        VertexConsumer consumer = bufferSource.getBuffer(RenderType.entityTranslucent(SIGIL_TEXTURE));
-        drawQuad(.5f, poseStack.last(), consumer, LightTexture.FULL_BRIGHT);
-        poseStack.popPose();
-
-        */
-
-
-    }
-
-    private void renderItem(ItemStack itemStack, Vec3 offset, float yRot, ScrollForgeTile scrollForgeTile, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
-        poseStack.pushPose();
-        //renderId seems to be some kind of uuid/salt
-        int renderId = (int) scrollForgeTile.getBlockPos().asLong();
-        //BakedModel model = itemRenderer.getModel(itemStack, null, null, renderId);
-
-        rotatePoseWithBlock(poseStack, scrollForgeTile);
-
-        poseStack.translate(offset.x, offset.y, offset.z);
-        poseStack.mulPose(Axis.XP.rotationDegrees(-90));
-        poseStack.mulPose(Axis.YP.rotationDegrees(180));
-        poseStack.mulPose(Axis.ZP.rotationDegrees(-yRot));
-
-        //poseStack.mulPose(Axis.XP.rotationDegrees(90.0F));
-        poseStack.scale(0.45f, 0.45f, 0.45f);
-
-        itemRenderer.renderStatic(itemStack, ItemDisplayContext.FIXED, LevelRenderer.getLightColor(scrollForgeTile.getLevel(), scrollForgeTile.getBlockPos()), packedOverlay, poseStack, bufferSource, scrollForgeTile.getLevel(), renderId);
-        poseStack.popPose();
-    }
-
-    private void drawQuad(float width, PoseStack.Pose pose, VertexConsumer consumer, int light) {
-        Matrix4f poseMatrix = pose.pose();
-        Matrix3f normalMatrix = pose.normal();
-        float halfWidth = width * .5f;
-        consumer.addVertex(poseMatrix, -halfWidth, 0, -halfWidth).setColor(255, 255, 255, 255).setUv(0f, 1f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(pose, 0f, -1f, 0f);
-        consumer.addVertex(poseMatrix, halfWidth, 0, -halfWidth).setColor(255, 255, 255, 255).setUv(0f, 0f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(pose, 0f, -1f, 0f);
-        consumer.addVertex(poseMatrix, halfWidth, 0, halfWidth).setColor(255, 255, 255, 255).setUv(1f, 0f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(pose, 0f, -1f, 0f);
-        consumer.addVertex(poseMatrix, -halfWidth, 0, halfWidth).setColor(255, 255, 255, 255).setUv(1f, 1f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(pose, 0f, -1f, 0f);
-
-    }
-
-    private void rotatePoseWithBlock(PoseStack poseStack, ScrollForgeTile scrollForgeTile) {
-        Vec3 center = new Vec3(0.5, 0.5, 0.5);
-        poseStack.translate(center.x, center.y, center.z);
-        poseStack.mulPose(Axis.YP.rotationDegrees(getBlockFacingDegrees(scrollForgeTile)));
-        poseStack.translate(-center.x, -center.y, -center.z);
-    }
-
-    private int getBlockFacingDegrees(ScrollForgeTile tileEntity) {
-        var block = tileEntity.getLevel().getBlockState(tileEntity.getBlockPos());
-        if (block.getBlock() instanceof ScrollForgeBlock) {
-            var facing = block.getValue(BlockStateProperties.HORIZONTAL_FACING);
-            return switch (facing) {
+        state.paper = !paperStack.isEmpty() && paperStack.is(Items.PAPER);
+        state.facingDegrees = 0;
+        if (tile.getLevel() != null && tile.getLevel().getBlockState(tile.getBlockPos()).getBlock() instanceof ScrollForgeBlock) {
+            Direction facing = tile.getLevel().getBlockState(tile.getBlockPos()).getValue(BlockStateProperties.HORIZONTAL_FACING);
+            state.facingDegrees = switch (facing) {
                 case NORTH -> 180;
                 case EAST -> 90;
                 case WEST -> -90;
                 default -> 0;
             };
-        } else
-            return 0;
+        }
+    }
 
+    @Override
+    public void submit(State state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera) {
+        if (state.ink != null) submitItem(state.ink, 0.175, 0.876, 0.25, 15, state, poseStack, collector);
+        if (state.focus != null) submitItem(state.focus, 0.75, 0.876, 0.4, 5, state, poseStack, collector);
+        if (state.paper) {
+            poseStack.pushPose();
+            rotatePoseWithBlock(poseStack, state.facingDegrees);
+            poseStack.translate(0.5, 0.876, 0.7);
+            poseStack.rotateDegrees(Axis.YP, 85);
+            poseStack.rotateDegrees(Axis.XP, 180);
+            collector.submitCustomGeometry(poseStack, RenderTypes.entityCutout(PAPER_TEXTURE), (pose, consumer) -> drawQuad(0.45f, pose, consumer, state.lightCoords));
+            poseStack.popPose();
+        }
+    }
+
+    private void submitItem(ItemStackRenderState item, double x, double y, double z, float rotation,
+                            State state, PoseStack poseStack, SubmitNodeCollector collector) {
+        poseStack.pushPose();
+        rotatePoseWithBlock(poseStack, state.facingDegrees);
+        poseStack.translate(x, y, z);
+        poseStack.rotateDegrees(Axis.XP, -90);
+        poseStack.rotateDegrees(Axis.YP, 180);
+        poseStack.rotateDegrees(Axis.ZP, -rotation);
+        poseStack.scale(0.45f, 0.45f, 0.45f);
+        item.submit(poseStack, collector, state.lightCoords, OverlayTexture.NO_OVERLAY, 0);
+        poseStack.popPose();
+    }
+
+    private static void drawQuad(float width, PoseStack.Pose pose, VertexConsumer consumer, int light) {
+        float h = width * 0.5f;
+        vertex(pose, consumer, -h, -h, 0, 0, 1, light);
+        vertex(pose, consumer, h, -h, 0, 0, 0, light);
+        vertex(pose, consumer, h, h, 0, 1, 0, light);
+        vertex(pose, consumer, -h, h, 0, 1, 1, light);
+    }
+
+    private static void vertex(PoseStack.Pose pose, VertexConsumer consumer, float x, float y, float z, float u, float v, int light) {
+        consumer.addVertex(pose, x, y, z).setColor(255, 255, 255, 255).setUv(u, v)
+                .setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(pose, 0, -1, 0);
+    }
+
+    private static void rotatePoseWithBlock(PoseStack poseStack, int degrees) {
+        poseStack.translate(0.5, 0.5, 0.5);
+        poseStack.rotateDegrees(Axis.YP, degrees);
+        poseStack.translate(-0.5, -0.5, -0.5);
     }
 }

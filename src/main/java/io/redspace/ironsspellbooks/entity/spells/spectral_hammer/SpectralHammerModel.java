@@ -2,26 +2,26 @@ package io.redspace.ironsspellbooks.entity.spells.spectral_hammer;
 
 import io.redspace.ironsspellbooks.IronsSpellbooks;
 import io.redspace.ironsspellbooks.entity.spells.shield.ShieldRenderer;
-import net.minecraft.resources.ResourceLocation;
-import software.bernie.geckolib.model.GeoModel;
+import net.minecraft.resources.Identifier;
+import com.geckolib.model.GeoModel;
 
 public class SpectralHammerModel extends GeoModel<SpectralHammer> {
-    public static final ResourceLocation modelResource = ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "geo/spectral_hammer.geo.json");
-    public static final ResourceLocation textureResource = ShieldRenderer.SPECTRAL_OVERLAY_TEXTURE;
-    public static final ResourceLocation animationResource = ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "animations/spectral_hammer.animation.json");
+    public static final Identifier modelResource = Identifier.fromNamespaceAndPath(IronsSpellbooks.MODID, "geo/spectral_hammer");
+    public static final Identifier textureResource = ShieldRenderer.SPECTRAL_OVERLAY_TEXTURE;
+    public static final Identifier animationResource = Identifier.fromNamespaceAndPath(IronsSpellbooks.MODID, "spectral_hammer");
 
     @Override
-    public ResourceLocation getModelResource(SpectralHammer object) {
+    public Identifier getModelResource(com.geckolib.renderer.base.GeoRenderState state) {
         return modelResource;
     }
 
     @Override
-    public ResourceLocation getTextureResource(SpectralHammer object) {
+    public Identifier getTextureResource(com.geckolib.renderer.base.GeoRenderState state) {
         return textureResource;
     }
 
     @Override
-    public ResourceLocation getAnimationResource(SpectralHammer animatable) {
+    public Identifier getAnimationResource(SpectralHammer animatable) {
         return animationResource;
     }
 }

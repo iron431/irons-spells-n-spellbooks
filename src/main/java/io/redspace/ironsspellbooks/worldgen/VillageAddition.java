@@ -7,7 +7,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.worldgen.ProcessorLists;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.levelgen.structure.pools.SinglePoolElement;
 import net.minecraft.world.level.levelgen.structure.pools.StructurePoolElement;
 import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
@@ -22,21 +22,21 @@ import java.util.List;
 @EventBusSubscriber()
 public class VillageAddition {
 
-    private static final ResourceKey<StructureProcessorList> EMPTY_PROCESSOR_LIST_KEY = ResourceKey.create(Registries.PROCESSOR_LIST, ResourceLocation.fromNamespaceAndPath("minecraft", "empty"));
+    private static final ResourceKey<StructureProcessorList> EMPTY_PROCESSOR_LIST_KEY = ResourceKey.create(Registries.PROCESSOR_LIST, Identifier.fromNamespaceAndPath("minecraft", "empty"));
 
     private static void addBuildingToPool(Registry<StructureTemplatePool> templatePoolRegistry,
                                           Registry<StructureProcessorList> processorListRegistry,
-                                          ResourceLocation poolRL,
+                                          Identifier poolRL,
                                           String nbtPieceRL,
                                           int weight) {
 
         // Grabs the processor list we want to use along with our piece.
         // This is a requirement as using the ProcessorLists.EMPTY field will cause the game to throw errors.
         // The reason why is the empty processor list in the world's registry is not the same instance as in that field once the world is started up.
-        Holder<StructureProcessorList> emptyProcessorList = processorListRegistry.getHolderOrThrow(ProcessorLists.MOSSIFY_70_PERCENT);
+        Holder<StructureProcessorList> emptyProcessorList = processorListRegistry.get(ProcessorLists.MOSSIFY_70_PERCENT).orElseThrow();
 
         // Grab the pool we want to add to
-        StructureTemplatePool pool = templatePoolRegistry.get(poolRL);
+        StructureTemplatePool pool = templatePoolRegistry.get(poolRL).map(Holder::value).orElse(null);
         if (pool == null) return;
 
         // Grabs the nbt piece and creates a SinglePoolElement of it that we can add to a structure's pool.
@@ -66,8 +66,8 @@ public class VillageAddition {
      */
     @SubscribeEvent
     public static void addNewVillageBuilding(final ServerAboutToStartEvent event) {
-        Registry<StructureTemplatePool> templatePoolRegistry = event.getServer().registryAccess().registry(Registries.TEMPLATE_POOL).orElseThrow();
-        Registry<StructureProcessorList> processorListRegistry = event.getServer().registryAccess().registry(Registries.PROCESSOR_LIST).orElseThrow();
+        Registry<StructureTemplatePool> templatePoolRegistry = event.getServer().registryAccess().lookupOrThrow(Registries.TEMPLATE_POOL);
+        Registry<StructureProcessorList> processorListRegistry = event.getServer().registryAccess().lookupOrThrow(Registries.PROCESSOR_LIST);
 
         int weight = ServerConfigs.PRIEST_TOWER_SPAWNRATE.get();
 //        if (weight == ServerConfigs.PRIEST_TOWER_SPAWNRATE.getDefault() && FMLLoader.getLoadingModList().getModFileById("bettervillage") != null)
@@ -77,10 +77,10 @@ public class VillageAddition {
             return;
 
         addBuildingToPool(templatePoolRegistry, processorListRegistry,
-                ResourceLocation.parse("minecraft:village/plains/houses"),
+                Identifier.parse("minecraft:village/plains/houses"),
                 "irons_spellbooks:priest_house", weight);
         addBuildingToPool(templatePoolRegistry, processorListRegistry,
-                ResourceLocation.parse("minecraft:village/taiga/houses"),
+                Identifier.parse("minecraft:village/taiga/houses"),
                 "irons_spellbooks:priest_house_taiga", weight);
 
     }

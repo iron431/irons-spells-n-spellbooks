@@ -5,7 +5,7 @@ import io.redspace.ironsspellbooks.registries.BlockRegistry;
 import io.redspace.ironsspellbooks.util.ModTags;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.PackOutput;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.Blocks;
 import net.neoforged.neoforge.common.Tags;
@@ -60,11 +60,11 @@ public class IronBlockTagsProvider extends BlockTagsProvider {
                 Blocks.RESPAWN_ANCHOR,
                 BlockRegistry.PORTAL_FRAME.get()
             )
-            .addOptionalTag(ResourceLocation.fromNamespaceAndPath("waystones", "waystones"))
-            .addOptionalTag(ResourceLocation.fromNamespaceAndPath("waystones", "sharestones"))
-            .addOptionalTag(ResourceLocation.fromNamespaceAndPath("waystones", "portstones"))
-            .addOptional(ResourceLocation.fromNamespaceAndPath("waystones", "warp_plate"))
-            .addOptional(ResourceLocation.fromNamespaceAndPath("ae2", "spatial_pylon"))
+            .addOptionalTag(Identifier.fromNamespaceAndPath("waystones", "waystones"))
+            .addOptionalTag(Identifier.fromNamespaceAndPath("waystones", "sharestones"))
+            .addOptionalTag(Identifier.fromNamespaceAndPath("waystones", "portstones"))
+            .addOptional(Identifier.fromNamespaceAndPath("waystones", "warp_plate"))
+            .addOptional(Identifier.fromNamespaceAndPath("ae2", "spatial_pylon"))
             .addTag(BlockTags.BEDS);
 
         tag(ModTags.SPECTRAL_HAMMER_MINEABLE)

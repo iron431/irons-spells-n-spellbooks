@@ -30,12 +30,12 @@ public class InstantManaEffect extends CustomDescriptionMobEffect {
     }
 
     @Override
-    public boolean isInstantenous() {
+    public boolean isInstantaneous() {
         return true;
     }
 
     @Override
-    public void applyInstantenousEffect(@Nullable Entity pSource, @Nullable Entity pIndirectSource, LivingEntity livingEntity, int pAmplifier, double pHealth) {
+    public void applyInstantaneousEffect(net.minecraft.server.level.ServerLevel level, @Nullable Entity pSource, @Nullable Entity pIndirectSource, LivingEntity livingEntity, int pAmplifier, double pHealth) {
         //IronsSpellbooks.LOGGER.debug("Instant mana applying effect");
         int i = pAmplifier + 1;
         int maxMana = (int) livingEntity.getAttributeValue(AttributeRegistry.MAX_MANA);
@@ -56,8 +56,8 @@ public class InstantManaEffect extends CustomDescriptionMobEffect {
     }
 
     @Override
-    public boolean applyEffectTick(LivingEntity livingEntity, int pAmplifier) {
-        applyInstantenousEffect(null, null, livingEntity, pAmplifier, livingEntity.getHealth());
+    public boolean applyEffectTick(net.minecraft.server.level.ServerLevel level, LivingEntity livingEntity, int pAmplifier) {
+        applyInstantaneousEffect(level, null, null, livingEntity, pAmplifier, livingEntity.getHealth());
         return true;
     }
 }

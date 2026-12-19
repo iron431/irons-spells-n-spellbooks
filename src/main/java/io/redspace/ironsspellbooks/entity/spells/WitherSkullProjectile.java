@@ -66,7 +66,7 @@ public class WitherSkullProjectile extends AbstractMagicProjectile {
 
     @Override
     protected void onHit(@NotNull HitResult hitResult) {
-        if (!this.level().isClientSide) {
+        if (!this.level().isClientSide()) {
             Entity directHit = hitResult instanceof EntityHitResult entityHitResult ? entityHitResult.getEntity() : null;
             var entities = level().getEntities(this, this.getBoundingBox().inflate(explosionRadius));
             var damageSource = SpellRegistry.WITHER_SKULL_SPELL.get().getDamageSource(this, getOwner());

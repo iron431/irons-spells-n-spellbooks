@@ -9,13 +9,12 @@ import io.redspace.ironsspellbooks.capabilities.magic.PlayerRecasts;
 import io.redspace.ironsspellbooks.capabilities.magic.SyncedSpellData;
 import io.redspace.ironsspellbooks.registries.DataAttachmentRegistry;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.common.NeoForge;
 import org.jetbrains.annotations.Nullable;
 
@@ -34,17 +33,23 @@ public class MagicData {
     public MagicData(ServerPlayer serverPlayer) {
         this(false);
         this.serverPlayer = serverPlayer;
+        this.registryAccess = serverPlayer.registryAccess();
         this.playerRecasts = new PlayerRecasts(serverPlayer);
     }
+
+    public void setRegistryAccess(HolderLookup.Provider registryAccess) { this.registryAccess = registryAccess; }
+    public HolderLookup.Provider getRegistryAccess() { return registryAccess != null ? registryAccess : net.minecraft.core.RegistryAccess.EMPTY; }
 
     public void setServerPlayer(ServerPlayer serverPlayer) {
         if (this.serverPlayer == null && serverPlayer != null) {
             this.serverPlayer = serverPlayer;
+            this.registryAccess = serverPlayer.registryAccess();
             this.playerRecasts = new PlayerRecasts(serverPlayer);
         }
     }
 
     private ServerPlayer serverPlayer = null;
+    private HolderLookup.Provider registryAccess;
     public static final String MANA = "mana";
     public static final String COOLDOWNS = "cooldowns";
     public static final String RECASTS = "recasts";
@@ -240,8 +245,6 @@ public class MagicData {
         // preserves maximum functionality
         return isMob ? new PlayerRecasts() : this.playerRecasts;
     }
-
-    @OnlyIn(Dist.CLIENT)
     public void setPlayerRecasts(PlayerRecasts playerRecasts) {
         this.playerRecasts = playerRecasts;
     }
@@ -249,7 +252,10 @@ public class MagicData {
     /********* SYSTEM *******************************************************/
 
     public static MagicData getPlayerMagicData(LivingEntity livingEntity) {
-        return livingEntity.getData(DataAttachmentRegistry.MAGIC_DATA);
+        MagicData data = livingEntity.getData(DataAttachmentRegistry.MAGIC_DATA);
+        data.setRegistryAccess(livingEntity.level().registryAccess());
+        if (livingEntity instanceof ServerPlayer serverPlayer) data.setServerPlayer(serverPlayer);
+        return data;
     }
 
     public void saveNBTData(CompoundTag compound, HolderLookup.Provider provider) {
@@ -267,14 +273,14 @@ public class MagicData {
     }
 
     public void loadNBTData(CompoundTag compound, HolderLookup.Provider provider) {
-        mana = compound.getInt(MANA);
+        mana = compound.getIntOr(MANA, 0);
 
-        var listTag = (ListTag) compound.get(COOLDOWNS);
+        var listTag = compound.getList(COOLDOWNS).orElseGet(ListTag::new);
         if (listTag != null && !listTag.isEmpty()) {
             playerCooldowns.loadNBTData(listTag);
         }
 
-        listTag = (ListTag) compound.get(RECASTS);
+        listTag = compound.getList(RECASTS).orElseGet(ListTag::new);
         if (listTag != null && !listTag.isEmpty()) {
             playerRecasts.loadNBTData(listTag, provider);
         }

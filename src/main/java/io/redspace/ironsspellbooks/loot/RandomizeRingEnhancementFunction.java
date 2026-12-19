@@ -5,36 +5,34 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.redspace.ironsspellbooks.api.item.curios.AffinityData;
 import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
 import io.redspace.ironsspellbooks.item.curios.AffinityRing;
-import io.redspace.ironsspellbooks.registries.LootRegistry;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.loot.LootContext;
-import net.minecraft.world.level.storage.loot.functions.LootItemConditionalFunction;
-import net.minecraft.world.level.storage.loot.functions.LootItemFunctionType;
+import net.minecraft.world.level.storage.loot.functions.LootItemFunction;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 
 import java.util.List;
 
-public class RandomizeRingEnhancementFunction extends LootItemConditionalFunction {
-    protected RandomizeRingEnhancementFunction(List<LootItemCondition> lootConditions, SpellFilter spellFilter) {
-        super(lootConditions);
+public class RandomizeRingEnhancementFunction extends IronsConditionalLootFunction {
+    final SpellFilter spellFilter;
+
+    protected RandomizeRingEnhancementFunction(List<LootItemCondition> conditions, SpellFilter spellFilter) {
+        super(conditions);
         this.spellFilter = spellFilter;
     }
 
-    final SpellFilter spellFilter;
-
-    public static final MapCodec<RandomizeRingEnhancementFunction> CODEC = RecordCodecBuilder.mapCodec(builder -> commonFields(builder).and(
+    public static final MapCodec<RandomizeRingEnhancementFunction> CODEC = RecordCodecBuilder.mapCodec(builder -> builder.group(
+            LootItemCondition.DIRECT_CODEC.listOf().optionalFieldOf("conditions", List.of()).forGetter(data -> data.conditions),
             SpellFilter.CODEC.optionalFieldOf("spell_filter", new SpellFilter()).forGetter(data -> data.spellFilter)
     ).apply(builder, RandomizeRingEnhancementFunction::new));
 
-    public static LootItemConditionalFunction.Builder<?> builder(SpellFilter filter) {
-        return simpleBuilder(conditions -> new RandomizeRingEnhancementFunction(conditions, filter));
+    public static LootItemFunction.Builder builder(SpellFilter filter) {
+        return () -> new RandomizeRingEnhancementFunction(List.of(), filter);
     }
 
     @Override
     protected ItemStack run(ItemStack itemStack, LootContext lootContext) {
-        //irons_spellbooks.LOGGER.debug("RandomizeScrollFunction.run {}", itemStack.hashCode());
         if (itemStack.getItem() instanceof AffinityRing) {
-            var spell = spellFilter.getRandomSpell(lootContext.getRandom(), (s) -> s.isEnabled() && s.getMaxLevel() > 1);
+            var spell = spellFilter.getRandomSpell(lootContext.getRandom(), s -> s.isEnabled() && s.getMaxLevel() > 1);
             AffinityData.setAffinityData(itemStack, spell);
             return spell == SpellRegistry.none() ? ItemStack.EMPTY : itemStack;
         }
@@ -42,8 +40,5 @@ public class RandomizeRingEnhancementFunction extends LootItemConditionalFunctio
     }
 
     @Override
-    public LootItemFunctionType getType() {
-        return LootRegistry.RANDOMIZE_SPELL_RING_FUNCTION.get();
-    }
-
+    public MapCodec<? extends LootItemFunction> codec() { return CODEC; }
 }

@@ -1,5 +1,7 @@
 package io.redspace.ironsspellbooks.entity.mobs.dead_king_boss.undead_spawner;
 
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
 import io.redspace.ironsspellbooks.capabilities.magic.SummonManager;
 import io.redspace.ironsspellbooks.entity.mobs.IMagicSummon;
@@ -41,21 +43,21 @@ public class UndeadRiftEntity extends Entity implements IMagicSummon {
 
     @Nullable LivingEntity forcedTarget;
 
-    @Override
-    public boolean isAlliedTo(Entity entity) {
-        return super.isAlliedTo(entity) || isAlliedHelper(entity);
-    }
-
-    @Override
+@Override
     public void onRemovedFromLevel() {
         super.onRemovedFromLevel();
         onRemovedHelper(this);
     }
 
     @Override
+    public boolean hurtServer(net.minecraft.server.level.ServerLevel level, net.minecraft.world.damagesource.DamageSource source, float amount) {
+        return false;
+    }
+
+    @Override
     public void tick() {
         super.tick();
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             if (delay != 0 && tickCount >= delay * 2 && tickCount % delay == 0) {
                 if (summonedCount >= summonsToSpawn) {
                     vanish();
@@ -89,9 +91,10 @@ public class UndeadRiftEntity extends Entity implements IMagicSummon {
                 new SummonedSkeleton(level, false) :
                 new SummonedZombie(level, false);
         equip(undead, generateEquipment());
-        undead.moveTo(this.position().add(0, 0.1, 0));
+        undead.setPos(this.position().add(0, 0.1, 0));
         undead.setYRot(this.getYRot());
-        undead.finalizeSpawn((ServerLevel) level, level.getCurrentDifficultyAt(undead.getOnPos()), MobSpawnType.MOB_SUMMONED, null);
+        ServerLevel serverLevel = (ServerLevel) level;
+        undead.finalizeSpawn(serverLevel, serverLevel.getCurrentDifficultyAt(undead.getOnPos()), EntitySpawnReason.MOB_SUMMONED, null);
         SummonManager.setDuration(undead, 5 * 60 * 20);
         var owner = getSummoner();
         if (owner != null) {
@@ -103,7 +106,7 @@ public class UndeadRiftEntity extends Entity implements IMagicSummon {
             }
         }
         undead.setDeltaMovement(this.getForward().add(0, 0.5, 0).scale(0.25));
-        level.addFreshEntity(undead);
+        ((net.minecraft.server.level.ServerLevel) level).addFreshEntity(undead);
         Vec3 pos = this.position();
         MagicManager.spawnParticles(level, ParticleTypes.SMOKE, pos.x, pos.y + 1, pos.z, 25, 0.1, 0.3, 0.1, 0.1, false);
         level.playSound(null, pos.x, pos.y, pos.z, SoundEvents.TRIAL_SPAWNER_SPAWN_MOB, SoundSource.HOSTILE, 2f, 1.0f);
@@ -175,14 +178,14 @@ public class UndeadRiftEntity extends Entity implements IMagicSummon {
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag compound) {
-        this.summonedCount = compound.getInt("SummonedCount");
-        this.summonsToSpawn = compound.getInt("SummonsToSpawn");
-        this.delay = compound.getInt("Delay");
+    protected void readAdditionalSaveData(ValueInput compound) {
+        this.summonedCount = compound.getIntOr("SummonedCount", 0);
+        this.summonsToSpawn = compound.getIntOr("SummonsToSpawn", 0);
+        this.delay = compound.getIntOr("Delay", 0);
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag compound) {
+    protected void addAdditionalSaveData(ValueOutput compound) {
         compound.putInt("SummonedCount", this.summonedCount);
         compound.putInt("SummonsToSpawn", this.summonsToSpawn);
         compound.putInt("Delay", this.delay);

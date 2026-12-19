@@ -1,73 +1,89 @@
 package io.redspace.ironsspellbooks.render;
 
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.block.model.BakedQuad;
-import net.minecraft.client.renderer.block.model.ItemOverrides;
-import net.minecraft.client.renderer.block.model.ItemTransforms;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.resources.model.BakedModel;
-import net.minecraft.core.Direction;
-import net.minecraft.util.RandomSource;
-import net.minecraft.world.inventory.InventoryMenu;
+import io.redspace.ironsspellbooks.IronsSpellbooks;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.item.ItemModel;
+import net.minecraft.client.renderer.item.ItemModelResolver;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.resources.model.geometry.BakedQuad;
+import net.minecraft.client.resources.model.geometry.ItemQuads;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.ItemOwner;
+import net.minecraft.client.renderer.texture.TextureAtlas;
+import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.state.BlockState;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.lang.reflect.Field;
+import java.util.ArrayList;
 import java.util.List;
 
-public class SpectralItemModel implements BakedModel {
-    private final BakedModel original;
+public class SpectralItemModel implements ItemModel {
+    private static final Field LAYERS = field(ItemStackRenderState.class, "layers");
+    private static final Field ACTIVE_LAYER_COUNT = field(ItemStackRenderState.class, "activeLayerCount");
+    private static final Field QUADS = field(ItemStackRenderState.LayerRenderState.class, "quads");
+    private static volatile boolean reflectionWarningLogged;
+    private final ItemModel original;
 
-    public SpectralItemModel(BakedModel original) {
+    public SpectralItemModel(ItemModel original) {
         this.original = original;
     }
 
-    @NotNull
     @Override
-    public ItemOverrides getOverrides() {
-        return original.getOverrides();
+    public void update(ItemStackRenderState output, ItemStack item, ItemModelResolver resolver,
+                       ItemDisplayContext displayContext, @Nullable ClientLevel level,
+                       @Nullable ItemOwner owner, int seed) {
+        original.update(output, item, resolver, displayContext, level, owner, seed);
+        if (LAYERS == null || ACTIVE_LAYER_COUNT == null || QUADS == null) {
+            warnReflectionFailure(null);
+            return;
+        }
+        try {
+            Object[] layers = (Object[])LAYERS.get(output);
+            int count = ACTIVE_LAYER_COUNT.getInt(output);
+            for (int i = 0; i < count; i++) {
+                ItemStackRenderState.LayerRenderState layer = (ItemStackRenderState.LayerRenderState)layers[i];
+                ItemQuads quads = (ItemQuads)QUADS.get(layer);
+                if (quads != null && !quads.isEmpty()) {
+                    QUADS.set(layer, spectralQuads(quads));
+                }
+            }
+        } catch (ReflectiveOperationException exception) {
+            warnReflectionFailure(exception);
+        }
     }
 
-    @NotNull
-    @Override
-    public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side, @NotNull RandomSource rand) {
-        return original.getQuads(state, side, rand);
+    private static ItemQuads spectralQuads(ItemQuads original) {
+        var spectralType = RenderTypes.energySwirl(TextureAtlas.LOCATION_BLOCKS, 0, 0);
+        List<BakedQuad> converted = new ArrayList<>(original.all().size());
+        for (BakedQuad quad : original.all()) {
+            BakedQuad.MaterialInfo info = quad.materialInfo();
+            BakedQuad.MaterialInfo spectralInfo = new BakedQuad.MaterialInfo(
+                    info.sprite(), info.layer(), spectralType, info.itemGlintRenderType(),
+                    info.itemGlintSpecialRenderType(), info.tintIndex(), info.shadeDirectionOverride(),
+                    info.lightEmission(), info.ambientOcclusion());
+            converted.add(new BakedQuad(quad.position0(), quad.position1(), quad.position2(), quad.position3(),
+                    quad.packedUV0(), quad.packedUV1(), quad.packedUV2(), quad.packedUV3(), quad.direction(),
+                    spectralInfo, quad.bakedNormals(), quad.bakedColors()));
+        }
+        return ItemQuads.split(converted);
     }
 
-    @Override
-    public boolean useAmbientOcclusion() {
-        return original.useAmbientOcclusion();
+    private static Field field(Class<?> owner, String name) {
+        try {
+            Field field = owner.getDeclaredField(name);
+            field.setAccessible(true);
+            return field;
+        } catch (ReflectiveOperationException | RuntimeException exception) {
+            return null;
+        }
     }
 
-    @Override
-    public boolean isGui3d() {
-        return original.isGui3d();
-    }
-
-    @Override
-    public boolean usesBlockLight() {
-        return original.usesBlockLight();
-    }
-
-    @Override
-    public boolean isCustomRenderer() {
-        return original.isCustomRenderer();
-    }
-
-    @NotNull
-    @Override
-    public TextureAtlasSprite getParticleIcon() {
-        return original.getParticleIcon();
-    }
-
-    @Override
-    public ItemTransforms getTransforms() {
-        return original.getTransforms();
-    }
-
-    @Override
-    public @NotNull List<RenderType> getRenderTypes(@NotNull ItemStack itemStack, boolean fabulous) {
-        return List.of(RenderHelper.CustomerRenderType.magic(InventoryMenu.BLOCK_ATLAS));
+    private static void warnReflectionFailure(Exception exception) {
+        if (!reflectionWarningLogged) {
+            reflectionWarningLogged = true;
+            IronsSpellbooks.LOGGER.warn("Could not apply the spectral item render type to the 26.3 item render state; using the original item model.", exception);
+        }
     }
 }

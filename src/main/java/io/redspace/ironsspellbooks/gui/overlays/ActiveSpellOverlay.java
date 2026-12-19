@@ -1,6 +1,6 @@
 package io.redspace.ironsspellbooks.gui.overlays;
 
-import com.mojang.blaze3d.systems.RenderSystem;
+import net.minecraft.client.renderer.RenderPipelines;
 import io.redspace.ironsspellbooks.IronsSpellbooks;
 import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
 import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
@@ -11,24 +11,24 @@ import io.redspace.ironsspellbooks.player.ClientMagicData;
 import io.redspace.ironsspellbooks.registries.ItemRegistry;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.LayeredDraw;
-import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.neoforged.neoforge.client.gui.GuiLayer;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 
-public class ActiveSpellOverlay implements LayeredDraw.Layer {
+public class ActiveSpellOverlay implements GuiLayer {
     public static ActiveSpellOverlay instance = new ActiveSpellOverlay();
 
-    protected static final ResourceLocation WIDGETS_LOCATION = ResourceLocation.withDefaultNamespace("textures/gui/widgets.png");
-    public final static ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "textures/gui/icons.png");
-    protected static final ResourceLocation FRAME_LOCATION = ResourceLocation.withDefaultNamespace("textures/gui/sprites/hud/hotbar_offhand_left.png");
+    protected static final Identifier WIDGETS_LOCATION = Identifier.withDefaultNamespace("textures/gui/widgets.png");
+    public final static Identifier TEXTURE = Identifier.fromNamespaceAndPath(IronsSpellbooks.MODID, "textures/gui/icons.png");
+    protected static final Identifier FRAME_LOCATION = Identifier.withDefaultNamespace("textures/gui/sprites/hud/hotbar_offhand_left.png");
 
-    public void render(GuiGraphics guiHelper, DeltaTracker deltaTracker) {
-        if (Minecraft.getInstance().options.hideGui || Minecraft.getInstance().player.isSpectator()) {
+    public void render(GuiGraphicsExtractor guiHelper, DeltaTracker deltaTracker) {
+        if (ScreenEffectsOverlay.inscriptionTableOpen) return;
+        if (Minecraft.getInstance().player != null && Minecraft.getInstance().player.isSpectator()) {
             return;
         }
         var screenWidth = guiHelper.guiWidth();
@@ -69,16 +69,14 @@ public class ActiveSpellOverlay implements LayeredDraw.Layer {
         //  Render Spells
         //
         //Slot Border
-        guiHelper.blit(FRAME_LOCATION, centerX, centerY, 0, 0, 29, 24, 29, 24);
+        guiHelper.blit(RenderPipelines.GUI_TEXTURED, FRAME_LOCATION, centerX, centerY, 0, 0, 29, 24, 29, 24);
         //Spell Icon
         guiHelper.blit(spell.getSpellIconResource(), centerX + 3, centerY + 4, 0, 0, 16, 16, 16, 16);
         //Border + Cooldowns
         float f = ClientMagicData.getCooldownPercent(spell);
         if (f > 0 && !stack.getItem().equals(ItemRegistry.SCROLL.get())) {
-            RenderSystem.enableBlend();
-            RenderSystem.defaultBlendFunc();
             int pixels = (int) (16 * f + 1f);
-            guiHelper.blit(TEXTURE, centerX + 3, centerY + 20 - pixels, 47, 87, 16, pixels);
+            guiHelper.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, centerX + 3, centerY + 20 - pixels, 47, 87, 16, pixels, 256, 256);
         }
     }
 
@@ -87,17 +85,4 @@ public class ActiveSpellOverlay implements LayeredDraw.Layer {
         return item instanceof Scroll || item instanceof CastingItem;
     }
 
-    private static void setOpaqueTexture(ResourceLocation texture) {
-        RenderSystem.setShader(GameRenderer::getPositionTexShader);
-        RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
-        RenderSystem.setShaderTexture(0, texture);
-    }
-
-    private static void setTranslucentTexture(ResourceLocation texture) {
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
-        RenderSystem.setShader(GameRenderer::getRendertypeTranslucentShader);
-        RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
-        RenderSystem.setShaderTexture(0, texture);
-    }
 }

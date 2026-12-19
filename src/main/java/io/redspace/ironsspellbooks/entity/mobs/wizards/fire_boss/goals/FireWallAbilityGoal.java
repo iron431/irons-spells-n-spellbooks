@@ -57,11 +57,11 @@ public class FireWallAbilityGoal extends AnimatedActionGoal<FireBossEntity> {
             int count = 8;
             for (int i = 0; i < count; i++) {
                 float rot = Mth.lerp(i / (float) count - 1, -Mth.PI, Mth.PI);
-                anchors.add(Utils.moveToRelativeGroundLevel(mob.level, pos.add(pointer.yRot(rot)), 8));
+                anchors.add(Utils.moveToRelativeGroundLevel(mob.level(), pos.add(pointer.yRot(rot)), 8));
             }
-            WallOfFireEntity wallOfFire = new WallOfFireEntity(mob.level, mob, anchors, (float) mob.getAttributeValue(Attributes.ATTACK_DAMAGE));
+            WallOfFireEntity wallOfFire = new WallOfFireEntity(mob.level(), mob, anchors, (float) mob.getAttributeValue(Attributes.ATTACK_DAMAGE));
             wallOfFire.setPos(pos);
-            mob.level.addFreshEntity(wallOfFire);
+            mob.level().addFreshEntity(wallOfFire);
         }
     }
 }

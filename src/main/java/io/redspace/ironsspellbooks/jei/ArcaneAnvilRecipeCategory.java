@@ -12,10 +12,10 @@ import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
 import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
-import mezz.jei.api.recipe.RecipeType;
+import mezz.jei.api.recipe.types.IRecipeType;
 import mezz.jei.api.recipe.category.IRecipeCategory;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 
@@ -23,7 +23,7 @@ import java.util.List;
 import java.util.Optional;
 
 public class ArcaneAnvilRecipeCategory implements IRecipeCategory<ArcaneAnvilJeiRecipe> {
-    public static final RecipeType<ArcaneAnvilJeiRecipe> ARCANE_ANVIL_RECIPE_RECIPE_TYPE = RecipeType.create(IronsSpellbooks.MODID, "arcane_anvil", ArcaneAnvilJeiRecipe.class);
+    public static final IRecipeType<ArcaneAnvilJeiRecipe> ARCANE_ANVIL_RECIPE_RECIPE_TYPE = IRecipeType.create(IronsSpellbooks.MODID, "arcane_anvil", ArcaneAnvilJeiRecipe.class);
 
     private final IDrawable background;
     private final IDrawable icon;
@@ -40,7 +40,7 @@ public class ArcaneAnvilRecipeCategory implements IRecipeCategory<ArcaneAnvilJei
     }
 
     @Override
-    public RecipeType<ArcaneAnvilJeiRecipe> getRecipeType() {
+    public IRecipeType<ArcaneAnvilJeiRecipe> getRecipeType() {
         return ARCANE_ANVIL_RECIPE_RECIPE_TYPE;
     }
 
@@ -50,8 +50,13 @@ public class ArcaneAnvilRecipeCategory implements IRecipeCategory<ArcaneAnvilJei
     }
 
     @Override
-    public IDrawable getBackground() {
-        return background;
+    public int getWidth() {
+        return background.getWidth();
+    }
+
+    @Override
+    public int getHeight() {
+        return background.getHeight();
     }
 
     @Override
@@ -90,7 +95,8 @@ public class ArcaneAnvilRecipeCategory implements IRecipeCategory<ArcaneAnvilJei
     }
 
     @Override
-    public void draw(ArcaneAnvilJeiRecipe recipe, IRecipeSlotsView recipeSlotsView, GuiGraphics guiGraphics, double mouseX, double mouseY) {
+    public void draw(ArcaneAnvilJeiRecipe recipe, IRecipeSlotsView recipeSlotsView, GuiGraphicsExtractor guiGraphics, double mouseX, double mouseY) {
+        background.draw(guiGraphics, 0, 0);
         Optional<ItemStack> leftStack = recipeSlotsView.findSlotByName(leftSlotName)
                 .flatMap(IRecipeSlotView::getDisplayedItemStack);
 
@@ -115,28 +121,28 @@ public class ArcaneAnvilRecipeCategory implements IRecipeCategory<ArcaneAnvilJei
         }
     }
 
-    private void drawScrollInfo(Minecraft minecraft, GuiGraphics guiGraphics, ISpellContainer leftScroll, ISpellContainer outputScroll) {
+    private void drawScrollInfo(Minecraft minecraft, GuiGraphicsExtractor guiGraphics, ISpellContainer leftScroll, ISpellContainer outputScroll) {
 
         var inputSpellData = leftScroll.getSpellAtIndex(0);
         var inputText = String.format("L%d", inputSpellData.getLevel());
-        var inputColor = inputSpellData.getSpell().getRarity(inputSpellData.getLevel()).getChatFormatting().getColor().intValue();
+        var inputColor = inputSpellData.getSpell().getRarity(inputSpellData.getLevel()).getDisplayName().getStyle().getColor().getValue();
 
         var outputSpellData = outputScroll.getSpellAtIndex(0);
         var outputText = String.format("L%d", outputSpellData.getLevel());
-        var outputColor = outputSpellData.getSpell().getRarity(outputSpellData.getLevel()).getChatFormatting().getColor().intValue();
+        var outputColor = outputSpellData.getSpell().getRarity(outputSpellData.getLevel()).getDisplayName().getStyle().getColor().getValue();
 
         int y = (getHeight() / 2) + (paddingBottom / 2) + (minecraft.font.lineHeight / 2) - 4;
 
         //Left Item
         int x = 3;
-        guiGraphics.drawString(minecraft.font, inputText, x, y, inputColor);
+        guiGraphics.text(minecraft.font, inputText, x, y, inputColor);
 
         //Right Item
         x += 50;
-        guiGraphics.drawString(minecraft.font, inputText, x, y, inputColor);
+        guiGraphics.text(minecraft.font, inputText, x, y, inputColor);
 
         //Output Item
         int outputWidth = minecraft.font.width(outputText);
-        guiGraphics.drawString(minecraft.font, outputText, getWidth() - (outputWidth + 3), y, outputColor);
+        guiGraphics.text(minecraft.font, outputText, getWidth() - (outputWidth + 3), y, outputColor);
     }
 }

@@ -1,5 +1,6 @@
 package io.redspace.ironsspellbooks.entity.mobs.wizards.cursed_armor_stand;
 
+import net.minecraft.world.entity.player.Player;
 import io.redspace.ironsspellbooks.entity.mobs.goals.melee.AttackAnimationData;
 import io.redspace.ironsspellbooks.entity.mobs.wizards.GenericAnimatedWarlockAttackGoal;
 import net.minecraft.sounds.SoundEvents;
@@ -45,7 +46,7 @@ public class ArmorStandAttackGoal extends GenericAnimatedWarlockAttackGoal<Curse
                 if (boundaryDistanceSqr > (PROTECTION_RANGE + 6) * (PROTECTION_RANGE + 6)) {
                     mob.stopBeingAngry();
                     mob.setLastHurtByMob(null);
-                    mob.setLastHurtByPlayer(null);
+                    mob.setLastHurtByPlayer((Player) null, 0);
                     mob.setPersistentAngerTarget(null);
                     mob.setTarget(null);
                     mob.targetSelector.getAvailableGoals().forEach(WrappedGoal::stop);

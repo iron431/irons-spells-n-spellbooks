@@ -7,7 +7,7 @@ import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleType;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.util.FastColor;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.BlockGetter;
 import org.joml.Vector3f;
@@ -40,7 +40,7 @@ public class CauldronParticleOptions implements ParticleOptions {
         if (level.getBlockEntity(cauldronPos) instanceof AlchemistCauldronTile cauldron) {
             color = cauldron.getAverageWaterColor();
         }
-        return new Vector3f(brighten(FastColor.ARGB32.red(color)), brighten(FastColor.ARGB32.green(color)), brighten(FastColor.ARGB32.blue(color)));
+        return new Vector3f(brighten(ARGB.red(color)), brighten(ARGB.green(color)), brighten(ARGB.blue(color)));
     }
 
     private static float brighten(int channel) {

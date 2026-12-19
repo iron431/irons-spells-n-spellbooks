@@ -1,18 +1,22 @@
 package io.redspace.ironsspellbooks.block.pedestal;
 
-import com.mojang.serialization.MapCodec;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.util.Prediction;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.ScheduledTickAccess;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -35,7 +39,7 @@ public class PedestalBlock extends BaseEntityBlock implements SimpleWaterloggedB
     public static final VoxelShape SHAPE = Shapes.or(SHAPE_BOTTOM, SHAPE_TOP, SHAPE_COLUMN);
 
     public PedestalBlock() {
-        super(Properties.ofFullCopy(Blocks.LODESTONE).noOcclusion());
+        super(io.redspace.ironsspellbooks.util.BlockRegistrationProperties.withId("pedestal", Properties.ofFullCopy(Blocks.LODESTONE).noOcclusion()));
         this.registerDefaultState(this.defaultBlockState().setValue(WATERLOGGED, false));
     }
 
@@ -47,7 +51,7 @@ public class PedestalBlock extends BaseEntityBlock implements SimpleWaterloggedB
     }
 
     @Override
-    public ItemInteractionResult useItemOn(ItemStack pStack, BlockState state, Level pLevel, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+    public InteractionResult useItemOn(ItemStack pStack, BlockState state, Level pLevel, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (!pLevel.isClientSide()) {
             BlockEntity entity = pLevel.getBlockEntity(pos);
             //Ironsspellbooks.logger.debug("PedestalBlock.use");
@@ -80,12 +84,12 @@ public class PedestalBlock extends BaseEntityBlock implements SimpleWaterloggedB
             }
         }
 
-        return ItemInteractionResult.sidedSuccess(pLevel.isClientSide());
+        return (pLevel.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.CONSUME);
     }
 
     private void dropItem(ItemStack itemstack, Player owner) {
         if (owner instanceof ServerPlayer serverplayer) {
-            ItemEntity itementity = serverplayer.drop(itemstack, false);
+            ItemEntity itementity = serverplayer.drop(itemstack, false, Prediction.PREDICTED);
             if (itementity != null) {
                 itementity.setNoPickUpDelay();
                 itementity.setThrower(owner);
@@ -94,22 +98,15 @@ public class PedestalBlock extends BaseEntityBlock implements SimpleWaterloggedB
     }
 
     @Override
-    public void onRemove(BlockState pState, Level pLevel, BlockPos pPos, BlockState pNewState, boolean pIsMoving) {
-        if (pState.getBlock() != pNewState.getBlock()) {
-            BlockEntity blockEntity = pLevel.getBlockEntity(pPos);
-            if (blockEntity instanceof PedestalTile) {
-                ((PedestalTile) blockEntity).drops();
-            }
-        }
-        super.onRemove(pState, pLevel, pPos, pNewState, pIsMoving);
+    protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean movedByPiston) {
+        BlockEntity blockEntity = level.getBlockEntity(pos);
+        if (blockEntity instanceof PedestalTile pedestalTile) pedestalTile.drops();
+        super.affectNeighborsAfterRemoval(state, level, pos, movedByPiston);
     }
-
-    @Override
-    protected BlockState updateShape(BlockState pState, Direction pDirection, BlockState pNeighborState, LevelAccessor pLevel, BlockPos pPos, BlockPos pNeighborPos) {
-        if (pState.getValue(WATERLOGGED)) {
-            pLevel.scheduleTick(pPos, Fluids.WATER, Fluids.WATER.getTickDelay(pLevel));
-        }
-        return super.updateShape(pState, pDirection, pNeighborState, pLevel, pPos, pNeighborPos);
+@Override
+    protected BlockState updateShape(BlockState pState, LevelReader level, ScheduledTickAccess ticks, BlockPos pPos, Direction pDirection, BlockPos pNeighborPos, BlockState pNeighborState, RandomSource random) {
+        if (pState.getValue(WATERLOGGED)) ticks.scheduleTick(pPos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
+        return super.updateShape(pState, level, ticks, pPos, pDirection, pNeighborPos, pNeighborState, random);
     }
 
     @Nullable
@@ -134,14 +131,7 @@ public class PedestalBlock extends BaseEntityBlock implements SimpleWaterloggedB
         return new PedestalTile(pos, state);
     }
 
-    public static final MapCodec<PedestalBlock> CODEC = simpleCodec((t) -> new PedestalBlock());
-
-    @Override
-    protected MapCodec<? extends BaseEntityBlock> codec() {
-        return CODEC;
-    }
-
-    @Override
+@Override
     public RenderShape getRenderShape(BlockState blockState) {
         return RenderShape.MODEL;
     }

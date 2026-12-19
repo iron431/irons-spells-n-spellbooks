@@ -40,6 +40,9 @@ import io.redspace.ironsspellbooks.util.ParticleHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.entity.EntityReference;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -68,10 +71,10 @@ import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.WrappedGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
-import net.minecraft.world.entity.animal.IronGolem;
-import net.minecraft.world.entity.monster.AbstractIllager;
+import net.minecraft.world.entity.animal.golem.IronGolem;
+import net.minecraft.world.entity.monster.illager.AbstractIllager;
 import net.minecraft.world.entity.monster.Enemy;
-import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -81,8 +84,11 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.network.PacketDistributor;
-import software.bernie.geckolib.animation.*;
-import software.bernie.geckolib.animation.AnimationState;
+import com.geckolib.animation.*;
+import com.geckolib.animation.state.AnimationTest;
+import com.geckolib.animation.object.PlayState;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.state.AnimationTest;
 
 import javax.annotation.Nullable;
 import java.util.List;
@@ -138,17 +144,18 @@ public class DeadKingBoss extends AbstractSpellCastingMob implements Enemy, IAni
     public void handleClientEvent(byte eventId) {
         switch (eventId) {
             case CLIENT_STOP_TRACKING -> {
+                BossbarManager.stopTracking(this.getUUID());
                 MusicManager.stopEvent(this.getUUID());
-                BossbarManager.stopTracking(this.uuid);
             }
             case CLIENT_START_TRACKING -> {
-                BossbarManager.startTracking(this.uuid, BOSSBAR_SPRITE);
+                BossbarManager.startTracking(this.getUUID(), BOSSBAR_SPRITE);
                 MusicManager.createEvent(this, new DeadKingMusicHandler(this));
             }
         }
     }
 
-    private static final BossbarManager.BossbarSprite BOSSBAR_SPRITE = new BossbarManager.BossbarSprite(IronsSpellbooks.id("boss_bars/dead_king_bossbar"), 192, 21, 3, -2);
+    private static final BossbarManager.BossbarSprite BOSSBAR_SPRITE =
+            new BossbarManager.BossbarSprite(IronsSpellbooks.id("boss_bars/dead_king_bossbar"), 192, 21, 3, -2);
 
     public DeadKingBoss(Level pLevel) {
         this(EntityRegistry.DEAD_KING.get(), pLevel);
@@ -181,7 +188,10 @@ public class DeadKingBoss extends AbstractSpellCastingMob implements Enemy, IAni
     private static final AttributeModifier MANA_MODIFIER = new AttributeModifier(IronsSpellbooks.id("mana"), 2000, AttributeModifier.Operation.ADD_VALUE);
     private final static EntityDataAccessor<Integer> PHASE = SynchedEntityData.defineId(DeadKingBoss.class, EntityDataSerializers.INT);
     private final static EntityDataAccessor<Boolean> IS_OMINOUS = SynchedEntityData.defineId(DeadKingBoss.class, EntityDataSerializers.BOOLEAN);
-    private int transitionAnimationTime = 139; // Animation Length in ticks
+    // dead_king_die is 7.08 seconds (141.6 game ticks). Leave enough time for
+    // GeckoLib to evaluate its final zero-offset keyframes before switching forms.
+    private int transitionAnimationTime = 143;
+    private boolean phaseInvulnerable; // Animation Length in ticks
     private boolean isCloseToGround;
     public boolean isMeleeing;
     private int destroyBlockDelay;
@@ -202,7 +212,11 @@ public class DeadKingBoss extends AbstractSpellCastingMob implements Enemy, IAni
     }
 
     private DeadKingAnimatedWarlockAttackGoal getCombatGoal() {
-        return (DeadKingAnimatedWarlockAttackGoal) new DeadKingAnimatedWarlockAttackGoal(this, 1f, 55, 85).setMeleeAttackInverval(0, 20).setSpellQuality(.3f, .5f).setSpells(
+        return getCombatGoal(1.0D);
+    }
+
+    private DeadKingAnimatedWarlockAttackGoal getCombatGoal(double speedModifier) {
+        return (DeadKingAnimatedWarlockAttackGoal) new DeadKingAnimatedWarlockAttackGoal(this, speedModifier, 55, 85).setMeleeAttackInverval(0, 20).setSpellQuality(.3f, .5f).setSpells(
                 List.of(
                         SpellRegistry.RAY_OF_SIPHONING_SPELL.get(),
                         SpellRegistry.BLOOD_SLASH_SPELL.get(), SpellRegistry.BLOOD_SLASH_SPELL.get(),
@@ -261,7 +275,7 @@ public class DeadKingBoss extends AbstractSpellCastingMob implements Enemy, IAni
         this.goalSelector.addGoal(1, new DeadKingBarrageGoal(this, SpellRegistry.WITHER_SKULL_SPELL.get(), 5, 5, 60, 140, 4));
         this.goalSelector.addGoal(2, new DeadKingBarrageGoal(this, SpellRegistry.SUMMON_VEX_SPELL.get(), 2, 4, 200, 400, 1));
         this.goalSelector.addGoal(3, new DeadKingBarrageGoal(this, SpellRegistry.BLOOD_STEP_SPELL.get(), 1, 1, 100, 180, 1));
-        this.goalSelector.addGoal(4, getCombatGoal().setIsFlying().setSingleUseSpell(SpellRegistry.BLAZE_STORM_SPELL.get(), 10, 30, 10, 10));
+        this.goalSelector.addGoal(4, getCombatGoal(1.12D).setIsFlying().setSingleUseSpell(SpellRegistry.BLAZE_STORM_SPELL.get(), 10, 30, 10, 10));
         this.hasUsedSingleAttack = false;
         this.moveControl = new NotIdioticFlyingMoveControl(this, 30, true);
         setGenericGoals();
@@ -299,7 +313,7 @@ public class DeadKingBoss extends AbstractSpellCastingMob implements Enemy, IAni
     }
 
     @Override
-    public SpawnGroupData finalizeSpawn(ServerLevelAccessor pLevel, DifficultyInstance pDifficulty, MobSpawnType pReason, @Nullable SpawnGroupData pSpawnData) {
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor pLevel, DifficultyInstance pDifficulty, EntitySpawnReason pReason, @Nullable SpawnGroupData pSpawnData) {
         RandomSource randomsource = Utils.random;
         this.populateDefaultEquipmentSlots(randomsource, pDifficulty);
         this.getAttribute(AttributeRegistry.MAX_MANA).addOrReplacePermanentModifier(MANA_MODIFIER);
@@ -335,10 +349,7 @@ public class DeadKingBoss extends AbstractSpellCastingMob implements Enemy, IAni
         this.setDropChance(EquipmentSlot.OFFHAND, 0f);
     }
 
-    @Override
-    public boolean isAlliedTo(Entity pEntity) {
-        return super.isAlliedTo(pEntity) || (pEntity instanceof IMagicSummon summon && summon.getSummoner() == this);
-    }
+
 
     //Instead of being undead (smite is ridiculous)
     @Override
@@ -349,7 +360,7 @@ public class DeadKingBoss extends AbstractSpellCastingMob implements Enemy, IAni
     @Override
     public void tick() {
         super.tick();
-        if (level.isClientSide) {
+        if (level.isClientSide()) {
             clientAmbientParticles();
         } else {
             float halfHealth = this.getMaxHealth() / 2;
@@ -361,7 +372,7 @@ public class DeadKingBoss extends AbstractSpellCastingMob implements Enemy, IAni
                         setHealth(halfHealth);
                     }
                     playSound(SoundRegistry.DEAD_KING_FAKE_DEATH.get());
-                    setInvulnerable(true);
+                    phaseInvulnerable = true;
                     this.getCombatGoal().stop();
                     this.cancelCast();
                 }
@@ -373,8 +384,8 @@ public class DeadKingBoss extends AbstractSpellCastingMob implements Enemy, IAni
                     setFinalPhaseGoals();
                     setNoGravity(true);
                     playSound(SoundRegistry.DEAD_KING_EXPLODE.get());
-                    level.getEntities(this, this.getBoundingBox().inflate(5), (entity) -> entity instanceof LivingEntity && entity.isPickable() && entity.distanceToSqr(position()) < 5 * 5).forEach(super::doHurtTarget);
-                    setInvulnerable(false);
+                    level.getEntities(this, this.getBoundingBox().inflate(5), (entity) -> entity instanceof LivingEntity && entity.isPickable() && entity.distanceToSqr(position()) < 5 * 5).forEach(entity -> super.doHurtTarget((ServerLevel) level, entity));
+                    phaseInvulnerable = false;
                 }
             } else if (isPhase(Phases.FinalPhase)) {
                 this.bossEvent.setProgress(this.getHealth() / (this.getMaxHealth() - halfHealth));
@@ -427,7 +438,7 @@ public class DeadKingBoss extends AbstractSpellCastingMob implements Enemy, IAni
 
 
     @Override
-    public boolean causeFallDamage(float pFallDistance, float pMultiplier, DamageSource pSource) {
+    public boolean causeFallDamage(double pFallDistance, float pMultiplier, DamageSource pSource) {
         return false;
     }
 
@@ -441,7 +452,12 @@ public class DeadKingBoss extends AbstractSpellCastingMob implements Enemy, IAni
     }
 
     @Override
-    public boolean hurt(DamageSource pSource, float pAmount) {
+    public boolean isInvulnerableTo(ServerLevel serverLevel, DamageSource source) {
+        return phaseInvulnerable || super.isInvulnerableTo(serverLevel, source);
+    }
+
+    @Override
+    public boolean hurtServer(ServerLevel serverLevel, DamageSource pSource, float pAmount) {
         if (pSource == level.damageSources().lava()) {
             return false;
         }
@@ -455,7 +471,7 @@ public class DeadKingBoss extends AbstractSpellCastingMob implements Enemy, IAni
             float damageReduction = Mth.clampedLerp(1, 0.5f, (distance - 8) / 16); // reduce damage from 8-24 blocks away, down to 50%
             pAmount *= damageReduction;
         }
-        return super.hurt(pSource, pAmount);
+        return super.hurtServer(serverLevel, pSource, pAmount);
     }
 
     @Override
@@ -480,11 +496,9 @@ public class DeadKingBoss extends AbstractSpellCastingMob implements Enemy, IAni
     }
 
     @Override
-    protected void dropFromLootTable(DamageSource damageSource, boolean attackedRecently) {
-        if (!(this.level() instanceof ServerLevel serverLevel)) {
-            return;
-        }
-        ServerPlayer lastDamagingPlayer = attackedRecently && this.lastHurtByPlayer instanceof ServerPlayer serverPlayer ? serverPlayer : null;
+    protected void dropFromLootTable(ServerLevel serverLevel, DamageSource damageSource, boolean attackedRecently) {
+        Player lastHurt = EntityReference.getPlayer(this.lastHurtByPlayer, serverLevel);
+        ServerPlayer lastDamagingPlayer = attackedRecently && lastHurt instanceof ServerPlayer serverPlayer ? serverPlayer : null;
         bossLoot.prepareDrops(this, serverLevel, damageSource, attackedRecently, isOminous(), lastDamagingPlayer);
         bossLoot.spawnPreparedDrops(this);
     }
@@ -532,37 +546,31 @@ public class DeadKingBoss extends AbstractSpellCastingMob implements Enemy, IAni
     }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag pCompound) {
-        super.addAdditionalSaveData(pCompound);
-        pCompound.putInt("phase", getPhase());
-        pCompound.putInt("playerScale", playerScale);
-        bossLoot.save(pCompound, this.registryAccess());
-        if (isOminous()) {
-            pCompound.putBoolean("ominous", true);
-        }
-        if (spawnPos != null) {
-            pCompound.put("SpawnPos", NBT.writeVec3Pos(spawnPos));
-        }
+    protected void addAdditionalSaveData(ValueOutput output) {
+        super.addAdditionalSaveData(output);
+        output.putInt("phase", getPhase());
+        output.putInt("playerScale", playerScale);
+        CompoundTag lootTag = new CompoundTag();
+        bossLoot.save(lootTag, this.registryAccess());
+        output.store("bossLoot", CompoundTag.CODEC, lootTag);
+        output.putBoolean("ominous", isOminous());
+        if (spawnPos != null) output.store("SpawnPos", CompoundTag.CODEC, NBT.writeVec3Pos(spawnPos));
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag pCompound) {
-        super.readAdditionalSaveData(pCompound);
+    protected void readAdditionalSaveData(ValueInput input) {
+        super.readAdditionalSaveData(input);
         if (this.hasCustomName()) {
             this.bossEvent.setName(this.getDisplayName());
         }
-        setPhase(pCompound.getInt("phase"));
+        setPhase(input.getIntOr("phase", 0));
         if (isPhase(Phases.FinalPhase)) {
             setFinalPhaseGoals();
         }
-        entityData.set(IS_OMINOUS, pCompound.getBoolean("ominous"));
-        this.playerScale = pCompound.getInt("playerScale");
-        bossLoot.load(pCompound, this.registryAccess());
-        if (pCompound.contains("SpawnPos", Tag.TAG_COMPOUND)) {
-            this.spawnPos = NBT.readVec3(pCompound.getCompound("SpawnPos"));
-        } else {
-            this.spawnPos = null;
-        }
+        entityData.set(IS_OMINOUS, input.getBooleanOr("ominous", false));
+        this.playerScale = input.getIntOr("playerScale", 0);
+        input.read("bossLoot", CompoundTag.CODEC).ifPresent(tag -> bossLoot.load(tag, this.registryAccess()));
+        this.spawnPos = input.read("SpawnPos", CompoundTag.CODEC).map(NBT::readVec3).orElse(null);
     }
 
     @Override
@@ -576,8 +584,8 @@ public class DeadKingBoss extends AbstractSpellCastingMob implements Enemy, IAni
     private final RawAnimation melee = RawAnimation.begin().thenPlay("dead_king_melee");
     private final RawAnimation slam = RawAnimation.begin().thenPlay("dead_king_slam");
 
-    private final AnimationController<DeadKingBoss> transitionController = new AnimationController<>(this, "dead_king_transition", 0, this::transitionPredicate);
-    private final AnimationController<DeadKingBoss> meleeController = new AnimationController<>(this, "dead_king_animations", 0, this::meleePredicate);
+    private final AnimationController<DeadKingBoss> transitionController = new AnimationController<>("dead_king_transition", 0, this::transitionPredicate);
+    private final AnimationController<DeadKingBoss> meleeController = new AnimationController<>("dead_king_animations", 0, this::meleePredicate);
     RawAnimation animationToPlay = null;
 
     @Override
@@ -590,21 +598,51 @@ public class DeadKingBoss extends AbstractSpellCastingMob implements Enemy, IAni
         }
     }
 
-    private PlayState meleePredicate(AnimationState<DeadKingBoss> animationEvent) {
-        var controller = animationEvent.getController();
+    private PlayState meleePredicate(AnimationTest<DeadKingBoss> animationEvent) {
+        var controller = animationEvent.controller();
+        if (isPhaseTransitioning() || isTransitionAnimationActive()) {
+            // Keep a queued attack until the complete transformation clip has returned
+            // every animated bone to its neutral keyframe.
+            controller.reset();
+            return PlayState.STOP;
+        }
         if (this.animationToPlay != null) {
-            controller.forceAnimationReset();
+            controller.reset();
             controller.setAnimation(animationToPlay);
             animationToPlay = null;
+            return PlayState.CONTINUE;
         }
-        return transitionController.getAnimationState() == AnimationController.State.STOPPED ? PlayState.CONTINUE : PlayState.STOP;
+        if (controller.getCurrentRawAnimation() == null || controller.hasAnimationFinished()) {
+            if (controller.getCurrentRawAnimation() != null) {
+                controller.reset();
+            }
+            return PlayState.STOP;
+        }
+        return PlayState.CONTINUE;
     }
 
-    private PlayState transitionPredicate(AnimationState animationEvent) {
-        var controller = animationEvent.getController();
+    private PlayState transitionPredicate(AnimationTest animationEvent) {
+        var controller = animationEvent.controller();
+        boolean hasCurrentClip = controller.getCurrentRawAnimation() != null;
+
         if (isPhaseTransitioning()) {
-            controller.setAnimation(phase_transition_animation);
+            if (!hasCurrentClip) {
+                controller.reset();
+                controller.setAnimation(phase_transition_animation);
+            }
+            // Keep the completed last frame until the server releases the phase lock.
+            // Do not restart the one-shot clip if the client reaches its end first.
             return PlayState.CONTINUE;
+        }
+
+        // The server phase can switch a few ticks before a client evaluates the final
+        // frame. Let the clip finish naturally so temporary bone offsets return to zero.
+        if (hasCurrentClip && !controller.hasAnimationFinished()) {
+            return PlayState.CONTINUE;
+        }
+
+        if (hasCurrentClip) {
+            controller.reset();
         }
         return PlayState.STOP;
     }
@@ -614,6 +652,13 @@ public class DeadKingBoss extends AbstractSpellCastingMob implements Enemy, IAni
         controllerRegistrar.add(transitionController);
         controllerRegistrar.add(meleeController);
         super.registerControllers(controllerRegistrar);
+    }
+
+
+    @Override
+    protected boolean resetCastingControllersWhenStopped() {
+        // Clear the final cast pose so a finished spell cannot freeze the Dead King's rig.
+        return true;
     }
 
     @Override
@@ -626,15 +671,26 @@ public class DeadKingBoss extends AbstractSpellCastingMob implements Enemy, IAni
         return this.isPhase(Phases.FirstPhase);
     }
 
-    @Override
-    public boolean isAnimating() {
-        return transitionController.getAnimationState() != AnimationController.State.STOPPED || meleeController.getAnimationState() != AnimationController.State.STOPPED || super.isAnimating();
+    public boolean isTransitionAnimationActive() {
+        return transitionController.getCurrentRawAnimation() != null
+                && !transitionController.hasAnimationFinished();
     }
 
     @Override
-    public boolean doHurtTarget(Entity pEntity) {
+    public boolean isAnimating() {
+        // Keep procedural look/walk poses disabled for the full lifetime of either
+        // boss clip, including the final frame before its controller is reset.
+        boolean transitionActive = transitionController.getCurrentRawAnimation() != null
+                && !transitionController.hasAnimationFinished();
+        boolean meleeActive = meleeController.getCurrentRawAnimation() != null
+                && !meleeController.hasAnimationFinished();
+        return transitionActive || meleeActive || super.isAnimating();
+    }
+
+    @Override
+    public boolean doHurtTarget(ServerLevel serverLevel, Entity pEntity) {
         level.playSound(null, getX(), getY(), getZ(), SoundRegistry.DEAD_KING_HIT.get(), SoundSource.HOSTILE, 1, 1);
-        return super.doHurtTarget(pEntity);
+        return super.doHurtTarget(serverLevel, pEntity);
     }
 
     @Override
@@ -657,7 +713,7 @@ public class DeadKingBoss extends AbstractSpellCastingMob implements Enemy, IAni
         return new LookControl(this) {
             //This allows us to more rapidly turn towards our target. Helps to make sure his targets are aligned with his swing animations
             @Override
-            protected float rotateTowards(float pFrom, float pTo, float pMaxDelta) {
+            public float rotateTowards(float pFrom, float pTo, float pMaxDelta) {
                 return super.rotateTowards(pFrom, pTo, pMaxDelta * 2.5f);
             }
 
@@ -686,9 +742,9 @@ public class DeadKingBoss extends AbstractSpellCastingMob implements Enemy, IAni
     }
 
     @Override
-    public void load(CompoundTag compound) {
-        super.load(compound);
-        if (!level.isClientSide) {
+    public void load(ValueInput input) {
+        super.load(input);
+        if (!level.isClientSide()) {
             createBossEvent();
         }
     }
@@ -712,7 +768,7 @@ public class DeadKingBoss extends AbstractSpellCastingMob implements Enemy, IAni
             if (spawnPos != null) {
                 var soul = new DeadKingSoulEntity(level, Vec3.ZERO, spawnPos);
                 soul.setRespawnPos(spawnPos);
-                soul.moveTo(this.getBoundingBox().getCenter());
+                soul.setPos(this.getBoundingBox().getCenter());
                 level.addFreshEntity(soul);
             }
         }

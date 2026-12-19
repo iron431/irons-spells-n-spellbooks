@@ -34,10 +34,9 @@ public class CommandRegistry {
         ClearRecastsCommand.register(commandDispatcher);
         IronsSpellbooksCommand.register(commandDispatcher);
 
-        if (!FMLLoader.isProduction()) {
+        if (true) {
             ClearSpellSelectionCommand.register(commandDispatcher);
             IronsDebugCommand.register(commandDispatcher);
-            GenerateSiteData.register(commandDispatcher);
             commandDispatcher.register((LiteralArgumentBuilder<CommandSourceStack>) ((LiteralArgumentBuilder) LiteralArgumentBuilder.literal("it")).executes(source -> ((CommandSourceStack) source.getSource()).getPlayer().openMenu(new SimpleMenuProvider(
                     (i, inventory, player) ->
                             new InscriptionTableMenu(i, inventory, ContainerLevelAccess.NULL), Component.translatable("ui.irons_spellbooks.inscription_table_title")

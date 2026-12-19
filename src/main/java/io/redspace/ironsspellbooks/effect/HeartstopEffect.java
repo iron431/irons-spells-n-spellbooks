@@ -25,12 +25,12 @@ public class HeartstopEffect extends MagicMobEffect implements ISyncedMobEffect 
         var playerMagicData = MagicData.getPlayerMagicData(pLivingEntity);
         //Whether or not player has spawn immunity (we want to damage them regardless)
         if (pLivingEntity.tickCount > 60) {
-            pLivingEntity.hurt(DamageSources.get(pLivingEntity.level, ISSDamageTypes.HEARTSTOP), playerMagicData.getSyncedData().getHeartstopAccumulatedDamage());
+            pLivingEntity.hurt(DamageSources.get(pLivingEntity.level(), ISSDamageTypes.HEARTSTOP), playerMagicData.getSyncedData().getHeartstopAccumulatedDamage());
             //irons_spellbooks.LOGGER.debug("{} had no spawn immunity", pLivingEntity.getName().getString());
 
         } else {
             //TODO: find a better way to apply damage
-            pLivingEntity.kill();
+            if (pLivingEntity.level() instanceof net.minecraft.server.level.ServerLevel serverLevel) pLivingEntity.kill(serverLevel);
 //                serverPlayer.setHealth(serverPlayer.getHealth() - playerMagicData.getSyncedData().getHeartstopAccumulatedDamage());
 
             //irons_spellbooks.LOGGER.debug("{} had spawn immunity", pLivingEntity.getName().getString());
@@ -40,11 +40,11 @@ public class HeartstopEffect extends MagicMobEffect implements ISyncedMobEffect 
     }
 
     @Override
-    public boolean applyEffectTick(@NotNull LivingEntity pLivingEntity, int pAmplifier) {
+    public boolean applyEffectTick(net.minecraft.server.level.ServerLevel serverLevel, @NotNull LivingEntity pLivingEntity, int pAmplifier) {
         //irons_spellbooks.LOGGER.debug("{} ticks existed: {}", pLivingEntity.getName().getString(), pLivingEntity.tickCount);
 
         //Heart beats once every 2 seconds at 0% damage, and 2 times per second at 100% damage (relative to health)
-        if (pLivingEntity.level.isClientSide) {
+        if (pLivingEntity.level().isClientSide()) {
             if (pLivingEntity instanceof Player player) {
                 float damage = ClientMagicData.getSyncedSpellData(player).getHeartstopAccumulatedDamage();
                 float f = 1 - Mth.clamp(damage / player.getHealth(), 0, 1);

@@ -1,27 +1,19 @@
 {
-  "type": "minecraft:crafting_shaped",
-  "category": "misc",
-  "key": {
-    "B": {
-      "item": "minecraft:bowl"
-    },
-    "E": {
-      "item": "irons_spellbooks:ice_spider_egg"
-    },
-    "H": {
-      "item": "minecraft:honey_bottle"
-    },
-    "S": {
-      "item": "minecraft:sweet_berries"
-    }
-  },
-  "pattern": [
-    " H ",
-    "SES",
-    " B "
-  ],
-  "result": {
-    "count": 1,
-    "id": "irons_spellbooks:prepared_ice_spider_egg"
-  }
+    "type":  "minecraft:crafting_shaped",
+    "category":  "misc",
+    "key":  {
+                "B":  "minecraft:bowl",
+                "E":  "irons_spellbooks:ice_spider_egg",
+                "H":  "minecraft:honey_bottle",
+                "S":  "minecraft:sweet_berries"
+            },
+    "pattern":  [
+                    " H ",
+                    "SES",
+                    " B "
+                ],
+    "result":  {
+                   "count":  1,
+                   "id":  "irons_spellbooks:prepared_ice_spider_egg"
+               }
 }

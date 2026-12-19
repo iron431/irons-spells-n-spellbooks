@@ -8,6 +8,8 @@ import io.redspace.ironsspellbooks.network.particles.FieryExplosionParticlesPack
 import io.redspace.ironsspellbooks.registries.MobEffectRegistry;
 import io.redspace.ironsspellbooks.util.ParticleHelper;
 import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageSource;
@@ -71,25 +73,25 @@ public class ImmolateEffect extends MagicMobEffect implements ISyncedMobEffect {
                     random.nextFloat() * 2 - 1
             );
             motion = motion.scale(.04f);
-            livingEntity.level.addParticle(particle, livingEntity.getRandomX(.4f), livingEntity.getRandomY(), livingEntity.getRandomZ(.4f), motion.x, motion.y, motion.z);
+            livingEntity.level().addParticle(particle, livingEntity.getRandomX(.4f), livingEntity.getRandomY(), livingEntity.getRandomZ(.4f), motion.x, motion.y, motion.z);
         }
     }
 
     @Override
-    public boolean applyEffectTick(LivingEntity livingEntity, int amplifier) {
+    public boolean applyEffectTick(ServerLevel serverLevel, LivingEntity livingEntity, int amplifier) {
         var self = livingEntity.getEffect(MobEffectRegistry.IMMOLATE);
         if (DELAYED_INSTANCES.containsKey(self) && !(DELAYED_INSTANCES.get(self) - duration > 4)) {
             return true;
         }
         float explosionRadius = 6;
-        var level = livingEntity.level;
-        if (level.isClientSide) {
+        var level = serverLevel;
+        if (level.isClientSide()) {
             return true;
         }
         @Nullable Entity attacker = EFFECT_CREDIT.remove(livingEntity);
         double baseDamage = damageFor(attacker);
 
-        var source = new DamageSource(level.damageSources().damageTypes.getHolderOrThrow(ISSDamageTypes.FIRE_MAGIC), attacker);
+        var source = new DamageSource(level.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(ISSDamageTypes.FIRE_MAGIC), attacker);
         var explosionRadiusSqr = explosionRadius * explosionRadius;
         var entities = level.getEntities(null, livingEntity.getBoundingBox().inflate(explosionRadius));
         Vec3 losPoint = Utils.raycastForBlock(level, livingEntity.position(), livingEntity.position().add(0, 1, 0), ClipContext.Fluid.NONE).getLocation();
@@ -98,15 +100,15 @@ public class ImmolateEffect extends MagicMobEffect implements ISyncedMobEffect {
             if (distanceSqr < explosionRadiusSqr && entity.canBeHitByProjectile() && !DamageSources.isFriendlyFireBetween(attacker, entity) && Utils.hasLineOfSight(level, losPoint, entity.getBoundingBox().getCenter(), true)) {
                 double p = (1 - distanceSqr / explosionRadiusSqr);
                 float damage = (float) (baseDamage * p);
-                entity.invulnerableTime = 0; // ensure explosion can hit after the damage that procs it
-                if (entity.hurt(source, damage) && entity instanceof LivingEntity livingVictim) {
+                entity.setInvulnerableTime(0); // ensure explosion can hit after the damage that procs it
+                if (entity.hurtServer(serverLevel, source, damage) && entity instanceof LivingEntity livingVictim) {
                     var inst = addImmolateStack(livingVictim, attacker);
                     DELAYED_INSTANCES.put(inst, inst.getDuration());
                 }
             }
         }
         PacketDistributor.sendToPlayersTrackingEntityAndSelf(livingEntity, new FieryExplosionParticlesPacket(livingEntity.getBoundingBox().getCenter(), 1.5f));
-        level.playSound(null, livingEntity.getX(), livingEntity.getY(), livingEntity.getZ(), SoundEvents.GENERIC_EXPLODE.value(), livingEntity.getSoundSource(), 4.0F, (1.0F + (level.random.nextFloat() - level.random.nextFloat()) * 0.2F) * 0.7F);
+        level.playSound(null, livingEntity.getX(), livingEntity.getY(), livingEntity.getZ(), SoundEvents.GENERIC_EXPLODE, livingEntity.getSoundSource(), 4.0F, (1.0F + (level.getRandom().nextFloat() - level.getRandom().nextFloat()) * 0.2F) * 0.7F);
         return false;
     }
 

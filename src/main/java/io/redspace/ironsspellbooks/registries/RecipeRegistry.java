@@ -21,7 +21,7 @@ public class RecipeRegistry {
         RECIPE_SERIALIZERS.register(eventBus);
     }
 
-    public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<FillAlchemistCauldronRecipe>> ALCHEMIST_CAULDRON_FILL_SERIALIZER = RECIPE_SERIALIZERS.register("alchemist_cauldron_fill", FillAlchemistCauldronRecipe.Serializer::new);
+    public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<FillAlchemistCauldronRecipe>> ALCHEMIST_CAULDRON_FILL_SERIALIZER = RECIPE_SERIALIZERS.register("alchemist_cauldron_fill", () -> new RecipeSerializer<>(new FillAlchemistCauldronRecipe.Serializer().codec(), new FillAlchemistCauldronRecipe.Serializer().streamCodec()));
     public static final DeferredHolder<RecipeType<?>, RecipeType<FillAlchemistCauldronRecipe>> ALCHEMIST_CAULDRON_FILL_TYPE = RECIPE_TYPES.register("alchemist_cauldron_fill",
             // weird syntax, see https://docs.neoforged.net/docs/resources/server/recipes/custom/#the-recipe-type
             registry -> new RecipeType<FillAlchemistCauldronRecipe>() {
@@ -31,7 +31,7 @@ public class RecipeRegistry {
                 }
             });
 
-    public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<EmptyAlchemistCauldronRecipe>> ALCHEMIST_CAULDRON_EMPTY_SERIALIZER = RECIPE_SERIALIZERS.register("alchemist_cauldron_empty", EmptyAlchemistCauldronRecipe.Serializer::new);
+    public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<EmptyAlchemistCauldronRecipe>> ALCHEMIST_CAULDRON_EMPTY_SERIALIZER = RECIPE_SERIALIZERS.register("alchemist_cauldron_empty", () -> new RecipeSerializer<>(new EmptyAlchemistCauldronRecipe.Serializer().codec(), new EmptyAlchemistCauldronRecipe.Serializer().streamCodec()));
     public static final DeferredHolder<RecipeType<?>, RecipeType<EmptyAlchemistCauldronRecipe>> ALCHEMIST_CAULDRON_EMPTY_TYPE = RECIPE_TYPES.register("alchemist_cauldron_empty",
             registry -> new RecipeType<EmptyAlchemistCauldronRecipe>() {
                 @Override
@@ -41,7 +41,7 @@ public class RecipeRegistry {
             });
 
     public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<BrewAlchemistCauldronRecipe>> ALCHEMIST_CAULDRON_BREW_SERIALIZER
-            = RECIPE_SERIALIZERS.register("alchemist_cauldron_brew", BrewAlchemistCauldronRecipe.Serializer::new);
+            = RECIPE_SERIALIZERS.register("alchemist_cauldron_brew", () -> new RecipeSerializer<>(new BrewAlchemistCauldronRecipe.Serializer().codec(), new BrewAlchemistCauldronRecipe.Serializer().streamCodec()));
     public static final DeferredHolder<RecipeType<?>, RecipeType<BrewAlchemistCauldronRecipe>> ALCHEMIST_CAULDRON_BREW_TYPE
             = RECIPE_TYPES.register("alchemist_cauldron_brew", registry -> new RecipeType<BrewAlchemistCauldronRecipe>() {
         @Override
@@ -50,6 +50,6 @@ public class RecipeRegistry {
         }
     });
     public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<NoAdditionSmithingTransformRecipe>> SMITHING_TRANSFORM_NO_ADDITION_SERIALIZER =
-            RECIPE_SERIALIZERS.register("smithing_transform_no_addition", NoAdditionSmithingTransformRecipe.Serializer::new);
+            RECIPE_SERIALIZERS.register("smithing_transform_no_addition", () -> new RecipeSerializer<>(new NoAdditionSmithingTransformRecipe.Serializer().codec(), new NoAdditionSmithingTransformRecipe.Serializer().streamCodec()));
 
 }

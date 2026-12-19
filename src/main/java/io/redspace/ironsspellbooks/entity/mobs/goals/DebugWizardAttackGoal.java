@@ -42,7 +42,7 @@ public class DebugWizardAttackGoal extends Goal {
 
     public void tick() {
         if (tickCount++ % 200 == 0) {
-            IronsSpellbooks.LOGGER.debug("DebugWizardAttackGoal:  mob.initiateCastSpell:{}({}), pos:{}, isCasting:{}, isClient:{}", spell.getSpellId(), spellLevel, mob.position(), spellCastingMob.isCasting(), mob.level.isClientSide());
+            IronsSpellbooks.LOGGER.debug("DebugWizardAttackGoal:  mob.initiateCastSpell:{}({}), pos:{}, isCasting:{}, isClient:{}", spell.getSpellId(), spellLevel, mob.position(), spellCastingMob.isCasting(), mob.level().isClientSide());
             spellCastingMob.initiateCastSpell(spell, spellLevel);
             castingTicks = 0;
         }

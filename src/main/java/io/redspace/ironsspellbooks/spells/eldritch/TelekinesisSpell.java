@@ -17,7 +17,7 @@ import io.redspace.ironsspellbooks.registries.MobEffectRegistry;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
@@ -33,7 +33,7 @@ import java.util.List;
 import java.util.Optional;
 
 public class TelekinesisSpell extends AbstractSpell {
-    private final ResourceLocation spellId = ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "telekinesis");
+    private final Identifier spellId = Identifier.fromNamespaceAndPath(IronsSpellbooks.MODID, "telekinesis");
 
     @Override
     public List<MutableComponent> getUniqueInfo(int spellLevel, LivingEntity caster) {
@@ -71,7 +71,7 @@ public class TelekinesisSpell extends AbstractSpell {
     }
 
     @Override
-    public ResourceLocation getSpellResource() {
+    public Identifier getSpellResource() {
         return spellId;
     }
 
@@ -144,7 +144,7 @@ public class TelekinesisSpell extends AbstractSpell {
                         Utils.signedMin(delta.z, force.z * 4)
                 );
                 targetEntity.setDeltaMovement(deltaMovement.add(clampedMotion));
-                targetEntity.hurtMarked = true;
+                targetEntity.syncVelocity = true;
             }
         }
     }

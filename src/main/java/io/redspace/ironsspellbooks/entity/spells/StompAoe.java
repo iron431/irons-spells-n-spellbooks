@@ -1,5 +1,7 @@
 package io.redspace.ironsspellbooks.entity.spells;
 
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
 import io.redspace.ironsspellbooks.api.util.Utils;
 import io.redspace.ironsspellbooks.damage.DamageSources;
@@ -58,7 +60,7 @@ public class StompAoe extends AbstractMagicProjectile {
 
     @Override
     public void tick() {
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             if (tickCount % 1 == 0) {
                 checkHits();
             }
@@ -69,7 +71,7 @@ public class StompAoe extends AbstractMagicProjectile {
     }
 
     protected void checkHits() {
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             step++;
             int width = Math.max(step / 2, 2);
             float angle = (this.getYRot()) * Mth.DEG_TO_RAD;
@@ -91,7 +93,7 @@ public class StompAoe extends AbstractMagicProjectile {
                 if (canHitEntity(entity) && Utils.checkEntityIntersecting(entity, leftBound, rightBound, 1f).getType() != HitResult.Type.MISS) {
                     if (DamageSources.applyDamage(entity, getDamage(), SpellRegistry.STOMP_SPELL.get().getDamageSource(this, getOwner()))) {
                         if (entity instanceof LivingEntity livingEntity) {
-                            livingEntity.knockback(this.explosionRadius * -.35f, forward.x, forward.z);
+                            livingEntity.knockback(forward.x, 0.0, forward.z, SpellRegistry.STOMP_SPELL.get().getDamageSource(this, getOwner()), this.explosionRadius * -.35f);
                         }
                     }
                 }
@@ -106,16 +108,16 @@ public class StompAoe extends AbstractMagicProjectile {
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag pCompound) {
+    protected void addAdditionalSaveData(ValueOutput pCompound) {
         super.addAdditionalSaveData(pCompound);
         pCompound.putInt("stompStep", step);
         pCompound.putInt("maxSteps", maxSteps);
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag pCompound) {
+    protected void readAdditionalSaveData(ValueInput pCompound) {
         super.readAdditionalSaveData(pCompound);
-        this.step = pCompound.getInt("stompStep");
-        this.maxSteps = pCompound.getInt("maxSteps");
+        this.step = pCompound.getIntOr("stompStep", 0);
+        this.maxSteps = pCompound.getIntOr("maxSteps", 0);
     }
 }

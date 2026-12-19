@@ -1,4 +1,5 @@
 package io.redspace.ironsspellbooks.datagen;
+import net.minecraft.world.item.equipment.ArmorType;
 
 import io.redspace.ironsspellbooks.IronsSpellbooks;
 import io.redspace.ironsspellbooks.api.registry.SchoolRegistry;
@@ -16,11 +17,11 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.PackOutput;
 import net.minecraft.data.recipes.*;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
-import net.minecraft.world.item.ArmorItem;
+
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -271,7 +272,7 @@ public class IronRecipeProvider extends RecipeProvider {
                 .save(output, IronsSpellbooks.id(name));
     }
 
-    private static ResourceLocation recipeId(Item result) {
+    private static Identifier recipeId(Item result) {
         return IronsSpellbooks.id(BuiltInRegistries.ITEM.getKey(result).getPath());
     }
 
@@ -889,17 +890,17 @@ public class IronRecipeProvider extends RecipeProvider {
      */
     public static void schoolArmorSmithing(RecipeOutput output, SchoolType school, String armorName) {
         var base = new TagKey<?>[]{ModTags.BASE_WIZARD_BOOTS, ModTags.BASE_WIZARD_LEGGINGS, ModTags.BASE_WIZARD_CHESTPLATE, ModTags.BASE_WIZARD_HELMET};
-        var slots = new ArmorItem.Type[]{ArmorItem.Type.BOOTS, ArmorItem.Type.LEGGINGS, ArmorItem.Type.CHESTPLATE, ArmorItem.Type.HELMET};
+        var slots = new ArmorType[]{ArmorType.BOOTS, ArmorType.LEGGINGS, ArmorType.CHESTPLATE, ArmorType.HELMET};
 //        var armors = new Item[]{ItemRegistry.WIZARD_BOOTS.get(), ItemRegistry.WIZARD_LEGGINGS.get(), ItemRegistry.WIZARD_CHESTPLATE.get(), ItemRegistry.WIZARD_HELMET.get()};
-//        var slots = new ArmorItem.Type[]{ArmorItem.Type.BOOTS, ArmorItem.Type.LEGGINGS, ArmorItem.Type.CHESTPLATE, ArmorItem.Type.HELMET};
-        ResourceLocation schoolId = SchoolRegistry.REGISTRY.getKey(school);
+//        var slots = new ArmorType[]{ArmorType.BOOTS, ArmorType.LEGGINGS, ArmorType.CHESTPLATE, ArmorType.HELMET};
+        Identifier schoolId = SchoolRegistry.REGISTRY.getKey(school);
         for (int i = 0; i < 4; i++) {
             var tag = (TagKey<Item>) base[i];
             Ingredient baseArmor = Ingredient.of(tag);
 //            if (baseArmor.hasNoItems()) continue;
 //            Item armorItem = baseArmor.getItems()[0].getItem();
-            ResourceLocation itemId = ResourceLocation.fromNamespaceAndPath(schoolId.getNamespace(), String.format("%s_%s", armorName, slots[i].getName()));
-            Item rune = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath(schoolId.getNamespace(), String.format("%s_rune", schoolId.getPath())));
+            Identifier itemId = Identifier.fromNamespaceAndPath(schoolId.getNamespace(), String.format("%s_%s", armorName, slots[i].getName()));
+            Item rune = BuiltInRegistries.ITEM.get(Identifier.fromNamespaceAndPath(schoolId.getNamespace(), String.format("%s_rune", schoolId.getPath())));
             ItemStack result = BuiltInRegistries.ITEM.get(itemId).getDefaultInstance();
             Item essence = ItemRegistry.ARCANE_ESSENCE.get();
             output.accept(itemId.withSuffix("_smithing"),

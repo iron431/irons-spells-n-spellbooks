@@ -46,7 +46,7 @@ import java.util.concurrent.CompletableFuture;
 public class RegistryDataGenerator extends DatapackBuiltinEntriesProvider {
     private static final RegistrySetBuilder BUILDER = new RegistrySetBuilder()
             .add(NeoForgeRegistries.Keys.BIOME_MODIFIERS, RegistryDataGenerator::bootstrapBiomeModifiers)
-            .add(Registries.CONFIGURED_FEATURE, FeatureRegistry::bootstrapConfiguredFeature)
+            .add(Registries.FEATURE, FeatureRegistry::bootstrapFeatures)
             .add(Registries.PLACED_FEATURE, FeatureRegistry::bootstrapPlacedFeature)
             .add(Registries.DAMAGE_TYPE, ISSDamageTypes::bootstrap)
             .add(UpgradeOrbTypeRegistry.UPGRADE_ORB_REGISTRY_KEY, UpgradeOrbTypeRegistry::bootstrap)

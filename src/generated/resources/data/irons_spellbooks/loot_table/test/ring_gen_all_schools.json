@@ -5,9 +5,9 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "functions": [
+          "modifier": [
             {
-              "function": "irons_spellbooks:randomize_ring_enhancement",
+              "type": "irons_spellbooks:randomize_ring_enhancement",
               "spell_filter": {
                 "school": "irons_spellbooks:fire"
               }
@@ -23,9 +23,9 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "functions": [
+          "modifier": [
             {
-              "function": "irons_spellbooks:randomize_ring_enhancement",
+              "type": "irons_spellbooks:randomize_ring_enhancement",
               "spell_filter": {
                 "school": "irons_spellbooks:ice"
               }
@@ -41,9 +41,9 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "functions": [
+          "modifier": [
             {
-              "function": "irons_spellbooks:randomize_ring_enhancement",
+              "type": "irons_spellbooks:randomize_ring_enhancement",
               "spell_filter": {
                 "school": "irons_spellbooks:lightning"
               }
@@ -59,9 +59,9 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "functions": [
+          "modifier": [
             {
-              "function": "irons_spellbooks:randomize_ring_enhancement",
+              "type": "irons_spellbooks:randomize_ring_enhancement",
               "spell_filter": {
                 "school": "irons_spellbooks:holy"
               }
@@ -77,9 +77,9 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "functions": [
+          "modifier": [
             {
-              "function": "irons_spellbooks:randomize_ring_enhancement",
+              "type": "irons_spellbooks:randomize_ring_enhancement",
               "spell_filter": {
                 "school": "irons_spellbooks:ender"
               }
@@ -95,9 +95,9 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "functions": [
+          "modifier": [
             {
-              "function": "irons_spellbooks:randomize_ring_enhancement",
+              "type": "irons_spellbooks:randomize_ring_enhancement",
               "spell_filter": {
                 "school": "irons_spellbooks:blood"
               }
@@ -113,9 +113,9 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "functions": [
+          "modifier": [
             {
-              "function": "irons_spellbooks:randomize_ring_enhancement",
+              "type": "irons_spellbooks:randomize_ring_enhancement",
               "spell_filter": {
                 "school": "irons_spellbooks:evocation"
               }
@@ -131,9 +131,9 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "functions": [
+          "modifier": [
             {
-              "function": "irons_spellbooks:randomize_ring_enhancement",
+              "type": "irons_spellbooks:randomize_ring_enhancement",
               "spell_filter": {
                 "school": "irons_spellbooks:nature"
               }

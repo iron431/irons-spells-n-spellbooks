@@ -1,5 +1,6 @@
 package io.redspace.ironsspellbooks.particle;
 
+import net.minecraft.util.RandomSource;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.redspace.ironsspellbooks.mixin.ParticleAccessor;
 import net.minecraft.client.Camera;
@@ -11,8 +12,6 @@ import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -134,23 +133,20 @@ public class SwirlingParticle extends Particle {
     }
 
 
-    @Override
-    public void render(VertexConsumer buffer, Camera camera, float partialTicks) {
+        public void render(VertexConsumer buffer, Camera camera, float partialTicks) {
 
     }
 
     @Override
-    public ParticleRenderType getRenderType() {
+    public ParticleRenderType getGroup() {
         return ParticleRenderType.NO_RENDER;
     }
-
-    @OnlyIn(Dist.CLIENT)
     public static class Provider implements ParticleProvider<SwirlingParticleOptions> {
 
         public Provider() {
         }
 
-        public Particle createParticle(@NotNull SwirlingParticleOptions options, @NotNull ClientLevel pLevel, double pX, double pY, double pZ, double pXSpeed, double pYSpeed, double pZSpeed) {
+        public Particle createParticle(@NotNull SwirlingParticleOptions options, @NotNull ClientLevel pLevel, double pX, double pY, double pZ, double pXSpeed, double pYSpeed, double pZSpeed, RandomSource random) {
             return new SwirlingParticle(pLevel, pX, pY, pZ, pXSpeed, pYSpeed, pZSpeed, options);
         }
     }

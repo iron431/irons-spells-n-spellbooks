@@ -17,9 +17,9 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.npc.VillagerTrades;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.Potion;
 import net.minecraft.world.item.alchemy.PotionContents;
@@ -30,10 +30,10 @@ import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.village.WandererTradesEvent;
+
+
+
+
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -41,66 +41,13 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.function.BiFunction;
 
-@EventBusSubscriber
 public class AdditionalWanderingTrades {
 
     //By default, wandering traders spawn with 5 random generic trades, and 1 random rare trade (6 trades total)
     public static final int INK_SALE_PRICE_PER_RARITY = 8;
     public static final int INK_BUY_PRICE_PER_RARITY = 5;
 
-    @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void addWanderingTrades(WandererTradesEvent event) {
-        if (ServerConfigs.SPEC.isLoaded() && !ServerConfigs.ADDITIONAL_WANDERING_TRADER_TRADES.get()) {
-            return;
-        }
-        List<VillagerTrades.ItemListing> additionalGenericTrades = List.of(
-                new RandomScrollTrade(new SpellFilter()),
-                new RandomScrollTrade(new SpellFilter()),
-                new RandomScrollTrade(new SpellFilter()),
-                //Buy back ink
-                new InkBuyTrade((InkItem) ItemRegistry.INK_COMMON.get()),
-                new InkBuyTrade((InkItem) ItemRegistry.INK_UNCOMMON.get()),
-                new InkBuyTrade((InkItem) ItemRegistry.INK_RARE.get()),
-                new InkBuyTrade((InkItem) ItemRegistry.INK_EPIC.get()),
-                new InkBuyTrade((InkItem) ItemRegistry.INK_LEGENDARY.get()),
-                //Sell ink
-                new InkSellTrade((InkItem) ItemRegistry.INK_COMMON.get()),
-                new InkSellTrade((InkItem) ItemRegistry.INK_UNCOMMON.get()),
-                new InkSellTrade((InkItem) ItemRegistry.INK_RARE.get()),
-                new InkSellTrade((InkItem) ItemRegistry.INK_EPIC.get()),
-                new InkSellTrade((InkItem) ItemRegistry.INK_LEGENDARY.get()),
-                new RandomCurioTrade()
-        );
-        List<VillagerTrades.ItemListing> additionalRareTrades = List.of(
-                SimpleTrade.of((trader, random) -> new MerchantOffer(
-                        new ItemCost(Items.EMERALD, 64 - random.nextIntBetweenInclusive(1, 8)),
-                        Optional.of(new ItemCost(Items.ECHO_SHARD, random.nextIntBetweenInclusive(1, 3))),
-                        new ItemStack(ItemRegistry.LOST_KNOWLEDGE_FRAGMENT.get()),
-                        8,
-                        0,
-                        .05f
-                )),
-                SimpleTrade.of((trader, random) -> new MerchantOffer(
-                        new ItemCost(Items.EMERALD, 64),
-                        Optional.of(new ItemCost(Items.EMERALD, random.nextIntBetweenInclusive(48, 64))),
-                        new ItemStack(ItemRegistry.HITHER_THITHER_WAND.get()),
-                        1,
-                        0,
-                        .05f
-                )),
-                //Add them multiple times to increase their likelihood of dropping.
-                new RandomCurioTrade(),
-                new RandomCurioTrade(),
-                new RandomCurioTrade(),
-                new ScrollPouchTrade(),
-                new ScrollPouchTrade()
-        );
-        //rare but trades can be null, such as if all spells are disabled and he wants a scroll trade
-        event.getGenericTrades().addAll(additionalGenericTrades.stream().filter(Objects::nonNull).toList());
-        event.getRareTrades().addAll(additionalRareTrades.stream().filter(Objects::nonNull).toList());
-    }
-
-    public static class SimpleTrade implements VillagerTrades.ItemListing {
+    public static class SimpleTrade implements IronsVillagerTrade {
         final BiFunction<Entity, RandomSource, MerchantOffer> getOffer;
 
         protected SimpleTrade(BiFunction<Entity, RandomSource, MerchantOffer> getOffer) {
@@ -265,7 +212,7 @@ public class AdditionalWanderingTrades {
 
         private RandomCurioTrade() {
             super((trader, random) -> {
-                if (!trader.level.isClientSide) {
+                if (!trader.level.isClientSide()) {
                     LootTable loottable = trader.level.getServer().reloadableRegistries().getLootTable(ResourceKey.create(Registries.LOOT_TABLE, IronsSpellbooks.id("magic_items/basic_curios")));
                     var context = new LootParams.Builder((ServerLevel) trader.level).create(LootContextParamSets.EMPTY);
                     var items = loottable.getRandomItems(context, random);
@@ -283,7 +230,7 @@ public class AdditionalWanderingTrades {
     static class ScrollPouchTrade extends SimpleTrade {
         private ScrollPouchTrade() {
             super((trader, random) -> {
-                if (!trader.level.isClientSide) {
+                if (!trader.level.isClientSide()) {
                     LootTable loottable = trader.level.getServer().reloadableRegistries().getLootTable(ResourceKey.create(Registries.LOOT_TABLE, IronsSpellbooks.id("magic_items/scroll_pouch")));
                     var context = new LootParams.Builder((ServerLevel) trader.level).create(LootContextParamSets.EMPTY);
                     var items = loottable.getRandomItems(context, random);
@@ -296,7 +243,7 @@ public class AdditionalWanderingTrades {
                         }
                         ItemStack forSale = new ItemStack(Items.BUNDLE);
                         forSale.set(DataComponents.ITEM_NAME, Component.translatable("item.irons_spellbooks.scroll_pouch"));
-                        forSale.set(DataComponents.BUNDLE_CONTENTS, new BundleContents(items));
+                        forSale.set(DataComponents.BUNDLE_CONTENTS, new BundleContents(items.stream().map(ItemStackTemplate::fromStack).toList()));
                         ItemCost cost = new ItemCost(Items.EMERALD, quality * 4 + random.nextIntBetweenInclusive(8, 16));
                         return new MerchantOffer(cost, forSale, 1, 5, 0.5f);
                     }
@@ -306,7 +253,7 @@ public class AdditionalWanderingTrades {
         }
     }
 
-    public static class RandomScrollTrade implements VillagerTrades.ItemListing {
+    public static class RandomScrollTrade implements IronsVillagerTrade {
         protected final Optional<ItemCost> price2;
         protected final ItemStack forSale;
         protected final int maxTrades;

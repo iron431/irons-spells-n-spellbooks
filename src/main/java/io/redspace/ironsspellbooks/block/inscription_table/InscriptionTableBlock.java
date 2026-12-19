@@ -1,6 +1,5 @@
 package io.redspace.ironsspellbooks.block.inscription_table;
 
-import com.mojang.serialization.MapCodec;
 import io.redspace.ironsspellbooks.gui.inscription_table.InscriptionTableMenu;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -15,6 +14,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.ScheduledTickAccess;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -58,27 +60,29 @@ public class InscriptionTableBlock extends HorizontalDirectionalBlock implements
 
 
     public InscriptionTableBlock() {
-        super(BlockBehaviour.Properties.of().strength(2.5F).sound(SoundType.WOOD).noOcclusion());
+        super(io.redspace.ironsspellbooks.util.BlockRegistrationProperties.withId("inscription_table", BlockBehaviour.Properties.of().strength(2.5F).sound(SoundType.WOOD).noOcclusion()));
         this.registerDefaultState(defaultBlockState().setValue(WATERLOGGED, false));
     }
 
-    public BlockState updateShape(BlockState myState, Direction pFacing, BlockState pFacingState, LevelAccessor pLevel, BlockPos myPos, BlockPos pFacingPos) {
+    protected BlockState updateShape(BlockState myState, LevelReader pLevel, ScheduledTickAccess ticks, BlockPos myPos, Direction pFacing, BlockPos pFacingPos, BlockState pFacingState, RandomSource random) {
         ChestType half = myState.getValue(PART);
         BlockPos requiredNeighborPos = myPos.relative(getNeighbourDirection(half, myState.getValue(FACING)));
         boolean waterlogged = myState.getValue(WATERLOGGED);
         if (waterlogged) {
-            pLevel.scheduleTick(myPos, Fluids.WATER, Fluids.WATER.getTickDelay(pLevel));
-            pLevel.scheduleTick(requiredNeighborPos, Fluids.WATER, Fluids.WATER.getTickDelay(pLevel));
+            ticks.scheduleTick(myPos, Fluids.WATER, Fluids.WATER.getTickDelay(pLevel));
+            ticks.scheduleTick(requiredNeighborPos, Fluids.WATER, Fluids.WATER.getTickDelay(pLevel));
         }
         BlockState neighborState = pLevel.getBlockState(requiredNeighborPos);
         if (!neighborState.is(this)) {
             var air = (waterlogged ? Blocks.WATER : Blocks.AIR).defaultBlockState();
             //manually set to prevent block from dropping
-            pLevel.setBlock(myPos, air, 35);
-            pLevel.levelEvent(null, 2001, myPos, Block.getId(air));
+            if (pLevel instanceof Level level) {
+                level.setBlock(myPos, air, 35);
+                level.levelEvent(null, 2001, myPos, Block.getId(air));
+            }
             return air;
         }
-        return super.updateShape(myState, pFacing, pFacingState, pLevel, myPos, pFacingPos);
+        return super.updateShape(myState, pLevel, ticks, myPos, pFacing, pFacingPos, pFacingState, random);
     }
 
     private static Direction getNeighbourDirection(ChestType pPart, Direction pDirection) {
@@ -113,11 +117,11 @@ public class InscriptionTableBlock extends HorizontalDirectionalBlock implements
 
     public void setPlacedBy(Level pLevel, BlockPos pPos, BlockState pState, @Nullable LivingEntity pPlacer, ItemStack pStack) {
         super.setPlacedBy(pLevel, pPos, pState, pPlacer, pStack);
-        if (!pLevel.isClientSide) {
+        if (!pLevel.isClientSide()) {
             BlockPos blockpos = pPos.relative(pState.getValue(FACING).getClockWise());
             pLevel.setBlock(blockpos, pState.setValue(PART, ChestType.LEFT).setValue(WATERLOGGED, pLevel.getFluidState(blockpos).getType() == Fluids.WATER), 3);
             pLevel.setBlock(pPos, pState.setValue(PART, ChestType.RIGHT), 3);
-            pLevel.blockUpdated(pPos, Blocks.AIR);
+            pLevel.updateNeighborsAt(pPos, Blocks.AIR);
             pState.updateNeighbourShapes(pLevel, pPos, 3);
         }
 
@@ -142,12 +146,12 @@ public class InscriptionTableBlock extends HorizontalDirectionalBlock implements
     }
 
     public PushReaction getPistonPushReaction(BlockState pState) {
-        return PushReaction.BLOCK;
+        return PushReaction.IMMOVEABLE;
     }
 
     @Override
     protected InteractionResult useWithoutItem(BlockState pState, Level pLevel, BlockPos pPos, Player pPlayer, BlockHitResult pHitResult) {
-        if (pLevel.isClientSide) {
+        if (pLevel.isClientSide()) {
             return InteractionResult.SUCCESS;
         } else {
             pPlayer.openMenu(pState.getMenuProvider(pLevel, pPos));
@@ -162,10 +166,4 @@ public class InscriptionTableBlock extends HorizontalDirectionalBlock implements
                 new InscriptionTableMenu(i, inventory, ContainerLevelAccess.create(pLevel, pPos)), Component.translatable("ui.irons_spellbooks.inscription_table_title"));
     }
 
-    public static final MapCodec<InscriptionTableBlock> CODEC = simpleCodec((t) -> new InscriptionTableBlock());
-
-    @Override
-    protected MapCodec<? extends HorizontalDirectionalBlock> codec() {
-        return CODEC;
-    }
 }

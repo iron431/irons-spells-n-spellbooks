@@ -15,8 +15,4 @@ public class ScrollJeiInterpreter implements ISubtypeInterpreter<ItemStack> {
         return null;
     }
 
-    @Override
-    public String getLegacyStringSubtypeInfo(ItemStack ingredient, UidContext context) {
-        return "null";
-    }
 }

@@ -8,14 +8,12 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -23,13 +21,13 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 import java.util.function.Supplier;
 
 
-@EventBusSubscriber(modid = IronsSpellbooks.MODID)
 public class CreativeTabRegistry {
 
     private static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, IronsSpellbooks.MODID);
 
     public static void register(IEventBus eventBus) {
         TABS.register(eventBus);
+        eventBus.addListener(CreativeTabRegistry::fillCreativeTabs);
     }
 
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> EQUIPMENT_TAB = TABS.register("spellbook_equipment", () -> CreativeModeTab.builder()
@@ -122,6 +120,12 @@ public class CreativeTabRegistry {
                 entries.accept(ItemRegistry.BOOTS_OF_SPEED.get());
                 entries.accept(ItemRegistry.TARNISHED_CROWN.get());
                 entries.accept(ItemRegistry.HITHER_THITHER_WAND.get());
+                // Keep every Iron's Spells block item in the main mod tab (not a separate "Blocks" tab).
+                ItemRegistry.getIronsItems().forEach(holder -> {
+                    if (holder.get() instanceof BlockItem) {
+                        entries.accept(holder.get());
+                    }
+                });
 
                 entries.accept(ItemRegistry.MANA_RING.get());
                 entries.accept(ItemRegistry.SILVER_RING.get());
@@ -206,9 +210,9 @@ public class CreativeTabRegistry {
                 entries.accept(ItemRegistry.FROSTED_HELVE.get());
                 entries.accept(ItemRegistry.ENERGIZED_CORE.get());
                 entries.accept(FurledMapItem.of(IronsSpellbooks.id("evoker_fort"),
-                        ResourceKey.create(Registries.DIMENSION, ResourceLocation.withDefaultNamespace("overworld")), Component.translatable("item.irons_spellbooks.evoker_fort_battle_plans"), false));
+                        ResourceKey.create(Registries.DIMENSION, Identifier.withDefaultNamespace("overworld")), Component.translatable("item.irons_spellbooks.evoker_fort_battle_plans"), false));
                 entries.accept(FurledMapItem.of(IronsSpellbooks.id("mangrove_hut"),
-                        ResourceKey.create(Registries.DIMENSION, ResourceLocation.withDefaultNamespace("overworld")), Component.translatable("item.irons_spellbooks.alchemical_trade_route"), false));
+                        ResourceKey.create(Registries.DIMENSION, Identifier.withDefaultNamespace("overworld")), Component.translatable("item.irons_spellbooks.alchemical_trade_route"), false));
                 entries.accept(ItemRegistry.ICE_SPIDER_FURLED_MAP.get());
                 entries.accept(ItemRegistry.CITADEL_FURLED_MAP.get());
 
@@ -261,39 +265,14 @@ public class CreativeTabRegistry {
             .withTabsBefore(EQUIPMENT_TAB.getKey())
             .build());
 
-    public static final DeferredHolder<CreativeModeTab, CreativeModeTab> BLOCKS_TAB = TABS.register("spellbook_blocks", () -> CreativeModeTab.builder()
-            .title(Component.translatable("itemGroup." + IronsSpellbooks.MODID + ".blocks_tab"))
-            .icon(() -> new ItemStack(ItemRegistry.INSCRIPTION_TABLE_BLOCK_ITEM.get()))
-            .displayItems((enabledFeatures, entries) -> {
-                ItemRegistry.getIronsItems().forEach(holder -> {
-                    if (holder.get() instanceof BlockItem) {
-                        entries.accept(holder.get());
-                    }
-                });
-            })
-            .withTabsBefore(MATERIALS_TAB.getKey())
-            .build());
-
     public static final Supplier<CreativeModeTab> SCROLLS_TAB = TABS.register("spellbook_scrolls", () -> CreativeModeTab.builder()
             .title(Component.translatable("itemGroup." + IronsSpellbooks.MODID + ".spellbook_scrolls_tab"))
             .icon(() -> new ItemStack(ItemRegistry.SCROLL.get()))
             .withTabsBefore(MATERIALS_TAB.getKey())
             .build());
 
-    @SubscribeEvent
     public static void fillCreativeTabs(final BuildCreativeModeTabContentsEvent event) {
-        if (event.getTab() == BuiltInRegistries.CREATIVE_MODE_TAB.get(CreativeModeTabs.FUNCTIONAL_BLOCKS)) {
-            event.accept(ItemRegistry.INSCRIPTION_TABLE_BLOCK_ITEM.get());
-            event.accept(ItemRegistry.SCROLL_FORGE_BLOCK.get());
-            event.accept(ItemRegistry.ACANE_ANVIL_BLOCK_ITEM.get());
-            event.accept(ItemRegistry.PEDESTAL_BLOCK_ITEM.get());
-            event.accept(ItemRegistry.ARMOR_PILE_BLOCK_ITEM.get());
-            event.accept(ItemRegistry.ALCHEMIST_CAULDRON_BLOCK_ITEM.get());
-            event.accept(ItemRegistry.FIREFLY_JAR_ITEM.get());
-            event.accept(ItemRegistry.PORTAL_FRAME_ITEM.get());
-            event.accept(ItemRegistry.BONE_VAULT_BLOCK_ITEM.get());
-            event.accept(ItemRegistry.CINDEROUS_VAULT_BLOCK_ITEM.get());
-        }
+        // Iron's Spellbooks blocks are listed in the mod's own tab, not vanilla Functional Blocks.
 
         if (/*event.getTab() == CreativeModeTabs.searchTab() || */event.getTab() == SCROLLS_TAB.get()) {
             SpellRegistry.getEnabledSpells().stream()
@@ -308,7 +287,7 @@ public class CreativeTabRegistry {
                     });
         }
 
-        if (event.getTab() == BuiltInRegistries.CREATIVE_MODE_TAB.get(CreativeModeTabs.NATURAL_BLOCKS)) {
+        if (event.getTab() == BuiltInRegistries.CREATIVE_MODE_TAB.get(CreativeModeTabs.NATURAL_BLOCKS).map(holder -> holder.value()).orElse(null)) {
             event.accept(ItemRegistry.MITHRIL_ORE_BLOCK_ITEM.get());
             event.accept(ItemRegistry.MITHRIL_ORE_DEEPSLATE_BLOCK_ITEM.get());
         }

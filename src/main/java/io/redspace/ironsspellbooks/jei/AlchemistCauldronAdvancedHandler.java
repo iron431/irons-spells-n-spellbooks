@@ -11,7 +11,6 @@ import mezz.jei.api.recipe.advanced.ISimpleRecipeManagerPlugin;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.neoforged.neoforge.fluids.FluidStack;
@@ -20,40 +19,67 @@ import java.util.List;
 import java.util.Optional;
 
 public class AlchemistCauldronAdvancedHandler implements ISimpleRecipeManagerPlugin<AlchemistCauldronJeiRecipe> {
+    private RecipeManager recipeManager() {
+        return AlchemistCauldronRecipeMaker.getRecipeManager();
+    }
+
     @Override
     public boolean isHandledInput(ITypedIngredient<?> input) {
-        var stack = input.getCastIngredient(VanillaTypes.ITEM_STACK);
-        if (stack == null || Minecraft.getInstance().level == null) {
+        ItemStack stack = input.getCastIngredient(VanillaTypes.ITEM_STACK);
+        RecipeManager manager = recipeManager();
+        if (stack == null || Minecraft.getInstance().level == null || manager == null) {
             return false;
+        }
+        if (AlchemistCauldronRecipeMaker.recipes.stream().anyMatch(recipe -> recipe.matchesItem(stack))) {
+            return true;
         }
         if (ServerConfigs.ALLOW_CAULDRON_BREWING.get() && stack.has(DataComponents.POTION_CONTENTS)) {
             return true;
         }
-        var m = Minecraft.getInstance().level.getRecipeManager();
-        return m.getAllRecipesFor(RecipeRegistry.ALCHEMIST_CAULDRON_FILL_TYPE.get()).stream().anyMatch(empty -> empty.value().input().test(stack));
+        return manager.recipeMap().byType(RecipeRegistry.ALCHEMIST_CAULDRON_FILL_TYPE.get()).stream()
+                .map(holder -> (FillAlchemistCauldronRecipe) holder.value())
+                .anyMatch(recipe -> recipe.input().test(stack));
     }
 
     @Override
     public boolean isHandledOutput(ITypedIngredient<?> output) {
-        var stack = output.getCastIngredient(VanillaTypes.ITEM_STACK);
-        if (stack == null || Minecraft.getInstance().level == null) {
+        ItemStack stack = output.getCastIngredient(VanillaTypes.ITEM_STACK);
+        RecipeManager manager = recipeManager();
+        if (stack == null || Minecraft.getInstance().level == null || manager == null) {
             return false;
+        }
+        if (AlchemistCauldronRecipeMaker.recipes.stream().anyMatch(recipe -> !recipe.resultByproduct().isEmpty()
+                && ItemStack.isSameItemSameComponents(stack, recipe.resultByproduct()))) {
+            return true;
         }
         if (ServerConfigs.ALLOW_CAULDRON_BREWING.get() && stack.has(DataComponents.POTION_CONTENTS)) {
             return true;
         }
-        var m = Minecraft.getInstance().level.getRecipeManager();
-        return m.getAllRecipesFor(RecipeRegistry.ALCHEMIST_CAULDRON_EMPTY_TYPE.get()).stream().anyMatch(empty -> ItemStack.isSameItemSameComponents(stack, empty.value().result()));
+        return manager.recipeMap().byType(RecipeRegistry.ALCHEMIST_CAULDRON_EMPTY_TYPE.get()).stream()
+                .map(holder -> (EmptyAlchemistCauldronRecipe) holder.value())
+                .anyMatch(recipe -> ItemStack.isSameItemSameComponents(stack, recipe.result()));
     }
 
     @Override
     public List<AlchemistCauldronJeiRecipe> getRecipesForInput(ITypedIngredient<?> input) {
-        var stack = input.getCastIngredient(VanillaTypes.ITEM_STACK);
-        if (stack == null || Minecraft.getInstance().level == null) {
+        ItemStack stack = input.getCastIngredient(VanillaTypes.ITEM_STACK);
+        RecipeManager manager = recipeManager();
+        var level = Minecraft.getInstance().level;
+        if (stack == null || level == null || manager == null) {
             return List.of();
         }
-        RecipeManager manager = Minecraft.getInstance().level.getRecipeManager();
-        var fluidConversion = manager.getRecipeFor(RecipeRegistry.ALCHEMIST_CAULDRON_FILL_TYPE.get(), new SingleRecipeInput(stack), Minecraft.getInstance().level).map(RecipeHolder::value).map(FillAlchemistCauldronRecipe::result);
+        List<AlchemistCauldronJeiRecipe> directRecipes = AlchemistCauldronRecipeMaker.recipes.stream()
+                .filter(recipe -> recipe.matchesItem(stack))
+                .toList();
+        if (!directRecipes.isEmpty()) {
+            return directRecipes;
+        }
+        Optional<FluidStack> fluidConversion = manager.recipeMap()
+                .byType(RecipeRegistry.ALCHEMIST_CAULDRON_FILL_TYPE.get()).stream()
+                .map(holder -> (FillAlchemistCauldronRecipe) holder.value())
+                .filter(recipe -> recipe.input().test(stack))
+                .map(FillAlchemistCauldronRecipe::result)
+                .findFirst();
         if (fluidConversion.isEmpty()) {
             fluidConversion = Optional.of(PotionFluid.from(stack));
         }
@@ -64,20 +90,27 @@ public class AlchemistCauldronAdvancedHandler implements ISimpleRecipeManagerPlu
 
     @Override
     public List<AlchemistCauldronJeiRecipe> getRecipesForOutput(ITypedIngredient<?> output) {
-        var stack = output.getCastIngredient(VanillaTypes.ITEM_STACK);
-        if (stack == null || Minecraft.getInstance().level == null) {
+        ItemStack stack = output.getCastIngredient(VanillaTypes.ITEM_STACK);
+        RecipeManager manager = recipeManager();
+        if (stack == null || Minecraft.getInstance().level == null || manager == null) {
             return List.of();
         }
-        RecipeManager manager = Minecraft.getInstance().level.getRecipeManager();
-        var fluidConversion = manager.getAllRecipesFor(RecipeRegistry.ALCHEMIST_CAULDRON_EMPTY_TYPE.get()).stream().map(RecipeHolder::value).filter(emptyAlchemistCauldronRecipe -> ItemStack.isSameItemSameComponents(emptyAlchemistCauldronRecipe.result(), stack))
-                .map(EmptyAlchemistCauldronRecipe::fluid).findFirst();
-        if (fluidConversion.isEmpty()) {
-            if (ServerConfigs.ALLOW_CAULDRON_BREWING.get() && !PotionFluid.from(stack).isEmpty()) {
-                fluidConversion = Optional.of(PotionFluid.from(stack));
+        Optional<FluidStack> fluidConversion = manager.recipeMap()
+                .byType(RecipeRegistry.ALCHEMIST_CAULDRON_EMPTY_TYPE.get()).stream()
+                .map(holder -> (EmptyAlchemistCauldronRecipe) holder.value())
+                .filter(recipe -> ItemStack.isSameItemSameComponents(stack, recipe.result()))
+                .map(EmptyAlchemistCauldronRecipe::fluid)
+                .findFirst();
+        if (fluidConversion.isEmpty() && ServerConfigs.ALLOW_CAULDRON_BREWING.get()) {
+            FluidStack potionFluid = PotionFluid.from(stack);
+            if (!potionFluid.isEmpty()) {
+                fluidConversion = Optional.of(potionFluid);
             }
         }
         return fluidConversion.map(outputFluid -> AlchemistCauldronRecipeMaker.recipes.stream()
-                        .filter(recipe -> recipe.results().stream().anyMatch(result -> FluidStack.isSameFluidSameComponents(result, outputFluid))).toList())
+                        .filter(recipe -> recipe.results().stream()
+                                .anyMatch(result -> FluidStack.isSameFluidSameComponents(result, outputFluid)))
+                        .toList())
                 .orElse(List.of());
     }
 

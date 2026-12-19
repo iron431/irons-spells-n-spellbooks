@@ -6,7 +6,7 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "functions": [
+          "modifier": [
             {
               "add": false,
               "count": {
@@ -14,7 +14,7 @@
                 "max": 2.0,
                 "min": 1.0
               },
-              "function": "minecraft:set_count"
+              "type": "minecraft:set_count"
             }
           ],
           "name": "irons_spellbooks:arcane_essence"
@@ -25,7 +25,7 @@
         },
         {
           "type": "minecraft:loot_table",
-          "functions": [
+          "modifier": [
             {
               "add": false,
               "count": {
@@ -33,7 +33,7 @@
                 "max": 5.0,
                 "min": 1.0
               },
-              "function": "minecraft:set_count"
+              "type": "minecraft:set_count"
             }
           ],
           "value": "irons_spellbooks:magic_items/all_focuses",

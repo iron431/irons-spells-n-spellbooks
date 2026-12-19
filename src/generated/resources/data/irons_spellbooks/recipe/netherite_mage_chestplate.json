@@ -1,24 +1,20 @@
 {
-  "type": "minecraft:smithing_transform",
-  "addition": {
-    "tag": "c:ingots/netherite"
-  },
-  "base": {
-    "tag": "irons_spellbooks:wizard_base_chestplate"
-  },
-  "result": {
-    "components": {
-      "irons_spellbooks:spell_container": {
-        "data": [],
-        "maxSpells": 1,
-        "mustEquip": true,
-        "spellWheel": true
-      }
-    },
-    "count": 1,
-    "id": "irons_spellbooks:netherite_mage_chestplate"
-  },
-  "template": {
-    "item": "minecraft:netherite_upgrade_smithing_template"
-  }
+    "type":  "minecraft:smithing_transform",
+    "addition":  "#c:ingots/netherite",
+    "base":  "#irons_spellbooks:wizard_base_chestplate",
+    "result":  {
+                   "components":  {
+                                      "irons_spellbooks:spell_container":  {
+                                                                               "data":  [
+
+                                                                                        ],
+                                                                               "maxSpells":  1,
+                                                                               "mustEquip":  true,
+                                                                               "spellWheel":  true
+                                                                           }
+                                  },
+                   "count":  1,
+                   "id":  "irons_spellbooks:netherite_mage_chestplate"
+               },
+    "template":  "minecraft:netherite_upgrade_smithing_template"
 }

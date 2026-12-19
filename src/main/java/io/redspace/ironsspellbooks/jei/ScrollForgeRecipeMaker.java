@@ -11,6 +11,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -37,7 +38,7 @@ public final class ScrollForgeRecipeMaker {
         var recipes = SchoolRegistry.REGISTRY.stream().map(
                 school -> {
                     var paperInput = Ingredient.of(Items.PAPER);
-                    var focusInput = Ingredient.of(school.getFocus());
+                    var focusInput = Ingredient.of(java.util.stream.StreamSupport.stream(BuiltInRegistries.ITEM.getTagOrEmpty(school.getFocus()).spliterator(), false).map(holder -> holder.value()));
                     var spells = SpellRegistry.getSpellsForSchool(school);
                     var scrollOutputs = new ArrayList<ItemStack>();
                     var inkOutputs = new ArrayList<ItemStack>();

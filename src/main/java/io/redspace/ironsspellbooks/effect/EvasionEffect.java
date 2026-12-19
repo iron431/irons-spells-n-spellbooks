@@ -4,7 +4,7 @@ import io.redspace.ironsspellbooks.api.magic.MagicData;
 import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
 import io.redspace.ironsspellbooks.api.util.Utils;
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
-import io.redspace.ironsspellbooks.datagen.tags.DamageTypeTagGenerator;
+import io.redspace.ironsspellbooks.damage.ISSDamageTypeTags;
 import io.redspace.ironsspellbooks.registries.MobEffectRegistry;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
@@ -41,10 +41,10 @@ public class EvasionEffect extends CustomDescriptionMobEffect implements ISynced
     }
 
     public static boolean doEffect(LivingEntity livingEntity, DamageSource damageSource) {
-        if (livingEntity.level.isClientSide
+        if (livingEntity.level().isClientSide()
                 || damageSource.is(DamageTypeTags.IS_FALL)
                 || damageSource.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
-                || damageSource.is(DamageTypeTagGenerator.BYPASS_EVASION)) {
+                || damageSource.is(ISSDamageTypeTags.BYPASS_EVASION)) {
             return false;
         }
 
@@ -58,7 +58,7 @@ public class EvasionEffect extends CustomDescriptionMobEffect implements ISynced
         double d1 = livingEntity.getY();
         double d2 = livingEntity.getZ();
         float maxRadius = 12;
-        var level = livingEntity.level;
+        var level = livingEntity.level();
         var random = livingEntity.getRandom();
         Vec3 horizontalDirection = livingEntity.getForward().multiply(1, 0, 1).add(0.1,0,0).normalize();
         Vec3 origin = livingEntity.getBoundingBox().getCenter();
@@ -88,7 +88,7 @@ public class EvasionEffect extends CustomDescriptionMobEffect implements ISynced
 
     private static void particleCloud(LivingEntity entity) {
         Vec3 pos = entity.position().add(0, entity.getBbHeight() / 2, 0);
-        MagicManager.spawnParticles(entity.level, ParticleTypes.PORTAL, pos.x, pos.y, pos.z, 70, entity.getBbWidth() / 4, entity.getBbHeight() / 5, entity.getBbWidth() / 4, .035, false);
+        MagicManager.spawnParticles(entity.level(), ParticleTypes.PORTAL, pos.x, pos.y, pos.z, 70, entity.getBbWidth() / 4, entity.getBbHeight() / 5, entity.getBbWidth() / 4, .035, false);
     }
 
 }

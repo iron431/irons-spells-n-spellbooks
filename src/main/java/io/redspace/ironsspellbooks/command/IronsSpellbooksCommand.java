@@ -42,7 +42,7 @@ public class IronsSpellbooksCommand {
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         LiteralArgumentBuilder<CommandSourceStack> command = Commands.literal("ironsSpellbooks")
-                .requires((p) -> p.hasPermission(3));
+                .requires((p) -> p.permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_ADMIN));
 
         registerSummonCommandChain(command);
         registerUpgradeChain(command);
@@ -102,7 +102,7 @@ public class IronsSpellbooksCommand {
         for (int i = 0; i < amount; i++) {
             UpgradeData.set(stack,
                     UpgradeData.getUpgradeData(stack).addUpgrade(stack, (Holder<UpgradeOrbType>) UpgradeOrbTypeRegistry.upgradeTypeRegistry(commandSourceStackCommandContext.getSource().registryAccess())
-                            .getHolder(resourcekey).get(), slot)
+                            .get(resourcekey.identifier()).orElseThrow(), slot)
             );
         }
         return amount;
@@ -153,7 +153,7 @@ public class IronsSpellbooksCommand {
             context.getSource().sendSuccess(
                     () -> Component.translatable("commands.irons_spellbooks.generic.create_file",
                             Component.literal(result.getSecond().getName())
-                                    .withStyle(Style.EMPTY.withUnderlined(true).withClickEvent(new ClickEvent(ClickEvent.Action.OPEN_FILE, result.getSecond().getPath()))))
+                                    .withStyle(Style.EMPTY.withUnderlined(true).withClickEvent(new ClickEvent.OpenFile( result.getSecond().getPath()))))
                     , true);
             return 1;
         } else {
@@ -169,7 +169,7 @@ public class IronsSpellbooksCommand {
             context.getSource().sendSuccess(
                     () -> Component.translatable("commands.irons_spellbooks.generic.create_file",
                             Component.literal(result.getSecond().getName())
-                                    .withStyle(Style.EMPTY.withUnderlined(true).withClickEvent(new ClickEvent(ClickEvent.Action.OPEN_FILE, result.getSecond().getPath()))))
+                                    .withStyle(Style.EMPTY.withUnderlined(true).withClickEvent(new ClickEvent.OpenFile( result.getSecond().getPath()))))
                     , true);
             return 1;
         } else {
@@ -195,7 +195,7 @@ public class IronsSpellbooksCommand {
             source.sendSuccess(
                     () -> Component.translatable("commands.irons_spellbooks.generic.create_file",
                             Component.literal(result.getSecond().getName())
-                                    .withStyle(Style.EMPTY.withUnderlined(true).withClickEvent(new ClickEvent(ClickEvent.Action.OPEN_FILE, result.getSecond().getPath()))))
+                                    .withStyle(Style.EMPTY.withUnderlined(true).withClickEvent(new ClickEvent.OpenFile( result.getSecond().getPath()))))
                     , true);
             return 1;
         } else if (result.getSecond() != null) {

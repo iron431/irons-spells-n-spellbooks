@@ -1,18 +1,16 @@
 {
-  "type": "minecraft:crafting_shaped",
-  "category": "misc",
-  "key": {
-    "B": {
-      "item": "minecraft:book"
-    }
-  },
-  "pattern": [
-    "B",
-    "B",
-    "B"
-  ],
-  "result": {
-    "count": 1,
-    "id": "irons_spellbooks:book_stack"
-  }
+    "type":  "minecraft:crafting_shaped",
+    "category":  "misc",
+    "key":  {
+                "B":  "minecraft:book"
+            },
+    "pattern":  [
+                    "B",
+                    "B",
+                    "B"
+                ],
+    "result":  {
+                   "count":  1,
+                   "id":  "irons_spellbooks:book_stack"
+               }
 }

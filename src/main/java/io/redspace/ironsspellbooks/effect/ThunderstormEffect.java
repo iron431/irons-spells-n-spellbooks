@@ -1,5 +1,6 @@
 package io.redspace.ironsspellbooks.effect;
 
+import net.minecraft.server.level.ServerLevel;
 import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
 import io.redspace.ironsspellbooks.api.util.Utils;
 import io.redspace.ironsspellbooks.entity.spells.LightningStrike;
@@ -19,22 +20,22 @@ public class ThunderstormEffect extends MagicMobEffect {
     }
 
     @Override
-    public boolean applyEffectTick(LivingEntity entity, int pAmplifier) {
+    public boolean applyEffectTick(ServerLevel serverLevel, LivingEntity entity, int pAmplifier) {
         var radiusSqr = 400; //20
-        entity.level.getEntitiesOfClass(LivingEntity.class, entity.getBoundingBox().inflate(20, 12, 20),
+        entity.level().getEntitiesOfClass(LivingEntity.class, entity.getBoundingBox().inflate(20, 12, 20),
                         livingEntity -> livingEntity != entity &&
                                 horizontalDistanceSqr(livingEntity, entity) < radiusSqr &&
                                 livingEntity.isPickable() &&
                                 !livingEntity.isSpectator() &&
                                 !Utils.shouldHealEntity(entity, livingEntity) &&
-                                Utils.hasLineOfSight(entity.level, entity, livingEntity, false)
+                                Utils.hasLineOfSight(entity.level(), entity, livingEntity, false)
                 )
                 .forEach(targetEntity -> {
-                    LightningStrike lightningStrike = new LightningStrike(entity.level);
+                    LightningStrike lightningStrike = new LightningStrike(entity.level());
                     lightningStrike.setOwner(entity);
                     lightningStrike.setDamage(getDamageFromAmplifier(pAmplifier, entity));
                     lightningStrike.setPos(targetEntity.position());
-                    entity.level.addFreshEntity(lightningStrike);
+                    entity.level().addFreshEntity(lightningStrike);
                 });
         return true;
     }

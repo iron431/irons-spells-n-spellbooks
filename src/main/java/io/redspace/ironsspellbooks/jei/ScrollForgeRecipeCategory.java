@@ -8,16 +8,16 @@ import mezz.jei.api.gui.drawable.IDrawable;
 import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
-import mezz.jei.api.recipe.RecipeType;
+import mezz.jei.api.recipe.types.IRecipeType;
 import mezz.jei.api.recipe.category.IRecipeCategory;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.Arrays;
 
 public class ScrollForgeRecipeCategory implements IRecipeCategory<ScrollForgeRecipe> {
-    public static final RecipeType<ScrollForgeRecipe> SCROLL_FORGE_RECIPE_RECIPE_TYPE = RecipeType.create(IronsSpellbooks.MODID, "scroll_forge", ScrollForgeRecipe.class);
+    public static final IRecipeType<ScrollForgeRecipe> SCROLL_FORGE_RECIPE_RECIPE_TYPE = IRecipeType.create(IronsSpellbooks.MODID, "scroll_forge", ScrollForgeRecipe.class);
     private final IDrawable background;
     private final IDrawable icon;
     private final String inkSlotName = "inkSlot";
@@ -26,7 +26,7 @@ public class ScrollForgeRecipeCategory implements IRecipeCategory<ScrollForgeRec
     private final String outputSlotName = "outputSlot";
 
     public ScrollForgeRecipeCategory(IGuiHelper guiHelper) {
-        ResourceLocation location = JeiPlugin.SCROLL_FORGE_GUI;
+        Identifier location = JeiPlugin.SCROLL_FORGE_GUI;
         background = guiHelper.drawableBuilder(location, 11, 16, 64, 49)
                 .addPadding(0, 0, 0, 0)
                 .build();
@@ -34,7 +34,7 @@ public class ScrollForgeRecipeCategory implements IRecipeCategory<ScrollForgeRec
     }
 
     @Override
-    public RecipeType<ScrollForgeRecipe> getRecipeType() {
+    public IRecipeType<ScrollForgeRecipe> getRecipeType() {
         return SCROLL_FORGE_RECIPE_RECIPE_TYPE;
     }
 
@@ -44,13 +44,23 @@ public class ScrollForgeRecipeCategory implements IRecipeCategory<ScrollForgeRec
     }
 
     @Override
-    public IDrawable getBackground() {
-        return background;
+    public int getWidth() {
+        return background.getWidth();
+    }
+
+    @Override
+    public int getHeight() {
+        return background.getHeight();
     }
 
     @Override
     public IDrawable getIcon() {
         return icon;
+    }
+
+    @Override
+    public void draw(ScrollForgeRecipe recipe, mezz.jei.api.gui.ingredient.IRecipeSlotsView recipeSlotsView, net.minecraft.client.gui.GuiGraphicsExtractor guiGraphics, double mouseX, double mouseY) {
+        background.draw(guiGraphics, 0, 0);
     }
 
     @Override
@@ -65,11 +75,11 @@ public class ScrollForgeRecipeCategory implements IRecipeCategory<ScrollForgeRec
                 .setSlotName(inkSlotName);
 
         IRecipeSlotBuilder paperInputSlot = builder.addSlot(RecipeIngredientRole.INPUT, 24, 1)
-                .addItemStacks(Arrays.asList(paperInput.getItems()))
+                .addItemStacks(paperInput.items().map(holder -> holder.value().getDefaultInstance()).toList())
                 .setSlotName(paperSlotName);
 
         IRecipeSlotBuilder focusInputSlot = builder.addSlot(RecipeIngredientRole.INPUT, 47, 1)
-                .addItemStacks(Arrays.asList(focusInput.getItems()))
+                .addItemStacks(focusInput.items().map(holder -> holder.value().getDefaultInstance()).toList())
                 .setSlotName(focusSlotName);
 
         IRecipeSlotBuilder outputSlot = builder.addSlot(RecipeIngredientRole.OUTPUT, 24, 31)

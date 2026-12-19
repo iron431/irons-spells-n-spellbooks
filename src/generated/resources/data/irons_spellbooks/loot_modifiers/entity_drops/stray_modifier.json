@@ -1,13 +1,16 @@
 {
   "type": "irons_spellbooks:append_loot",
-  "conditions": [
-    {
-      "condition": "minecraft:entity_properties",
-      "entity": "this",
-      "predicate": {
-        "type": "minecraft:stray"
+  "condition": {
+    "type": "minecraft:all_of",
+    "terms": [
+      {
+        "type": "minecraft:entity_properties",
+        "entity": "this",
+        "predicate": {
+          "minecraft:entity_type": "minecraft:stray"
+        }
       }
-    }
-  ],
+    ]
+  },
   "key": "irons_spellbooks:entities/additional_stray_loot"
 }

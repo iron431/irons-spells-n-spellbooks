@@ -10,6 +10,10 @@ import io.redspace.ironsspellbooks.registries.ItemRegistry;
 import io.redspace.ironsspellbooks.util.Log;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.storage.TagValueOutput;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntitySpawnRequest;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
@@ -19,7 +23,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.common.util.INBTSerializable;
+import io.redspace.ironsspellbooks.api.network.INBTSerializable;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
@@ -146,7 +150,7 @@ public class SummonManager implements INBTSerializable<CompoundTag> {
             return false;
         } else if (recastResult != RecastResult.TIMEOUT) { // timeouts are handled by summon manager
             if (castDataSerializable instanceof SummonedEntitiesCastData summonedEntitiesCastData) {
-                var serverLevel = serverPlayer.serverLevel();
+                var serverLevel = (ServerLevel) serverPlayer.level();
                 summonedEntitiesCastData.getSummons().forEach(uuid -> {
                     var toRemove = serverLevel.getEntity(uuid);
                     if (toRemove instanceof IMagicSummon summon) {
@@ -231,7 +235,7 @@ public class SummonManager implements INBTSerializable<CompoundTag> {
      */
     @Deprecated(forRemoval = true)
     public void handlePlayerDisconnect(ServerPlayer serverPlayer) {
-        saveSummonerData(serverPlayer.serverLevel(), serverPlayer);
+        saveSummonerData((ServerLevel) serverPlayer.level(), serverPlayer);
     }
 
     /**
@@ -247,8 +251,9 @@ public class SummonManager implements INBTSerializable<CompoundTag> {
         for (UUID uuid : summons) {
             Entity entity = serverLevel.getEntity(uuid);
             if (entity != null && !entity.isRemoved() && entity.isAddedToLevel()) {
-                CompoundTag saveData = new CompoundTag();
-                entity.save(saveData);
+                TagValueOutput saveOutput = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, serverLevel.registryAccess());
+                entity.save(saveOutput);
+                CompoundTag saveData = saveOutput.buildResult();
                 int durationRemaining = INSTANCE.getExpirationTick(entity.getUUID()) - serverLevel.getServer().getTickCount();
                 saveData.putInt("summon_duration_remaining", durationRemaining);
                 savedSummons.add(saveData);
@@ -269,7 +274,7 @@ public class SummonManager implements INBTSerializable<CompoundTag> {
         ListTag offlineSummonsInstances = new ListTag();
         for (var entry : offlineSummonersToSavedEntities.entrySet()) {
             CompoundTag tag = new CompoundTag();
-            tag.putUUID("summoner", entry.getKey());
+            tag.putString("summoner", entry.getKey().toString());
             ListTag summons = new ListTag();
             summons.addAll(entry.getValue());
             tag.put("summons", summons);
@@ -281,11 +286,11 @@ public class SummonManager implements INBTSerializable<CompoundTag> {
 
     @Override
     public void deserializeNBT(HolderLookup.Provider pRegistries, CompoundTag compoundTag) {
-        ListTag offline = compoundTag.getList("OfflineSummons", Tag.TAG_COMPOUND);
+        ListTag offline = compoundTag.getList("OfflineSummons").orElseGet(ListTag::new);
         for (Tag tag : offline) {
             CompoundTag entry = (CompoundTag) tag;
-            var uuid = entry.getUUID("summoner");
-            ListTag summons = entry.getList("summons", Tag.TAG_COMPOUND);
+            var uuid = UUID.fromString(entry.getStringOr("summoner", ""));
+            ListTag summons = entry.getList("summons").orElseGet(ListTag::new);
             ArrayList<CompoundTag> summonsList = new ArrayList<>();
             summons.forEach(t -> summonsList.add((CompoundTag) t));
             offlineSummonersToSavedEntities.put(uuid, summonsList);
@@ -355,7 +360,7 @@ public class SummonManager implements INBTSerializable<CompoundTag> {
             return;
         }
         var entity = event.getEntity();
-        if (entity.level instanceof ServerLevel serverLevel) {
+        if (entity.level() instanceof ServerLevel serverLevel) {
             IronsDataStorage.INSTANCE.setDirty();
             var savedSummons = INSTANCE.offlineSummonersToSavedEntities.remove(entity.getUUID());
             if (savedSummons != null) {
@@ -365,13 +370,13 @@ public class SummonManager implements INBTSerializable<CompoundTag> {
                 Set<UUID> summonsSet = new HashSet<>();
                 UUID ownerUUID = entity.getUUID();
                 for (CompoundTag summon : savedSummons) {
-                    var summonedEntity = EntityType.create(summon, serverLevel).orElse(null);
+                    var summonedEntity = EntityType.loadEntityRecursive(summon, serverLevel, new EntitySpawnRequest(EntitySpawnReason.LOAD, true), loaded -> loaded);
                     if (summonedEntity != null) {
                         serverLevel.addFreshEntityWithPassengers(summonedEntity);
                         var summonUUID = summonedEntity.getUUID();
                         summonsSet.add(summonUUID);
                         INSTANCE.summonToOwner.put(summonUUID, ownerUUID);
-                        INSTANCE.summonExpirations.add(new ExpirationInstance(summonUUID, server.getTickCount(), server.getTickCount() + summon.getInt("summon_duration_remaining")));
+                        INSTANCE.summonExpirations.add(new ExpirationInstance(summonUUID, server.getTickCount(), server.getTickCount() + summon.getIntOr("summon_duration_remaining", 0)));
                     }
                     INSTANCE.ownerToSummons.put(ownerUUID, summonsSet);
                 }
@@ -381,7 +386,7 @@ public class SummonManager implements INBTSerializable<CompoundTag> {
 //    @SubscribeEvent
 //    public static void onPlayerLogin(PlayerEvent.PlayerLoggedInEvent event) {
 //        var player = event.getEntity();
-//        if (player.level instanceof ServerLevel serverLevel) {
+//        if (player.level() instanceof ServerLevel serverLevel) {
 //            IronsDataStorage.INSTANCE.setDirty();
 //            var savedSummons = INSTANCE.offlineSummonersToSavedEntities.remove(player.getUUID());
 //            var server = serverLevel.getServer();
@@ -391,13 +396,13 @@ public class SummonManager implements INBTSerializable<CompoundTag> {
 //                Set<UUID> summonsSet = new HashSet<>();
 //                UUID ownerUUID = player.getUUID();
 //                for (CompoundTag summon : savedSummons) {
-//                    var summonedEntity = EntityType.create(summon, serverLevel).orElse(null);
+//                    var summonedEntity = EntityType.loadEntityRecursive(summon, serverLevel, new EntitySpawnRequest(EntitySpawnReason.LOAD, true), loaded -> loaded);
 //                    if (summonedEntity != null) {
 //                        serverLevel.addFreshEntityWithPassengers(summonedEntity);
 //                        var summonUUID = summonedEntity.getUUID();
 //                        summonsSet.add(summonUUID);
 //                        INSTANCE.summonToOwner.put(summonUUID, ownerUUID);
-//                        INSTANCE.summonExpirations.add(new ExpirationInstance(summonUUID, server.getTickCount(), server.getTickCount() + summon.getInt("summon_duration_remaining")));
+//                        INSTANCE.summonExpirations.add(new ExpirationInstance(summonUUID, server.getTickCount(), server.getTickCount() + summon.getIntOr("summon_duration_remaining", 0)));
 //                    }
 //                    INSTANCE.ownerToSummons.put(ownerUUID, summonsSet);
 //                }

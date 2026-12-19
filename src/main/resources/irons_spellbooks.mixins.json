@@ -1,48 +1,46 @@
-{
-  "required": true,
-  "package": "io.redspace.ironsspellbooks.mixin",
-  "refmap": "irons_spellbooks.refmap.json",
-  "compatibilityLevel": "JAVA_21",
-  "plugin": "io.redspace.ironsspellbooks.mixin.MixinPlugin",
-  "mixins": [
-    "AbstractArrowAccessor",
-    "BeardifierMixin",
-    "Compat$apothic_attributes$AttributeHandler",
-    "CreeperMixin",
-    "CurioHooksMixin",
-    "DispenserBlockMixin",
-    "EntityAccessor",
-    "EntityMixin",
-    "IItemExtensionMixin",
-    "ItemMixin",
-    "ItemStackMixin",
-    "LecternBlockEntityMixin",
-    "LevelMixin",
-    "LivingEntityAccessor",
-    "LivingEntityMixin",
-    "MobEffectMixin",
-    "NoiseChunkGeneratorMixin",
-    "NoiseChunkMixin",
-    "PlayerMixin",
-    "SmithingRecipeMixin",
-    "TridentItemMixin",
-    "VaultServerDataAccessor"
-  ],
-  "client": [
-    "ClientBookAccessMixin",
-    "ClientEntityMixin",
-    "EntityRendererMixin",
-    "GuiMixin",
-    "LecternRendererMixin",
-    "MinecraftMixin",
-    "ParticleAccessor",
-    "ParticleMixin",
-    "SimpleTextureMixin",
-    "SpellParticleProviderMixin",
-    "SpinAttackEffectLayerMixin"
-  ],
-  "injectors": {
-    "defaultRequire": 1
-  },
-  "minVersion": "0.8"
+﻿{
+    "required":  true,
+    "package":  "io.redspace.ironsspellbooks.mixin",
+    "refmap":  "irons_spellbooks.refmap.json",
+    "compatibilityLevel":  "JAVA_25",
+    "plugin":  "io.redspace.ironsspellbooks.mixin.MixinPlugin",
+    "mixins":  [
+                   "AbstractArrowAccessor",
+                   "Compat$apothic_attributes$AttributeHandler",
+                   "CreeperMixin",
+                   "CitadelNetherMapRotationMixin",
+                   "DispenserBlockMixin",
+                   "EntityAccessor",
+                   "EntityMixin",
+                   "IItemExtensionMixin",
+                   "ItemMixin",
+                   "ItemStackMixin",
+                   "LecternBlockEntityMixin",
+                   "LevelMixin",
+                   "LivingEntityAccessor",
+                   "LivingEntityMixin",
+                   "MountainTowerPlacementMixin",
+                   "MobEffectMixin",
+                   "PlayerMixin",
+                   "SmithingRecipeMixin",
+                   "TridentItemMixin",
+                   "TreeFeatureStructureProtectionMixin",
+                   "VaultServerDataAccessor"
+               ],
+    "client":  [
+                   "ClientBookAccessMixin",
+                   "ClientEntityMixin",
+                   "EntityRendererMixin",
+                   "GuiMixin",
+                   "MinecraftMixin",
+                   "ParticleAccessor",
+                   "ParticleMixin",
+                   "SimpleTextureMixin",
+                   "SpellParticleProviderMixin",
+                   "GuiGraphicsExtractorAccessor"
+               ],
+    "injectors":  {
+                      "defaultRequire":  1
+                  },
+    "minVersion":  "0.8"
 }

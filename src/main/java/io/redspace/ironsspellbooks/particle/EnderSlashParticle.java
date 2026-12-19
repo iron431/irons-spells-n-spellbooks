@@ -1,16 +1,19 @@
 package io.redspace.ironsspellbooks.particle;
 
+import io.redspace.ironsspellbooks.compat.particle.TextureSheetParticle;
+import io.redspace.ironsspellbooks.compat.particle.ParticleRenderType;
+
+
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.redspace.ironsspellbooks.api.util.Utils;
 import io.redspace.ironsspellbooks.util.ParticleHelper;
 import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.*;
-import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.util.RandomSource;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import org.jetbrains.annotations.NotNull;
 import org.joml.Vector3f;
 
@@ -98,9 +101,8 @@ public class EnderSlashParticle extends TextureSheetParticle {
         return vertices;
     }
 
-    @Override
-    public void render(VertexConsumer buffer, Camera camera, float partialTick) {
-        Vec3 vec3 = camera.getPosition();
+        public void render(VertexConsumer buffer, Camera camera, float partialTick) {
+        Vec3 vec3 = camera.position();
         float f = (float) (Mth.lerp(partialTick, this.xo, this.x) - vec3.x());
         float f1 = (float) (Mth.lerp(partialTick, this.yo, this.y) - vec3.y());
         float f2 = (float) (Mth.lerp(partialTick, this.zo, this.z) - vec3.z());
@@ -134,12 +136,9 @@ public class EnderSlashParticle extends TextureSheetParticle {
         return ParticleRenderType.PARTICLE_SHEET_OPAQUE;
     }
 
-    @Override
-    protected int getLightColor(float pPartialTick) {
-        return LightTexture.FULL_BRIGHT;
+        protected int getLightColor(float pPartialTick) {
+        return LightCoordsUtil.FULL_BRIGHT;
     }
-
-    @OnlyIn(Dist.CLIENT)
     public static class Provider implements ParticleProvider<EnderSlashParticleOptions> {
         private final SpriteSet sprite;
 
@@ -147,7 +146,7 @@ public class EnderSlashParticle extends TextureSheetParticle {
             this.sprite = pSprite;
         }
 
-        public Particle createParticle(@NotNull EnderSlashParticleOptions options, @NotNull ClientLevel pLevel, double pX, double pY, double pZ, double pXSpeed, double pYSpeed, double pZSpeed) {
+        public Particle createParticle(@NotNull EnderSlashParticleOptions options, @NotNull ClientLevel pLevel, double pX, double pY, double pZ, double pXSpeed, double pYSpeed, double pZSpeed, RandomSource random) {
             EnderSlashParticle shriekparticle = new EnderSlashParticle(pLevel, pX, pY, pZ, sprite, pXSpeed, pYSpeed, pZSpeed, options);
             shriekparticle.setSpriteFromAge(this.sprite);
             shriekparticle.setAlpha(1.0F);

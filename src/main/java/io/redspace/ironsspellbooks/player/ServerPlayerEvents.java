@@ -1,4 +1,5 @@
 package io.redspace.ironsspellbooks.player;
+import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
 
 import io.redspace.ironsspellbooks.IronsSpellbooks;
 import io.redspace.ironsspellbooks.api.entity.IMagicEntity;
@@ -25,7 +26,7 @@ import io.redspace.ironsspellbooks.config.ServerConfigs;
 import io.redspace.ironsspellbooks.damage.DamageSources;
 import io.redspace.ironsspellbooks.damage.ISSDamageTypes;
 import io.redspace.ironsspellbooks.data.IronsDataStorage;
-import io.redspace.ironsspellbooks.datagen.tags.DamageTypeTagGenerator;
+import io.redspace.ironsspellbooks.damage.ISSDamageTypeTags;
 import io.redspace.ironsspellbooks.effect.*;
 import io.redspace.ironsspellbooks.entity.mobs.IMagicSummon;
 import io.redspace.ironsspellbooks.entity.mobs.ice_spider.ICritablePartEntity;
@@ -43,14 +44,16 @@ import io.redspace.ironsspellbooks.registries.MobEffectRegistry;
 import io.redspace.ironsspellbooks.util.MinecraftInstanceHelper;
 import io.redspace.ironsspellbooks.util.ModTags;
 import io.redspace.ironsspellbooks.util.UpgradeUtils;
-import io.redspace.ironsspellbooks.worldgen.IceSpiderPatrolSpawner;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.cauldron.CauldronInteraction;
+import net.minecraft.core.cauldron.CauldronInteractions;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.network.protocol.game.ClientboundSetActionBarTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket;
 import net.minecraft.network.protocol.game.ClientboundUpdateMobEffectPacket;
@@ -63,7 +66,7 @@ import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.util.StringUtil;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
+
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.*;
@@ -102,13 +105,11 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
-import net.neoforged.neoforge.event.level.ModifyCustomSpawnersEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import top.theillusivec4.curios.api.CuriosApi;
-import top.theillusivec4.curios.api.event.CurioAttributeModifierEvent;
 import top.theillusivec4.curios.api.event.CurioChangeEvent;
 
 import java.util.ArrayList;
@@ -132,7 +133,7 @@ public class ServerPlayerEvents {
     @SubscribeEvent
     public static void onUseItem(PlayerInteractEvent.RightClickItem event) {
         var player = event.getEntity();
-        if (player.level.isClientSide) {
+        if (player.level().isClientSide()) {
             MinecraftInstanceHelper.ifPlayerPresent(localPlayer -> {
                 if (ClientMagicData.isCasting() && player.getUUID().equals(localPlayer.getUUID())) {
                     event.setCanceled(true);
@@ -148,29 +149,29 @@ public class ServerPlayerEvents {
             return;
         }
 
-        var level = player.level;
+        var level = player.level();
         var hand = event.getHand();
         ItemStack itemStack = player.getItemInHand(hand);
         if (itemStack.has(ComponentRegistry.CASTING_IMPLEMENT)) {
             SpellSelectionManager spellSelectionManager = new SpellSelectionManager(player);
             SpellSelectionManager.SelectionOption selectionOption = spellSelectionManager.getSelection();
             if (selectionOption == null || selectionOption.spellData.equals(SpellData.EMPTY)) {
-                //IronsSpellbooks.LOGGER.debug("CastingItem.Use.1 {} {}", level.isClientSide, hand);
+                //IronsSpellbooks.LOGGER.debug("CastingItem.Use.1 {} {}", level.isClientSide(), hand);
                 return;
             }
             SpellData spellData = selectionOption.spellData;
             int spellLevel = spellData.getSpell().getLevelFor(spellData.getLevel(), player);
             if (level.isClientSide()) {
                 if (ClientMagicData.isCasting()) {
-                    //IronsSpellbooks.LOGGER.debug("CastingItem.Use.2 {} {}", level.isClientSide, hand);
+                    //IronsSpellbooks.LOGGER.debug("CastingItem.Use.2 {} {}", level.isClientSide(), hand);
                     event.setCancellationResult(InteractionResult.CONSUME);
                 } else if (ClientMagicData.getPlayerMana() < spellData.getSpell().getManaCost(spellLevel)
                         || ClientMagicData.getCooldowns().isOnCooldown(spellData.getSpell())
                         || !ClientMagicData.getSyncedSpellData(player).isSpellLearned(spellData.getSpell())) {
-                    //IronsSpellbooks.LOGGER.debug("CastingItem.Use.3 {} {}", level.isClientSide, hand);
+                    //IronsSpellbooks.LOGGER.debug("CastingItem.Use.3 {} {}", level.isClientSide(), hand);
                     return;
                 } else {
-                    //IronsSpellbooks.LOGGER.debug("CastingItem.Use.4 {} {}", level.isClientSide, hand);
+                    //IronsSpellbooks.LOGGER.debug("CastingItem.Use.4 {} {}", level.isClientSide(), hand);
                     event.setCancellationResult(InteractionResult.CONSUME);
                 }
             }
@@ -180,7 +181,7 @@ public class ServerPlayerEvents {
             if (spellData.getSpell().attemptInitiateCast(itemStack, spellLevel, level, player, selectionOption.getCastSource(), true, castingSlot)) {
                 event.setCancellationResult(InteractionResult.CONSUME);
             } else {
-                //IronsSpellbooks.LOGGER.debug("CastingItem.Use.6 {} {}", level.isClientSide, hand);
+                //IronsSpellbooks.LOGGER.debug("CastingItem.Use.6 {} {}", level.isClientSide(), hand);
                 event.setCancellationResult(InteractionResult.FAIL);
             }
             event.setCanceled(true);
@@ -245,7 +246,16 @@ public class ServerPlayerEvents {
     }
 
     @SubscribeEvent
-    public static void onCurioChangeEvent(CurioChangeEvent event) {
+    public static void onCurioItemChangeEvent(CurioChangeEvent.Item event) {
+        handleCurioEquipmentChange(event);
+    }
+
+    @SubscribeEvent
+    public static void onCurioStateChangeEvent(CurioChangeEvent.State event) {
+        handleCurioEquipmentChange(event);
+    }
+
+    private static void handleCurioEquipmentChange(CurioChangeEvent event) {
         var entity = event.getEntity();
         if (entity instanceof ServerPlayer serverPlayer && (ISpellContainer.isSpellContainer(event.getFrom()) || ISpellContainer.isSpellContainer(event.getTo()))) {
             PacketDistributor.sendToPlayer(serverPlayer, new EquipmentChangedPacket());
@@ -261,7 +271,7 @@ public class ServerPlayerEvents {
 
     @SubscribeEvent
     public static void onPlayerOpenContainer(PlayerContainerEvent.Open event) {
-        if (event.getEntity().level.isClientSide) {
+        if (event.getEntity().level.isClientSide()) {
             return;
         }
         if (event.getEntity() instanceof ServerPlayer serverPlayer) {
@@ -285,16 +295,7 @@ public class ServerPlayerEvents {
         }
     }
 
-    @SubscribeEvent
-    public static void handleCurioUpgradeModifiers(CurioAttributeModifierEvent event) {
-        UpgradeData upgradeData = UpgradeData.getUpgradeData(event.getItemStack());
-        if (upgradeData != UpgradeData.NONE && upgradeData.getUpgradedSlot().equals(event.getSlotContext().identifier())) {
-            var list = event.getModifiers().entries().stream().map(entry -> new ItemAttributeModifiers.Entry(entry.getKey(), entry.getValue(), EquipmentSlotGroup.ANY)).toList();
-            UpgradeUtils.handleAttributeEvent(list, upgradeData, event::addModifier, event::removeModifier, event.getSlotContext().identifier());
-        }
-    }
-
-    @SubscribeEvent
+@SubscribeEvent
     public static void onExperienceDroppedEvent(LivingExperienceDropEvent event) {
         var player = event.getAttackingPlayer();
         if (player != null) {
@@ -345,7 +346,7 @@ public class ServerPlayerEvents {
     @SubscribeEvent
     public static void onLivingDeathEvent(LivingDeathEvent event) {
         var entity = event.getEntity();
-        if (!entity.level.isClientSide) {
+        if (!entity.level().isClientSide()) {
             if (entity instanceof ServerPlayer serverPlayer) {
                 Utils.serverSideCancelCast(serverPlayer);
                 MagicData.getPlayerMagicData(serverPlayer).getPlayerRecasts().removeAll(RecastResult.DEATH);
@@ -373,12 +374,12 @@ public class ServerPlayerEvents {
         if (event.getEntity() instanceof ServerPlayer newServerPlayer && event.isWasDeath()) {
             event.getOriginal().getActiveEffects().forEach((effect -> {
                 //IronsSpellbooks.LOGGER.debug("{}", effect.getEffect().getDisplayName().getString());
-                if (effect.getEffect() instanceof SummonTimer) {
+                if (effect.getEffect().value() instanceof SummonTimer) {
                     newServerPlayer.addEffect(effect, newServerPlayer);
                 }
             }));
 
-            IronsSpellbooks.LOGGER.debug("onPlayerCloned: copy data: client: {}", newServerPlayer.level.isClientSide);
+            IronsSpellbooks.LOGGER.debug("onPlayerCloned: copy data: client: {}", newServerPlayer.level.isClientSide());
             MagicData oldMagicData = MagicData.getPlayerMagicData(event.getOriginal());
             MagicData newMagicData = MagicData.getPlayerMagicData(newServerPlayer);
             newMagicData.setSyncedData(oldMagicData.getSyncedData().getPersistentData(newServerPlayer));
@@ -411,8 +412,8 @@ public class ServerPlayerEvents {
 
             //Sync effects
             serverPlayer.getActiveEffects().forEach((effect -> {
-                if (effect.getEffect() instanceof SummonTimer) {
-                    serverPlayer.server.getPlayerList().sendActivePlayerEffects(serverPlayer);
+                if (effect.getEffect().value() instanceof SummonTimer) {
+                    serverPlayer.connection.send(new ClientboundUpdateMobEffectPacket(serverPlayer.getId(), effect, false));
                 }
             }));
 
@@ -423,7 +424,7 @@ public class ServerPlayerEvents {
 
     @SubscribeEvent
     public static void fixDragonCrits(CriticalHitEvent event) {
-        if (event.getTarget().level.isClientSide) {
+        if (event.getTarget().level.isClientSide()) {
             return;
         }
         // Crits require the target to be a LivingEntity, meaning dragon parts cannot be critically struck
@@ -485,7 +486,7 @@ public class ServerPlayerEvents {
                 if (playerMagicData.isCasting() &&
                         playerMagicData.getCastingSpell().getSpell().canBeInterrupted(serverPlayer) &&
                         playerMagicData.getCastDurationRemaining() > 0 &&
-                        !event.getSource().is(DamageTypeTagGenerator.LONG_CAST_IGNORE) &&
+                        !event.getSource().is(ISSDamageTypeTags.LONG_CAST_IGNORE) &&
                         !playerMagicData.popMarkedPoison()) {
                     Utils.serverSideCancelCast(serverPlayer);
                 }
@@ -508,7 +509,7 @@ public class ServerPlayerEvents {
             }
         }
         if (event.getSource().is(ISSDamageTypes.FIRE_MAGIC) && event.getSource().getEntity() instanceof LivingEntity livingAttacker) {
-            if (livingAttacker.getItemBySlot(EquipmentSlot.CHEST).is(ItemRegistry.INFERNAL_SORCERER_CHESTPLATE) && (!(livingAttacker instanceof Player player) || !player.getCooldowns().isOnCooldown(ItemRegistry.INFERNAL_SORCERER_CHESTPLATE.get()))) {
+            if (livingAttacker.getItemBySlot(EquipmentSlot.CHEST).getItem() == ItemRegistry.INFERNAL_SORCERER_CHESTPLATE.get() && (!(livingAttacker instanceof Player player) || !player.getCooldowns().isOnCooldown(livingAttacker.getItemBySlot(EquipmentSlot.CHEST)))) {
                 ImmolateEffect.addImmolateStack(livingEntity, livingAttacker);
 //                if (livingAttacker instanceof Player player) {
 //                    player.getCooldowns().addCooldown(ItemRegistry.INFERNAL_SORCERER_CHESTPLATE.get(), Utils.applyCooldownReduction(InfernalSorcererArmorItem.COOLDOWN_TICKS, player));
@@ -523,7 +524,7 @@ public class ServerPlayerEvents {
         var entity = event.getEntity();
         if (newTarget != null) {
             //Prevent Village allies (ie preists/iron golems) from aggroing eachother
-            if (newTarget.getType().is(ModTags.VILLAGE_ALLIES) && entity.getType().is(ModTags.VILLAGE_ALLIES)) {
+            if (newTarget.getType().builtInRegistryHolder().is(ModTags.VILLAGE_ALLIES) && entity.getType().builtInRegistryHolder().is(ModTags.VILLAGE_ALLIES)) {
                 event.setCanceled(true);
                 return;
             }
@@ -543,7 +544,7 @@ public class ServerPlayerEvents {
     public static void preventDismount(EntityMountEvent event) {
         var mount = event.getEntityBeingMounted();
         var entity = event.getEntity();
-        if (!entity.level.isClientSide && event.isDismounting() && mount instanceof PreventDismount preventDismount
+        if (!entity.level().isClientSide() && event.isDismounting() && mount instanceof PreventDismount preventDismount
                 && !mount.isRemoved() && !entity.isRemoved()) {
             if (!preventDismount.canEntityDismount(entity)) {
                 event.setCanceled(true);
@@ -571,17 +572,17 @@ public class ServerPlayerEvents {
     }
 
     @SubscribeEvent
-    public static void useOnEntityEvent(PlayerInteractEvent.EntityInteractSpecific event) {
+    public static void useOnEntityEvent(PlayerInteractEvent.EntityInteract event) {
         if (event.getTarget() instanceof Creeper creeper) {
             var player = event.getEntity();
             var hand = event.getHand();
             var useItem = player.getItemInHand(hand);
             if (useItem.is(Items.GLASS_BOTTLE) && creeper.isPowered()) {
                 creeper.hurt(creeper.damageSources().generic(), 5);
-                player.level.playSound((Player) null, player.getX(), player.getY(), player.getZ(), SoundEvents.BOTTLE_FILL_DRAGONBREATH, SoundSource.NEUTRAL, 1.0F, 1.0F);
-                player.swing(hand);
+                player.level().playSound((Player) null, player.getX(), player.getY(), player.getZ(), SoundEvents.BOTTLE_FILL_DRAGONBREATH, SoundSource.NEUTRAL, 1.0F, 1.0F);
+                player.swing(hand, net.minecraft.world.item.component.SwingAnimation.DEFAULT, true);
                 player.setItemInHand(hand, ItemUtils.createFilledResult(useItem, player, new ItemStack(ItemRegistry.LIGHTNING_BOTTLE.get())));
-                event.setCancellationResult(InteractionResultHolder.consume(player.getItemInHand(hand)).getResult());
+                event.setCancellationResult(InteractionResult.CONSUME);
                 event.setCanceled(true);
             }
         }
@@ -591,11 +592,11 @@ public class ServerPlayerEvents {
     public static void handleResistanceAttributesOnSpawn(FinalizeSpawnEvent event) {
         var mob = event.getEntity();
         //Attributes should never be null because all living entities have these attributes
-        if (mob.getType().is(EntityTypeTags.UNDEAD)) {
+        if (mob.getType().builtInRegistryHolder().is(EntityTypeTags.UNDEAD)) {
             //Undead take extra holy damage, and less blood (necromantic) damage
             setIfNonNull(mob, AttributeRegistry.HOLY_MAGIC_RESIST, 0.5);
             setIfNonNull(mob, AttributeRegistry.BLOOD_MAGIC_RESIST, 1.5);
-        } else if (mob.getType().is(EntityTypeTags.SENSITIVE_TO_IMPALING)) {
+        } else if (mob.getType().builtInRegistryHolder().is(EntityTypeTags.SENSITIVE_TO_IMPALING)) {
             //Water mobs take extra lightning damage
             setIfNonNull(mob, AttributeRegistry.LIGHTNING_MAGIC_RESIST, 0.5);
         }
@@ -604,7 +605,7 @@ public class ServerPlayerEvents {
             setIfNonNull(mob, AttributeRegistry.FIRE_MAGIC_RESIST, 1.5);
         }
         //TODO: replace this with "fire_elemental" entity tag for all fiery mobs (blaze, magma cubes, modded mobs)
-        if (mob.getType() == EntityType.BLAZE) {
+        if (mob.getType() == BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.withDefaultNamespace("blaze"))) {
             setIfNonNull(mob, AttributeRegistry.ICE_MAGIC_RESIST, 0.5);
         }
     }
@@ -619,13 +620,13 @@ public class ServerPlayerEvents {
     @SubscribeEvent
     public static void onLivingTick(EntityTickEvent.Pre event) {
         var entity = event.getEntity();
-        var level = entity.level;
-        if (!level.isClientSide) {
+        var level = entity.level();
+        if (!level.isClientSide()) {
             if (entity.tickCount % 40 == 0) {
                 BlockPos pos = entity.blockPosition();
-                BlockState blockState = entity.level.getBlockState(pos);
+                BlockState blockState = entity.level().getBlockState(pos);
                 if (blockState.is(Blocks.CAULDRON)) {
-                    BloodCauldronBlock.attemptCookEntity(blockState, entity.level, pos, entity, () -> {
+                    BloodCauldronBlock.attemptCookEntity(blockState, entity.level(), pos, entity, () -> {
                         level.setBlockAndUpdate(pos, BlockRegistry.BLOOD_CAULDRON_BLOCK.get().defaultBlockState());
                         level.gameEvent(null, GameEvent.BLOCK_CHANGE, pos);
                     });
@@ -633,15 +634,7 @@ public class ServerPlayerEvents {
             }
         }
     }
-
-    @SubscribeEvent
-    public static void registerPatrolSpawners(ModifyCustomSpawnersEvent event) {
-        if (event.getLevel().dimension().equals(Level.OVERWORLD)) {
-            event.addCustomSpawner(new IceSpiderPatrolSpawner());
-        }
-    }
-
-    @SubscribeEvent
+@SubscribeEvent
     public static void onAnvilRecipe(AnvilUpdateEvent event) {
         //IronsSpellbooks.LOGGER.debug("onAnvilRecipe");
         if (event.getRight().is(ItemRegistry.SHRIVING_STONE.get())) {
@@ -657,14 +650,14 @@ public class ServerPlayerEvents {
                     result.remove(DataComponents.CUSTOM_NAME);
                 }
                 event.setOutput(result);
-                event.setCost(1);
+                event.setXpCost(1);
                 event.setMaterialCost(1);
             }
         }
     }
 
     @SubscribeEvent
-    public static void onBlockBreak(BlockEvent.BreakEvent event) {
+    public static void onBlockBreak(BreakBlockEvent event) {
         if (ServerConfigs.PORTAL_FRAME_RESTRICT_BREAKING.get()) {
             if (event.getState().is(BlockRegistry.PORTAL_FRAME)) {
                 var player = event.getPlayer();
@@ -684,7 +677,7 @@ public class ServerPlayerEvents {
             if (event.getItemStack().getItem() instanceof BlockItem blockItem && blockItem.getBlock().builtInRegistryHolder().is(ModTags.PREVENT_POCKET_DIMENSION_PLACEMENT)) {
                 event.setCanceled(true);
                 if (event.getEntity() instanceof ServerPlayer serverPlayer) {
-                    serverPlayer.displayClientMessage(Component.translatable("ui.irons_spellbooks.error_place_block_dimension").withStyle(ChatFormatting.RED), true);
+                    serverPlayer.connection.send(new ClientboundSetActionBarTextPacket(Component.translatable("ui.irons_spellbooks.error_place_block_dimension").withStyle(ChatFormatting.RED)));
                 }
             }
         }
@@ -748,7 +741,7 @@ public class ServerPlayerEvents {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onChangeDimensions(EntityTravelToDimensionEvent event) {
         var entity = event.getEntity();
-        if (!(entity.level instanceof ServerLevel serverLevel)) {
+        if (!(entity.level() instanceof ServerLevel serverLevel)) {
             return;
         }
         /*
@@ -775,14 +768,4 @@ public class ServerPlayerEvents {
         }
     }
 
-    @SubscribeEvent
-    public static void onDataLoaded(OnDatapackSyncEvent event) {
-        // tags only bound on data loaded, so we must wait until now to (dynamically) resolve cauldron interactions
-        var map = CauldronInteraction.WATER.map();
-        for (var item : ItemRegistry.getIronsItems()) {
-            if (item.is(ItemTags.DYEABLE)) {
-                map.put(item.get(), CauldronInteraction.DYED_ITEM);
-            }
-        }
-    }
 }

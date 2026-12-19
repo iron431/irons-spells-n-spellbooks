@@ -7,7 +7,7 @@ import net.minecraft.advancements.critereon.EntityPredicate;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.PackOutput;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.storage.loot.BuiltInLootTables;
 import net.minecraft.world.level.storage.loot.LootContext;
@@ -113,21 +113,21 @@ public class IronGlobalLootModifierProvider extends GlobalLootModifierProvider {
     }
 
     private void append(String name, ResourceKey<LootTable> table, LootItemCondition condition) {
-        add(name, new AppendLootModifier(new LootItemCondition[]{condition}, table.location().toString()));
+        add(name, new AppendLootModifier(new LootItemCondition[]{condition}, table.identifier().toString()));
     }
 
     private void replace(String name, ResourceKey<LootTable> table, double chance, LootItemCondition condition) {
-        add(name, new ReplaceLootModifier(new LootItemCondition[]{condition}, table.location().toString(), chance));
+        add(name, new ReplaceLootModifier(new LootItemCondition[]{condition}, table.identifier().toString(), chance));
     }
 
     private static LootItemCondition lootTable(ResourceKey<LootTable> key) {
-        return LootTableIdCondition.builder(key.location()).build();
+        return LootTableIdCondition.builder(key.identifier()).build();
     }
 
     private static LootItemCondition anyOfLootTables(String... ids) {
         var builder = AnyOfCondition.anyOf();
         for (String id : ids) {
-            builder.or(LootTableIdCondition.builder(ResourceLocation.parse(id)));
+            builder.or(LootTableIdCondition.builder(Identifier.parse(id)));
         }
         return builder.build();
     }
@@ -136,7 +136,7 @@ public class IronGlobalLootModifierProvider extends GlobalLootModifierProvider {
     private static LootItemCondition anyOfLootTables(ResourceKey<LootTable>... keys) {
         var builder = AnyOfCondition.anyOf();
         for (var key : keys) {
-            builder.or(LootTableIdCondition.builder(key.location()));
+            builder.or(LootTableIdCondition.builder(key.identifier()));
         }
         return builder.build();
     }

@@ -7,161 +7,172 @@ import io.redspace.ironsspellbooks.gui.overlays.ScreenTooltipOverlay;
 import it.unimi.dsi.fastutil.objects.ObjectIntImmutablePair;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
-import net.minecraft.client.renderer.entity.ItemRenderer;
+import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
+import net.minecraft.client.renderer.item.ItemModelResolver;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.resources.model.sprite.SpriteId;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.Mth;
-import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.client.renderer.texture.TextureAtlas;
+import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipPositioner;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
+
 import net.neoforged.neoforge.fluids.FluidStack;
-import org.joml.Matrix4f;
 import org.joml.Vector2i;
-import org.joml.Vector3f;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.Function;
 
+public class AlchemistCauldronRenderer implements BlockEntityRenderer<AlchemistCauldronTile, AlchemistCauldronRenderer.State> {
+    private record FloatingItem(ItemStackRenderState item, float x, float y, float z, float rotation) {}
+    private record FluidLayer(TextureAtlasSprite sprite, int color, float opacity, int light) {}
 
-public class AlchemistCauldronRenderer implements BlockEntityRenderer<AlchemistCauldronTile> {
-    ItemRenderer itemRenderer;
-
-    public AlchemistCauldronRenderer(BlockEntityRendererProvider.Context context) {
-        this.itemRenderer = context.getItemRenderer();
+    public static class State extends BlockEntityRenderState {
+        public final List<FloatingItem> items = new ArrayList<>();
+        public final List<FluidLayer> fluids = new ArrayList<>();
+        public float waterOffset;
+        public int waterFrame;
     }
 
-    private static final Vec3 ITEM_POS = new Vec3(.5, 1.5, .5);
+    private final ItemModelResolver itemModelResolver;
+    private final net.minecraft.client.resources.model.sprite.SpriteGetter sprites;
+
+    public AlchemistCauldronRenderer(BlockEntityRendererProvider.Context context) {
+        this.itemModelResolver = context.itemModelResolver();
+        this.sprites = context.sprites();
+    }
 
     @Override
-    public void render(AlchemistCauldronTile cauldron, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
-        if (cauldron.getLevel() == null) {
-            return;
-        }
+    public State createRenderState() { return new State(); }
+
+    @Override
+    public void extractRenderState(AlchemistCauldronTile cauldron, State state, float partialTick, Vec3 cameraPosition,
+                                   net.minecraft.client.renderer.feature.ModelFeatureRenderer.@Nullable CrumblingOverlay breakProgress) {
+        BlockEntityRenderer.super.extractRenderState(cauldron, state, partialTick, cameraPosition, breakProgress);
+        state.items.clear();
+        state.fluids.clear();
+        if (cauldron.getLevel() == null) return;
+
         int waterLevel = cauldron.getFluidAmount();
-
-        float waterOffset = cauldron.getLiquidSurfaceHeight();
-
+        state.waterOffset = cauldron.getLiquidSurfaceHeight();
+        state.waterFrame = (int)((cauldron.getLevel().getGameTime() / 3L) % 32L);
         if (waterLevel > 0) {
-            renderWater(cauldron, poseStack, bufferSource, packedLight, waterOffset);
+            float totalFluid = waterLevel;
+            float runningFluid = totalFluid;
+            for (FluidStack fluid : cauldron.fluidInventory.fluids()) {
+                var fluidId = fluid.getFluid().builtInRegistryHolder().key().identifier();
+                var texture = net.minecraft.resources.Identifier.fromNamespaceAndPath("irons_spellbooks", "block/water_still");
+                TextureAtlasSprite sprite = sprites.get(new SpriteId(TextureAtlas.LOCATION_BLOCKS, texture));
+                int color = cauldron.getAverageWaterColor();
+                int skylight = state.lightCoords >> 4 & 15;
+                int luminosity = Math.max(skylight, fluid.getFluidType().getLightLevel(fluid));
+                int fluidLight = state.lightCoords & 0xF00000 | luminosity << 4;
+                float opacity = runningFluid / totalFluid;
+                runningFluid -= fluid.getAmount();
+                state.fluids.add(new FluidLayer(sprite, color, opacity, fluidLight));
+            }
         }
 
         var floatingItems = cauldron.inputItems;
         for (int i = 0; i < floatingItems.size(); i++) {
-            var itemStack = floatingItems.get(i);
-            if (!itemStack.isEmpty()) {
-                double f = waterLevel > 0 ? cauldron.getLevel().getGameTime() + partialTick : 15;
-                Vec2 floatOffset = getFloatingItemOffset(f, i * 587);
-                float yRot = (float) (((f + i * 213) / (i + 1) * 1.5) % 360);
-                renderItem(itemStack,
-                        new Vec3(
-                                floatOffset.x,
-                                waterOffset + i * .01f,
-                                floatOffset.y),
-                        yRot, cauldron, partialTick, poseStack, bufferSource, packedLight, packedOverlay);
-
+            ItemStack stack = floatingItems.get(i);
+            if (!stack.isEmpty()) {
+                double time = waterLevel > 0 ? cauldron.getLevel().getGameTime() + partialTick : 15;
+                Vec2 offset = getFloatingItemOffset(time, i * 587);
+                float rotation = (float)(((time + i * 213) / (i + 1) * 1.5) % 360);
+                ItemStackRenderState itemState = new ItemStackRenderState();
+                itemModelResolver.updateForTopItem(itemState, stack, ItemDisplayContext.FIXED, cauldron.getLevel(), null,
+                        (int)cauldron.getBlockPos().asLong() + i);
+                state.items.add(new FloatingItem(itemState, offset.x, state.waterOffset + i * 0.01f, offset.y, rotation));
             }
         }
-        var player = Minecraft.getInstance().player;
-        if (player != null) {
-            if (Math.abs(player.getX() - cauldron.getBlockPos().getX()) < 5 && Math.abs(player.getY() - cauldron.getBlockPos().getY()) < 5 && Math.abs(player.getZ() - cauldron.getBlockPos().getZ()) < 5) {
-                if (player.isCrouching() && Minecraft.getInstance().hitResult instanceof BlockHitResult blockHitResult && blockHitResult.getBlockPos().equals(cauldron.getBlockPos())) {
-                    List<Component> text = new ArrayList<>();
-                    text.add(Component.translatable("block.irons_spellbooks.alchemist_cauldron").withStyle(ChatFormatting.UNDERLINE, ChatFormatting.WHITE));
-                    var fluids = cauldron.fluidInventory.fluids();
-                    if (fluids.isEmpty()) {
-                        text.add(Component.translatable("ui.irons_spellbooks.empty").withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
-                    } else {
-                        List<ObjectIntImmutablePair<MutableComponent>> fluidInfo = new ArrayList<>();
-                        for (int i = fluids.size() - 1; i >= 0; i--) {
-                            var fluid = fluids.get(i);
-                            fluidInfo.add(new ObjectIntImmutablePair<>(fluid.getFluidType().getDescription(fluid).copy().withStyle(ChatFormatting.DARK_AQUA), fluid.getAmount()));
-                        }
 
-                        for (ObjectIntImmutablePair<MutableComponent> info : fluidInfo) {
-                            text.add(Component.literal("  ").append(info.left()).append(": ").append(Component.literal(info.rightInt() + "mb").withStyle(ChatFormatting.GOLD)));
-                        }
-                    }
-                    ScreenTooltipOverlay.renderTooltip(text, (sw, sh, mx, my, tw, th) -> new Vector2i(sw / 2 + 30, sh / 2 - th / 2));
+        var player = Minecraft.getInstance().player;
+        if (player != null && Math.abs(player.getX() - cauldron.getBlockPos().getX()) < 5
+                && Math.abs(player.getY() - cauldron.getBlockPos().getY()) < 5
+                && Math.abs(player.getZ() - cauldron.getBlockPos().getZ()) < 5
+                && player.isCrouching()
+                && Minecraft.getInstance().hitResult instanceof BlockHitResult hit
+                && hit.getBlockPos().equals(cauldron.getBlockPos())) {
+            List<Component> text = new ArrayList<>();
+            text.add(Component.translatable("block.irons_spellbooks.alchemist_cauldron").withStyle(ChatFormatting.UNDERLINE, ChatFormatting.WHITE));
+            var fluids = cauldron.fluidInventory.fluids();
+            if (fluids.isEmpty()) {
+                text.add(Component.translatable("ui.irons_spellbooks.empty").withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
+            } else {
+                List<ObjectIntImmutablePair<MutableComponent>> fluidInfo = new ArrayList<>();
+                for (int i = fluids.size() - 1; i >= 0; i--) {
+                    var fluid = fluids.get(i);
+                    fluidInfo.add(new ObjectIntImmutablePair<>(fluid.getFluidType().getDescription(fluid).copy().withStyle(ChatFormatting.DARK_AQUA), fluid.getAmount()));
+                }
+                for (ObjectIntImmutablePair<MutableComponent> info : fluidInfo) {
+                    text.add(Component.literal("  ").append(info.left()).append(": ")
+                            .append(Component.literal(info.rightInt() + "mb").withStyle(ChatFormatting.GOLD)));
                 }
             }
+            ScreenTooltipOverlay.renderTooltip(text, (sw, sh, mx, my, tw, th) -> new Vector2i(sw / 2 + 30, sh / 2 - th / 2));
         }
     }
 
-    public Vec2 getFloatingItemOffset(double time, int offset) {
-        //for our case, offset never changes
+    @Override
+    public void submit(State state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera) {
+        for (FluidLayer fluid : state.fluids) {
+            collector.submitCustomGeometry(poseStack, RenderTypes.entityTranslucent(TextureAtlas.LOCATION_BLOCKS), (pose, buffer) ->
+                    renderFluidQuad(pose, buffer, fluid, state.waterOffset, state.waterFrame));
+        }
+        for (FloatingItem floating : state.items) {
+            poseStack.pushPose();
+            poseStack.translate(floating.x, floating.y, floating.z);
+            poseStack.rotateDegrees(Axis.YP, floating.rotation);
+            poseStack.rotateDegrees(Axis.XP, 90);
+            poseStack.scale(0.4f, 0.4f, 0.4f);
+            floating.item.submit(poseStack, collector, state.lightCoords, OverlayTexture.NO_OVERLAY, 0);
+            poseStack.popPose();
+        }
+    }
+
+    private static void renderFluidQuad(PoseStack.Pose pose, VertexConsumer consumer, FluidLayer fluid, float y, int frame) {
+        float padding = 1 / 16f;
+        TextureAtlasSprite sprite = fluid.sprite;
+        float u0 = sprite.getU(padding), u1 = sprite.getU(1 - padding);
+        float frameSize = 1f / 32f;
+        float v0 = sprite.getV((frame + padding) * frameSize), v1 = sprite.getV((frame + 1 - padding) * frameSize);
+        int color = fluid.color;
+        int r = (color >> 16) & 255, g = (color >> 8) & 255, b = color & 255;
+        fluidVertex(pose, consumer, 1-padding, y, padding, u1, v0, r,g,b,fluid.opacity,fluid.light);
+        fluidVertex(pose, consumer, padding, y, padding, u0, v0, r,g,b,fluid.opacity,fluid.light);
+        fluidVertex(pose, consumer, padding, y, 1-padding, u0, v1, r,g,b,fluid.opacity,fluid.light);
+        fluidVertex(pose, consumer, 1-padding, y, 1-padding, u1, v1, r,g,b,fluid.opacity,fluid.light);
+    }
+
+    private static void fluidVertex(PoseStack.Pose pose, VertexConsumer consumer, float x, float y, float z,
+                                    float u, float v, int r, int g, int b, float alpha, int light) {
+        consumer.addVertex(pose, x, y, z).setColor(r, g, b, (int)(alpha * 255))
+                .setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(pose, 0, 1, 0);
+    }
+
+    private static Vec2 getFloatingItemOffset(double time, int offset) {
         float xspeed = offset % 2 == 0 ? .0075f : .025f * (1 + (offset % 88) * .001f);
         float yspeed = offset % 2 == 0 ? .025f : .0075f * (1 + (offset % 88) * .001f);
         double x = (time + offset) * xspeed;
         x = (Math.abs((x % 2) - 1) + 1) / 2;
         double y = (time + offset + 4356) * yspeed;
         y = (Math.abs((y % 2) - 1) + 1) / 2;
-
-        //these values are "bouncing" between 0-1. however, this needs to be bounded to inside the limits of the cauldron, taking into account the item size
-        x = Mth.lerp(x, -.2f, .75f);
-        y = Mth.lerp(y, -.2f, .75f);
-        return new Vec2((float) x, (float) y);
-
+        x = net.minecraft.util.Mth.lerp(x, -.2f, .75f);
+        y = net.minecraft.util.Mth.lerp(y, -.2f, .75f);
+        return new Vec2((float)x, (float)y);
     }
-
-    private void renderWater(AlchemistCauldronTile cauldron, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, float waterOffset) {
-        Matrix4f pose = poseStack.last().pose();
-        float totalFluid = cauldron.getFluidAmount();
-        float runningFluid = totalFluid;
-        float f = 0;
-        float padding = 1 / 16f;
-        for (FluidStack fluid : cauldron.fluidInventory.fluids()) {
-            int skylight = packedLight >> 4 & 15;
-            int luminosity = Math.max(skylight, fluid.getFluidType().getLightLevel(fluid));
-            int fluidlight = packedLight & 0xF00000 | luminosity << 4;
-            IClientFluidTypeExtensions clientFluid = IClientFluidTypeExtensions.of(fluid.getFluid());
-            Function<ResourceLocation, TextureAtlasSprite> spriteAtlas = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS);
-            TextureAtlasSprite texture = spriteAtlas.apply(clientFluid.getStillTexture(fluid.getFluid().defaultFluidState(), cauldron.getLevel(), cauldron.getBlockPos()));
-            VertexConsumer consumer = texture.wrap(bufferSource.getBuffer(RenderType.translucent()));
-            var rgb = colorFromLong(clientFluid.getTintColor(fluid) & clientFluid.getTintColor(fluid.getFluid().defaultFluidState(), cauldron.getLevel(), cauldron.getBlockPos())); // if either returns 0xFFFFFF (white) the bitwise and will choose the one that doesnt. if they return the same, we get the same
-            float opacity = runningFluid / totalFluid; // creates naturally weighted sum for the opacity of proceeding layers
-            runningFluid -= fluid.getAmount();
-            consumer.addVertex(pose, 1 - padding, waterOffset + f, 0 + padding).setColor(rgb.x(), rgb.y(), rgb.z(), opacity).setUv(1 - padding, 0 + padding).setOverlay(OverlayTexture.NO_OVERLAY).setLight(fluidlight).setNormal(0, 1, 0);
-            consumer.addVertex(pose, 0 + padding, waterOffset + f, 0 + padding).setColor(rgb.x(), rgb.y(), rgb.z(), opacity).setUv(0 + padding, 0 + padding).setOverlay(OverlayTexture.NO_OVERLAY).setLight(fluidlight).setNormal(0, 1, 0);
-            consumer.addVertex(pose, 0 + padding, waterOffset + f, 1 - padding).setColor(rgb.x(), rgb.y(), rgb.z(), opacity).setUv(0 + padding, 1 - padding).setOverlay(OverlayTexture.NO_OVERLAY).setLight(fluidlight).setNormal(0, 1, 0);
-            consumer.addVertex(pose, 1 - padding, waterOffset + f, 1 - padding).setColor(rgb.x(), rgb.y(), rgb.z(), opacity).setUv(1 - padding, 1 - padding).setOverlay(OverlayTexture.NO_OVERLAY).setLight(fluidlight).setNormal(0, 1, 0);
-            f += 0.001f;
-        }
-    }
-
-    private Vector3f colorFromLong(long color) {
-        return new Vector3f(
-                ((color >> 16) & 0xFF) / 255.0f,
-                ((color >> 8) & 0xFF) / 255.0f,
-                (color & 0xFF) / 255.0f
-        );
-    }
-
-    private void renderItem(ItemStack itemStack, Vec3 offset, float yRot, AlchemistCauldronTile tile, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
-        poseStack.pushPose();
-        //renderId seems to be some kind of uuid/salt
-        int renderId = (int) tile.getBlockPos().asLong();
-        //BakedModel model = itemRenderer.getModel(itemStack, null, null, renderId);
-        poseStack.translate(offset.x, offset.y, offset.z);
-        poseStack.mulPose(Axis.YP.rotationDegrees(yRot));
-        poseStack.mulPose(Axis.XP.rotationDegrees(90));
-        poseStack.scale(0.4f, 0.4f, 0.4f);
-
-        itemRenderer.renderStatic(itemStack, ItemDisplayContext.FIXED, LevelRenderer.getLightColor(tile.getLevel(), tile.getBlockPos()), packedOverlay, poseStack, bufferSource, tile.getLevel(), renderId);
-
-        poseStack.popPose();
-    }
-
 }

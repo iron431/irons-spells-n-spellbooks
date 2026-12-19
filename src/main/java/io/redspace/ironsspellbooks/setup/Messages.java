@@ -7,7 +7,7 @@
 //import io.redspace.ironsspellbooks.network.ServerboundScrollForgeSelectSpell;
 //import io.redspace.ironsspellbooks.network.*;
 //import io.redspace.ironsspellbooks.network.spell.*;
-//import net.minecraft.resources.ResourceLocation;
+//import net.minecraft.resources.Identifier;
 //import net.minecraft.server.level.ServerPlayer;
 //import net.minecraft.world.entity.Entity;
 //
@@ -24,7 +24,7 @@
 //
 //    public static void register() {
 //        SimpleChannel net = NetworkRegistry.ChannelBuilder
-//                .named(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "messages"))
+//                .named(Identifier.fromNamespaceAndPath(IronsSpellbooks.MODID, "messages"))
 //                .networkProtocolVersion(() -> "1.0")
 //                .clientAcceptedVersions(s -> true)
 //                .serverAcceptedVersions(s -> true)

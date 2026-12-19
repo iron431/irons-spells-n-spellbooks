@@ -8,6 +8,10 @@ import io.redspace.ironsspellbooks.registries.EntityRegistry;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
 import io.redspace.ironsspellbooks.util.ParticleHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.entity.monster.Enderman;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -20,7 +24,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
@@ -39,6 +43,7 @@ public class ThrownSpear extends AbstractArrow {
     private static final EntityDataAccessor<Boolean> ID_CHANNELED = SynchedEntityData.defineId(ThrownSpear.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<ItemStack> ID_ITEM = SynchedEntityData.defineId(ThrownSpear.class, EntityDataSerializers.ITEM_STACK);
     private boolean dealtDamage;
+    private double spearDamage = 2.0;
     public int clientSideReturnTridentTickCount;
 
     public ThrownSpear(EntityType<? extends AbstractArrow> entityType, Level level) {
@@ -48,6 +53,7 @@ public class ThrownSpear extends AbstractArrow {
     public ThrownSpear(Level level, ItemStack spearitem, double damage) {
         this(EntityRegistry.THROWN_SPEAR.get(), level);
         this.setBaseDamage(damage);
+        this.spearDamage = damage;
         this.setWeaponItem(spearitem);
     }
 
@@ -108,7 +114,7 @@ public class ThrownSpear extends AbstractArrow {
             this.setNoPhysics(true);
             Vec3 vec3 = entity.getEyePosition().subtract(this.position());
             this.setPosRaw(this.getX(), this.getY() + vec3.y * 0.015 * (double) loyalty, this.getZ());
-            if (this.level().isClientSide) {
+            if (this.level().isClientSide()) {
                 this.yOld = this.getY();
             }
 
@@ -145,7 +151,7 @@ public class ThrownSpear extends AbstractArrow {
 
     @Override
     protected void onHit(HitResult result) {
-        if (isChanneled() && !level.isClientSide && !dealtDamage) {
+        if (isChanneled() && !level.isClientSide() && !dealtDamage) {
             this.playSound(SoundRegistry.SPEAR_CHANNELING_STRIKE.get(), 6.0F, .9f + Utils.random.nextInt(20) * .01f);
             MagicManager.spawnParticles(level, ParticleHelper.ELECTRICITY, getX(), getY(), getZ(), 75, .1, .1, .1, 2, true);
             MagicManager.spawnParticles(level, ParticleHelper.ELECTRICITY, getX(), getY(), getZ(), 75, .1, .1, .1, .5, false);
@@ -161,7 +167,7 @@ public class ThrownSpear extends AbstractArrow {
     @Override
     protected void onHitEntity(EntityHitResult result) {
         Entity victim = result.getEntity();
-        float f = (float) getBaseDamage();
+        float f = (float) this.spearDamage;
         Entity owner = this.getOwner();
         boolean channeled = isChanneled();
         DamageSource damagesource = channeled ? this.damageSources().source(ISSDamageTypes.LIGHTNING_MAGIC, this, owner == null ? this : owner)
@@ -175,8 +181,8 @@ public class ThrownSpear extends AbstractArrow {
         }
 
         this.dealtDamage = true;
-        if (victim.hurt(damagesource, f)) {
-            if (victim.getType() == EntityType.ENDERMAN) {
+        if (this.level() instanceof ServerLevel hitLevel && victim.hurtServer(hitLevel, damagesource, f)) {
+            if (victim instanceof Enderman) {
                 return;
             }
 
@@ -205,7 +211,7 @@ public class ThrownSpear extends AbstractArrow {
                 null,
                 vec3,
                 level.getBlockState(hitResult.getBlockPos()),
-                p_348680_ -> this.kill()
+                p_348680_ -> this.kill(level)
         );
     }
 
@@ -214,7 +220,7 @@ public class ThrownSpear extends AbstractArrow {
         if (!this.isRemoved() && getOwner() != null && this.ownedBy(player)) {
             int loyalty = this.entityData.get(ID_LOYALTY);
             if ((player.hasInfiniteMaterials() && pickup == Pickup.CREATIVE_ONLY) || (!player.hasInfiniteMaterials() && pickup == Pickup.ALLOWED) || (pickup != Pickup.DISALLOWED && loyalty > 0)) {
-                player.getCooldowns().removeCooldown(this.getPickupItem().getItem());
+                player.getCooldowns().removeCooldown(BuiltInRegistries.ITEM.getKey(this.getPickupItem().getItem()));
                 if (loyalty > 0) {
                     playSound(SoundRegistry.SPEAR_RETURN.get());
                 }
@@ -248,18 +254,17 @@ public class ThrownSpear extends AbstractArrow {
      * (abstract) Protected helper method to read subclass entity data from NBT.
      */
     @Override
-    public void readAdditionalSaveData(CompoundTag compound) {
-        super.readAdditionalSaveData(compound);
-        this.dealtDamage = compound.getBoolean("DealtDamage");
+    protected void readAdditionalSaveData(ValueInput input) {
+        super.readAdditionalSaveData(input);
+        this.dealtDamage = input.getBooleanOr("DealtDamage", false);
+        input.read("item", ItemStack.CODEC).ifPresent(this::setWeaponItem);
     }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag compound) {
-        super.addAdditionalSaveData(compound);
-        compound.putBoolean("DealtDamage", this.dealtDamage);
-        compound.put("item", getWeaponItem().save(this.registryAccess()));
-        // fixme: abstractarrow firefromweapon has a really weird and hardcoded codepath... we opt to just ignore it but that likely causes issues with multishot enchantments due to on-projectile-shot enchantment hooks
-        compound.remove("weapon");
+    protected void addAdditionalSaveData(ValueOutput output) {
+        super.addAdditionalSaveData(output);
+        output.putBoolean("DealtDamage", this.dealtDamage);
+        output.store("item", ItemStack.CODEC, getWeaponItem());
     }
 
     private byte getLoyaltyFromItem(ItemStack stack) {

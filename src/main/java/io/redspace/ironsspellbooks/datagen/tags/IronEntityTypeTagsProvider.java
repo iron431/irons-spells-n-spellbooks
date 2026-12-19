@@ -6,7 +6,7 @@ import io.redspace.ironsspellbooks.util.ModTags;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.PackOutput;
 import net.minecraft.data.tags.EntityTypeTagsProvider;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.world.entity.EntityType;
 import net.neoforged.neoforge.common.Tags;
@@ -40,12 +40,12 @@ public class IronEntityTypeTagsProvider extends EntityTypeTagsProvider {
                 EntityType.CAT,
                 EntityType.WANDERING_TRADER
             )
-            .addOptional(ResourceLocation.fromNamespaceAndPath("guardvillagers", "guard"));
+            .addOptional(Identifier.fromNamespaceAndPath("guardvillagers", "guard"));
 
         tag(ModTags.CANT_PARRY).add(EntityRegistry.BLACK_HOLE.get());
 
         tag(ModTags.CANT_PRODUCE_BLOOD)
-            .addOptional(ResourceLocation.fromNamespaceAndPath("dummmmmmy", "target_dummy"));
+            .addOptional(Identifier.fromNamespaceAndPath("dummmmmmy", "target_dummy"));
 
         tag(ModTags.CANT_RICOCHET);
 
@@ -83,7 +83,7 @@ public class IronEntityTypeTagsProvider extends EntityTypeTagsProvider {
                 EntityType.VILLAGER,
                 EntityRegistry.PRIEST.get()
             )
-            .addOptional(ResourceLocation.fromNamespaceAndPath("guardvillagers", "guard"));
+            .addOptional(Identifier.fromNamespaceAndPath("guardvillagers", "guard"));
 
         tag(EntityTypeTags.CAN_BREATHE_UNDER_WATER).add(EntityRegistry.DEAD_KING.get());
 

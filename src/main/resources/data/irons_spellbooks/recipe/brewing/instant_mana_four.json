@@ -1,0 +1,20 @@
+{
+    "input":  {
+                  "item":  "minecraft:potion",
+                  "potion_contents":  {
+                                          "potion":  "irons_spellbooks:instant_mana_three"
+                                      }
+              },
+    "reagent":  {
+                    "item":  "minecraft:amethyst_cluster"
+                },
+    "output":  {
+                   "id":  "minecraft:potion",
+                   "components":  {
+                                      "minecraft:potion_contents":  {
+                                                                        "potion":  "irons_spellbooks:instant_mana_four"
+                                                                    }
+                                  }
+               },
+    "type":  "minecraft:brewing"
+}

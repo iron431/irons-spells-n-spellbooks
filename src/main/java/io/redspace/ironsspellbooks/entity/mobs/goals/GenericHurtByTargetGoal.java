@@ -5,7 +5,7 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.target.TargetGoal;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.targeting.TargetingConditions;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.phys.AABB;
 
 import javax.annotation.Nullable;
@@ -35,13 +35,13 @@ public class GenericHurtByTargetGoal extends TargetGoal {
         if (livingentity == null || livingentity.isAlliedTo(mob))
             return false;
         if (i != this.timestamp) {
-            if (livingentity.getType() == EntityType.PLAYER && this.mob.level().getGameRules().getBoolean(GameRules.RULE_UNIVERSAL_ANGER)) {
+            if (livingentity.getType() == net.minecraft.world.entity.EntityTypes.PLAYER && ((net.minecraft.server.level.ServerLevel) this.mob.level()).getGameRules().get(GameRules.UNIVERSAL_ANGER)) {
                 return false;
             } else {
                 if (toIgnoreDamage.test(livingentity))
                     return false;
 
-                return this.canAttack(livingentity, HURT_BY_TARGETING);
+                return this.mob.level() instanceof net.minecraft.server.level.ServerLevel serverLevel && HURT_BY_TARGETING.test(serverLevel, this.mob, livingentity);
             }
         } else {
             return false;

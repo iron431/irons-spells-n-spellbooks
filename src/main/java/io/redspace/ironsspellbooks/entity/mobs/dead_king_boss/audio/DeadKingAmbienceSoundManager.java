@@ -4,14 +4,9 @@ package io.redspace.ironsspellbooks.entity.mobs.dead_king_boss.audio;
 import io.redspace.ironsspellbooks.config.ClientConfigs;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
-
-
 public class DeadKingAmbienceSoundManager {
 
     private final Vec3 vec3;
-    @OnlyIn(Dist.CLIENT)
     private DeadKingAmbienceSoundInstance soundInstance;
 
     public DeadKingAmbienceSoundManager(Vec3 origin) {

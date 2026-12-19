@@ -8,120 +8,113 @@ import io.redspace.ironsspellbooks.api.spells.SpellRarity;
 import io.redspace.ironsspellbooks.config.ServerConfigs;
 import io.redspace.ironsspellbooks.fluids.PotionFluid;
 import io.redspace.ironsspellbooks.item.InkItem;
+import io.redspace.ironsspellbooks.recipe_types.alchemist_cauldron.BrewAlchemistCauldronRecipe;
 import io.redspace.ironsspellbooks.registries.ItemRegistry;
 import io.redspace.ironsspellbooks.registries.RecipeRegistry;
 import mezz.jei.api.recipe.vanilla.IVanillaRecipeFactory;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.world.item.Item;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.alchemy.PotionBrewing;
 import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.item.crafting.BrewingInput;
+import net.minecraft.world.item.crafting.BrewingRecipe;
 import net.minecraft.world.item.crafting.Ingredient;
-import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeManager;
+import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.fluids.FluidStack;
 
-import java.util.Arrays;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
-import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 public final class AlchemistCauldronRecipeMaker {
     public static List<AlchemistCauldronJeiRecipe> recipes = List.of();
 
     private AlchemistCauldronRecipeMaker() {
-        //private constructor prevents anyone from instantiating this class
+    }
+
+    static RecipeManager getRecipeManager() {
+        MinecraftServer server = Minecraft.getInstance().getSingleplayerServer();
+        return server == null ? null : server.getRecipeManager();
     }
 
     static List<AlchemistCauldronJeiRecipe> getRecipes(IVanillaRecipeFactory vanillaRecipeFactory, JeiPlugin.ItemFinder itemFinder) {
         recipes = Stream.of(
-                        getScrollRecipes(vanillaRecipeFactory, itemFinder),
-                        getCauldronRecipes(vanillaRecipeFactory, itemFinder),
-                        getPotionRecipes(vanillaRecipeFactory, itemFinder))
+                        getScrollRecipes(),
+                        getCauldronRecipes(),
+                        getPotionRecipes())
                 .flatMap(Function.identity())
                 .toList();
         return recipes;
     }
 
-    private static Stream<AlchemistCauldronJeiRecipe> getScrollRecipes(IVanillaRecipeFactory vanillaRecipeFactory, JeiPlugin.ItemFinder itemFinder) {
-        return Arrays.stream(SpellRarity.values())
+    private static Stream<AlchemistCauldronJeiRecipe> getScrollRecipes() {
+        return Stream.of(SpellRarity.values())
                 .map(AlchemistCauldronRecipeMaker::enumerateSpellsForRarity);
     }
 
-    private static Stream<AlchemistCauldronJeiRecipe> getCauldronRecipes(IVanillaRecipeFactory vanillaRecipeFactory, JeiPlugin.ItemFinder itemFinder) {
-        if (Minecraft.getInstance().level == null) {
-            return Stream.of();
+    private static Stream<AlchemistCauldronJeiRecipe> getCauldronRecipes() {
+        RecipeManager manager = getRecipeManager();
+        if (manager == null) {
+            return Stream.empty();
         }
-        RecipeManager manager = Minecraft.getInstance().level.getRecipeManager();
-        return manager.getAllRecipesFor(RecipeRegistry.ALCHEMIST_CAULDRON_BREW_TYPE.get()).stream().map(RecipeHolder::value).map(
-                recipe -> new AlchemistCauldronJeiRecipe(recipe.reagent(), recipe.fluidIn(), recipe.results(), recipe.byproduct().orElse(ItemStack.EMPTY))
-        );
+        return manager.recipeMap().byType(RecipeRegistry.ALCHEMIST_CAULDRON_BREW_TYPE.get()).stream()
+                .map(holder -> (BrewAlchemistCauldronRecipe) holder.value())
+                .map(recipe -> new AlchemistCauldronJeiRecipe(
+                        recipe.reagent(), recipe.fluidIn(), recipe.results(), recipe.byproduct().orElse(ItemStack.EMPTY)));
     }
 
-    private static Stream<Item> getBrewingReagents(PotionBrewing potionBrewing) {
-        return Stream.concat(
-                potionBrewing.containerMixes.stream(),
-                potionBrewing.potionMixes.stream()
-        ).map(PotionBrewing.Mix::ingredient).flatMap(i -> Arrays.stream(i.getItems())).map(ItemStack::getItem).distinct();
-    }
-
-    private static Stream<AlchemistCauldronJeiRecipe> getPotionRecipes(IVanillaRecipeFactory vanillaRecipeFactory, JeiPlugin.ItemFinder itemFinder) {
+    private static Stream<AlchemistCauldronJeiRecipe> getPotionRecipes() {
         if (!ServerConfigs.ALLOW_CAULDRON_BREWING.get()) {
-            return Stream.of();
+            return Stream.empty();
         }
+        RecipeManager manager = getRecipeManager();
         var level = Minecraft.getInstance().level;
-        if (level == null) {
-            return Stream.of();
+        if (manager == null || level == null) {
+            return Stream.empty();
         }
-        PotionBrewing potionBrewing = Minecraft.getInstance().level.potionBrewing();
-        Stream<ItemStack> brewablePotions = BuiltInRegistries.POTION.holders().flatMap(potion -> Stream.of(
-                PotionContents.createItemStack(Items.POTION, potion),
-                PotionContents.createItemStack(Items.SPLASH_POTION, potion),
-                PotionContents.createItemStack(Items.LINGERING_POTION, potion)));
-//        var allIngredients =
-        return brewablePotions.flatMap(potion -> getBrewingReagents(potionBrewing)
-                .filter(reagent -> potionBrewing.hasMix(potion, reagent.getDefaultInstance())).map(
-                        reagent ->
-                                new AlchemistCauldronJeiRecipe(
-                                        Ingredient.of(reagent),
-                                        PotionFluid.from(potion),
-                                        List.of(PotionFluid.from(level.potionBrewing().mix(reagent.getDefaultInstance(), potion))),
-                                        ItemStack.EMPTY
-                                )
-                ));
+
+        List<ItemStack> potionInputs = level.registryAccess().lookupOrThrow(Registries.POTION).listElements()
+                .flatMap(potion -> Stream.of(Items.POTION, Items.SPLASH_POTION, Items.LINGERING_POTION)
+                        .map(item -> PotionContents.createItemStack(item, potion)))
+                .toList();
+
+        return manager.recipeMap().byType(RecipeType.BREWING).stream()
+                .map(holder -> (BrewingRecipe) holder.value())
+                .flatMap(recipe -> potionInputs.stream()
+                        .filter(recipe.getInput()::test)
+                        .flatMap(potion -> recipe.getReagent().ingredient().items()
+                                .map(holder -> holder.value().getDefaultInstance())
+                                .filter(recipe.getReagent()::test)
+                                .map(reagent -> java.util.Map.entry(reagent, recipe.assemble(new BrewingInput(potion, reagent))))
+                                .filter(result -> !result.getValue().isEmpty())
+                                .map(result -> new AlchemistCauldronJeiRecipe(
+                                        Ingredient.of(result.getKey().getItem()),
+                                        PotionFluid.from(potion), List.of(PotionFluid.from(result.getValue())), ItemStack.EMPTY))));
     }
 
     private static AlchemistCauldronJeiRecipe enumerateSpellsForRarity(SpellRarity spellRarity) {
+        ItemStack scrollStack = new ItemStack(ItemRegistry.SCROLL.get());
+        List<ItemStack> scrolls = SpellRegistry.getEnabledSpells().stream()
+                .flatMap(spell -> java.util.stream.IntStream.rangeClosed(spell.getMinLevel(), spell.getMaxLevel())
+                        .filter(level -> spell.getRarity(level) == spellRarity)
+                        .mapToObj(level -> getScrollStack(scrollStack, spell, level)))
+                .toList();
 
-        var scrollStack = new ItemStack(ItemRegistry.SCROLL.get());
-
-        Stream<ItemStack> scrolls = SpellRegistry.getEnabledSpells().stream().flatMap(
-                spell -> IntStream.rangeClosed(spell.getMinLevel(), spell.getMaxLevel())
-                        .filter(spellLevel -> spell.getRarity(spellLevel) == spellRarity)
-                        .mapToObj(i -> getScrollStack(scrollStack, spell, i)));
         FluidStack ink = new FluidStack(InkItem.getInkForRarity(spellRarity).fluid(), 250);
         FluidStack water = new FluidStack(Fluids.WATER, 250);
-
-        return new AlchemistCauldronJeiRecipe(Ingredient.of(scrolls), water, List.of(ink), ItemStack.EMPTY);
+        return new AlchemistCauldronJeiRecipe(Ingredient.of(ItemRegistry.SCROLL.get()), scrolls, true,
+                water, List.of(ink), ItemStack.EMPTY);
     }
-
 
     private static ItemStack getScrollStack(ItemStack stack, AbstractSpell spell, int spellLevel) {
-        var scrollStack = stack.copy();
+        ItemStack scrollStack = stack.copy();
         ISpellContainer.createScrollContainer(spell, spellLevel, scrollStack);
         return scrollStack;
-    }
-
-    private static boolean isIngredient(ItemStack itemStack) {
-        try {
-            return Minecraft.getInstance().level.potionBrewing().isIngredient(itemStack);
-        } catch (RuntimeException | LinkageError e) {
-            IronsSpellbooks.LOGGER.error("Failed to check if item is a potion reagent {}.", itemStack.toString(), e);
-            return false;
-        }
     }
 }

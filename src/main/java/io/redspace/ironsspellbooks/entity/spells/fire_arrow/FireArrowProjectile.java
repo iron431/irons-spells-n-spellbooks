@@ -18,13 +18,10 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.ClipContext;
-import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.level.ExplosionEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.NotNull;
 
@@ -64,7 +61,7 @@ public class FireArrowProjectile extends AbstractMagicProjectile {
             var x = Mth.lerp(f, d0, this.getX() + vec3.x);
             var y = Mth.lerp(f, d1, this.getY() + vec3.y) - .4;
             var z = Mth.lerp(f, d2, this.getZ() + vec3.z);
-            this.level.addParticle(ParticleHelper.FIRE, true, x - random.x, y + 0.5D - random.y, z - random.z, random.x * .5f, random.y * .5f, random.z * .5f);
+            this.level.addParticle(ParticleHelper.FIRE, true, false, x - random.x, y + 0.5D - random.y, z - random.z, random.x * .5f, random.y * .5f, random.z * .5f);
         }
     }
 
@@ -92,7 +89,7 @@ public class FireArrowProjectile extends AbstractMagicProjectile {
 
     @Override
     protected void onHit(@NotNull HitResult hitResult) {
-        if (!this.level.isClientSide) {
+        if (!this.level.isClientSide()) {
             float directDamage = this.damage;
             float explosionDamage = directDamage * .5f;
             UUID ignore = null;
@@ -114,26 +111,11 @@ public class FireArrowProjectile extends AbstractMagicProjectile {
                     DamageSources.applyDamage(entity, damage, SpellRegistry.FIRE_ARROW_SPELL.get().getDamageSource(this, getOwner()));
                 }
             }
-            if (ServerConfigs.SPELL_GREIFING.get()) {
-                Explosion explosion = new Explosion(
-                        level,
-                        null,
-                        null,
-                        null,
-                        this.getX(), this.getY(), this.getZ(),
-                        this.getExplosionRadius() / 2,
-                        true,
-                        Explosion.BlockInteraction.DESTROY,
-                        ParticleTypes.EXPLOSION,
-                        ParticleTypes.EXPLOSION_EMITTER,
-                        SoundEvents.GENERIC_EXPLODE);
-                if (!NeoForge.EVENT_BUS.post(new ExplosionEvent.Start(level, explosion)).isCanceled()) {
-                    explosion.explode();
-                    explosion.finalizeExplosion(false);
-                }
+            if (ServerConfigs.SPELL_GREIFING.get() && level instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+                serverLevel.explode(this, null, null, this.position(), this.getExplosionRadius() / 2, true, Level.ExplosionInteraction.BLOCK);
             }
             PacketDistributor.sendToPlayersTrackingEntity(this, new FieryExplosionParticlesPacket(hitResult.getLocation().subtract(getDeltaMovement().scale(0.25)), getExplosionRadius() * .7f));
-            playSound(SoundEvents.GENERIC_EXPLODE.value(), 4.0F, (1.0F + (this.level.random.nextFloat() - this.level.random.nextFloat()) * 0.2F) * 0.7F);
+            playSound(SoundEvents.GENERIC_EXPLODE.value(), 4.0F, (1.0F + (this.level.getRandom().nextFloat() - this.level.getRandom().nextFloat()) * 0.2F) * 0.7F);
             this.discardHelper(hitResult);
         }
     }

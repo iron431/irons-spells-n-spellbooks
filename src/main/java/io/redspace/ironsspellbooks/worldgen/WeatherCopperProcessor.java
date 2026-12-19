@@ -3,7 +3,6 @@ package io.redspace.ironsspellbooks.worldgen;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import io.redspace.ironsspellbooks.api.util.Utils;
-import io.redspace.ironsspellbooks.registries.StructureProcessorRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.LevelReader;
@@ -11,14 +10,13 @@ import net.minecraft.world.level.block.WeatheringCopper;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessor;
-import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessorType;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
 
-public class WeatherCopperProcessor extends StructureProcessor {
+public class WeatherCopperProcessor implements StructureProcessor {
 
     public static final MapCodec<WeatherCopperProcessor> CODEC = Codec.FLOAT.fieldOf("bias").xmap(WeatherCopperProcessor::new, obj -> obj.bias);
     float bias;
@@ -29,7 +27,7 @@ public class WeatherCopperProcessor extends StructureProcessor {
 
     @Nullable
     @Override
-    public StructureTemplate.StructureBlockInfo process(@Nonnull LevelReader level, @Nonnull BlockPos jigsawPiecePos, @Nonnull BlockPos jigsawPieceBottomCenterPos, @Nonnull StructureTemplate.StructureBlockInfo blockInfoLocal, @Nonnull StructureTemplate.StructureBlockInfo blockInfoGlobal, @Nonnull StructurePlaceSettings settings, @Nullable StructureTemplate template) {
+    public StructureTemplate.StructureBlockInfo processBlock(@Nonnull LevelReader level, @Nonnull BlockPos targetPosition, @Nonnull BlockPos referencePos, @Nonnull BlockPos templateRelativePos, @Nonnull StructureTemplate.StructureBlockInfo blockInfoGlobal, @Nonnull StructurePlaceSettings settings) {
         if (blockInfoGlobal.state().getBlock() instanceof WeatheringCopper copperBlock) {
             float f = Mth.lerp(Utils.random.nextFloat(), bias, 1);
             int weatherStage = (int) (f * 4);
@@ -50,9 +48,6 @@ public class WeatherCopperProcessor extends StructureProcessor {
         return blockInfoGlobal;
     }
 
-    @Nonnull
     @Override
-    protected StructureProcessorType<?> getType() {
-        return StructureProcessorRegistry.WEATHER_COPPER.get();
-    }
+    public MapCodec<? extends StructureProcessor> codec() { return CODEC; }
 }

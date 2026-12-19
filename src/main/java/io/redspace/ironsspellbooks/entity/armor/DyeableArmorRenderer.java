@@ -1,24 +1,21 @@
 package io.redspace.ironsspellbooks.entity.armor;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.item.Item;
-import software.bernie.geckolib.animatable.GeoItem;
-import software.bernie.geckolib.cache.object.GeoBone;
-import software.bernie.geckolib.model.GeoModel;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.component.DyedItemColor;
+import com.geckolib.animatable.GeoItem;
+import com.geckolib.model.GeoModel;
+import com.geckolib.renderer.GeoArmorRenderer;
 
+/** Uses the 26.3 render-state armor hook to apply the item's dye color. */
 public class DyeableArmorRenderer<T extends Item & GeoItem> extends GenericCustomArmorRenderer<T> {
     public DyeableArmorRenderer(GeoModel<T> model) {
         super(model);
     }
 
     @Override
-    public void renderCubesOfBone(PoseStack poseStack, GeoBone bone, VertexConsumer buffer, int packedLight, int packedOverlay, int color) {
-        color = 0xFFFFFFFF; // todo: default color?
-        if (bone.getName().startsWith("dye") && this.currentStack != null) {
-            color = Minecraft.getInstance().getItemColors().getColor(this.currentStack, 0) | 0xFF000000;
-        }
-        super.renderCubesOfBone(poseStack, bone, buffer, packedLight, packedOverlay, color);
+    public int getRenderColor(T animatable, GeoArmorRenderer.RenderData renderData, float partialTick) {
+        return renderData.itemStack().getOrDefault(DataComponents.DYED_COLOR, new DyedItemColor(DyedItemColor.LEATHER_COLOR)).rgb() | 0xFF000000;
     }
 }

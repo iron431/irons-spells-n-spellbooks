@@ -1,6 +1,7 @@
 package io.redspace.ironsspellbooks.entity.mobs.goals;
 
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -12,6 +13,7 @@ import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
 import java.util.EnumSet;
+import java.util.Comparator;
 import java.util.function.Predicate;
 
 public class AcquireTargetNearLocationGoal<T extends LivingEntity> extends TargetGoal {
@@ -30,7 +32,7 @@ public class AcquireTargetNearLocationGoal<T extends LivingEntity> extends Targe
         this.targetType = pTargetType;
         this.randomInterval = reducedTickDelay(pRandomInterval);
         this.setFlags(EnumSet.of(Goal.Flag.TARGET));
-        this.targetConditions = TargetingConditions.forCombat().range(this.getFollowDistance()).selector(pTargetPredicate);
+        this.targetConditions = TargetingConditions.forCombat().range(this.getFollowDistance()).selector((target, serverLevel) -> pTargetPredicate == null || pTargetPredicate.test(target));
         this.targetSearchPos = targetSearchPos;
     }
 
@@ -61,10 +63,16 @@ public class AcquireTargetNearLocationGoal<T extends LivingEntity> extends Targe
                 //irons_spellbooks.LOGGER.debug("AcquireTargetNearLocationGoal.findTarget.2 {}", potentialTarget.getName().getString());
                 return true;
             });
-            this.target = this.mob.level().getNearestEntity(entitiesOfClass, this.targetConditions, this.mob, this.mob.getX(), this.mob.getEyeY(), this.mob.getZ());
+            ServerLevel serverLevel = (ServerLevel) this.mob.level();
+            this.target = entitiesOfClass.stream()
+                    .filter(candidate -> this.targetConditions.test(serverLevel, this.mob, candidate))
+                    .min(Comparator.comparingDouble(this.mob::distanceToSqr))
+                    .orElse(null);
         } else {
             //irons_spellbooks.LOGGER.debug("AcquireTargetNearLocationGoal.findTarget.6");
-            this.target = this.mob.level().getNearestPlayer(this.targetConditions, this.mob, this.mob.getX(), this.mob.getEyeY(), this.mob.getZ());
+            ServerLevel serverLevel = (ServerLevel) this.mob.level();
+            this.target = this.mob.level().getNearestPlayer(this.mob.getX(), this.mob.getEyeY(), this.mob.getZ(), this.getFollowDistance(),
+                    candidate -> candidate instanceof Player player && this.targetConditions.test(serverLevel, this.mob, player));
         }
     }
 

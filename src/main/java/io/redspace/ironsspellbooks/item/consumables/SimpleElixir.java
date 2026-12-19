@@ -7,9 +7,11 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.item.alchemy.PotionContents;
 
 import java.util.List;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 public class SimpleElixir extends DrinkableItem {
@@ -43,11 +45,13 @@ public class SimpleElixir extends DrinkableItem {
     }
 
     @Override
-    public void appendHoverText(ItemStack pStack, TooltipContext context, List<Component> pTooltipComponents, TooltipFlag pIsAdvanced) {
+    public void appendHoverText(ItemStack pStack, TooltipContext context, TooltipDisplay display, Consumer<Component> tooltip, TooltipFlag pIsAdvanced) {
+        List<Component> tooltipLines = new java.util.ArrayList<>();
         Iterable<MobEffectInstance> iterable = List.of(this.getMobEffect());
-        PotionContents.addPotionTooltip(iterable, pTooltipComponents::add, 1f, context.tickRate());
+        PotionContents.addPotionTooltip(iterable, tooltipLines::add, 1f, context.tickRate());
         if (this.potionEffect.get().getEffect().value() instanceof CustomDescriptionMobEffect customDescriptionMobEffect) {
-            CustomDescriptionMobEffect.handleCustomPotionTooltip(pStack, pTooltipComponents, false, this.potionEffect.get(), customDescriptionMobEffect);
+            CustomDescriptionMobEffect.handleCustomPotionTooltip(pStack, tooltipLines, false, this.potionEffect.get(), customDescriptionMobEffect);
+            tooltipLines.forEach(tooltip);
         }
     }
 //

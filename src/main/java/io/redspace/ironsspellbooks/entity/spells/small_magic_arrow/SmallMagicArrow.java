@@ -1,5 +1,7 @@
 package io.redspace.ironsspellbooks.entity.spells.small_magic_arrow;
 
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
 import io.redspace.ironsspellbooks.damage.DamageSources;
 import io.redspace.ironsspellbooks.entity.spells.AbstractMagicProjectile;
@@ -87,12 +89,12 @@ public class SmallMagicArrow extends AbstractMagicProjectile {
 
     @Override
     protected void onHitEntity(@NotNull EntityHitResult entityHitResult) {
-        if (level.isClientSide)
+        if (level.isClientSide())
             return;
         Entity entity = entityHitResult.getEntity();
         boolean hit = DamageSources.applyDamage(entity, getDamage(), SpellRegistry.ARROW_VOLLEY_SPELL.get().getDamageSource(this, getOwner()));
         //TODO: add evasion and stuff. Also do this for all other projectiles?
-        boolean ignore = entity.getType() == EntityType.ENDERMAN;
+        boolean ignore = entity.getType() == net.minecraft.world.entity.EntityTypes.ENDERMAN;
         if (hit) {
             this.consumeEntityImpact(entityHitResult, true);
         } else {
@@ -103,15 +105,15 @@ public class SmallMagicArrow extends AbstractMagicProjectile {
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag tag) {
+    protected void addAdditionalSaveData(ValueOutput tag) {
         super.addAdditionalSaveData(tag);
         tag.putBoolean("inGround", this.inGround);
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag tag) {
+    protected void readAdditionalSaveData(ValueInput tag) {
         super.readAdditionalSaveData(tag);
-        this.inGround = tag.getBoolean("inGround");
+        this.inGround = tag.getBooleanOr("inGround", false);
     }
 
     @Override

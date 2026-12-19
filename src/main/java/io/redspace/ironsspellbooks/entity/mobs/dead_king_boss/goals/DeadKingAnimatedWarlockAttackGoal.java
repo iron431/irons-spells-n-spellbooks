@@ -8,6 +8,7 @@ import io.redspace.ironsspellbooks.network.SyncAnimationPacket;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.component.SwingAnimation;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
@@ -62,21 +63,23 @@ public class DeadKingAnimatedWarlockAttackGoal extends WarlockAttackGoal {
                     Vec3 slamPos = mob.position().add(mob.getForward().multiply(1, 0, 1).normalize().scale(2.5f));
                     Vec3 bbHalf = new Vec3(meleeRange, meleeRange, meleeRange).scale(.3);
                     float damage = (float) mob.getAttributeValue(Attributes.ATTACK_DAMAGE) * 1.5f;
-                    mob.level.getEntitiesOfClass(LivingEntity.class, new AABB(slamPos.subtract(bbHalf), slamPos.add(bbHalf))).forEach((entity) -> {
+                    mob.level().getEntitiesOfClass(LivingEntity.class, new AABB(slamPos.subtract(bbHalf), slamPos.add(bbHalf))).forEach((entity) -> {
                         if (entity.isPickable() && !DamageSources.isFriendlyFireBetween(mob, entity)) {
                             entity.hurt(mob.level().damageSources().mobAttack(mob), damage);
                             var impulse = (slamPos.subtract(entity.position()).add(0, 0.75, 0)).normalize().scale(Mth.lerp(entity.distanceToSqr(mob.position()) / (meleeRange * meleeRange), 2, .5));
                             entity.setDeltaMovement(entity.getDeltaMovement().add(impulse));
-                            entity.hurtMarked = true;
+                            entity.syncVelocity = true;
                             if (entity instanceof Player player && player.isBlocking()) {
-                                player.disableShield();
+                                net.minecraft.world.item.ItemStack activeShield = player.getUseItem();
+                                player.stopUsingItem();
+                                player.getCooldowns().addCooldown(activeShield, 100);
                             }
                         }
                     });
                 } else {
-                    if (distanceSquared <= meleeRange * meleeRange && Utils.hasLineOfSight(mob.level, mob, target, true)) {
-                        boolean flag = this.mob.doHurtTarget(target);
-                        target.invulnerableTime = 0;
+                    if (distanceSquared <= meleeRange * meleeRange && Utils.hasLineOfSight(mob.level(), mob, target, true)) {
+                        boolean flag = this.mob.doHurtTarget((net.minecraft.server.level.ServerLevel) this.mob.level(), target);
+                        target.setInvulnerableTime(0);
                         if (flag) {
                             if (currentAttack.data.isSingleHit() && ((mob.getRandom().nextFloat() < .75f) || target.isBlocking())) {
                                 //Attack again! combos!
@@ -110,7 +113,7 @@ public class DeadKingAnimatedWarlockAttackGoal extends WarlockAttackGoal {
 
     private DeadKingBoss.AttackType randomizeNextAttack(float distanceSquared) {
         return mob.getRandom().nextFloat() < .3f ? DeadKingBoss.AttackType.SLAM : DeadKingBoss.AttackType.DOUBLE_SWING;
-        //float chanceToSlam = Math.max(0.8f, .8f + .1f * mob.level.getEntities(mob, mob.getBoundingBox().expandTowards(mob.getForward().scale(2)).inflate(1), (e) -> !DamageSources.isFriendlyFireBetween(mob, e)).size());
+        //float chanceToSlam = Math.max(0.8f, .8f + .1f * mob.level().getEntities(mob, mob.getBoundingBox().expandTowards(mob.getForward().scale(2)).inflate(1), (e) -> !DamageSources.isFriendlyFireBetween(mob, e)).size());
         //return chanceToSlam < mob.getRandom().nextFloat() ? DeadKingBoss.AttackType.SLAM : DeadKingBoss.AttackType.DOUBLE_SWING;
     }
 
@@ -129,7 +132,7 @@ public class DeadKingAnimatedWarlockAttackGoal extends WarlockAttackGoal {
         //anim duration
         currentAttack = nextAttack;
         if (currentAttack != null) {
-            this.mob.swing(InteractionHand.MAIN_HAND);
+            this.mob.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT);
             meleeAnimTimer = currentAttack.data.lengthInTicks;
             PacketDistributor.sendToPlayersTrackingEntity(deadKing, new SyncAnimationPacket<>(currentAttack.toString(), deadKing));
         }
@@ -140,11 +143,44 @@ public class DeadKingAnimatedWarlockAttackGoal extends WarlockAttackGoal {
         mob.getLookControl().setLookAt(target);
 
         var meleeRange = meleeRange();
+
+        // In the final phase, hold a close combat orbit around the target instead
+        // of flying directly into its position. The low hover height and short
+        // horizontal spacing keep the boss within practical sword range.
+        if (deadKing.isPhase(DeadKingBoss.Phases.FinalPhase) && !target.isDeadOrDying()) {
+            double dx = mob.getX() - target.getX();
+            double dz = mob.getZ() - target.getZ();
+            double horizontalDistance = Math.sqrt(dx * dx + dz * dz);
+            double desiredY = target.getY() + 1.25D;
+            double verticalDifference = desiredY - mob.getY();
+
+            if (horizontalDistance > 3.0D || horizontalDistance < 1.65D
+                    || Math.abs(verticalDifference) > 1.75D) {
+                double awayX;
+                double awayZ;
+                if (horizontalDistance > 1.0E-5D) {
+                    awayX = dx / horizontalDistance;
+                    awayZ = dz / horizontalDistance;
+                } else {
+                    Vec3 away = mob.getForward().scale(-1.0D);
+                    double awayLength = Math.sqrt(away.x * away.x + away.z * away.z);
+                    awayX = awayLength > 1.0E-5D ? away.x / awayLength : 1.0D;
+                    awayZ = awayLength > 1.0E-5D ? away.z / awayLength : 0.0D;
+                }
+
+                mob.getMoveControl().setWantedPosition(
+                        target.getX() + awayX * 2.25D,
+                        desiredY,
+                        target.getZ() + awayZ * 2.25D,
+                        this.speedModifier);
+                return;
+            }
+        }
         if (target.isDeadOrDying()) {
             this.mob.getNavigation().stop();
         } else if (distanceSquared > meleeRange * meleeRange) {
             if (deadKing.isPhase(DeadKingBoss.Phases.FinalPhase)) {
-                this.mob.getMoveControl().setWantedPosition(this.target.position().x, this.target.position().y, this.target.position().z, this.speedModifier);
+                this.mob.getMoveControl().setWantedPosition(this.target.position().x, this.target.position().y + 2.0D, this.target.position().z, this.speedModifier);
             } else {
                 this.mob.getNavigation().moveTo(this.target, this.speedModifier * 1.3f);
             }

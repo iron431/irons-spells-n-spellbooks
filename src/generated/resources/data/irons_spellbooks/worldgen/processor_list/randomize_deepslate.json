@@ -13,8 +13,8 @@
             "predicate_type": "minecraft:always_true"
           },
           "output_state": {
-            "Name": "minecraft:deepslate_redstone_ore",
-            "Properties": {
+            "id": "minecraft:deepslate_redstone_ore",
+            "properties": {
               "lit": "false"
             }
           }

@@ -1,15 +1,13 @@
 package io.redspace.ironsspellbooks.jei;
 
-import io.redspace.ironsspellbooks.recipe_types.NoAdditionSmithingTransformRecipe;
 import mezz.jei.api.recipe.vanilla.IJeiAnvilRecipe;
 import mezz.jei.api.recipe.vanilla.IVanillaRecipeFactory;
-import net.minecraft.client.Minecraft;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.RecipeHolder;
-import net.minecraft.world.item.crafting.RecipeType;
-import net.minecraft.world.item.crafting.SmithingRecipe;
+import net.minecraft.world.item.enchantment.Repairable;
 
-import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Stream;
 
@@ -22,50 +20,48 @@ public class VanillaAnvilRecipeMaker {
         ).toList();
     }
 
-    static List<RecipeHolder<SmithingRecipe>> getCustomSmithingRecipes(IVanillaRecipeFactory vanillaRecipeFactory, JeiPlugin.ItemFinder itemFinder) {
-        if (Minecraft.getInstance().level == null) {
+    private static List<ItemStack> getRepairMaterials(Item item) {
+        Repairable repairable = item.components().get(DataComponents.REPAIRABLE);
+        if (repairable == null) {
             return List.of();
         }
-        return Minecraft.getInstance().level.getRecipeManager()
-                .getAllRecipesFor(RecipeType.SMITHING).stream()
-                .filter(holder -> holder.value() instanceof NoAdditionSmithingTransformRecipe).toList();
+        return repairable.items().stream().map(holder -> holder.value().getDefaultInstance()).toList();
     }
 
     static Stream<IJeiAnvilRecipe> getItemRepairRecipes(IVanillaRecipeFactory vanillaRecipeFactory, JeiPlugin.ItemFinder itemFinder) {
         return itemFinder.ironsTieredItems.stream()
-                .mapMulti((item, consumer) -> {
-                    ItemStack damagedThreeQuarters = new ItemStack(item);
-                    damagedThreeQuarters.setDamageValue(damagedThreeQuarters.getMaxDamage() * 3 / 4);
-                    ItemStack damagedHalf = new ItemStack(item);
-                    damagedHalf.setDamageValue(damagedHalf.getMaxDamage() / 2);
-
-                    IJeiAnvilRecipe repairWithSame = vanillaRecipeFactory.createAnvilRecipe(List.of(damagedThreeQuarters), List.of(damagedThreeQuarters), List.of(damagedHalf));
-                    consumer.accept(repairWithSame);
-
-                    List<ItemStack> repairMaterials = Arrays.stream(item.getTier().getRepairIngredient().getItems()).toList();
-                    ItemStack damagedFully = new ItemStack(item);
-                    damagedFully.setDamageValue(damagedFully.getMaxDamage());
-                    IJeiAnvilRecipe repairWithMaterial = vanillaRecipeFactory.createAnvilRecipe(List.of(damagedFully), repairMaterials, List.of(damagedThreeQuarters));
-                    consumer.accept(repairWithMaterial);
-                });
+                .flatMap(item -> createRepairRecipes(vanillaRecipeFactory, item));
     }
 
     static Stream<IJeiAnvilRecipe> getArmorRepairRecipes(IVanillaRecipeFactory vanillaRecipeFactory, JeiPlugin.ItemFinder itemFinder) {
         return itemFinder.ironsArmorItems.stream()
-                .mapMulti((item, consumer) -> {
-                    ItemStack damagedThreeQuarters = new ItemStack(item);
-                    damagedThreeQuarters.setDamageValue(damagedThreeQuarters.getMaxDamage() * 3 / 4);
-                    ItemStack damagedHalf = new ItemStack(item);
-                    damagedHalf.setDamageValue(damagedHalf.getMaxDamage() / 2);
+                .flatMap(item -> createRepairRecipes(vanillaRecipeFactory, item));
+    }
 
-                    IJeiAnvilRecipe repairWithSame = vanillaRecipeFactory.createAnvilRecipe(List.of(damagedThreeQuarters), List.of(damagedThreeQuarters), List.of(damagedHalf));
-                    consumer.accept(repairWithSame);
+    private static Stream<IJeiAnvilRecipe> createRepairRecipes(IVanillaRecipeFactory vanillaRecipeFactory, Item item) {
+        ItemStack damagedThreeQuarters = new ItemStack(item);
+        if (!damagedThreeQuarters.isDamageableItem()) {
+            return Stream.empty();
+        }
+        damagedThreeQuarters.setDamageValue(damagedThreeQuarters.getMaxDamage() * 3 / 4);
+        ItemStack damagedHalf = new ItemStack(item);
+        damagedHalf.setDamageValue(damagedHalf.getMaxDamage() / 2);
 
-                    List<ItemStack> repairMaterials = Arrays.stream(item.getMaterial().value().repairIngredient().get().getItems()).toList();
-                    ItemStack damagedFully = new ItemStack(item);
-                    damagedFully.setDamageValue(damagedFully.getMaxDamage());
-                    IJeiAnvilRecipe repairWithMaterial = vanillaRecipeFactory.createAnvilRecipe(List.of(damagedFully), repairMaterials, List.of(damagedThreeQuarters));
-                    consumer.accept(repairWithMaterial);
-                });
+        var itemId = BuiltInRegistries.ITEM.getKey(item);
+        IJeiAnvilRecipe repairWithSame = vanillaRecipeFactory.createAnvilRecipe(
+                List.of(damagedThreeQuarters), List.of(damagedThreeQuarters), List.of(damagedHalf),
+                itemId.withPrefix("anvil_repair/same/"));
+
+        List<ItemStack> repairMaterials = getRepairMaterials(item);
+        if (repairMaterials.isEmpty()) {
+            return Stream.of(repairWithSame);
+        }
+
+        ItemStack damagedFully = new ItemStack(item);
+        damagedFully.setDamageValue(damagedFully.getMaxDamage());
+        IJeiAnvilRecipe repairWithMaterial = vanillaRecipeFactory.createAnvilRecipe(
+                List.of(damagedFully), repairMaterials, List.of(damagedThreeQuarters),
+                itemId.withPrefix("anvil_repair/material/"));
+        return Stream.of(repairWithSame, repairWithMaterial);
     }
 }

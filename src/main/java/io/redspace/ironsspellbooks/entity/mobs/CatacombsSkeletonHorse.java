@@ -7,7 +7,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.animal.horse.SkeletonHorse;
+import net.minecraft.world.entity.animal.equine.SkeletonHorse;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -17,14 +17,14 @@ import net.minecraft.world.level.Level;
  */
 public class CatacombsSkeletonHorse extends SkeletonHorse {
     public CatacombsSkeletonHorse(EntityType<? extends SkeletonHorse> pEntityType, Level level) {
-        super(EntityType.SKELETON_HORSE, level);
+        super(net.minecraft.world.entity.EntityTypes.SKELETON_HORSE, level);
         this.setTamed(true);
-        NecromancerEntity necromancer = EntityRegistry.NECROMANCER.get().create(level);
+        NecromancerEntity necromancer = EntityRegistry.NECROMANCER.get().create(level, net.minecraft.world.entity.EntitySpawnReason.MOB_SUMMONED);
         if (necromancer != null) {
             necromancer.setPersistenceRequired();
             necromancer.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.CHAINMAIL_CHESTPLATE));
             necromancer.setItemSlot(EquipmentSlot.HEAD, new ItemStack(ItemRegistry.TARNISHED_CROWN.get()));
-            necromancer.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, Integer.MAX_VALUE, 1));
+            necromancer.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, Integer.MAX_VALUE, 1));
             necromancer.startRiding(this);
         }
     }

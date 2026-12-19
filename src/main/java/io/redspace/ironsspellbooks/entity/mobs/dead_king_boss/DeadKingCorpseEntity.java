@@ -20,12 +20,16 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import software.bernie.geckolib.animation.*;
+import com.geckolib.animation.*;
+import com.geckolib.animation.state.AnimationTest;
+import com.geckolib.animation.object.PlayState;
+import com.geckolib.animatable.manager.AnimatableManager;
 
 public class DeadKingCorpseEntity extends AbstractSpellCastingMob {
     DeadKingAmbienceSoundManager ambienceSoundManager;
@@ -50,16 +54,11 @@ public class DeadKingCorpseEntity extends AbstractSpellCastingMob {
     }
 
     @Override
-    public boolean canBeCollidedWith() {
+    public boolean canBeCollidedWith(Entity other) {
         return true;
     }
 
-    @Override
-    protected boolean shouldDespawnInPeaceful() {
-        return false;
-    }
-
-    @Override
+@Override
     public boolean isPersistenceRequired() {
         return true;
     }
@@ -70,10 +69,10 @@ public class DeadKingCorpseEntity extends AbstractSpellCastingMob {
         this.setHealth(this.getMaxHealth());
         if (triggered()) {
             ++currentAnimTime;
-            if (!level().isClientSide) {
+            if (!level().isClientSide()) {
                 if (currentAnimTime > animLength) {
                     DeadKingBoss boss = new DeadKingBoss(level());
-                    boss.moveTo(this.position().add(0, 1, 0));
+                    boss.setPos(this.position().add(0, 1, 0));
                     float f = this.getYRot();
                     boss.setYRot(f);
                     boss.yRotO = f;
@@ -82,7 +81,8 @@ public class DeadKingCorpseEntity extends AbstractSpellCastingMob {
                     boss.yBodyRot = f;
                     boss.yBodyRotO = f;
                     boss.setSpawnPos(boss.position());
-                    boss.finalizeSpawn((ServerLevel) level(), level().getCurrentDifficultyAt(boss.getOnPos()), MobSpawnType.TRIGGERED, null);
+                    ServerLevel serverLevel = (ServerLevel) level();
+                    boss.finalizeSpawn(serverLevel, serverLevel.getCurrentDifficultyAt(boss.getOnPos()), EntitySpawnReason.TRIGGERED, null);
                     boss.setPersistenceRequired();
                     level.addFreshEntity(boss);
                     MagicManager.spawnParticles(level(), ParticleTypes.SCULK_SOUL, position().x, position().y + 2.5, position().z, 80, .2, .2, .2, .25, true);
@@ -92,7 +92,7 @@ public class DeadKingCorpseEntity extends AbstractSpellCastingMob {
             } else {
                 resurrectParticles();
             }
-        } else if (level.isClientSide) {
+        } else if (level.isClientSide()) {
             //Ambience sound handling
             if (tickCount % 40 == 0) {
                 MinecraftInstanceHelper.ifPlayerPresent(player -> {
@@ -131,7 +131,7 @@ public class DeadKingCorpseEntity extends AbstractSpellCastingMob {
     }
 
     @Override
-    public boolean hurt(DamageSource pSource, float pAmount) {
+    public boolean hurtServer(ServerLevel serverLevel, DamageSource pSource, float pAmount) {
         if (pSource.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             discard();
             return true;
@@ -148,7 +148,7 @@ public class DeadKingCorpseEntity extends AbstractSpellCastingMob {
     protected InteractionResult mobInteract(Player pPlayer, InteractionHand pHand) {
         if (!triggered()) {
             trigger();
-            return InteractionResult.sidedSuccess(level().isClientSide);
+            return (level().isClientSide() ? InteractionResult.SUCCESS : InteractionResult.SUCCESS_SERVER);
         }
         return super.mobInteract(pPlayer, pHand);
     }
@@ -182,14 +182,14 @@ public class DeadKingCorpseEntity extends AbstractSpellCastingMob {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllerRegistrar) {
-        controllerRegistrar.add(new AnimationController(this, "idle", 0, this::idlePredicate));
+        controllerRegistrar.add(new AnimationController<>("idle", this::idlePredicate));
     }
 
-    private PlayState idlePredicate(AnimationState event) {
+    private PlayState idlePredicate(AnimationTest event) {
         if (triggered()) {
-            event.getController().setAnimation(rise);
+            event.controller().setAnimation(rise);
         } else {
-            event.getController().setAnimation(idle);
+            event.controller().setAnimation(idle);
         }
         return PlayState.CONTINUE;
     }

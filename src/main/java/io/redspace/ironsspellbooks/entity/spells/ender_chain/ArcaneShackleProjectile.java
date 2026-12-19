@@ -106,7 +106,7 @@ public class ArcaneShackleProjectile extends AbstractMagicProjectile {
         } else {
             victim = null;
         }
-        if (!level.isClientSide && victim != null) {
+        if (!level.isClientSide() && victim != null) {
             spawnChainsOnEntity(victim);
         }
         consumeEntityImpact(result, true);
@@ -115,7 +115,7 @@ public class ArcaneShackleProjectile extends AbstractMagicProjectile {
     @Override
     protected void onHitBlock(@NotNull BlockHitResult result) {
         super.onHitBlock(result);
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             Vec3 impactPos = result.getLocation();
             spawnChainsFromBlock(impactPos);
         }
@@ -131,7 +131,7 @@ public class ArcaneShackleProjectile extends AbstractMagicProjectile {
             float angle = theta * i + Mth.TWO_PI / 4 - getYRot() * Mth.DEG_TO_RAD;
             float radius = lashRadius * 0.5f + victim.getBbWidth() * .4f;
             Vec3 direction = new Vec3(Mth.cos(angle) * radius, 0, Mth.sin(angle) * radius);
-            Vec3 worldPos = Utils.moveToRelativeGroundLevel(victim.level, origin.add(direction), 2);
+            Vec3 worldPos = Utils.moveToRelativeGroundLevel(victim.level(), origin.add(direction), 2);
             if (level.noCollision(AABB.ofSize(worldPos, 0.5, 0.5, 0.5))) {
                 Vec3 random = Utils.getRandomVec3(2);
                 random = random.subtract(direction.scale(direction.normalize().dot(random.normalize())));
@@ -156,7 +156,7 @@ public class ArcaneShackleProjectile extends AbstractMagicProjectile {
     }
 
     private void spawnChain(LivingEntity victim, Vec3 anchor) {
-        anchor = Utils.raycastForBlock(victim.level, this.position(), anchor, ClipContext.Fluid.ANY).getLocation();
+        anchor = Utils.raycastForBlock(victim.level(), this.position(), anchor, ClipContext.Fluid.ANY).getLocation();
         EnderChain chain = new EnderChain(level, getOwner(), victim, anchor);
         chain.setHealth(chainHealth);
         chain.setLifetime(chainLifetime);

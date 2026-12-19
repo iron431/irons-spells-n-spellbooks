@@ -10,7 +10,7 @@ import io.redspace.ironsspellbooks.entity.spells.scapegoat.ScapegoatEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.ClipContext;
@@ -20,7 +20,7 @@ import net.minecraft.world.phys.Vec3;
 import java.util.List;
 
 public class ScapegoatSpell extends AbstractSpell {
-    private final ResourceLocation spellId = ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "scapegoat");
+    private final Identifier spellId = Identifier.fromNamespaceAndPath(IronsSpellbooks.MODID, "scapegoat");
 
     @Override
     public List<MutableComponent> getUniqueInfo(int spellLevel, LivingEntity caster) {
@@ -56,7 +56,7 @@ public class ScapegoatSpell extends AbstractSpell {
     }
 
     @Override
-    public ResourceLocation getSpellResource() {
+    public Identifier getSpellResource() {
         return spellId;
     }
 
@@ -75,13 +75,13 @@ public class ScapegoatSpell extends AbstractSpell {
         goat.yHeadRot = y;
         goat.yHeadRotO = y;
         //todo: clip?
-        goat.moveTo(entity.getEyePosition().add(entity.getForward().scale(2)));
+        goat.setPos(entity.getEyePosition().add(entity.getForward().scale(2)));
         goat.getAttributes().getInstance(Attributes.MAX_HEALTH).setBaseValue(getGoatHealth(spellLevel, entity));
         goat.setHealth(goat.getMaxHealth());
         goat.poofParticles(20, 1f);
         // todo: expose to tootip/power scaling?
         goat.setDurationRemaining(20 * 15);
-        goat.invulnerableTime = 60;
+        goat.setInvulnerableTime(60);
         world.addFreshEntity(goat);
         Utils.performTaunt(goat, 12f, Utils.tauntPredicate(entity));
     }

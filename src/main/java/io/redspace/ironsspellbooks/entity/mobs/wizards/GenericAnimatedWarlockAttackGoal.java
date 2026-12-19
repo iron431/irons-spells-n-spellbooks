@@ -10,6 +10,7 @@ import io.redspace.ironsspellbooks.network.SyncAnimationPacket;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.component.SwingAnimation;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.phys.Vec3;
@@ -109,14 +110,18 @@ public class GenericAnimatedWarlockAttackGoal<T extends PathfinderMob & IAnimate
         // if this is an area attack, collect all nearby like-entities, and evaluate a dot product to determine if our area cone can hit them
         var targets = currentAttack.areaAttackThreshold.isEmpty() ?
                 List.of(target) :
-                mob.level.getEntitiesOfClass(target.getClass(), mob.getBoundingBox().inflate(spellcastingRange),
+                mob.level().getEntitiesOfClass(target.getClass(), mob.getBoundingBox().inflate(spellcastingRange),
                         (entity -> forward.dot(entity.position().subtract(mob.position()).normalize()) >= currentAttack.areaAttackThreshold.get())
                 );
         for (LivingEntity target : targets) {
-            if (target.distanceToSqr(mob) <= meleeRange * meleeRange && Utils.hasLineOfSight(mob.level, mob, target, true)) {
+            if (target.distanceToSqr(mob) <= meleeRange * meleeRange && hasAttackLineOfSight(target)) {
                 handleDamaging(target, attackKeyframe);
             }
         }
+    }
+
+    protected boolean hasAttackLineOfSight(LivingEntity target) {
+        return Utils.hasLineOfSight(mob.level(), mob, target, true);
     }
 
     protected void doLunge(Vec3 vector, float meleeRange) {
@@ -124,8 +129,8 @@ public class GenericAnimatedWarlockAttackGoal<T extends PathfinderMob & IAnimate
     }
 
     protected boolean handleDamaging(LivingEntity target, AttackKeyframe attackData) {
-        boolean flag = this.mob.doHurtTarget(target);
-        target.invulnerableTime = 0;
+        boolean flag = this.mob.doHurtTarget((net.minecraft.server.level.ServerLevel) this.mob.level(), target);
+        target.setInvulnerableTime(0);
         float f = -Utils.getAngle(mob.getX(), mob.getZ(), target.getX(), target.getZ()) - Mth.HALF_PI;
         if (flag) {
             playImpactSound();
@@ -170,7 +175,7 @@ public class GenericAnimatedWarlockAttackGoal<T extends PathfinderMob & IAnimate
         //anim duration
         currentAttack = nextAttack;
         if (currentAttack != null) {
-            this.mob.swing(InteractionHand.MAIN_HAND);
+            this.mob.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT);
             meleeAnimTimer = currentAttack.lengthInTicks;
             PacketDistributor.sendToPlayersTrackingEntity(mob, new SyncAnimationPacket<>(currentAttack.animationId, mob));
         }

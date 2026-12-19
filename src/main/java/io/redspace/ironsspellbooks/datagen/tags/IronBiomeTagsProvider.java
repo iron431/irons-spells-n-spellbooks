@@ -5,7 +5,7 @@ import io.redspace.ironsspellbooks.util.ModTags;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.PackOutput;
 import net.minecraft.data.tags.BiomeTagsProvider;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.world.level.biome.Biomes;
 import net.neoforged.neoforge.common.Tags;
@@ -79,8 +79,8 @@ public class IronBiomeTagsProvider extends BiomeTagsProvider {
                 Biomes.ICE_SPIKES,
                 Biomes.FROZEN_PEAKS
             )
-            .addOptional(ResourceLocation.fromNamespaceAndPath("terralith", "frozen_cliffs"))
-            .addOptional(ResourceLocation.fromNamespaceAndPath("terralith", "glacial_chasm"));
+            .addOptional(Identifier.fromNamespaceAndPath("terralith", "frozen_cliffs"))
+            .addOptional(Identifier.fromNamespaceAndPath("terralith", "glacial_chasm"));
 
         tag(ModTags.HAS_STRUCTURE_MANGROVE_HUT).addTag(Tags.Biomes.IS_SWAMP);
 

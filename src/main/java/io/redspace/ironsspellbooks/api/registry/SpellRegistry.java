@@ -14,8 +14,9 @@ import io.redspace.ironsspellbooks.spells.ice.*;
 import io.redspace.ironsspellbooks.spells.lightning.*;
 import io.redspace.ironsspellbooks.spells.nature.*;
 import net.minecraft.core.Registry;
+import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NewRegistryEvent;
@@ -28,7 +29,7 @@ import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 public class SpellRegistry {
-    public static final ResourceKey<Registry<AbstractSpell>> SPELL_REGISTRY_KEY = ResourceKey.createRegistryKey(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "spells"));
+    public static final ResourceKey<Registry<AbstractSpell>> SPELL_REGISTRY_KEY = ResourceKey.createRegistryKey(Identifier.fromNamespaceAndPath(IronsSpellbooks.MODID, "spells"));
     private static final DeferredRegister<AbstractSpell> SPELLS = DeferredRegister.create(SPELL_REGISTRY_KEY, IronsSpellbooks.MODID);
 
     //public static final Supplier<IForgeRegistry<AbstractSpell>> REGISTRY = SPELLS.makeRegistry(() -> new RegistryBuilder<AbstractSpell>().disableSaving().disableOverrides());
@@ -55,7 +56,7 @@ public class SpellRegistry {
     }
 
     public static AbstractSpell getSpell(String spellId) {
-        return getSpell(ResourceLocation.parse(spellId));
+        return getSpell(Identifier.parse(spellId));
     }
 
     public static List<AbstractSpell> getEnabledSpells() {
@@ -71,8 +72,8 @@ public class SpellRegistry {
                 .filter(spell -> spell.getSchoolType() == school).collect(Collectors.toList()));
     }
 
-    public static AbstractSpell getSpell(ResourceLocation resourceLocation) {
-        var spell = REGISTRY.get(resourceLocation);
+    public static AbstractSpell getSpell(Identifier resourceLocation) {
+        var spell = REGISTRY.get(resourceLocation).map(Holder::value).orElse(null);
         if (spell == null) {
             return noneSpell;
         }

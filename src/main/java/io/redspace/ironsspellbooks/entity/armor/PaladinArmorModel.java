@@ -2,27 +2,27 @@ package io.redspace.ironsspellbooks.entity.armor;
 
 import io.redspace.ironsspellbooks.IronsSpellbooks;
 import io.redspace.ironsspellbooks.item.armor.PaladinArmorItem;
-import net.minecraft.resources.ResourceLocation;
-import software.bernie.geckolib.model.DefaultedItemGeoModel;
+import net.minecraft.resources.Identifier;
+import com.geckolib.model.DefaultedItemGeoModel;
 
 public class PaladinArmorModel extends DefaultedItemGeoModel<PaladinArmorItem> {
 
     public PaladinArmorModel() {
-        super(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, ""));
+        super(Identifier.fromNamespaceAndPath(IronsSpellbooks.MODID, ""));
     }
 
     @Override
-    public ResourceLocation getModelResource(PaladinArmorItem object) {
-        return ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "geo/paladin_chestplate.geo.json");
+    public Identifier getModelResource(com.geckolib.renderer.base.GeoRenderState state) {
+        return Identifier.fromNamespaceAndPath(IronsSpellbooks.MODID, "geo/paladin_chestplate");
     }
 
     @Override
-    public ResourceLocation getTextureResource(PaladinArmorItem object) {
-        return ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "textures/models/armor/paladin_chestplate.png");
+    public Identifier getTextureResource(com.geckolib.renderer.base.GeoRenderState state) {
+        return Identifier.fromNamespaceAndPath(IronsSpellbooks.MODID, "textures/models/armor/paladin_chestplate.png");
     }
 
     @Override
-    public ResourceLocation getAnimationResource(PaladinArmorItem animatable) {
-        return ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "animations/wizard_armor_animation.json");
+    public Identifier getAnimationResource(PaladinArmorItem animatable) {
+        return Identifier.fromNamespaceAndPath(IronsSpellbooks.MODID, "wizard_armor_animation");
     }
 }

@@ -12,11 +12,11 @@ import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
 import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
-import mezz.jei.api.recipe.RecipeType;
+import mezz.jei.api.recipe.types.IRecipeType;
 import mezz.jei.api.recipe.category.IRecipeCategory;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.fluids.FluidStack;
@@ -27,7 +27,7 @@ import java.util.List;
 import java.util.Optional;
 
 public class AlchemistCauldronRecipeCategory implements IRecipeCategory<AlchemistCauldronJeiRecipe> {
-    public static final RecipeType<AlchemistCauldronJeiRecipe> ALCHEMIST_CAULDRON_RECIPE_TYPE = RecipeType.create(IronsSpellbooks.MODID, "alchemist_cauldron", AlchemistCauldronJeiRecipe.class);
+    public static final IRecipeType<AlchemistCauldronJeiRecipe> ALCHEMIST_CAULDRON_RECIPE_TYPE = IRecipeType.create(IronsSpellbooks.MODID, "alchemist_cauldron", AlchemistCauldronJeiRecipe.class);
 
     private final IDrawable background;
     private final IDrawable cauldron_block_icon;
@@ -45,7 +45,7 @@ public class AlchemistCauldronRecipeCategory implements IRecipeCategory<Alchemis
     }
 
     @Override
-    public RecipeType<AlchemistCauldronJeiRecipe> getRecipeType() {
+    public IRecipeType<AlchemistCauldronJeiRecipe> getRecipeType() {
         return ALCHEMIST_CAULDRON_RECIPE_TYPE;
     }
 
@@ -55,8 +55,13 @@ public class AlchemistCauldronRecipeCategory implements IRecipeCategory<Alchemis
     }
 
     @Override
-    public IDrawable getBackground() {
-        return background;
+    public int getWidth() {
+        return background.getWidth();
+    }
+
+    @Override
+    public int getHeight() {
+        return background.getHeight();
     }
 
     @Override
@@ -68,7 +73,7 @@ public class AlchemistCauldronRecipeCategory implements IRecipeCategory<Alchemis
     public void setRecipe(IRecipeLayoutBuilder builder, AlchemistCauldronJeiRecipe recipe, IFocusGroup focuses) {
         int fluidRenderHeight = 16;
         IRecipeSlotBuilder itemInput = builder.addSlot(RecipeIngredientRole.INPUT, 1, 1)
-                .addItemStacks(Arrays.stream(recipe.itemIn().getItems()).toList())
+                .addItemStacks(recipe.itemInputs())
                 .setSlotName(inputSlotName);
 
         IRecipeSlotBuilder fluidInput = builder.addSlot(RecipeIngredientRole.INPUT, 54, 1 + 16 - fluidRenderHeight)
@@ -102,17 +107,18 @@ public class AlchemistCauldronRecipeCategory implements IRecipeCategory<Alchemis
 
 
     @Override
-    public void draw(@NotNull AlchemistCauldronJeiRecipe recipe, IRecipeSlotsView recipeSlotsView, @NotNull GuiGraphics guiHelper, double mouseX, double mouseY) {
+    public void draw(@NotNull AlchemistCauldronJeiRecipe recipe, IRecipeSlotsView recipeSlotsView, @NotNull GuiGraphicsExtractor guiHelper, double mouseX, double mouseY) {
+        background.draw(guiHelper, 0, 0);
         Optional<ItemStack> leftStack = recipeSlotsView.findSlotByName(inputSlotName)
                 .flatMap(IRecipeSlotView::getDisplayedItemStack);
 
-        guiHelper.pose().pushPose();
+        guiHelper.pose().pushMatrix();
         {
-            guiHelper.pose().translate((getWidth() / 2) - 8 * 1.4f, (getHeight() / 2) - 2, 0);
-            guiHelper.pose().scale(1.4f, 1.4f, 1.4f);
+            guiHelper.pose().translate((getWidth() / 2) - 8 * 1.4f, (getHeight() / 2) - 2);
+            guiHelper.pose().scale(1.4f, 1.4f);
             cauldron_block_icon.draw(guiHelper);
         }
-        guiHelper.pose().popPose();
+        guiHelper.pose().popMatrix();
 
         if (leftStack.isPresent() && leftStack.get().is(ItemRegistry.SCROLL.get())) {
             var inputText = String.format("%s%%", (int) (ServerConfigs.SCROLL_RECYCLE_CHANCE.get() * 100));
@@ -120,7 +126,7 @@ public class AlchemistCauldronRecipeCategory implements IRecipeCategory<Alchemis
             var font = Minecraft.getInstance().font;
             int y = (getHeight() / 2);
             int x = (getWidth() - font.width(inputText)) * 3 / 4;
-            guiHelper.drawString(font, inputText, x, y, Math.min(ServerConfigs.SCROLL_RECYCLE_CHANCE.get(), 1d) == 1d ? ChatFormatting.GREEN.getColor() : ChatFormatting.RED.getColor());
+            guiHelper.text(font, inputText, x, y, Math.min(ServerConfigs.SCROLL_RECYCLE_CHANCE.get(), 1d) == 1d ? 0x55FF55 : 0xFF5555);
         }
     }
 }

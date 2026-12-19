@@ -11,7 +11,7 @@ import io.redspace.ironsspellbooks.spells.ender.EchoingStrikesSpell;
 import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -56,9 +56,9 @@ public class EchoingStrikesEffect extends MagicMobEffect {
             var percent = getDamageModifier(effect.getAmplifier(), attacker);
             var target = event.getEntity();
             if (damageSource.isDirect()) {
-                createEchoingSword(attacker, level, target, event.getNewDamage() * percent);
+                createEchoingSword(attacker, level, target, event.getInflictedDamage() * percent);
             } else {
-                createEchoingArrow(attacker, level, target, event.getNewDamage() * percent);
+                createEchoingArrow(attacker, level, target, event.getInflictedDamage() * percent);
             }
 
             data.decrementHit();
@@ -76,23 +76,23 @@ public class EchoingStrikesEffect extends MagicMobEffect {
         Vec3 spawnPos = arrowPos
                 .add(right.scale((1 + level.getRandom().nextFloat() * 4) * (level.getRandom().nextBoolean() ? 1 : -1)))
                 .add(0, (level.getRandom().nextFloat() - 0.25) * 6, 0);
-        arrow.moveTo(spawnPos);
+        arrow.setPos(spawnPos);
         arrow.setHomingTarget(target);
         arrow.setDamage(damage);
         arrow.setOwner(attacker);
-        attacker.level.addFreshEntity(arrow);
+        attacker.level().addFreshEntity(arrow);
     }
 
     private static void createEchoingSword(LivingEntity attacker, Level level, LivingEntity target, float damage) {
         EchoingSword echo = new EchoingSword(EntityRegistry.ECHOING_SWORD.get(), level);
         // todo: real spawn logic
-        echo.moveTo(target.getBoundingBox().getCenter().add(new Vec3(2.5, 0, 0).yRot(level.getRandom().nextFloat() * Mth.TWO_PI)).add(Utils.getRandomVec3(1.75)));
+        echo.setPos(target.getBoundingBox().getCenter().add(new Vec3(2.5, 0, 0).yRot(level.getRandom().nextFloat() * Mth.TWO_PI)).add(Utils.getRandomVec3(1.75)));
         echo.setHomingTarget(target);
         echo.moveAndRotateTowards(target.getBoundingBox().getCenter());
         echo.setExplosionRadius(EchoingStrikesSpell.radius);
         echo.setDamage(damage);
         echo.setOwner(attacker);
-        attacker.level.addFreshEntity(echo);
+        attacker.level().addFreshEntity(echo);
     }
 
     public static float getDamageModifier(int effectAmplifier, @Nullable LivingEntity caster) {

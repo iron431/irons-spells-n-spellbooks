@@ -1,5 +1,7 @@
 package io.redspace.ironsspellbooks.entity.spells;
 
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.world.damagesource.DamageSource;
@@ -26,7 +28,7 @@ public class ShieldPart extends PartEntity<AbstractShieldEntity> {
     }
 
     @Override
-    public boolean canBeCollidedWith() {
+    public boolean canBeCollidedWith(Entity entity) {
         return hasCollision;
     }
 
@@ -36,12 +38,10 @@ public class ShieldPart extends PartEntity<AbstractShieldEntity> {
     }
 
     @Override
-    public boolean hurt(DamageSource pSource, float pAmount) {
-        if (!level.isClientSide) {
-            if (!parentEntity.hurtThisTick) {
-                parentEntity.takeDamage(pSource, pAmount, this.getBoundingBox().getCenter());
-                parentEntity.hurtThisTick = true;
-            }
+    public boolean hurtServer(net.minecraft.server.level.ServerLevel serverLevel, DamageSource pSource, float pAmount) {
+        if (!parentEntity.hurtThisTick) {
+            parentEntity.takeDamage(pSource, pAmount, this.getBoundingBox().getCenter());
+            parentEntity.hurtThisTick = true;
         }
         return false;
     }
@@ -51,12 +51,12 @@ public class ShieldPart extends PartEntity<AbstractShieldEntity> {
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag compoundTag) {
+    protected void readAdditionalSaveData(ValueInput compoundTag) {
 
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag compoundTag) {
+    protected void addAdditionalSaveData(ValueOutput compoundTag) {
 
     }
 

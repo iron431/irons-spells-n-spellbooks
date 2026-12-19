@@ -26,6 +26,12 @@ public class IceSpiderAttackGoal extends GenericAnimatedWarlockAttackGoal<IceSpi
     }
 
     @Override
+    protected boolean hasAttackLineOfSight(LivingEntity target) {
+        // The spider is multipart; its own body parts must not block its melee ray.
+        return mob.hasLineOfSight(target);
+    }
+
+    @Override
     public void playSwingSound() {
         if (currentAttack != null) {
             if (currentAttack.animationId.contains("bite")) {

@@ -1,36 +1,46 @@
 package io.redspace.ironsspellbooks.entity.spells.fiery_dagger;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.math.Axis;
-import net.minecraft.client.renderer.MultiBufferSource;
+import com.geckolib.constant.dataticket.DataTicket;
+import com.geckolib.renderer.base.RenderPassInfo;
+import io.redspace.ironsspellbooks.api.util.Utils;
+import io.redspace.ironsspellbooks.entity.mobs.BasicGeoRenderState;
+import io.redspace.ironsspellbooks.render.SimpleGeoEntityRenderer;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
-import org.jetbrains.annotations.Nullable;
-import software.bernie.geckolib.cache.object.BakedGeoModel;
-import software.bernie.geckolib.renderer.GeoEntityRenderer;
-import software.bernie.geckolib.util.Color;
 
-public class FieryDaggerRenderer extends GeoEntityRenderer<FieryDaggerEntity> {
-    public FieryDaggerRenderer(EntityRendererProvider.Context renderManager) {
-        super(renderManager, new FieryDaggerModel());
+public class FieryDaggerRenderer extends SimpleGeoEntityRenderer<FieryDaggerEntity> {
+    private static final DataTicket<Float> YAW = DataTicket.create("irons_spellbooks:fiery_dagger_yaw", Float.class);
+    private static final DataTicket<Float> PITCH = DataTicket.create("irons_spellbooks:fiery_dagger_pitch", Float.class);
+    private static final DataTicket<Float> HEIGHT = DataTicket.create("irons_spellbooks:fiery_dagger_height", Float.class);
+
+    public FieryDaggerRenderer(EntityRendererProvider.Context context) {
+        super(context, new FieryDaggerModel());
     }
 
     @Override
-    public void preRender(PoseStack poseStack, FieryDaggerEntity entity, BakedGeoModel model, @Nullable MultiBufferSource bufferSource, @Nullable VertexConsumer buffer, boolean isReRender, float partialTicks, int packedLight, int packedOverlay, int colour) {
-        super.preRender(poseStack, entity, model, bufferSource, buffer, isReRender, partialTicks, packedLight, packedOverlay, colour);
-        Vec3 motion = entity.deltaMovementOld.add(entity.getDeltaMovement().subtract(entity.deltaMovementOld).scale(partialTicks));
-        float xRot = ((float) (Mth.atan2(motion.horizontalDistance(), motion.y) * (double) (180F / (float) Math.PI)) - 90.0F);
-        float yRot = -((float) (Mth.atan2(motion.z, motion.x) * (double) (180F / (float) Math.PI)) - 90.0F);
-        poseStack.translate(0, entity.getBbHeight() * .5f, 0);
-        poseStack.mulPose(Axis.YP.rotationDegrees(yRot));
-        poseStack.mulPose(Axis.XP.rotationDegrees(xRot));
+    public void addRenderData(FieryDaggerEntity entity, Void instance, BasicGeoRenderState state, float partialTick) {
+        super.addRenderData(entity, instance, state, partialTick);
+        Vec3 motion = entity.deltaMovementOld.add(entity.getDeltaMovement().subtract(entity.deltaMovementOld).scale(partialTick));
+        float xRot = (float)(Mth.atan2(motion.horizontalDistance(), motion.y) * (180.0 / Math.PI)) - 90.0f;
+        float yRot = -((float)(Mth.atan2(motion.z, motion.x) * (180.0 / Math.PI)) - 90.0f);
+        state.addGeckolibData(YAW, yRot);
+        state.addGeckolibData(PITCH, xRot);
+        state.addGeckolibData(HEIGHT, entity.getBbHeight() * .5f);
     }
 
+    @Override
+    public void preRenderPass(RenderPassInfo<BasicGeoRenderState> info, SubmitNodeCollector collector) {
+        var pose = info.poseStack();
+        pose.translate(0, info.getGeckolibData(HEIGHT), 0);
+        pose.rotateDegrees(com.mojang.math.Axis.YP, info.getGeckolibData(YAW));
+        pose.rotateDegrees(com.mojang.math.Axis.XP, info.getGeckolibData(PITCH));
+        super.preRenderPass(info, collector);
+    }
 
     @Override
-    public Color getRenderColor(FieryDaggerEntity animatable, float partialTick, int packedLight) {
-        return Color.LIGHT_GRAY;
+    public int getRenderColor(FieryDaggerEntity entity, Void instance, float partialTick) {
+        return 0xFFD3D3D3;
     }
 }

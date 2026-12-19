@@ -2,7 +2,7 @@ package io.redspace.ironsspellbooks.effect;
 
 import io.redspace.ironsspellbooks.api.util.Utils;
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
-import io.redspace.ironsspellbooks.datagen.tags.DamageTypeTagGenerator;
+import io.redspace.ironsspellbooks.damage.ISSDamageTypeTags;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
@@ -27,11 +27,11 @@ public class AbyssalShroudEffect extends MagicMobEffect implements ISyncedMobEff
     }
 
     public static boolean doEffect(LivingEntity livingEntity, DamageSource damageSource) {
-        if (livingEntity.level.isClientSide || damageSource.is(DamageTypeTagGenerator.BYPASS_EVASION) || damageSource.is(DamageTypeTags.IS_FALL) || damageSource.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+        if (livingEntity.level().isClientSide() || damageSource.is(ISSDamageTypeTags.BYPASS_EVASION) || damageSource.is(DamageTypeTags.IS_FALL) || damageSource.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             return false;
         }
         var random = livingEntity.getRandom();
-        var level = livingEntity.level;
+        var level = livingEntity.level();
 
 
         Vec3 sideStep = new Vec3(random.nextBoolean() ? 1 : -1, 0, -.25);
@@ -82,7 +82,7 @@ public class AbyssalShroudEffect extends MagicMobEffect implements ISyncedMobEff
                     random.nextFloat() * 2 - 1
             );
             motion = motion.scale(.04f).add(backwards);
-            entity.level.addParticle(ParticleTypes.SMOKE, entity.getRandomX(.4f), entity.getRandomY(), entity.getRandomZ(.4f), motion.x, motion.y, motion.z);
+            entity.level().addParticle(ParticleTypes.SMOKE, entity.getRandomX(.4f), entity.getRandomY(), entity.getRandomZ(.4f), motion.x, motion.y, motion.z);
         }
     }
 }

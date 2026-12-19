@@ -35,7 +35,7 @@ public class GustCollider extends AbstractConeProjectile {
 
     @Override
     public void spawnParticles() {
-        if (!level.isClientSide || tickCount > 2) {
+        if (!level.isClientSide() || tickCount > 2) {
             return;
         }
         Vec3 rotation = this.getLookAngle().normalize();
@@ -66,7 +66,7 @@ public class GustCollider extends AbstractConeProjectile {
             if (!DamageSources.isFriendlyFireBetween(entity, target)) {
                 var knockback = new Vec3(entity.getX() - target.getX(), entity.getY() - target.getY(), entity.getZ() - target.getZ()).normalize().scale(-strength);
                 target.setDeltaMovement(target.getDeltaMovement().add(knockback));
-                target.hurtMarked = true;
+                target.syncVelocity = true;
                 target.addEffect(new MobEffectInstance(MobEffectRegistry.AIRBORNE, 60, amplifier));
             }
         }

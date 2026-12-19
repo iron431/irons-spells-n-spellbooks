@@ -1,93 +1,32 @@
 package io.redspace.ironsspellbooks.entity.mobs.keeper;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.geckolib.renderer.base.RenderPassInfo;
+import com.geckolib.renderer.layer.GeoRenderLayer;
 import io.redspace.ironsspellbooks.IronsSpellbooks;
+import io.redspace.ironsspellbooks.entity.mobs.HumanoidGeoRenderState;
 import io.redspace.ironsspellbooks.entity.mobs.abstract_spell_casting_mob.AbstractSpellCastingMob;
 import io.redspace.ironsspellbooks.render.RenderHelper;
-import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.ResourceLocation;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
-import software.bernie.geckolib.cache.object.BakedGeoModel;
-import software.bernie.geckolib.renderer.GeoEntityRenderer;
-import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.LightCoordsUtil;
 
-@OnlyIn(Dist.CLIENT)
-public class GeoKeeperGhostLayer extends GeoRenderLayer<AbstractSpellCastingMob> {
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "textures/entity/keeper/keeper_ghost.png");
+public class GeoKeeperGhostLayer extends GeoRenderLayer<AbstractSpellCastingMob, Void, HumanoidGeoRenderState> {
+    private static final Identifier TEXTURE = IronsSpellbooks.id("textures/entity/keeper/keeper_ghost.png");
 
-    public GeoKeeperGhostLayer(GeoEntityRenderer entityRendererIn) {
-        super(entityRendererIn);
+    public GeoKeeperGhostLayer(com.geckolib.renderer.base.GeoRenderer<AbstractSpellCastingMob, Void, HumanoidGeoRenderState> renderer) {
+        super(renderer);
     }
 
-//    @Override
-//    public void renderForBone(PoseStack poseStack, AbstractSpellCastingMob animatable, GeoBone bone, RenderType renderType2, MultiBufferSource bufferSource, VertexConsumer buffer, float partialTick, int packedLight, int packedOverlay) {
-//        int hurtTime = animatable.hurtTime;
-//        if (hurtTime > 0) {
-//            float alpha = (float) hurtTime / animatable.hurtDuration;
-//            float f = (float) animatable.tickCount + partialTick;
-//            var renderType = RenderType.energySwirl(TEXTURE, f * 0.02F % 1.0F, f * 0.01F % 1.0F);
-//
-//            VertexConsumer vertexconsumer = bufferSource.getBuffer(renderType);
-//            poseStack.pushPose();
-//            //float scale = 1 / (1.3f);
-//            //poseStack.scale(scale, scale, scale);
-//
-//            //IronsSpellbooks.LOGGER.debug("{}", bone.getName());
-//            if (bone.getName().equals("head")) {
-//                bone.updateScale(.75f, .75f, .75f);
-//            } else {
-//                bone.updateScale(.95f, .99f, .95f);
-//            }
-//            BakedGeoModel model = getGeoModel().getBakedModel(getGeoModel().getModelResource(animatable));
-//            getRenderer().reRender(model, poseStack, bufferSource, animatable, renderType, vertexconsumer, partialTick, packedLight, packedOverlay, 1f, 1f, 1f, 1f);
-//            //getRenderer().defaultRender(poseStack, animatable, bufferSource, renderType, vertexconsumer, 0, partialTick, packedLight);
-
-    /// /
-    /// /            this.getRenderer().renderb(poseStack, animatable, bakedModel, renderType, bufferSource, vertexconsumer, true, partialTick,
-    /// /                    LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, .15f * alpha, .02f * alpha, 0.0f * alpha, 1f);
-//
-//            bone.updateScale(1f, 1f, 1f);
-//            poseStack.popPose();
-//        }
-//    }
     @Override
-    public void render(PoseStack poseStack, AbstractSpellCastingMob animatable, BakedGeoModel bakedModel, RenderType renderType2, MultiBufferSource bufferSource, VertexConsumer buffer, float partialTick, int packedLight, int packedOverlay) {
-        int hurtTime = animatable.hurtTime;
-        if (hurtTime > 0) {
-            float alpha = (float) hurtTime / animatable.hurtDuration;
-            float f = (float) animatable.tickCount + partialTick;
-            var renderType = RenderType.energySwirl(TEXTURE, f * 0.02F % 1.0F, f * 0.01F % 1.0F);
-
-            VertexConsumer vertexconsumer = bufferSource.getBuffer(renderType);
-            poseStack.pushPose();
-            //float scale = 1 / (1.3f);
-            //poseStack.scale(scale, scale, scale);
-
-            bakedModel.getBone("body").ifPresent((rootBone) -> {
-                rootBone.getChildBones().forEach(bone -> {
-                    //IronsSpellbooks.LOGGER.debug("{}", bone.getName());
-                    if (bone.getName().equals("head")) {
-                        bone.updateScale(.75f, .75f, .75f);
-                    } else
-                        bone.updateScale(.95f, .99f, .95f);
-                });
-            });
-
-            this.getRenderer().actuallyRender(poseStack, animatable, bakedModel, renderType, bufferSource, vertexconsumer, true, partialTick,
-                    LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, RenderHelper.colorf(.15f * alpha, .02f * alpha, 0.0f * alpha));
-
-            bakedModel.getBone("body").ifPresent((rootBone) -> {
-                rootBone.getChildBones().forEach(bone -> {
-                    bone.updateScale(1f, 1f, 1f);
-                });
-            });
-            poseStack.popPose();
-        }
-
+    public void submitRenderTask(RenderPassInfo<HumanoidGeoRenderState> info, SubmitNodeCollector collector) {
+        AbstractSpellCastingMob entity = info.getGeckolibData(KeeperRenderer.ENTITY);
+        if (entity == null || entity.hurtTime <= 0) return;
+        float alpha = (float)entity.hurtTime / Math.max(1, entity.hurtDuration);
+        float f = info.renderState().ageInTicks;
+        collector.submitCustomGeometry(info.poseStack(), RenderTypes.energySwirl(TEXTURE, f * .02f % 1f, f * .01f % 1f),
+                (pose, buffer) -> info.model().render(info, buffer, LightCoordsUtil.FULL_BRIGHT,
+                        OverlayTexture.NO_OVERLAY, RenderHelper.colorf(.15f * alpha, .02f * alpha, 0f, 1f)));
     }
 }

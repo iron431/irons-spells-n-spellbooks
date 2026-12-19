@@ -6,6 +6,9 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.world.item.ItemStackTemplate;
+import io.redspace.ironsspellbooks.util.NbtCompat;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -53,10 +56,11 @@ public class BossLootHandler {
     public void prepareDrops(Mob mob, ServerLevel serverLevel, DamageSource damageSource, boolean attackedRecently, boolean ominous, @Nullable ServerPlayer lastDamagePlayer) {
         preparedDrops.clear();
 
-        ResourceKey<LootTable> rootLootTable = mob.getLootTable();
-        ResourceKey<LootTable> perPlayerLootTable = ResourceKey.create(Registries.LOOT_TABLE, rootLootTable.location().withSuffix("_per_player"));
-        ResourceKey<LootTable> ominousLootTable = ResourceKey.create(Registries.LOOT_TABLE, rootLootTable.location().withSuffix("_ominous"));
-        ResourceKey<LootTable> perPlayerOminousLootTable = ResourceKey.create(Registries.LOOT_TABLE, rootLootTable.location().withSuffix("_per_player_ominous"));
+        ResourceKey<LootTable> rootLootTable = mob.getLootTable().orElse(null);
+        if (rootLootTable == null) return;
+        ResourceKey<LootTable> perPlayerLootTable = ResourceKey.create(Registries.LOOT_TABLE, rootLootTable.identifier().withSuffix("_per_player"));
+        ResourceKey<LootTable> ominousLootTable = ResourceKey.create(Registries.LOOT_TABLE, rootLootTable.identifier().withSuffix("_ominous"));
+        ResourceKey<LootTable> perPlayerOminousLootTable = ResourceKey.create(Registries.LOOT_TABLE, rootLootTable.identifier().withSuffix("_per_player_ominous"));
 
         // if not set, loot tables default to empty
         LootTable sharedLoot = serverLevel.getServer().reloadableRegistries().getLootTable(rootLootTable);
@@ -135,7 +139,7 @@ public class BossLootHandler {
         ListTag participants = new ListTag();
         for (UUID participantId : participantIds) {
             CompoundTag participantTag = new CompoundTag();
-            participantTag.putUUID(PARTICIPANT_ID_TAG, participantId);
+            NbtCompat.putUUID(participantTag, PARTICIPANT_ID_TAG, participantId);
             participants.add(participantTag);
         }
         tag.put(PARTICIPANTS_TAG, participants);
@@ -143,9 +147,9 @@ public class BossLootHandler {
         ListTag preparedDropTags = new ListTag();
         for (PreparedDrop preparedDrop : preparedDrops) {
             CompoundTag dropTag = new CompoundTag();
-            dropTag.put(PREPARED_DROP_ITEM_TAG, preparedDrop.itemStack.save(registries));
+            dropTag.put(PREPARED_DROP_ITEM_TAG, ItemStackTemplate.CODEC.encodeStart(registries.createSerializationContext(NbtOps.INSTANCE), ItemStackTemplate.fromStack(preparedDrop.itemStack)).getOrThrow());
             if (preparedDrop.targetPlayer != null) {
-                dropTag.putUUID(PREPARED_DROP_TARGET_TAG, preparedDrop.targetPlayer);
+                NbtCompat.putUUID(dropTag, PREPARED_DROP_TARGET_TAG, preparedDrop.targetPlayer);
             }
             preparedDropTags.add(dropTag);
         }
@@ -154,23 +158,24 @@ public class BossLootHandler {
 
     public void load(CompoundTag tag, HolderLookup.Provider registries) {
         participantIds.clear();
-        ListTag participants = tag.getList(PARTICIPANTS_TAG, Tag.TAG_COMPOUND);
+        ListTag participants = tag.getList(PARTICIPANTS_TAG).orElseGet(ListTag::new);
         for (Tag participantTagRaw : participants) {
             CompoundTag participantTag = (CompoundTag) participantTagRaw;
-            if (participantTag.hasUUID(PARTICIPANT_ID_TAG)) {
-                participantIds.add(participantTag.getUUID(PARTICIPANT_ID_TAG));
+            if (NbtCompat.getUUID(participantTag, PARTICIPANT_ID_TAG) != null) {
+                participantIds.add(NbtCompat.getUUID(participantTag, PARTICIPANT_ID_TAG));
             }
         }
 
         preparedDrops.clear();
-        ListTag preparedDropTags = tag.getList(PREPARED_DROPS_TAG, Tag.TAG_COMPOUND);
+        ListTag preparedDropTags = tag.getList(PREPARED_DROPS_TAG).orElseGet(ListTag::new);
         for (Tag dropTagRaw : preparedDropTags) {
             CompoundTag dropTag = (CompoundTag) dropTagRaw;
-            ItemStack stack = ItemStack.parseOptional(registries, dropTag.getCompound(PREPARED_DROP_ITEM_TAG));
+            Tag itemTag = dropTag.get(PREPARED_DROP_ITEM_TAG);
+            ItemStack stack = itemTag == null ? ItemStack.EMPTY : ItemStackTemplate.CODEC.parse(registries.createSerializationContext(NbtOps.INSTANCE), itemTag).result().map(ItemStackTemplate::create).orElse(ItemStack.EMPTY);
             if (stack.isEmpty()) {
                 continue;
             }
-            UUID targetPlayer = dropTag.hasUUID(PREPARED_DROP_TARGET_TAG) ? dropTag.getUUID(PREPARED_DROP_TARGET_TAG) : null;
+            UUID targetPlayer = NbtCompat.getUUID(dropTag, PREPARED_DROP_TARGET_TAG);
             preparedDrops.add(new PreparedDrop(stack, targetPlayer));
         }
     }

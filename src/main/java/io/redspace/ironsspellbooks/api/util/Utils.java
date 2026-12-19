@@ -58,7 +58,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.NeutralMob;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -66,10 +66,10 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ArmorItem;
+
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.SwordItem;
+
 import net.minecraft.world.item.alchemy.Potion;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.enchantment.ConditionalEffect;
@@ -145,7 +145,7 @@ public class Utils {
         boolean isUpgradeable = stack.is(ModTags.CAN_BE_UPGRADED);
 
         return !ServerConfigs.UPGRADE_BLACKLIST_ITEMS.contains(item)
-                && (stack.getItem() instanceof SpellBook || stack.getItem() instanceof ArmorItem || stack.getItem() instanceof CastingItem
+                && (stack.getItem() instanceof SpellBook || stack.has(DataComponents.EQUIPPABLE) || stack.getItem() instanceof CastingItem
                 || ServerConfigs.UPGRADE_WHITELIST_ITEMS.contains(item)
                 || isUpgradeable
         );
@@ -271,8 +271,12 @@ public class Utils {
 //    }
 
     public static boolean hasLineOfSight(Level level, Vec3 start, Vec3 end, boolean checkForCollidableEntities) {
+        return hasLineOfSight(level, start, end, checkForCollidableEntities, null, null);
+    }
+
+    private static boolean hasLineOfSight(Level level, Vec3 start, Vec3 end, boolean checkForCollidableEntities, Entity source, Entity destination) {
         if (checkForCollidableEntities) {
-            List<Entity> collisions = level.getEntities((Entity) null, new AABB(start, end), e -> e.canBeCollidedWith() && e.canBeHitByProjectile());
+            List<Entity> collisions = level.getEntities(source, new AABB(start, end), e -> e != destination && e.isPickable() && e.canBeHitByProjectile());
             for (Entity e : collisions) {
                 if (checkEntityIntersecting(e, start, end, 0).getType() != HitResult.Type.MISS) {
                     return false;
@@ -283,7 +287,7 @@ public class Utils {
     }
 
     public static boolean hasLineOfSight(Level level, Entity entity1, Entity entity2, boolean checkForShields) {
-        return hasLineOfSight(level, entity1.getEyePosition(), entity2.getBoundingBox().getCenter(), checkForShields);
+        return hasLineOfSight(level, entity1.getEyePosition(), entity2.getBoundingBox().getCenter(), checkForShields, entity1, entity2);
     }
 
     public static BlockHitResult raycastForBlock(Level level, Vec3 start, Vec3 end, ClipContext.Fluid clipContext) {
@@ -304,7 +308,7 @@ public class Utils {
                 return new EntityHitResult(entity, hit);
             }
         }
-        return BlockHitResult.miss(end, Direction.getNearest(start.subtract(end)), BlockPos.containing(end));
+        return BlockHitResult.miss(end, Direction.getNearest(BlockPos.containing(start.subtract(end)), Direction.UP), BlockPos.containing(end));
     }
 
     public static Vec3 getPositionFromEntityLookDirection(Entity originEntity, float distance) {
@@ -398,7 +402,7 @@ public class Utils {
                     CancelCastPacket.cancelCast(serverPlayer, playerMagicData.getCastType() != CastType.LONG);
                 }
 
-                return spellData.getSpell().attemptInitiateCast(ItemStack.EMPTY, spellData.getSpell().getLevelFor(spellData.getLevel(), serverPlayer), serverPlayer.level, serverPlayer, spellItem.getCastSource(), true, spellItem.slot);
+                return spellData.getSpell().attemptInitiateCast(ItemStack.EMPTY, spellData.getSpell().getLevelFor(spellData.getLevel(), serverPlayer), serverPlayer.level(), serverPlayer, spellItem.getCastSource(), true, spellItem.slot);
             }
         } else if (Utils.getPlayerSpellbookStack(serverPlayer) == null) {
             //Helper for beginners (they tried casting with the spellbook in their hand, not their spell book slot
@@ -409,7 +413,7 @@ public class Utils {
             if (heldSpellbookStack.getItem() instanceof SpellBook spellBook) {
                 spellBook.onEquipFromUse(new SlotContext(Curios.SPELLBOOK_SLOT, serverPlayer, 0, false, true), heldSpellbookStack);
                 Utils.setPlayerSpellbookStack(serverPlayer, heldSpellbookStack.split(1));
-                //serverPlayer.level.playSound(null, serverPlayer.blockPosition(), SoundRegistry.EQUIP_SPELL_BOOK.get(), SoundSource.PLAYERS, 1, 1);
+                //serverPlayer.level().playSound(null, serverPlayer.blockPosition(), SoundRegistry.EQUIP_SPELL_BOOK.get(), SoundSource.PLAYERS, 1, 1);
             }
         }
         return false;
@@ -432,7 +436,7 @@ public class Utils {
                     CancelCastPacket.cancelCast(serverPlayer, playerMagicData.getCastType() != CastType.LONG);
                 }
 
-                return spellData.getSpell().attemptInitiateCast(ItemStack.EMPTY, spellData.getSpell().getLevelFor(spellData.getLevel(), serverPlayer), serverPlayer.level, serverPlayer, spellSelection.getCastSource(), true, spellSelection.slot);
+                return spellData.getSpell().attemptInitiateCast(ItemStack.EMPTY, spellData.getSpell().getLevelFor(spellData.getLevel(), serverPlayer), serverPlayer.level(), serverPlayer, spellSelection.getCastSource(), true, spellSelection.slot);
             }
         }
         return false;
@@ -472,24 +476,24 @@ public class Utils {
     }
 
     public static boolean doMeleeAttack(Mob attacker, Entity target, DamageSource damageSource) {
-        if (attacker.level.isClientSide) {
+        if (attacker.level().isClientSide()) {
             return false;
         }
         float f = (float) attacker.getAttributeValue(Attributes.ATTACK_DAMAGE);
         float f1 = (float) attacker.getAttributeValue(Attributes.ATTACK_KNOCKBACK);
         if (target instanceof LivingEntity) {
-            f = EnchantmentHelper.modifyDamage((ServerLevel) attacker.level, attacker.getMainHandItem(), ((LivingEntity) target), damageSource, f);
-            f1 = EnchantmentHelper.modifyKnockback((ServerLevel) attacker.level, attacker.getMainHandItem(), ((LivingEntity) target), damageSource, f1);
+            f = EnchantmentHelper.modifyDamage((ServerLevel) attacker.level(), attacker.getMainHandItem(), ((LivingEntity) target), damageSource, f);
+            f1 = EnchantmentHelper.modifyKnockback((ServerLevel) attacker.level(), attacker.getMainHandItem(), ((LivingEntity) target), damageSource, f1);
         }
 
         boolean flag = DamageSources.applyDamage(target, f, damageSource);
         if (flag) {
             if (f1 > 0.0F && target instanceof LivingEntity livingTarget) {
-                ((LivingEntity) target).knockback((double) (f1 * 0.5F), (double) Mth.sin(attacker.getYRot() * ((float) Math.PI / 180F)), (double) (-Mth.cos(attacker.getYRot() * ((float) Math.PI / 180F))));
+                ((LivingEntity) target).knockback((double) (f1 * 0.5F), (double) Mth.sin(attacker.getYRot() * ((float) Math.PI / 180F)), (double) (-Mth.cos(attacker.getYRot() * ((float) Math.PI / 180F))), damageSource, 0.0f);
                 attacker.setDeltaMovement(attacker.getDeltaMovement().multiply(0.6D, 1.0D, 0.6D));
                 livingTarget.setLastHurtByMob(attacker);
             }
-            EnchantmentHelper.doPostAttackEffects((ServerLevel) attacker.level, attacker, damageSource);
+            EnchantmentHelper.doPostAttackEffects((ServerLevel) attacker.level(), attacker, damageSource);
             attacker.setLastHurtMob(target);
         }
 
@@ -534,11 +538,11 @@ public class Utils {
     }
 
     public static boolean shouldHealEntity(Entity healer, Entity target) {
-        if (healer instanceof NeutralMob neutralMob && target instanceof LivingEntity livingEntity && neutralMob.isAngryAt(livingEntity)) {
+        if (healer instanceof NeutralMob neutralMob && target instanceof LivingEntity livingEntity && healer.level() instanceof ServerLevel serverLevel && neutralMob.isAngryAt(livingEntity, serverLevel)) {
             return false;
         } else if (healer == target) {
             return true;
-        } else if (target.getType().is(ModTags.ALWAYS_HEAL) && !(healer instanceof Enemy)) {
+        } else if (target.getType().builtInRegistryHolder().is(ModTags.ALWAYS_HEAL) && !(healer instanceof Enemy)) {
             //This tag is for things like iron golems, villagers, farm animals, etc
             return true;
         } else if (target.isAlliedTo(healer) || healer.isAlliedTo(target)) {
@@ -567,7 +571,7 @@ public class Utils {
         if (ServerConfigs.IMBUE_WHITELIST_ITEMS.contains(item)) {
             return true;
         }
-        if (itemStack.getItem() instanceof SwordItem) {
+        if (itemStack.has(DataComponents.WEAPON)) {
             return true;
         }
         if (ISpellContainer.isSpellContainer(itemStack) && !(itemStack.getItem() instanceof Scroll || itemStack.getItem() instanceof SpellBook)) {
@@ -639,10 +643,10 @@ public class Utils {
     }
 
     public static Vec3 moveToRelativeGroundLevel(Level level, Vec3 start, int maxStepsUp, int maxStepsDown) {
-        var blockcollisions = new BlockCollisions<>(level, null, new AABB(0, 0, 0, .5, .5, .5).move(start), true, (p_286215_, p_286216_) -> p_286216_);
+        var blockcollisions = new BlockCollisions<>(level, (Entity) null, new AABB(0, 0, 0, .5, .5, .5).move(start), true, (p_286215_, p_286216_) -> p_286216_);
         if (blockcollisions.hasNext()) {
             for (int i = 1; i < maxStepsUp; i++) {
-                blockcollisions = new BlockCollisions<>(level, null, new AABB(0, 0, 0, .5, .5, .5).move(start.add(0, i, 0)), true, (p_286215_, p_286216_) -> p_286216_);
+                blockcollisions = new BlockCollisions<>(level, (Entity) null, new AABB(0, 0, 0, .5, .5, .5).move(start.add(0, i, 0)), true, (p_286215_, p_286216_) -> p_286216_);
                 if (!blockcollisions.hasNext()) {
                     start = start.add(0, i, 0);
                     break;
@@ -652,9 +656,9 @@ public class Utils {
         return level.clip(new ClipContext(start, start.add(0, -maxStepsDown, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty())).getLocation();
     }
 
-    public static boolean checkMonsterSpawnRules(ServerLevelAccessor pLevel, MobSpawnType pSpawnType, BlockPos pPos, RandomSource pRandom) {
+    public static boolean checkMonsterSpawnRules(ServerLevelAccessor pLevel, EntitySpawnReason pSpawnType, BlockPos pPos, RandomSource pRandom) {
         //Omits monster from spawn where monsters are not allowed, as well as default monster spawning conditions
-        return !pLevel.getBiome(pPos).is(Tags.Biomes.NO_DEFAULT_MONSTERS) && pLevel.getDifficulty() != Difficulty.PEACEFUL && (MobSpawnType.ignoresLightRequirements(pSpawnType) || Monster.isDarkEnoughToSpawn(pLevel, pPos, pRandom)) && Monster.checkMobSpawnRules(EntityRegistry.NECROMANCER.get(), pLevel, pSpawnType, pPos, pRandom);
+        return !pLevel.getBiome(pPos).is(Tags.Biomes.NO_DEFAULT_MONSTERS) && pLevel.getDifficulty() != Difficulty.PEACEFUL && (EntitySpawnReason.ignoresLightRequirements(pSpawnType) || Monster.isDarkEnoughToSpawn(pLevel, pPos, pRandom)) && Monster.checkMobSpawnRules(EntityRegistry.NECROMANCER.get(), pLevel, pSpawnType, pPos, pRandom);
     }
 
     public static void sendTargetedNotification(ServerPlayer target, LivingEntity caster, AbstractSpell spell) {
@@ -671,7 +675,7 @@ public class Utils {
     }
 
     public static boolean preCastTargetHelper(Level level, LivingEntity caster, MagicData playerMagicData, AbstractSpell spell, int range, float aimAssist, boolean sendFailureMessage, Predicate<LivingEntity> filter) {
-        var target = RaycastBuilder.begin(caster.level, caster)
+        var target = RaycastBuilder.begin(caster.level(), caster)
                 .range(range)
                 .checkForBlocks(true)
                 .bbInflation(aimAssist)
@@ -714,7 +718,7 @@ public class Utils {
     }
 
     public static void doMobBreakSuffocatingBlocks(LivingEntity entity, Vec3 offset) {
-        if (EventHooks.canEntityGrief(entity.level, entity)) {
+        if (entity.level() instanceof ServerLevel serverLevel && EventHooks.canEntityGrief(serverLevel, entity)) {
             int l = Mth.floor(entity.getBbWidth() / 2.0F + 1.0F);
             int i1 = Mth.ceil(entity.getBbHeight());
             Vec3i o = new Vec3i(Math.round((float) offset.x), Math.round((float) offset.y), Math.round((float) offset.z));
@@ -722,12 +726,12 @@ public class Utils {
                     entity.getBlockX() - l + o.getX(), entity.getBlockY() + o.getY(), entity.getBlockZ() - l + o.getZ(),
                     entity.getBlockX() + l + o.getX(), entity.getBlockY() + i1 + o.getY(), entity.getBlockZ() + l + o.getZ()
             )) {
-                BlockState blockstate = entity.level.getBlockState(blockpos);
+                BlockState blockstate = entity.level().getBlockState(blockpos);
                 if (blockstate.getDestroySpeed(entity.level(), blockpos) >=0 &&
                         blockstate.canEntityDestroy(entity.level(), blockpos, entity) &&
                         EventHooks.onEntityDestroyBlock(entity, blockpos, blockstate)) {
-                    if (entity.level.destroyBlock(blockpos, true, entity)) {
-                        entity.level.levelEvent(null, 1022, entity.blockPosition(), 0);
+                    if (entity.level().destroyBlock(blockpos, true, entity)) {
+                        entity.level().levelEvent(null, 1022, entity.blockPosition(), 0);
                     }
                 }
             }
@@ -761,7 +765,10 @@ public class Utils {
             if (!itemstack.isEmpty()) {
                 CompoundTag compoundtag = new CompoundTag();
                 compoundtag.putByte("Slot", (byte) i);
-                listtag.add(itemstack.save(pLevelRegistry, compoundtag));
+                var ops = net.minecraft.resources.RegistryOps.create(net.minecraft.nbt.NbtOps.INSTANCE, pLevelRegistry);
+                CompoundTag encoded = (CompoundTag) ItemStack.CODEC.encodeStart(ops, itemstack).getOrThrow();
+                encoded.putByte("Slot", (byte) i);
+                listtag.add(encoded);
             }
         }
 
@@ -773,12 +780,12 @@ public class Utils {
     }
 
     public static void loadAllItems(CompoundTag pTag, NonNullList<ItemStack> pItems, String location, HolderLookup.Provider pLevelRegistry) {
-        ListTag listtag = pTag.getList(location, 10);
+        ListTag listtag = pTag.getList(location).orElseGet(ListTag::new);
         for (int i = 0; i < listtag.size(); i++) {
-            CompoundTag compoundtag = listtag.getCompound(i);
-            int j = compoundtag.getByte("Slot") & 255;
+            CompoundTag compoundtag = listtag.getCompound(i).orElseGet(CompoundTag::new);
+            int j = compoundtag.getByteOr("Slot", (byte) 0) & 255;
             if (j >= 0 && j < pItems.size()) {
-                pItems.set(j, ItemStack.parse(pLevelRegistry, compoundtag).orElse(ItemStack.EMPTY));
+                pItems.set(j, ItemStack.CODEC.parse(net.minecraft.resources.RegistryOps.create(net.minecraft.nbt.NbtOps.INSTANCE, pLevelRegistry), compoundtag).result().orElse(ItemStack.EMPTY));
             }
         }
     }
@@ -793,7 +800,7 @@ public class Utils {
             }
             var weaponItem = entity.getWeaponItem();
             if (!weaponItem.isEmpty() && weaponItem.has(DataComponents.ENCHANTMENTS)) {
-                weaponDamage += processEnchantment(entity.level, Enchantments.SHARPNESS, EnchantmentEffectComponents.DAMAGE, weaponItem.get(DataComponents.ENCHANTMENTS));
+                weaponDamage += processEnchantment(entity.level(), Enchantments.SHARPNESS, EnchantmentEffectComponents.DAMAGE, weaponItem.get(DataComponents.ENCHANTMENTS));
             }
             return weaponDamage;
         }
@@ -813,9 +820,9 @@ public class Utils {
 
     public static float processEnchantment(Level level, ResourceKey<Enchantment> enchantmentKey, DataComponentType<List<ConditionalEffect<EnchantmentValueEffect>>> component, ItemEnchantments enchantments) {
         if (enchantments != null) {
-            var reg = level.registryAccess().registry(Registries.ENCHANTMENT).orElse(null);
+            var reg = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
             if (reg != null) {
-                var enchantment = reg.getHolder(enchantmentKey).orElse(null);
+                var enchantment = reg.get(enchantmentKey).orElse(null);
                 if (enchantment != null && enchantments.keySet().contains(enchantment)) {
                     var enchantmentLevel = enchantments.getLevel(enchantment);
                     var effectList = enchantment.value().effects().get(component);
@@ -848,11 +855,11 @@ public class Utils {
 
     @Nullable
     public static Holder<Enchantment> enchantmentFromKey(RegistryAccess registryAccess, ResourceKey<Enchantment> enchantmentkey) {
-        var reg = registryAccess.registry(Registries.ENCHANTMENT).orElse(null);
+        var reg = registryAccess.lookupOrThrow(Registries.ENCHANTMENT);
         if (reg != null) {
-            var enchantment = reg.get(enchantmentkey);
+            var enchantment = reg.get(enchantmentkey).orElse(null);
             if (enchantment != null) {
-                return reg.wrapAsHolder(enchantment);
+                return enchantment;
             }
         }
         return null;
@@ -866,7 +873,7 @@ public class Utils {
     }
 
     public static void createTremorBlock(Level level, BlockPos blockPos, float impulseStrength) {
-        if (level.isClientSide) {
+        if (level.isClientSide()) {
             return;
         }
         if (level.getBlockState(blockPos.above()).isAir() || level.getBlockState(blockPos.above().above()).isAir()) {
@@ -889,7 +896,7 @@ public class Utils {
 
     public static Predicate<Entity> tauntPredicate(Entity taunter) {
         return entity -> (entity instanceof Enemy ^ taunter instanceof Enemy && !taunter.isAlliedTo(entity))
-                || ((taunter instanceof LivingEntity livingEntity && entity instanceof NeutralMob neutralMob) && neutralMob.isAngryAt(livingEntity));
+                || ((taunter instanceof LivingEntity livingEntity && entity instanceof NeutralMob neutralMob) && (taunter.level() instanceof ServerLevel serverLevel && neutralMob.isAngryAt(livingEntity, serverLevel)));
     }
 
     public static void performTaunt(Entity taunter, LivingEntity newTarget, float range) {
@@ -1006,7 +1013,7 @@ public class Utils {
                     } else {
                         dz = Math.min(0, collider.minZ - riftBox.maxZ);
                     }
-                    entity.moveTo(entity.position().add(dx, dy, dz));
+                    entity.setPos(entity.position().add(dx, dy, dz));
                 }
         );
     }

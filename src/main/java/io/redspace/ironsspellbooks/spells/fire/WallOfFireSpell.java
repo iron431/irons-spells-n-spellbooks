@@ -20,7 +20,7 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -34,7 +34,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class WallOfFireSpell extends AbstractSpell {
-    private final ResourceLocation spellId = ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "wall_of_fire");
+    private final Identifier spellId = Identifier.fromNamespaceAndPath(IronsSpellbooks.MODID, "wall_of_fire");
 
     @Override
     public List<MutableComponent> getUniqueInfo(int spellLevel, LivingEntity caster) {
@@ -70,7 +70,7 @@ public class WallOfFireSpell extends AbstractSpell {
     }
 
     @Override
-    public ResourceLocation getSpellResource() {
+    public Identifier getSpellResource() {
         return spellId;
     }
 
@@ -104,7 +104,7 @@ public class WallOfFireSpell extends AbstractSpell {
     @Override
     public void onRecastFinished(ServerPlayer entity, RecastInstance recastInstance, RecastResult recastResult, ICastDataSerializable castDataSerializable) {
         if (!recastResult.isFailure()) {
-            var level = entity.level;
+            var level = entity.level();
             var fireWallData = (FireWallData) recastInstance.getCastData();
             if (fireWallData.anchorPoints.size() == 1) {
                 addAnchor(fireWallData, level, entity, recastInstance);
@@ -234,11 +234,11 @@ public class WallOfFireSpell extends AbstractSpell {
         @Override
         public void deserializeNBT(HolderLookup.Provider provider, CompoundTag nbt) {
             this.anchorPoints = new ArrayList<>();
-            if (nbt.contains("Anchors", 9)) {
+            if (nbt.contains("Anchors")) {
                 ListTag anchors = (ListTag) nbt.get("Anchors");
                 for (Tag tag : anchors) {
                     if (tag instanceof CompoundTag anchor) {
-                        this.anchorPoints.add(new Vec3(anchor.getDouble("x"), anchor.getDouble("y"), anchor.getDouble("z")));
+                        this.anchorPoints.add(new Vec3(anchor.getDoubleOr("x", 0d), anchor.getDoubleOr("y", 0d), anchor.getDoubleOr("z", 0d)));
                     }
                 }
             }

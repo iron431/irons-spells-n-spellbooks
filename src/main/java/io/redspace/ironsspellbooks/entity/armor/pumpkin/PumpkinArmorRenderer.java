@@ -1,67 +1,37 @@
 package io.redspace.ironsspellbooks.entity.armor.pumpkin;
 
 import io.redspace.ironsspellbooks.entity.armor.GenericCustomArmorRenderer;
+import io.redspace.ironsspellbooks.entity.mobs.HumanoidGeoRenderState;
 import io.redspace.ironsspellbooks.item.armor.PumpkinArmorItem;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.world.entity.EquipmentSlot;
-import software.bernie.geckolib.cache.object.BakedGeoModel;
-import software.bernie.geckolib.cache.object.GeoBone;
-import software.bernie.geckolib.model.GeoModel;
-import software.bernie.geckolib.util.RenderUtil;
+import com.geckolib.animation.state.BoneSnapshot;
+import com.geckolib.cache.model.BakedGeoModel;
+import com.geckolib.model.GeoModel;
+import com.geckolib.renderer.GeoArmorRenderer;
+import com.geckolib.renderer.base.BoneSnapshots;
+import com.geckolib.renderer.base.RenderPassInfo;
 
-import javax.annotation.Nullable;
-
+/** Keeps the pumpkin armor's extra head overlay attached to the wearer's head on the 26.3 pipeline. */
 public class PumpkinArmorRenderer extends GenericCustomArmorRenderer<PumpkinArmorItem> {
-    public GeoBone bodyHeadLayerBone = null;
-
     public PumpkinArmorRenderer(GeoModel<PumpkinArmorItem> model) {
         super(model);
     }
 
-    @Nullable
-    public GeoBone getBodyHeadLayerBone() {
-        return this.model.getBone("armorBodyHeadLayer").orElse(null);
-    }
-
     @Override
-    protected void grabRelevantBones(BakedGeoModel bakedModel) {
-        if (this.lastModel == bakedModel)
-            this.bodyHeadLayerBone = getBodyHeadLayerBone();
-        super.grabRelevantBones(bakedModel);
-    }
-
-
-    @Override
-    protected void applyBoneVisibilityBySlot(EquipmentSlot currentSlot) {
-        super.applyBoneVisibilityBySlot(currentSlot);
-        if (currentSlot == EquipmentSlot.CHEST) {
-            setBoneVisible(this.bodyHeadLayerBone, true);
-        }
-    }
-
-    @Override
-    public void applyBoneVisibilityByPart(EquipmentSlot currentSlot, ModelPart currentPart, HumanoidModel<?> model) {
-        super.applyBoneVisibilityByPart(currentSlot, currentPart, model);
-        if (currentPart == model.body && currentSlot == EquipmentSlot.CHEST) {
-            setBoneVisible(this.bodyHeadLayerBone, true);
-        }
-    }
-
-    @Override
-    protected void applyBaseTransformations(HumanoidModel<?> baseModel) {
-        super.applyBaseTransformations(baseModel);
-        if (this.bodyHeadLayerBone != null) {
-            ModelPart bodyPart = baseModel.head;
-            RenderUtil.matchModelPartRot(bodyPart, this.bodyHeadLayerBone);
-            this.bodyHeadLayerBone.updatePosition(bodyPart.x, -bodyPart.y, bodyPart.z);
-        }
-    }
-
-    @Override
-    public void setAllVisible(boolean pVisible) {
-        super.setAllVisible(pVisible);
-        setBoneVisible(this.bodyHeadLayerBone, pVisible);
-
+    public void adjustModelBonesForRender(RenderPassInfo<HumanoidGeoRenderState> info, BoneSnapshots snapshots) {
+        super.adjustModelBonesForRender(info, snapshots);
+        EquipmentSlot currentSlot = info.getGeckolibData(GeoArmorRenderer.CURRENT_SLOT);
+        if (currentSlot != EquipmentSlot.CHEST) return;
+        HumanoidModel<?> baseModel = info.getGeckolibData(GeoArmorRenderer.BASE_MODEL);
+        snapshots.ifPresent("armorBodyHeadLayer", bone -> {
+            bone.skipRender(false);
+            if (baseModel != null) {
+                ModelPart head = baseModel.head;
+                bone.setRotation(head.xRot, head.yRot, head.zRot);
+                bone.setTranslation(head.x, -head.y, head.z);
+            }
+        });
     }
 }

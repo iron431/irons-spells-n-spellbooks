@@ -16,7 +16,7 @@ public class ReturnToHomeAtNightGoal<T extends PathfinderMob & HomeOwner> extend
 
     @Override
     public boolean canUse() {
-        return homeOwnerMob.getHome() != null && !mob.level.isDay() && super.canUse();
+        return homeOwnerMob.getHome() != null && (mob.level() instanceof net.minecraft.server.level.ServerLevel serverLevel && serverLevel.getLevelData().getGameTime() % 24000L >= 12000L) && super.canUse();
     }
 
     @Nullable

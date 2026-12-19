@@ -12,8 +12,4 @@ public class FurledMapJeiInterpreter implements ISubtypeInterpreter<ItemStack> {
         return ingredient.get(ComponentRegistry.FURLED_MAP_COMPONENT);
     }
 
-    @Override
-    public String getLegacyStringSubtypeInfo(ItemStack ingredient, UidContext context) {
-        return "null";
-    }
 }

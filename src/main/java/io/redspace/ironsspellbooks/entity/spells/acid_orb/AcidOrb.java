@@ -1,5 +1,7 @@
 package io.redspace.ironsspellbooks.entity.spells.acid_orb;
 
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import io.redspace.ironsspellbooks.api.util.Utils;
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
 import io.redspace.ironsspellbooks.entity.spells.AbstractMagicProjectile;
@@ -72,7 +74,7 @@ public class AcidOrb extends AbstractMagicProjectile {
     @Override
     protected void onHit(@NotNull HitResult hitresult) {
         super.onHit(hitresult);
-        if (!this.level.isClientSide) {
+        if (!this.level.isClientSide()) {
             float explosionRadius = 3.5f;
             var entities = level.getEntities(this, this.getBoundingBox().inflate(explosionRadius));
             for (Entity entity : entities) {
@@ -92,16 +94,16 @@ public class AcidOrb extends AbstractMagicProjectile {
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag tag) {
+    protected void addAdditionalSaveData(ValueOutput tag) {
         super.addAdditionalSaveData(tag);
         tag.putInt("RendLevel", rendLevel);
         tag.putInt("RendDuration", rendDuration);
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag tag) {
+    protected void readAdditionalSaveData(ValueInput tag) {
         super.readAdditionalSaveData(tag);
-        this.rendLevel = tag.getInt("RendLevel");
-        this.rendDuration = tag.getInt("RendDuration");
+        this.rendLevel = tag.getIntOr("RendLevel", 0);
+        this.rendDuration = tag.getIntOr("RendDuration", 0);
     }
 }

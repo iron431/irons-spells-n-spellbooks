@@ -34,10 +34,10 @@ import io.redspace.ironsspellbooks.entity.spells.wisp.WispEntity;
 import io.redspace.ironsspellbooks.registries.BlockRegistry;
 import io.redspace.ironsspellbooks.registries.EntityRegistry;
 import net.minecraft.world.entity.SpawnPlacementTypes;
-import net.minecraft.world.entity.animal.PolarBear;
-import net.minecraft.world.entity.monster.Vindicator;
-import net.minecraft.world.entity.monster.Zombie;
-import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.entity.animal.polarbear.PolarBear;
+import net.minecraft.world.entity.monster.illager.Vindicator;
+import net.minecraft.world.entity.monster.zombie.Zombie;
+import net.minecraft.world.level.block.entity.BlockEntityTypes;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -45,7 +45,7 @@ import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
-import net.neoforged.neoforge.items.wrapper.SidedInvWrapper;
+import net.neoforged.neoforge.transfer.item.ItemResource;
 import net.neoforged.neoforge.event.BlockEntityTypeAddBlocksEvent;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent;
@@ -55,10 +55,10 @@ public class CommonSetup {
     @SubscribeEvent
     public static void onModConfigLoadingEvent(ModConfigEvent.Loading event) {
         //IronsSpellbooks.LOGGER.debug("onModConfigLoadingEvent");
-        if (event.getConfig().getType() == ModConfig.Type.SERVER) {
+        if ("SERVER".equals(event.getConfig().getType().name())) {
             SpellRegistry.onConfigReload();
             ServerConfigs.onConfigReload();
-        } else if (event.getConfig().getType() == ModConfig.Type.CLIENT) {
+        } else if ("CLIENT".equals(event.getConfig().getType().name())) {
             ClientConfigs.onConfigReload();
         }
     }
@@ -66,17 +66,17 @@ public class CommonSetup {
     @SubscribeEvent
     public static void onModConfigReloadingEvent(ModConfigEvent.Reloading event) {
         //IronsSpellbooks.LOGGER.debug("onModConfigReloadingEvent");
-        if (event.getConfig().getType() == ModConfig.Type.SERVER) {
+        if ("SERVER".equals(event.getConfig().getType().name())) {
             SpellRegistry.onConfigReload();
             ServerConfigs.onConfigReload();
-        } else if (event.getConfig().getType() == ModConfig.Type.CLIENT) {
+        } else if ("CLIENT".equals(event.getConfig().getType().name())) {
             ClientConfigs.onConfigReload();
         }
     }
 
     @SubscribeEvent
     public static void registerCapabilitiesEvent(RegisterCapabilitiesEvent event) {
-        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, BlockRegistry.ALCHEMIST_CAULDRON_TILE.get(),
+        event.registerBlockEntity(Capabilities.Fluid.BLOCK, BlockRegistry.ALCHEMIST_CAULDRON_TILE.get(),
                 (be, context) -> {
                     if (be.fluidCapability == null) {
                         be.refreshCapabilities();
@@ -84,13 +84,13 @@ public class CommonSetup {
 
                     return be.fluidCapability;
                 });
-        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, BlockRegistry.ALCHEMIST_CAULDRON_TILE.get(),
-                (be, side) -> new SidedInvWrapper(be, side));
+        event.registerBlockEntity(Capabilities.Item.BLOCK, BlockRegistry.ALCHEMIST_CAULDRON_TILE.get(),
+                (be, side) -> be.itemCapability);
     }
 
     @SubscribeEvent
     public static void addVaultCompatibleBlocks(BlockEntityTypeAddBlocksEvent event) {
-        event.modify(BlockEntityType.VAULT, BlockRegistry.BONE_VAULT_BLOCK.get(), BlockRegistry.CINDEROUS_VAULT_BLOCK.get());
+        event.modify(BlockEntityTypes.VAULT, BlockRegistry.BONE_VAULT_BLOCK.get(), BlockRegistry.CINDEROUS_VAULT_BLOCK.get());
     }
 
     @SubscribeEvent

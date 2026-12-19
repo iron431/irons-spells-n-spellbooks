@@ -1,38 +1,30 @@
 {
-  "type": "minecraft:crafting_shaped",
-  "category": "misc",
-  "key": {
-    "B": {
-      "item": "irons_spellbooks:blood_vial"
-    },
-    "L": {
-      "item": "irons_spellbooks:lightning_bottle"
-    },
-    "N": {
-      "tag": "c:ingots/netherite"
-    },
-    "R": {
-      "item": "irons_spellbooks:ruined_book"
-    },
-    "T": {
-      "item": "irons_spellbooks:magic_cloth"
-    }
-  },
-  "pattern": [
-    "TNT",
-    "BRB",
-    "TLT"
-  ],
-  "result": {
-    "components": {
-      "irons_spellbooks:spell_container": {
-        "data": [],
-        "maxSpells": 12,
-        "mustEquip": true,
-        "spellWheel": true
-      }
-    },
-    "count": 1,
-    "id": "irons_spellbooks:netherite_spell_book"
-  }
+    "type":  "minecraft:crafting_shaped",
+    "category":  "misc",
+    "key":  {
+                "B":  "irons_spellbooks:blood_vial",
+                "L":  "irons_spellbooks:lightning_bottle",
+                "N":  "#c:ingots/netherite",
+                "R":  "irons_spellbooks:ruined_book",
+                "T":  "irons_spellbooks:magic_cloth"
+            },
+    "pattern":  [
+                    "TNT",
+                    "BRB",
+                    "TLT"
+                ],
+    "result":  {
+                   "components":  {
+                                      "irons_spellbooks:spell_container":  {
+                                                                               "data":  [
+
+                                                                                        ],
+                                                                               "maxSpells":  12,
+                                                                               "mustEquip":  true,
+                                                                               "spellWheel":  true
+                                                                           }
+                                  },
+                   "count":  1,
+                   "id":  "irons_spellbooks:netherite_spell_book"
+               }
 }

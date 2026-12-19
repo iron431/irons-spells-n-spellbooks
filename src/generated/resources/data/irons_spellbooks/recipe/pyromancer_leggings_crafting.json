@@ -1,19 +1,13 @@
 {
-  "type": "minecraft:crafting_shapeless",
-  "category": "misc",
-  "ingredients": [
-    {
-      "tag": "irons_spellbooks:wizard_base_leggings"
-    },
-    {
-      "item": "irons_spellbooks:fire_rune"
-    },
-    {
-      "item": "irons_spellbooks:arcane_essence"
-    }
-  ],
-  "result": {
-    "count": 1,
-    "id": "irons_spellbooks:pyromancer_leggings"
-  }
+    "type":  "minecraft:crafting_shapeless",
+    "category":  "misc",
+    "ingredients":  [
+                        "#irons_spellbooks:wizard_base_leggings",
+                        "irons_spellbooks:fire_rune",
+                        "irons_spellbooks:arcane_essence"
+                    ],
+    "result":  {
+                   "count":  1,
+                   "id":  "irons_spellbooks:pyromancer_leggings"
+               }
 }

@@ -12,8 +12,4 @@ public class PotionFluidInterpreter implements ISubtypeInterpreter<FluidStack> {
         return ingredient.get(DataComponents.POTION_CONTENTS);
     }
 
-    @Override
-    public String getLegacyStringSubtypeInfo(FluidStack ingredient, UidContext context) {
-        return "null";
-    }
 }

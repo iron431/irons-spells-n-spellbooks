@@ -8,7 +8,7 @@ modId = "${mod_id}" #mandatory
 version = "${mod_version}" #mandatory
 displayName = "${mod_name}" #mandatory
 displayURL = "${mod_display_url}" #optional
-logoFile = "${mod_logo_file}" #optional
+bannerFile = "${mod_logo_file}" #optional
 credits = '''${mod_credits}''' #optional
 authors = "${mod_authors}" #optional
 description = '''${mod_description}'''
@@ -55,23 +55,22 @@ side = "BOTH"
     ordering = "NONE"
     side = "BOTH"
 [[dependencies.${ mod_id }]]
-    modId = "playeranimator"
+    modId = "curios"
     type = "required"
-    # This version range declares a minimum of the current minecraft version up to but not including the next major version
-    versionRange = "[${player_animator_version},)"
+    versionRange = "[17.0.2,)"
     ordering = "NONE"
     side = "BOTH"
 [[dependencies.${ mod_id }]]
-    modId = "curios"
+    modId = "player_animation_library"
     type = "required"
     # This version range declares a minimum of the current minecraft version up to but not including the next major version
-    versionRange = "[9.0.5+1.21.0,)"
+    versionRange = "[${player_animator_version},)"
     ordering = "NONE"
     side = "BOTH"
 [[dependencies.${mod_id}]]
     modId="irons_lib"
     type="required"
     # This version range declares a minimum of the current minecraft version up to but not including the next major version
-    versionRange="[1.21.1-2,1.21.1-3)"
+    versionRange="[26.3-port-1,)"
     ordering="NONE"
     side="BOTH"

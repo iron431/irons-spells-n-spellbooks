@@ -1,28 +1,28 @@
 package io.redspace.ironsspellbooks.entity.spells.wisp;
 
 import io.redspace.ironsspellbooks.IronsSpellbooks;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import io.redspace.ironsspellbooks.entity.mobs.BasicGeoRenderState;
+import io.redspace.ironsspellbooks.render.SimpleGeoEntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.resources.ResourceLocation;
-import org.jetbrains.annotations.Nullable;
-import software.bernie.geckolib.renderer.GeoEntityRenderer;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.resources.Identifier;
 
-public class WispRenderer extends GeoEntityRenderer<WispEntity> {
-    public static final ResourceLocation textureLocation = ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "textures/entity/wisp/wisp.png");
+public class WispRenderer extends SimpleGeoEntityRenderer<WispEntity> {
+    public static final Identifier textureLocation = Identifier.fromNamespaceAndPath(IronsSpellbooks.MODID, "textures/entity/wisp/wisp.png");
 
-    public WispRenderer(EntityRendererProvider.Context renderManager) {
-        super(renderManager, new WispModel());
+    public WispRenderer(EntityRendererProvider.Context context) {
+        super(context, new WispModel());
         this.shadowRadius = 0.3f;
     }
 
     @Override
-    public ResourceLocation getTextureLocation(WispEntity animatable) {
+    public Identifier getTextureLocation(BasicGeoRenderState state) {
         return textureLocation;
     }
 
     @Override
-    public RenderType getRenderType(WispEntity animatable, ResourceLocation texture, @Nullable MultiBufferSource bufferSource, float partialTick) {
-        return RenderType.energySwirl(texture, 0, 0);
+    public RenderType getRenderType(BasicGeoRenderState state, Identifier texture) {
+        return RenderTypes.energySwirl(texture, 0, 0);
     }
 }

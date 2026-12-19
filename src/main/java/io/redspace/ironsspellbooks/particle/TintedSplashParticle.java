@@ -1,21 +1,19 @@
 package io.redspace.ironsspellbooks.particle;
 
+import net.minecraft.util.RandomSource;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleProvider;
 import net.minecraft.client.particle.SpriteSet;
 import net.minecraft.client.particle.WaterDropParticle;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import org.jetbrains.annotations.NotNull;
 import org.joml.Vector3f;
-
-@OnlyIn(Dist.CLIENT)
 public class TintedSplashParticle extends WaterDropParticle {
     private final double surfaceY;
 
-    protected TintedSplashParticle(ClientLevel level, double x, double y, double z, Vector3f tint) {
-        super(level, x, y, z);
+    protected TintedSplashParticle(ClientLevel level, double x, double y, double z, Vector3f tint, TextureAtlasSprite sprite) {
+        super(level, x, y, z, sprite);
         this.gravity = 0.04F;
         this.surfaceY = y;
         this.setColor(tint.x(), tint.y(), tint.z());
@@ -29,8 +27,6 @@ public class TintedSplashParticle extends WaterDropParticle {
             this.remove();
         }
     }
-
-    @OnlyIn(Dist.CLIENT)
     public static class Provider implements ParticleProvider<CauldronParticleOptions> {
         private final SpriteSet sprites;
 
@@ -47,9 +43,8 @@ public class TintedSplashParticle extends WaterDropParticle {
                 double xSpeed,
                 double ySpeed,
                 double zSpeed
-        ) {
-            TintedSplashParticle particle = new TintedSplashParticle(level, x, y, z, options.tint(level));
-            particle.pickSprite(this.sprites);
+        , RandomSource random) {
+            TintedSplashParticle particle = new TintedSplashParticle(level, x, y, z, options.tint(level), this.sprites.get(random));
             return particle;
         }
     }

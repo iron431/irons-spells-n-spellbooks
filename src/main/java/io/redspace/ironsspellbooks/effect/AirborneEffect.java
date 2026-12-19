@@ -1,5 +1,6 @@
 package io.redspace.ironsspellbooks.effect;
 
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
@@ -18,8 +19,8 @@ public class AirborneEffect extends MobEffect {
     public static final float damage_per_amp = 0.5f;
 
     @Override
-    public boolean applyEffectTick(LivingEntity livingEntity, int pAmplifier) {
-        if (!livingEntity.level.isClientSide) {
+    public boolean applyEffectTick(ServerLevel serverLevel, LivingEntity livingEntity, int pAmplifier) {
+        if (!livingEntity.level().isClientSide()) {
             if (livingEntity.horizontalCollision) {
                 double d11 = livingEntity.getDeltaMovement().horizontalDistance();
                 float f1 = (float) (d11 * 10.0D - 1.0D);

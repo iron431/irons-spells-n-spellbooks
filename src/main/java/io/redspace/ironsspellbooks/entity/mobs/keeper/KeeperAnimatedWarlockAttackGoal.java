@@ -6,6 +6,7 @@ import io.redspace.ironsspellbooks.network.SyncAnimationPacket;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.component.SwingAnimation;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -56,9 +57,9 @@ public class KeeperAnimatedWarlockAttackGoal extends WarlockAttackGoal {
                     //mob.lookAt(target, 300, 300);
                     Vec3 lunge = target.position().subtract(mob.position()).normalize().scale(.55f)/*.add(0, 0.2, 0)*/;
                     mob.push(lunge.x, lunge.y, lunge.z);
-                    if (distance <= meleeRange && Utils.hasLineOfSight(mob.level, mob, target, true)) {
-                        boolean flag = this.mob.doHurtTarget(target);
-                        target.invulnerableTime = 0;
+                    if (distance <= meleeRange && Utils.hasLineOfSight(mob.level(), mob, target, true)) {
+                        boolean flag = this.mob.doHurtTarget((net.minecraft.server.level.ServerLevel) this.mob.level(), target);
+                        target.setInvulnerableTime(0);
                         if (flag) {
                             playImpactSound();
                             if (currentAttack.data.isSingleHit() && ((mob.getRandom().nextFloat() < .75f) || target.isBlocking())) {
@@ -77,11 +78,11 @@ public class KeeperAnimatedWarlockAttackGoal extends WarlockAttackGoal {
                         playSwingSound();
                     }
                     if (!hasHitLunge && distance <= meleeRange * .45f) {
-                        if (this.mob.doHurtTarget(target)) {
+                        if (this.mob.doHurtTarget((net.minecraft.server.level.ServerLevel) this.mob.level(), target)) {
                             playImpactSound();
                         }
                         Vec3 knockback = oldLungePos.subtract(target.position());
-                        target.knockback(1, knockback.x, knockback.z);
+                        target.knockback(1, knockback.x, knockback.z, target.damageSources().generic(), 0.0F);
                         hasHitLunge = true;
                     }
                 }
@@ -142,7 +143,7 @@ public class KeeperAnimatedWarlockAttackGoal extends WarlockAttackGoal {
         //anim duration
         currentAttack = nextAttack;
         if (currentAttack != null) {
-            this.mob.swing(InteractionHand.MAIN_HAND);
+            this.mob.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT);
             meleeAnimTimer = currentAttack.data.lengthInTicks;
             hasLunged = false;
             hasHitLunge = false;

@@ -5,7 +5,7 @@ import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
 import io.redspace.ironsspellbooks.capabilities.magic.SummonManager;
 import io.redspace.ironsspellbooks.entity.mobs.goals.GenericFollowOwnerGoal;
 import io.redspace.ironsspellbooks.registries.EntityRegistry;
-import io.redspace.ironsspellbooks.util.OwnerHelper;
+
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.sounds.SoundEvent;
@@ -19,9 +19,10 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.*;
-import net.minecraft.world.entity.animal.horse.AbstractHorse;
+import net.minecraft.world.entity.animal.equine.AbstractHorse;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
@@ -45,7 +46,6 @@ public class SummonedHorse extends AbstractHorse implements IMagicSummon {
     @Deprecated(forRemoval = true)
     public SummonedHorse(Level pLevel, LivingEntity owner) {
         this(pLevel);
-        setOwnerUUID(owner.getUUID());
         setSummoner(owner);
     }
 
@@ -90,17 +90,17 @@ public class SummonedHorse extends AbstractHorse implements IMagicSummon {
     }
 
     public void onUnSummon() {
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             MagicManager.spawnParticles(level, ParticleTypes.POOF, getX(), getY(), getZ(), 25, .4, .8, .4, .03, false);
             setRemoved(RemovalReason.DISCARDED);
         }
     }
 
     @Override
-    public boolean hurt(DamageSource pSource, float pAmount) {
+    public boolean hurtServer(ServerLevel serverLevel, DamageSource pSource, float pAmount) {
         if (shouldIgnoreDamage(pSource))
             return false;
-        return super.hurt(pSource, pAmount);
+        return super.hurtServer(serverLevel, pSource, pAmount);
     }
 
     @Nullable
@@ -119,7 +119,7 @@ public class SummonedHorse extends AbstractHorse implements IMagicSummon {
 
     public void spawnParticles() {
 
-        if (level.isClientSide) {
+        if (level.isClientSide()) {
             if (Utils.random.nextFloat() < .25f) {
                 float radius = .75f;
                 Vec3 vec = new Vec3(
@@ -142,7 +142,7 @@ public class SummonedHorse extends AbstractHorse implements IMagicSummon {
         } else {
             this.makeMad();
         }
-        return InteractionResult.sidedSuccess(this.level.isClientSide);
+        return (this.level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.SUCCESS_SERVER);
     }
 
     /**
@@ -167,19 +167,7 @@ public class SummonedHorse extends AbstractHorse implements IMagicSummon {
         super.onRemovedFromLevel();
     }
 
-    @Override
-    public void readAdditionalSaveData(CompoundTag compoundTag) {
-        super.readAdditionalSaveData(compoundTag);
-        setOwnerUUID(OwnerHelper.deserializeOwner(compoundTag));
-    }
-
-    @Override
-    public void addAdditionalSaveData(CompoundTag compoundTag) {
-        super.addAdditionalSaveData(compoundTag);
-        OwnerHelper.serializeOwner(compoundTag, getOwnerUUID());
-    }
-
-    @Override
+@Override
     public boolean canBeLeashed() {
         return false;
     }

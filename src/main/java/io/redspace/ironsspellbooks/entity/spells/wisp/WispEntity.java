@@ -23,11 +23,14 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
-import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.*;
-import software.bernie.geckolib.animation.AnimationState;
-import software.bernie.geckolib.util.GeckoLibUtil;
+import com.geckolib.animatable.GeoEntity;
+import com.geckolib.animatable.instance.AnimatableInstanceCache;
+import com.geckolib.animation.*;
+import com.geckolib.animation.state.AnimationTest;
+import com.geckolib.animation.object.PlayState;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.state.AnimationTest;
+import com.geckolib.util.GeckoLibUtil;
 
 import javax.annotation.Nullable;
 import java.util.Collections;
@@ -104,7 +107,7 @@ public class WispEntity extends PathfinderMob implements GeoEntity {
     public void tick() {
         super.tick();
 
-        if (level.isClientSide) {
+        if (level.isClientSide()) {
             spawnParticles();
         } else {
             var target = this.getTarget();
@@ -146,13 +149,12 @@ public class WispEntity extends PathfinderMob implements GeoEntity {
         };
         flyingpathnavigation.setCanOpenDoors(false);
         flyingpathnavigation.setCanFloat(true);
-        flyingpathnavigation.setCanPassDoors(true);
         return flyingpathnavigation;
     }
 
     @Override
     public void travel(Vec3 pTravelVector) {
-        if (this.isEffectiveAi() || this.isControlledByLocalInstance()) {
+        if (this.isEffectiveAi()) {
             if (this.isInWater()) {
                 this.moveRelative(0.02F, pTravelVector);
                 this.move(MoverType.SELF, this.getDeltaMovement());
@@ -183,21 +185,20 @@ public class WispEntity extends PathfinderMob implements GeoEntity {
         //irons_spellbooks.LOGGER.debug("WispEntity.setTarget: {}", target);
     }
 
-    @Override
-    protected void customServerAiStep() {
+    protected void customServerAiStep(ServerLevel serverLevel) {
         if (this.cachedOwner == null || !this.cachedOwner.isAlive()) {
             this.discard();
         }
     }
 
-    private PlayState predicate(AnimationState event) {
-        event.getController().setAnimation(animation);
+    private PlayState predicate(AnimationTest event) {
+        event.controller().setAnimation(animation);
         return PlayState.CONTINUE;
     }
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllerRegistrar) {
-        controllerRegistrar.add(new AnimationController(this, "controller", 0, this::predicate));
+        controllerRegistrar.add(new AnimationController<>("controller", this::predicate));
     }
 
     @Override
@@ -218,7 +219,6 @@ public class WispEntity extends PathfinderMob implements GeoEntity {
 
     }
 
-    @Override
     public Iterable<ItemStack> getArmorSlots() {
         return Collections.singleton(ItemStack.EMPTY);
     }
@@ -233,8 +233,8 @@ public class WispEntity extends PathfinderMob implements GeoEntity {
 
     }
 
-    public boolean hurt(DamageSource pSource, float pAmount) {
-        if (!this.level.isClientSide) {
+    public boolean hurtServer(ServerLevel serverLevel, DamageSource pSource, float pAmount) {
+        if (!serverLevel.isClientSide()) {
             this.popAndDie();
         }
 
@@ -242,8 +242,12 @@ public class WispEntity extends PathfinderMob implements GeoEntity {
     }
 
     private void popAndDie() {
+        if (this.level() instanceof ServerLevel serverLevel) this.popAndDie(serverLevel);
+    }
+
+    private void popAndDie(ServerLevel serverLevel) {
         this.playSound(SoundEvents.SHULKER_BULLET_HURT, 1.0F, 1.0F);
-        ((ServerLevel) this.level).sendParticles(ParticleTypes.CRIT, this.getX(), this.getY(), this.getZ(), 15, 0.2D, 0.2D, 0.2D, 0.0D);
+        serverLevel.sendParticles(ParticleTypes.CRIT, this.getX(), this.getY(), this.getZ(), 15, 0.2D, 0.2D, 0.2D, 0.0D);
         this.discard();
     }
 
@@ -260,7 +264,7 @@ public class WispEntity extends PathfinderMob implements GeoEntity {
 //            double dy = Utils.random.nextDouble() * 2 * speed - speed;
 //            double dz = Utils.random.nextDouble() * 2 * speed - speed;
 //            var tmp = ParticleHelper.UNSTABLE_ENDER;
-//            //IronsSpellbooks.LOGGER.debug("WispEntity.spawnParticles isClientSide:{}, position:{}, {} {} {}", this.level.isClientSide, this.position(), dx, dy, dz);
+//            //IronsSpellbooks.LOGGER.debug("WispEntity.spawnParticles isClientSide:{}, position:{}, {} {} {}", this.level.isClientSide(), this.position(), dx, dy, dz);
 //            level.addParticle(ParticleHelper.WISP, this.xOld - dx, this.position().y, this.zOld - dz, dx, dy, dz);
 //            //level.addParticle(ParticleHelper.UNSTABLE_ENDER, this.getX() + dx / 2, this.getY() + dy / 2, this.getZ() + dz / 2, dx, dy, dz);
 //        }

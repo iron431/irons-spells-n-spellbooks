@@ -16,6 +16,9 @@ import io.redspace.ironsspellbooks.registries.ItemRegistry;
 import io.redspace.ironsspellbooks.util.ModTags;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -45,10 +48,10 @@ import net.minecraft.world.entity.ai.village.poi.PoiManager;
 import net.minecraft.world.entity.ai.village.poi.PoiTypes;
 import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.monster.Enemy;
-import net.minecraft.world.entity.npc.VillagerData;
-import net.minecraft.world.entity.npc.VillagerDataHolder;
-import net.minecraft.world.entity.npc.VillagerProfession;
-import net.minecraft.world.entity.npc.VillagerType;
+import net.minecraft.world.entity.npc.villager.VillagerData;
+import net.minecraft.world.entity.npc.villager.VillagerDataHolder;
+import net.minecraft.world.entity.npc.villager.VillagerProfession;
+import net.minecraft.world.entity.npc.villager.VillagerType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -72,6 +75,7 @@ public class PriestEntity extends NeutralWizard implements VillagerDataHolder, S
     private static final EntityDataAccessor<Boolean> DATA_VILLAGER_UNHAPPY = SynchedEntityData.defineId(PriestEntity.class, EntityDataSerializers.BOOLEAN);
     public GoalSelector supportTargetSelector;
     private int unhappyTimer;
+    private boolean villagerDataFinalized;
 
     public PriestEntity(EntityType<? extends AbstractSpellCastingMob> pEntityType, Level pLevel) {
         super(pEntityType, pLevel);
@@ -108,21 +112,21 @@ public class PriestEntity extends NeutralWizard implements VillagerDataHolder, S
 
         this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
         this.targetSelector.addGoal(2, new GenericDefendVillageTargetGoal(this));
-        this.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false, this::isHostileTowards));
-        this.targetSelector.addGoal(4, new NearestAttackableTargetGoal<>(this, Mob.class, 5, false, false, (mob) -> mob instanceof Enemy && !(mob instanceof Creeper)));
+        this.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false, (target, serverLevel) -> this.isAngryAt(target, serverLevel)));
+        this.targetSelector.addGoal(4, new NearestAttackableTargetGoal<>(this, Mob.class, 5, false, false, (mob, serverLevel) -> mob instanceof Enemy && !(mob instanceof Creeper)));
         this.targetSelector.addGoal(5, new ResetUniversalAngerTargetGoal<>(this, false));
 
-        this.supportTargetSelector = new GoalSelector(this.level.getProfilerSupplier());
+        this.supportTargetSelector = new GoalSelector();
         this.supportTargetSelector.addGoal(0, new FindSupportableTargetGoal<>(this, LivingEntity.class, true,
-                (mob) -> !isAngryAt(mob) && mob.getHealth() * 1.25f < mob.getMaxHealth() && (mob.getType().is(ModTags.VILLAGE_ALLIES) || mob instanceof Player))
+                (mob, serverLevel) -> !isAngryAt(mob, serverLevel) && mob.getHealth() * 1.25f < mob.getMaxHealth() && (mob.getType().builtInRegistryHolder().is(ModTags.VILLAGE_ALLIES) || mob instanceof Player))
         );
     }
 
     @Override
-    public SpawnGroupData finalizeSpawn(ServerLevelAccessor pLevel, DifficultyInstance pDifficulty, MobSpawnType pReason, @Nullable SpawnGroupData pSpawnData) {
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor pLevel, DifficultyInstance pDifficulty, EntitySpawnReason pReason, @Nullable SpawnGroupData pSpawnData) {
         RandomSource randomsource = Utils.random;
         this.populateDefaultEquipmentSlots(randomsource, pDifficulty);
-        if (pReason == MobSpawnType.STRUCTURE) {
+        if (pReason == EntitySpawnReason.STRUCTURE) {
             this.shouldLookForPoi = true;
         }
         return super.finalizeSpawn(pLevel, pDifficulty, pReason, pSpawnData);
@@ -192,13 +196,13 @@ public class PriestEntity extends NeutralWizard implements VillagerDataHolder, S
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder pBuilder) {
         super.defineSynchedData(pBuilder);
-        pBuilder.define(DATA_VILLAGER_DATA, new VillagerData(VillagerType.PLAINS, VillagerProfession.NONE, 1));
+        pBuilder.define(DATA_VILLAGER_DATA, new VillagerData(BuiltInRegistries.VILLAGER_TYPE.getOrThrow(VillagerType.PLAINS), BuiltInRegistries.VILLAGER_PROFESSION.getOrThrow(VillagerProfession.NONE), 1));
         pBuilder.define(DATA_VILLAGER_UNHAPPY, false);
     }
 
     public void setVillagerData(VillagerData villagerdata) {
         //VillagerData villagerdata = this.getVillagerData();
-        villagerdata.setProfession(VillagerProfession.NONE);
+        villagerdata = villagerdata.withProfession(this.level().registryAccess(), VillagerProfession.NONE);
         this.entityData.set(DATA_VILLAGER_DATA, villagerdata);
     }
 
@@ -224,10 +228,10 @@ public class PriestEntity extends NeutralWizard implements VillagerDataHolder, S
     }
 
     @Override
-    protected void customServerAiStep() {
-        super.customServerAiStep();
+    protected void customServerAiStep(ServerLevel serverLevel) {
+        super.customServerAiStep(serverLevel);
         if (shouldLookForPoi) {
-            if (this.level instanceof ServerLevel serverLevel) {
+            if (true) {
                 Optional<BlockPos> optional1 = serverLevel.getPoiManager().find((poiTypeHolder) -> poiTypeHolder.is(PoiTypes.MEETING),
                         (blockPos) -> true, this.blockPosition(), 100, PoiManager.Occupancy.ANY);
                 optional1.ifPresent((this::setHome));
@@ -239,7 +243,7 @@ public class PriestEntity extends NeutralWizard implements VillagerDataHolder, S
         }
         if (this.tickCount % 60 == 0) {
             this.level.getEntities(this, this.getBoundingBox().inflate(this.getAttributeValue(Attributes.FOLLOW_RANGE)), (entity) -> entity instanceof Enemy && !(entity instanceof Creeper || entity instanceof IMagicSummon || entity instanceof TamableAnimal)).forEach((enemy) -> {
-                if (enemy instanceof Mob mob && mob.getTarget() == null && TargetingConditions.forCombat().test(mob, this)) {
+                if (enemy instanceof Mob mob && mob.getTarget() == null && TargetingConditions.forCombat().test(serverLevel, mob, this)) {
                     mob.setTarget(this);
                 }
             });
@@ -257,26 +261,26 @@ public class PriestEntity extends NeutralWizard implements VillagerDataHolder, S
 
     @Override
     protected InteractionResult mobInteract(Player pPlayer, InteractionHand pHand) {
-        boolean preventTrade = isTrading() || isAggressive() || (!this.level.isClientSide && this.getOffers().isEmpty());
+        boolean preventTrade = isTrading() || isAggressive() || (!this.level.isClientSide() && this.getOffers().isEmpty());
         if (pHand == InteractionHand.MAIN_HAND) {
-            if (preventTrade && !this.level.isClientSide) {
+            if (preventTrade && !this.level.isClientSide()) {
                 this.setUnhappy();
             }
         }
         if (!preventTrade) {
-            if (!this.level.isClientSide && !this.getOffers().isEmpty()) {
+            if (!this.level.isClientSide() && !this.getOffers().isEmpty()) {
                 if (shouldRestock()) {
                     restock();
                 }
                 this.startTrading(pPlayer);
             }
-            return InteractionResult.sidedSuccess(this.level.isClientSide);
+            return (this.level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.SUCCESS_SERVER);
         }
         return super.mobInteract(pPlayer, pHand);
     }
 
     public void setUnhappy() {
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             this.playSound(SoundEvents.VILLAGER_NO, this.getSoundVolume(), this.getVoicePitch());
             unhappyTimer = 20;
             this.entityData.set(DATA_VILLAGER_UNHAPPY, true);
@@ -284,17 +288,21 @@ public class PriestEntity extends NeutralWizard implements VillagerDataHolder, S
     }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag pCompound) {
-        super.addAdditionalSaveData(pCompound);
-        serializeHome(this, pCompound);
-        serializeMerchant(pCompound, this.offers, this.lastRestockGameTime, this.numberOfRestocksToday);
+    protected void addAdditionalSaveData(ValueOutput output) {
+        super.addAdditionalSaveData(output);
+        CompoundTag homeTag = new CompoundTag();
+        serializeHome(this, homeTag);
+        output.store("home", CompoundTag.CODEC, homeTag);
+        CompoundTag merchantTag = new CompoundTag();
+        serializeMerchant(merchantTag, this.offers, this.lastRestockGameTime, this.numberOfRestocksToday);
+        output.store("merchant", CompoundTag.CODEC, merchantTag);
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag pCompound) {
-        super.readAdditionalSaveData(pCompound);
-        deserializeHome(this, pCompound);
-        deserializeMerchant(pCompound, c -> this.offers = c);
+    protected void readAdditionalSaveData(ValueInput input) {
+        super.readAdditionalSaveData(input);
+        input.read("home", CompoundTag.CODEC).ifPresent(tag -> deserializeHome(this, tag));
+        input.read("merchant", CompoundTag.CODEC).ifPresent(tag -> deserializeMerchant(tag, c -> this.offers = c));
     }
 
     @Override
@@ -381,6 +389,9 @@ public class PriestEntity extends NeutralWizard implements VillagerDataHolder, S
     }
 
     @Override
+    public boolean stillValid(Player player) { return this.isAlive() && player.distanceToSqr(this) <= 64.0; }
+
+    @Override
     public void overrideOffers(MerchantOffers pOffers) {
         //Not implemented by villagers. Might be only used client-side
         //TODO: anyscroll trades???
@@ -395,7 +406,7 @@ public class PriestEntity extends NeutralWizard implements VillagerDataHolder, S
 
     @Override
     public void notifyTradeUpdated(ItemStack pStack) {
-        if (!this.level.isClientSide && this.ambientSoundTime > -this.getAmbientSoundInterval() + 20) {
+        if (!this.level.isClientSide() && this.ambientSoundTime > -this.getAmbientSoundInterval() + 20) {
             this.ambientSoundTime = -this.getAmbientSoundInterval();
             this.playSound(this.getTradeUpdatedSound(!pStack.isEmpty()), this.getSoundVolume(), this.getVoicePitch());
         }
@@ -412,7 +423,7 @@ public class PriestEntity extends NeutralWizard implements VillagerDataHolder, S
 
     private void startTrading(Player pPlayer) {
         this.setTradingPlayer(pPlayer);
-        this.openTradingScreen(pPlayer, this.getDisplayName(), this.getVillagerData().getLevel());
+        this.openTradingScreen(pPlayer, this.getDisplayName(), this.getVillagerData().level());
     }
 
     @Override
@@ -446,6 +457,11 @@ public class PriestEntity extends NeutralWizard implements VillagerDataHolder, S
     }
 
     @Override
+    public boolean getVillagerDataFinalized() { return villagerDataFinalized; }
+    @Override
+    public void setVillagerDataFinalized(boolean finalized) { this.villagerDataFinalized = finalized; }
+
+    @Override
     public Level level() {
         return this.level;
     }
@@ -453,7 +469,7 @@ public class PriestEntity extends NeutralWizard implements VillagerDataHolder, S
     static class BibleTrade extends AdditionalWanderingTrades.SimpleTrade {
         private BibleTrade() {
             super((trader, random) -> {
-                if (!trader.level.isClientSide) {
+                if (!trader.level.isClientSide()) {
                     ItemStack cost = new ItemStack(ItemRegistry.TRANSLATED_ARCHEVOKER_LOGBOOK.get());
                     ItemStack forSale = new ItemStack(ItemRegistry.VILLAGER_SPELL_BOOK.get());
                     return new MerchantOffer(new ItemCost(cost.getItem(), cost.getCount()), forSale, 1, 5, 0.5f);

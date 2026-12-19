@@ -3,30 +3,33 @@
   "pools": [
     {
       "bonus_rolls": 0.0,
-      "conditions": [
-        {
-          "condition": "minecraft:match_tool",
-          "predicate": {
-            "predicates": {
-              "minecraft:enchantments": [
-                {
-                  "enchantments": "minecraft:silk_touch",
-                  "levels": {
-                    "min": 1
+      "condition": {
+        "type": "minecraft:all_of",
+        "terms": [
+          {
+            "type": "minecraft:match_tool",
+            "predicate": {
+              "predicates": {
+                "minecraft:enchantments": [
+                  {
+                    "enchantments": "minecraft:silk_touch",
+                    "levels": {
+                      "min": 1
+                    }
                   }
-                }
-              ]
+                ]
+              }
+            }
+          },
+          {
+            "type": "minecraft:match_block",
+            "blocks": "irons_spellbooks:ice_spider_egg",
+            "state": {
+              "frosted": "false"
             }
           }
-        },
-        {
-          "block": "irons_spellbooks:ice_spider_egg",
-          "condition": "minecraft:block_state_property",
-          "properties": {
-            "frosted": "false"
-          }
-        }
-      ],
+        ]
+      },
       "entries": [
         {
           "type": "minecraft:item",

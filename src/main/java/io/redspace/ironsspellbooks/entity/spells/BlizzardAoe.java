@@ -85,7 +85,7 @@ public class BlizzardAoe extends AoeEntity {
 
     @Override
     public void ambientParticles() {
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             return;
         }
         Vec3 pos = position();
@@ -104,6 +104,6 @@ public class BlizzardAoe extends AoeEntity {
         Vec3 up = new Vec3(0, 1, 0).add(Utils.getRandomVec3(0.25)).normalize();
         level.addParticle(new SwirlingParticleOptions(
                 particle, up, new Vec3(0, 0, 1), new Vec3(diameter, diameter, angularSpeed), new Vec3(0, 0, 0)
-        ), true, center.x, center.y, center.z, speed.x, speed.y, speed.z);
+        ), true, false, center.x, center.y, center.z, speed.x, speed.y, speed.z);
     }
 }

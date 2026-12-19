@@ -29,6 +29,7 @@ public class SummonedVex extends Vex implements IMagicSummon {
     public SummonedVex(EntityType<? extends Vex> pEntityType, Level pLevel) {
         super(EntityRegistry.SUMMONED_VEX.get(), pLevel);
         xpReward = 0;
+        this.setPersistenceRequired();
     }
 
     /**
@@ -56,21 +57,20 @@ public class SummonedVex extends Vex implements IMagicSummon {
         this.targetSelector.addGoal(5, new GenericProtectOwnerTargetGoal(this, this::getSummoner));
     }
 
-    @Override
     public boolean isPreventingPlayerRest(Player pPlayer) {
         return !this.isAlliedTo(pPlayer);
     }
 
     @Override
-    public boolean doHurtTarget(Entity pEntity) {
+    public boolean doHurtTarget(net.minecraft.server.level.ServerLevel level, Entity pEntity) {
         return Utils.doMeleeAttack(this, pEntity, SpellRegistry.SUMMON_VEX_SPELL.get().getDamageSource(this, getSummoner()));
     }
 
     @Override
-    public boolean hurt(DamageSource pSource, float pAmount) {
+    public boolean hurtServer(net.minecraft.server.level.ServerLevel level, DamageSource pSource, float pAmount) {
         if (shouldIgnoreDamage(pSource))
             return false;
-        return super.hurt(pSource, pAmount);
+        return super.hurtServer(level, pSource, pAmount);
     }
 
     /**
@@ -83,36 +83,32 @@ public class SummonedVex extends Vex implements IMagicSummon {
         SummonManager.setOwner(this, owner);
     }
 
-    @Override
-    public void die(DamageSource pDamageSource) {
-        this.onDeathHelper();
-        super.die(pDamageSource);
-    }
+@Override
+public void die(DamageSource source) {
+    this.onDeathHelper();
+    super.die(source);
+}
 
-    @Override
-    public void onRemovedFromLevel() {
-        this.onRemovedHelper(this);
-        super.onRemovedFromLevel();
-    }
+@Override
+public void remove(RemovalReason reason) {
+    this.onRemovedHelper(this);
+    super.remove(reason);
+}
 
-    @Override
-    public boolean isAlliedTo(Entity pEntity) {
-        return super.isAlliedTo(pEntity) || this.isAlliedHelper(pEntity);
-    }
+@Override
+public net.minecraft.world.scores.PlayerTeam getTeam() {
+    Entity ownerEntity = this.getSummoner();
+    return ownerEntity instanceof LivingEntity owner ? owner.getTeam() : super.getTeam();
+}
 
-    public void onUnSummon() {
-        if (!level().isClientSide) {
+public void onUnSummon() {
+        if (!level().isClientSide()) {
             MagicManager.spawnParticles(level(), ParticleTypes.POOF, getX(), getY(), getZ(), 25, .4, .8, .4, .03, false);
-            setRemoved(RemovalReason.DISCARDED);
+            remove(RemovalReason.DISCARDED);
         }
     }
 
-    @Override
-    protected boolean shouldDespawnInPeaceful() {
-        return false;
-    }
-
-    class VexChargeAttackGoal extends Goal {
+class VexChargeAttackGoal extends Goal {
         public VexChargeAttackGoal() {
             this.setFlags(EnumSet.of(Goal.Flag.MOVE));
         }
@@ -169,7 +165,7 @@ public class SummonedVex extends Vex implements IMagicSummon {
             LivingEntity livingentity = SummonedVex.this.getTarget();
             if (livingentity != null) {
                 if (SummonedVex.this.getBoundingBox().intersects(livingentity.getBoundingBox())) {
-                    SummonedVex.this.doHurtTarget(livingentity);
+                    if (SummonedVex.this.level() instanceof net.minecraft.server.level.ServerLevel serverLevel) SummonedVex.this.doHurtTarget(serverLevel, livingentity);
                     SummonedVex.this.setIsCharging(false);
                 } else {
                     double d0 = SummonedVex.this.distanceToSqr(livingentity);

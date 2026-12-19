@@ -33,7 +33,7 @@ public class FireField extends AoeEntity {
         }
         if (!DamageSources.isFriendlyFireBetween(this.getOwner(), target)) {
             DamageSources.ignoreNextKnockback(target);
-            if (target.hurt(damageSource, getDamage())) {
+            if (target.hurtServer((net.minecraft.server.level.ServerLevel) target.level(), damageSource, getDamage())) {
                 target.setRemainingFireTicks(60);
             }
         }

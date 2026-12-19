@@ -1,32 +1,32 @@
 {
-  "parent": "minecraft:recipes/root",
-  "criteria": {
-    "has_fragment": {
-      "conditions": {
-        "items": [
-          {
-            "items": "irons_spellbooks:ancient_knowledge_fragment"
-          }
-        ]
-      },
-      "trigger": "minecraft:inventory_changed"
-    },
-    "has_the_recipe": {
-      "conditions": {
-        "recipe": "irons_spellbooks:eldritch_manuscript"
-      },
-      "trigger": "minecraft:recipe_unlocked"
-    }
-  },
-  "requirements": [
-    [
-      "has_the_recipe",
-      "has_fragment"
-    ]
-  ],
-  "rewards": {
-    "recipes": [
-      "irons_spellbooks:eldritch_manuscript"
-    ]
-  }
+    "parent":  "minecraft:recipes/root",
+    "criteria":  {
+                     "has_fragment":  {
+                                          "conditions":  {
+                                                             "items":  [
+                                                                           {
+                                                                               "items":  "irons_spellbooks:ancient_knowledge_fragment"
+                                                                           }
+                                                                       ]
+                                                         },
+                                          "trigger":  "minecraft:inventory_changed"
+                                      },
+                     "has_the_recipe":  {
+                                            "conditions":  {
+                                                               "recipes":  "irons_spellbooks:eldritch_manuscript"
+                                                           },
+                                            "trigger":  "minecraft:recipe_unlocked"
+                                        }
+                 },
+    "requirements":  [
+                         [
+                             "has_the_recipe",
+                             "has_fragment"
+                         ]
+                     ],
+    "rewards":  {
+                    "recipes":  [
+                                    "irons_spellbooks:eldritch_manuscript"
+                                ]
+                }
 }

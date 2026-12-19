@@ -1,10 +1,8 @@
 {
-  "type": "minecraft:stonecutting",
-  "ingredient": {
-    "item": "minecraft:stone_bricks"
-  },
-  "result": {
-    "count": 1,
-    "id": "irons_spellbooks:pedestal"
-  }
+    "type":  "minecraft:stonecutting",
+    "ingredient":  "minecraft:stone_bricks",
+    "result":  {
+                   "count":  1,
+                   "id":  "irons_spellbooks:pedestal"
+               }
 }

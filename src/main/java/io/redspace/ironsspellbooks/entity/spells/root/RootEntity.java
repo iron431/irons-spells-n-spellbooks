@@ -9,7 +9,9 @@ import io.redspace.ironsspellbooks.registries.SoundRegistry;
 import io.redspace.ironsspellbooks.util.ParticleHelper;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import io.redspace.ironsspellbooks.util.NbtCompat;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -30,15 +32,15 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.fluids.FluidType;
+
 import org.jetbrains.annotations.NotNull;
-import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.AnimatableManager;
-import software.bernie.geckolib.animation.AnimationController;
-import software.bernie.geckolib.animation.PlayState;
-import software.bernie.geckolib.animation.RawAnimation;
-import software.bernie.geckolib.util.GeckoLibUtil;
+import com.geckolib.animatable.GeoEntity;
+import com.geckolib.animatable.instance.AnimatableInstanceCache;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.AnimationController;
+import com.geckolib.animation.object.PlayState;
+import com.geckolib.animation.RawAnimation;
+import com.geckolib.util.GeckoLibUtil;
 
 import javax.annotation.Nullable;
 import java.util.Collections;
@@ -48,12 +50,7 @@ public class RootEntity extends LivingEntity implements GeoEntity, PreventDismou
     @Nullable
     private LivingEntity owner;
 
-    @Override
-    public float getScale() {
-        return target == null ? 1 : target.getScale();
-    }
-
-    @Nullable
+@Nullable
     private UUID ownerUUID;
     private int duration;
     private boolean playSound = true;
@@ -76,13 +73,8 @@ public class RootEntity extends LivingEntity implements GeoEntity, PreventDismou
         this.target = target;
     }
 
-    @Override
-    public boolean canCollideWith(@NotNull Entity pEntity) {
-        return false;
-    }
-
-    @Override
-    public boolean canBeCollidedWith() {
+@Override
+    public boolean canBeCollidedWith(Entity other) {
         return false;
     }
 
@@ -106,23 +98,12 @@ public class RootEntity extends LivingEntity implements GeoEntity, PreventDismou
         return false;
     }
 
-    @Override
-    public boolean shouldRiderSit() {
-        return false;
-    }
-
-
-    @Override
+@Override
     public Vec3 getPassengerRidingPosition(Entity pEntity) {
         return this.position();
     }
 
-    @Override
-    public boolean shouldRiderFaceForward(@NotNull Player player) {
-        return false;
-    }
-
-    @Override
+@Override
     protected EntityDimensions getDefaultDimensions(Pose pPose) {
         var rooted = getFirstPassenger();
         if (rooted != null) {
@@ -145,7 +126,7 @@ public class RootEntity extends LivingEntity implements GeoEntity, PreventDismou
             playSound = false;
         }
 
-        if (!level().isClientSide) {
+        if (!level().isClientSide()) {
             if (tickCount % 20 == 0 && this.random.nextFloat() < .5f && this.getFirstPassenger() instanceof Mob mob) {
                 mob.setTarget(this);
             }
@@ -194,7 +175,7 @@ public class RootEntity extends LivingEntity implements GeoEntity, PreventDismou
     }
 
     public void removeRoot() {
-        if (level().isClientSide) {
+        if (level().isClientSide()) {
             for (int i = 0; i < 5; i++) {
                 level().addParticle(ParticleHelper.ROOT_FOG, getX() + Utils.getRandomScaled(.1f), getY() + Utils.getRandomScaled(.1f), getZ() + Utils.getRandomScaled(.1f), Utils.getRandomScaled(2f), -random.nextFloat() * .5f, Utils.getRandomScaled(2f));
             }
@@ -211,25 +192,23 @@ public class RootEntity extends LivingEntity implements GeoEntity, PreventDismou
         removeRoot();
     }
 
-    public void addAdditionalSaveData(CompoundTag pCompound) {
-        super.addAdditionalSaveData(pCompound);
-        pCompound.putInt("Age", this.tickCount);
+    protected void addAdditionalSaveData(ValueOutput output) {
+        super.addAdditionalSaveData(output);
+        output.putInt("Age", this.tickCount);
         if (this.ownerUUID != null) {
-            pCompound.putUUID("Owner", this.ownerUUID);
+            NbtCompat.putUUID(output, "Owner", this.ownerUUID);
         }
-        pCompound.putInt("Duration", duration);
+        output.putInt("Duration", duration);
     }
 
     /**
      * (abstract) Protected helper method to read subclass entity data from NBT.
      */
-    public void readAdditionalSaveData(CompoundTag pCompound) {
-        super.readAdditionalSaveData(pCompound);
-        this.tickCount = pCompound.getInt("Age");
-        if (pCompound.hasUUID("Owner")) {
-            this.ownerUUID = pCompound.getUUID("Owner");
-        }
-        this.duration = pCompound.getInt("Duration");
+    protected void readAdditionalSaveData(ValueInput input) {
+        super.readAdditionalSaveData(input);
+        this.tickCount = input.getIntOr("Age", 0);
+        this.ownerUUID = NbtCompat.getUUID(input, "Owner");
+        this.duration = input.getIntOr("Duration", 0);
     }
 
     @Override
@@ -263,7 +242,7 @@ public class RootEntity extends LivingEntity implements GeoEntity, PreventDismou
     }
 
     @Override
-    public void knockback(double pStrength, double pX, double pZ) {
+    public void knockback(double pStrength, double pX, double pZ, DamageSource source, float damage) {
 
     }
 
@@ -295,16 +274,16 @@ public class RootEntity extends LivingEntity implements GeoEntity, PreventDismou
     }
 
     @Override
-    public boolean isPushedByFluid(FluidType type) {
+    public boolean isPushedByFluid() {
         return false;
     }
 
     @Override
-    public boolean hurt(DamageSource source, float amount) {
+    public boolean hurtServer(ServerLevel serverLevel, DamageSource source, float amount) {
         if (DamageSources.isFriendlyFireBetween(source.getEntity(), this.getOwner())) {
             return false;
         }
-        return super.hurt(source, amount);
+        return super.hurtServer(serverLevel, source, amount);
     }
 
     @Override
@@ -317,7 +296,6 @@ public class RootEntity extends LivingEntity implements GeoEntity, PreventDismou
         return SoundRegistry.ROOT_EMERGE.get();
     }
 
-    @Override
     public Iterable<ItemStack> getArmorSlots() {
         return Collections.singleton(ItemStack.EMPTY);
     }
@@ -334,11 +312,11 @@ public class RootEntity extends LivingEntity implements GeoEntity, PreventDismou
 
     private boolean played = false;
 
-    private PlayState animationPredicate(software.bernie.geckolib.animation.AnimationState event) {
-        var controller = event.getController();
+    private PlayState animationPredicate(com.geckolib.animation.state.AnimationTest event) {
+        var controller = event.controller();
 
-        if (!played && controller.getAnimationState() == AnimationController.State.STOPPED) {
-            controller.forceAnimationReset();
+        if (!played && io.redspace.ironsspellbooks.util.GeckoCompat.isStopped(controller)) {
+            controller.reset();
             controller.setAnimation(ANIMATION);
             played = true;
         }
@@ -348,7 +326,7 @@ public class RootEntity extends LivingEntity implements GeoEntity, PreventDismou
 
     private final RawAnimation ANIMATION = RawAnimation.begin().thenPlay("emerge");
 
-    private final AnimationController controller = new AnimationController(this, "root_controller", 0, this::animationPredicate);
+    private final AnimationController controller = new AnimationController<>("root_controller", this::animationPredicate);
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllerRegistrar) {

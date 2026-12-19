@@ -42,7 +42,7 @@ public class RoamVillageGoal extends PatrolNearLocationGoal {
         }
         //TODO: distance check too?
 
-        var canUse = (this.mob.level.isDay() || isDuringRaid()) && villagePoi != null && super.canUse();
+        var canUse = ((this.mob.level() instanceof ServerLevel serverLevel && serverLevel.getLevelData().getGameTime() % 24000L < 12000L) || isDuringRaid()) && villagePoi != null && super.canUse();
         //IronsSpellbooks.LOGGER.debug("RoamVillageGoal.canuse: {}", canUse);
 
         return canUse;
@@ -54,7 +54,7 @@ public class RoamVillageGoal extends PatrolNearLocationGoal {
     }
 
     protected void findVillagePoi() {
-        if (mob.level instanceof ServerLevel serverLevel) {
+        if (mob.level() instanceof ServerLevel serverLevel) {
 //            MinecraftServer minecraftserver = serverLevel.getServer();
 //            ServerLevel serverlevel = minecraftserver.getLevel(serverLevel.dimension());
             Optional<BlockPos> optional1 = serverLevel.getPoiManager().find((poiTypeHolder) -> poiTypeHolder.is(PoiTypes.MEETING),

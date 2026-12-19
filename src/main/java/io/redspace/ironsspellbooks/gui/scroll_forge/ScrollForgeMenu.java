@@ -21,8 +21,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.SlotItemHandler;
+import net.neoforged.neoforge.transfer.item.ResourceHandlerSlot;
+
 
 import static io.redspace.ironsspellbooks.registries.BlockRegistry.SCROLL_FORGE_BLOCK;
 
@@ -52,29 +52,29 @@ public class ScrollForgeMenu extends AbstractContainerMenu {
 
         addPlayerInventory(inv);
         addPlayerHotbar(inv);
-        IItemHandler itemHandler = this.blockEntity.getItemHandler();
+        var itemHandler = this.blockEntity.getItemHandler();
 
-        inkSlot = new SlotItemHandler(itemHandler, 0, 12, 17) {
+        inkSlot = new ResourceHandlerSlot(itemHandler, itemHandler::set, 0, 12, 17) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return stack.getItem() instanceof InkItem;
             }
 
         };
-        blankScrollSlot = new SlotItemHandler(itemHandler, 1, 35, 17) {
+        blankScrollSlot = new ResourceHandlerSlot(itemHandler, itemHandler::set, 1, 35, 17) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return stack.is(Items.PAPER);
             }
 
         };
-        focusSlot = new SlotItemHandler(itemHandler, 2, 58, 17) {
+        focusSlot = new ResourceHandlerSlot(itemHandler, itemHandler::set, 2, 58, 17) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return stack.is(ModTags.SCHOOL_FOCUS);
             }
         };
-        resultSlot = new SlotItemHandler(itemHandler, 3, 35, 47) {
+        resultSlot = new ResourceHandlerSlot(itemHandler, itemHandler::set, 3, 35, 47) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return false;
@@ -169,32 +169,73 @@ public class ScrollForgeMenu extends AbstractContainerMenu {
 
     @Override
     public ItemStack quickMoveStack(Player playerIn, int index) {
-        Slot sourceSlot = slots.get(index);
-        if (sourceSlot == null || !sourceSlot.hasItem()) return ItemStack.EMPTY;  //EMPTY_ITEM
+        if (index < 0 || index >= this.slots.size()) {
+            return ItemStack.EMPTY;
+        }
+
+        Slot sourceSlot = this.slots.get(index);
+        if (!sourceSlot.hasItem()) {
+            return ItemStack.EMPTY;
+        }
+
         ItemStack sourceStack = sourceSlot.getItem();
         ItemStack copyOfSourceStack = sourceStack.copy();
+        int playerSlotsEnd = VANILLA_FIRST_SLOT_INDEX + VANILLA_SLOT_COUNT;
 
-        // Check if the slot clicked is one of the vanilla container slots
-        if (index < VANILLA_FIRST_SLOT_INDEX + VANILLA_SLOT_COUNT) {
-            // This is a vanilla container slot so merge the stack into the tile inventory
-            if (!moveItemStackTo(sourceStack, TE_INVENTORY_FIRST_SLOT_INDEX, TE_INVENTORY_FIRST_SLOT_INDEX + TE_INVENTORY_SLOT_COUNT, false)) {
-                return ItemStack.EMPTY;  // EMPTY_ITEM
+        if (index < playerSlotsEnd) {
+            // Route each ingredient only to its matching Scroll Forge input.
+            int targetSlot;
+            if (sourceStack.getItem() instanceof InkItem) {
+                targetSlot = 0; // ink handler slot
+            } else if (sourceStack.is(Items.PAPER)) {
+                targetSlot = 1; // blank scroll handler slot
+            } else if (sourceStack.is(ModTags.SCHOOL_FOCUS)) {
+                targetSlot = 2; // school focus handler slot
+            } else {
+                return ItemStack.EMPTY;
             }
+
+            // Use the actual menu slot so NeoForge's StackCopySlot cache and
+            // the backing ResourceHandler stay synchronized.
+            Slot destinationSlot = this.slots.get(TE_INVENTORY_FIRST_SLOT_INDEX + targetSlot);
+            if (!destinationSlot.mayPlace(sourceStack)) {
+                return ItemStack.EMPTY;
+            }
+
+            ItemStack currentStack = destinationSlot.getItem();
+            if (!currentStack.isEmpty() && !ItemStack.isSameItemSameComponents(currentStack, sourceStack)) {
+                return ItemStack.EMPTY;
+            }
+
+            int maxStackSize = Math.min(destinationSlot.getMaxStackSize(), destinationSlot.getMaxStackSize(sourceStack));
+            int transferCount = Math.min(sourceStack.getCount(), maxStackSize - currentStack.getCount());
+            if (transferCount <= 0) {
+                return ItemStack.EMPTY;
+            }
+
+            ItemStack updatedStack = currentStack.isEmpty() ? sourceStack.copy() : currentStack.copy();
+            if (currentStack.isEmpty()) {
+                updatedStack.setCount(transferCount);
+            } else {
+                updatedStack.grow(transferCount);
+            }
+            destinationSlot.set(updatedStack);
+            sourceStack.shrink(transferCount);
         } else if (index < TE_INVENTORY_FIRST_SLOT_INDEX + TE_INVENTORY_SLOT_COUNT) {
-            // This is a TE slot so merge the stack into the players inventory
-            if (!moveItemStackTo(sourceStack, VANILLA_FIRST_SLOT_INDEX, VANILLA_FIRST_SLOT_INDEX + VANILLA_SLOT_COUNT, false)) {
+            // Inputs and crafted output can be moved back into the player inventory.
+            if (!this.moveItemStackTo(sourceStack, VANILLA_FIRST_SLOT_INDEX, playerSlotsEnd, false)) {
                 return ItemStack.EMPTY;
             }
         } else {
-            System.out.println("Invalid slotIndex:" + index);
             return ItemStack.EMPTY;
         }
-        // If stack size == 0 (the entire stack was moved) set slot contents to null
-        if (sourceStack.getCount() == 0) {
+
+        if (sourceStack.isEmpty()) {
             sourceSlot.set(ItemStack.EMPTY);
         } else {
             sourceSlot.setChanged();
         }
+
         sourceSlot.onTake(playerIn, sourceStack);
         return copyOfSourceStack;
     }

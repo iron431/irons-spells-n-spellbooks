@@ -1,5 +1,16 @@
 package io.redspace.ironsspellbooks.gui;
 
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.navigation.ScreenRectangle;
+import net.minecraft.client.gui.render.TextureSetup;
+import net.minecraft.client.renderer.blockentity.AbstractEndPortalRenderer;
+import net.minecraft.client.renderer.state.gui.GuiElementRenderState;
+import net.minecraft.client.renderer.texture.AbstractTexture;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import org.joml.Matrix3x2f;
+import org.joml.Matrix3x2fc;
+import org.jspecify.annotations.Nullable;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.systems.RenderSystem;
 import io.redspace.ironsspellbooks.IronsSpellbooks;
@@ -16,32 +27,30 @@ import io.redspace.ironsspellbooks.render.RenderHelper;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.FastColor;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.phys.Vec2;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import org.joml.Vector4f;
 
 import java.util.ArrayList;
 import java.util.List;
-
-@OnlyIn(Dist.CLIENT)
 public class EldritchResearchScreen extends Screen {
-    private static final ResourceLocation WINDOW_LOCATION = ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "textures/gui/eldritch_research_screen/window.png");
-    private static final ResourceLocation FRAME_LOCATION = ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "textures/gui/eldritch_research_screen/spell_frame.png");
+    private static final Identifier WINDOW_LOCATION = Identifier.fromNamespaceAndPath(IronsSpellbooks.MODID, "textures/gui/eldritch_research_screen/window.png");
+    private static final Identifier FRAME_LOCATION = Identifier.fromNamespaceAndPath(IronsSpellbooks.MODID, "textures/gui/eldritch_research_screen/spell_frame.png");
     public static final int WINDOW_WIDTH = 252;
     public static final int WINDOW_HEIGHT = 256;
     private static final int WINDOW_INSIDE_X = 9;
@@ -56,6 +65,7 @@ public class EldritchResearchScreen extends Screen {
     public static final int BACKGROUND_TILE_COUNT_Y = 7;
 
     int leftPos, topPos;
+    private float layoutScale = 1.0f;
     InteractionHand activeHand;
 
     public EldritchResearchScreen(Component pTitle, InteractionHand activeHand) {
@@ -81,6 +91,11 @@ public class EldritchResearchScreen extends Screen {
             playerData = ClientMagicData.getSyncedSpellData(minecraft.player);
         }
         viewportOffset = Vec2.ZERO;
+        // Fit the complete manuscript window inside the available GUI area.
+        // Keep the original 252x256 design coordinates and scale around screen center.
+        float availableWidth = Math.max(1.0f, this.width - 16.0f);
+        float availableHeight = Math.max(1.0f, this.height - 16.0f);
+        this.layoutScale = Math.min(1.0f, Math.min(availableWidth / WINDOW_WIDTH, availableHeight / WINDOW_HEIGHT));
         this.leftPos = (this.width - WINDOW_WIDTH) / 2;
         this.topPos = (this.height - WINDOW_HEIGHT) / 2;
         nodes = new ArrayList<>();
@@ -123,13 +138,24 @@ public class EldritchResearchScreen extends Screen {
     }
 
     @Override
-    public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-        super.render(guiGraphics, mouseX, mouseY, partialTick);
+    public void extractRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
+        super.extractRenderState(guiGraphics, mouseX, mouseY, partialTick);
         guiGraphics.fillGradient(0, 0, this.width, this.height, -1072689136, -804253680);
+        guiGraphics.nextStratum();
+
+        // Scale the complete book around the screen center so none of its frame
+        // or spell nodes are clipped at high GUI scales / small GUI resolutions.
+        guiGraphics.pose().pushMatrix();
+        guiGraphics.pose().translate(this.width * 0.5f, this.height * 0.5f);
+        guiGraphics.pose().scale(this.layoutScale, this.layoutScale);
+        guiGraphics.pose().translate(-this.width * 0.5f, -this.height * 0.5f);
+
         drawBackdrop(guiGraphics, leftPos + WINDOW_INSIDE_X, topPos + WINDOW_INSIDE_Y);
+        guiGraphics.nextStratum();
 
         var player = Minecraft.getInstance().player;
         if (player == null) {
+            guiGraphics.pose().popMatrix();
             return;
         }
 
@@ -138,32 +164,35 @@ public class EldritchResearchScreen extends Screen {
             if (isMouseHoldingSpell && heldSpellIndex >= 0 && heldSpellIndex < nodes.size() && !nodes.get(heldSpellIndex).spell.isLearned(player)) {
                 if (heldSpellTime > TIME_TO_HOLD) {
                     heldSpellTime = -1;
-                    PacketDistributor.sendToServer(new LearnSpellPacket(this.activeHand, nodes.get(heldSpellIndex).spell.getSpellId()));
-                    player.playNotifySound(SoundRegistry.LEARN_ELDRITCH_SPELL.get(), SoundSource.MASTER, 1f, Utils.random.nextIntBetweenInclusive(9, 11) * .1f);
+                    ClientPacketDistributor.sendToServer(new LearnSpellPacket(this.activeHand, nodes.get(heldSpellIndex).spell.getSpellId()));
+                    Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundRegistry.LEARN_ELDRITCH_SPELL.get(), Utils.random.nextIntBetweenInclusive(9, 11) * .1f, 1f));
                 }
                 heldSpellTime++;
                 if (lastPlayerTick % 2 == 0) {
-                    player.playNotifySound(SoundEvents.SOUL_ESCAPE.value(), SoundSource.MASTER, 1f, Mth.lerp(heldSpellTime / (float) TIME_TO_HOLD, .5f, 1.5f));
-                    player.playNotifySound(SoundRegistry.UI_TICK.get(), SoundSource.MASTER, 1f, Mth.lerp(heldSpellTime / (float) TIME_TO_HOLD, .5f, 1.5f));
+                    Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.SOUL_ESCAPE.value(), Mth.lerp(heldSpellTime / (float) TIME_TO_HOLD, .5f, 1.5f), 1f));
+                    Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundRegistry.UI_TICK.get(), Mth.lerp(heldSpellTime / (float) TIME_TO_HOLD, .5f, 1.5f), 1f));
                 }
             } else if (heldSpellTime >= 0) {
                 heldSpellTime = Math.max(heldSpellTime - 3, -1);
             }
         }
         handleConnections(guiGraphics, partialTick);
+        guiGraphics.nextStratum();
         List<FormattedCharSequence> tooltip = null;
+        int designMouseX = Math.round((mouseX - this.width * 0.5f) / this.layoutScale + this.width * 0.5f);
+        int designMouseY = Math.round((mouseY - this.height * 0.5f) / this.layoutScale + this.height * 0.5f);
         for (int i = 0; i < nodes.size(); i++) {
             var node = nodes.get(i);
             drawNode(guiGraphics, node, player, i == heldSpellIndex && heldSpellTime > 0);
-            if (isHoveringNode(node, mouseX, mouseY)) {
+            if (isHoveringNode(node, designMouseX, designMouseY)) {
                 tooltip = buildTooltip(node.spell, font);
             }
         }
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
-        guiGraphics.blit(WINDOW_LOCATION, leftPos, topPos, 0, 0, WINDOW_WIDTH, WINDOW_HEIGHT);
+        guiGraphics.nextStratum();
+        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, WINDOW_LOCATION, leftPos, topPos, 0, 0, WINDOW_WIDTH, WINDOW_HEIGHT, 256, 256);
+        guiGraphics.pose().popMatrix();
         if (tooltip != null) {
-            guiGraphics.renderTooltip(Minecraft.getInstance().font, tooltip, mouseX, mouseY);
+            guiGraphics.setTooltipForNextFrame(Minecraft.getInstance().font, tooltip, mouseX, mouseY);
         }
 //        String mousePos = String.format("(%s\t%s)", mouseX, mouseY);
 //        String boundX = String.format("%s + %s - %s = %s", mouseX, (int) viewportOffset.x, leftPos, mouseX + (int) viewportOffset.x - leftPos);
@@ -171,22 +200,22 @@ public class EldritchResearchScreen extends Screen {
 //        String pX = String.format("%s", (mouseX + (int) viewportOffset.x - leftPos) / (float)WINDOW_WIDTH);
 //        String pY = String.format("%s", (mouseY + (int) viewportOffset.y - topPos) / (float)WINDOW_HEIGHT);
 //        String sx = String.format("x:%s", ( Math.clamp(Mth.clamp(mouseX + viewportOffset.x - leftPos, 0, WINDOW_WIDTH)/20f,0,1)) / (float)WINDOW_WIDTH);
-//        guiGraphics.drawString(font, mousePos, 0, 0, 0xFFFFFF);
-//        guiGraphics.drawString(font, boundX, 0, 10, 0xFFFFFF);
-//        guiGraphics.drawString(font, boundY, 0, 20, 0xFFFFFF);
-//        guiGraphics.drawString(font, pX, 0, 30, 0xFFFFFF);
-//        guiGraphics.drawString(font, pY, 0, 40, 0xFFFFFF);
-//        guiGraphics.drawString(font, sx, 0, 50, 0xFFFFFF);
+//        guiGraphics.text(font, mousePos, 0, 0, 0xFFFFFF);
+//        guiGraphics.text(font, boundX, 0, 10, 0xFFFFFF);
+//        guiGraphics.text(font, boundY, 0, 20, 0xFFFFFF);
+//        guiGraphics.text(font, pX, 0, 30, 0xFFFFFF);
+//        guiGraphics.text(font, pY, 0, 40, 0xFFFFFF);
+//        guiGraphics.text(font, sx, 0, 50, 0xFFFFFF);
 
     }
 
-    private void renderProgressOverlay(GuiGraphics gui, int x, int y, float progress) {
+    private void renderProgressOverlay(GuiGraphicsExtractor gui, int x, int y, float progress) {
         x += (int) viewportOffset.x;
         y += (int) viewportOffset.y;
-        gui.fill(x, y, x + Mth.ceil(16.0F * progress), y + 16, FastColor.ARGB32.color(127, 244, 65, 255));
+        gui.fill(x, y, x + Mth.ceil(16.0F * progress), y + 16, ARGB.color(127, 244, 65, 255));
     }
 
-    private void drawNode(GuiGraphics guiGraphics, SpellNode node, LocalPlayer player, boolean drawProgress) {
+    private void drawNode(GuiGraphicsExtractor guiGraphics, SpellNode node, LocalPlayer player, boolean drawProgress) {
         drawWithClipping(node.spell.getSpellIconResource(),
                 guiGraphics,
                 node.x,
@@ -210,7 +239,7 @@ public class EldritchResearchScreen extends Screen {
                 WINDOW_INSIDE_WIDTH, WINDOW_INSIDE_HEIGHT);
     }
 
-    private void drawWithClipping(ResourceLocation texture, GuiGraphics guiGraphics, int x, int y, int uvx, int uvy, int width, int height, int imageWidth, int imageHeight, int bbx, int bby, int bbw, int bbh) {
+    private void drawWithClipping(Identifier texture, GuiGraphicsExtractor guiGraphics, int x, int y, int uvx, int uvy, int width, int height, int imageWidth, int imageHeight, int bbx, int bby, int bbw, int bbh) {
         x += (int) viewportOffset.x;
         if (x < bbx) {
             int xDiff = bbx - x;
@@ -232,7 +261,7 @@ public class EldritchResearchScreen extends Screen {
             height -= yDiff;
         }
         if (width > 0 && height > 0) {
-            guiGraphics.blit(texture, x, y, width, height, uvx, uvy, width, height, imageWidth, imageHeight);
+            guiGraphics.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, uvx, uvy, width, height, width, height, imageWidth, imageHeight);
         }
     }
 
@@ -251,9 +280,8 @@ public class EldritchResearchScreen extends Screen {
         return hoverText;
     }
 
-    private void handleConnections(GuiGraphics guiGraphics, float partialTick) {
+    private void handleConnections(GuiGraphicsExtractor guiGraphics, float partialTick) {
         guiGraphics.fill(0, 0, this.width, this.height, 0);
-        RenderSystem.enableDepthTest();
         float f = Mth.sin((Minecraft.getInstance().player.tickCount + partialTick) * .1f);
         float glowIntensity = f * f * .8f + .2f;
         var color = new Vector4f(135 / 255f, 154 / 255f, 174 / 255f, 0.5f);
@@ -281,11 +309,11 @@ public class EldritchResearchScreen extends Screen {
                     .vertex(x2m1, y2m1).color(fadeOutTowardEdges(guiGraphics, x2m1, y2m1, color2))
                     .vertex(x2m2, y2m2).color(fadeOutTowardEdges(guiGraphics, x2m2, y2m2, color2))
                     .vertex(x1m2, y1m2).color(fadeOutTowardEdges(guiGraphics, x1m2, y1m2, color1))
-                    .build(guiGraphics, RenderType.gui());
+                    .build(guiGraphics);
         }
     }
 
-    private Vector4f fadeOutTowardEdges(GuiGraphics guiGraphics, double x, double y, Vector4f color) {
+    private Vector4f fadeOutTowardEdges(GuiGraphicsExtractor guiGraphics, double x, double y, Vector4f color) {
         float margin = 40;
         int maxWidth = WINDOW_WIDTH;
         int maxHeight = WINDOW_HEIGHT;
@@ -309,17 +337,62 @@ public class EldritchResearchScreen extends Screen {
         return (r << 24) + (g << 16) + (b << 8) + (a);
     }
 
-    private void drawBackdrop(GuiGraphics guiGraphics, int left, int top) {
-        float f = Minecraft.getInstance().player != null ? Minecraft.getInstance().player.tickCount * .02f : 0f;
-        float color = (Mth.sin(f) + 1) * .25f + .15f;
-        var definitelynothowabuilderworks = RenderHelper.quadBuilder()
-                .vertex(left, top + EldritchResearchScreen.WINDOW_INSIDE_HEIGHT)
-                .vertex(left + EldritchResearchScreen.WINDOW_INSIDE_WIDTH, top + EldritchResearchScreen.WINDOW_INSIDE_HEIGHT)
-                .vertex(left + EldritchResearchScreen.WINDOW_INSIDE_WIDTH, top)
-                .vertex(left, top)
-                .color(0, 0, 0, color);
-        definitelynothowabuilderworks.build(guiGraphics, RenderType.endPortal());
-        definitelynothowabuilderworks.build(guiGraphics, RenderType.guiOverlay());
+    private void drawBackdrop(GuiGraphicsExtractor guiGraphics, int left, int top) {
+        // This is the original 1.21.1 manuscript background: Minecraft's animated
+        // End Portal shader, followed by its dark GUI overlay.
+        int right = left + WINDOW_INSIDE_WIDTH;
+        int bottom = top + WINDOW_INSIDE_HEIGHT;
+        float tick = Minecraft.getInstance().player != null ? Minecraft.getInstance().player.tickCount * 0.02f : 0.0f;
+        float color = (Mth.sin(tick) + 1.0f) * 0.25f + 0.15f;
+
+        AbstractTexture sky = Minecraft.getInstance().getTextureManager()
+                .getTexture(AbstractEndPortalRenderer.END_SKY_LOCATION);
+        AbstractTexture portal = Minecraft.getInstance().getTextureManager()
+                .getTexture(AbstractEndPortalRenderer.END_PORTAL_LOCATION);
+        TextureSetup portalTextures = TextureSetup.doubleTexture(
+                sky.getTextureView(), sky.getSampler(),
+                portal.getTextureView(), portal.getSampler()
+        );
+
+        Matrix3x2f pose = new Matrix3x2f(guiGraphics.pose());
+        ScreenRectangle scissor = guiGraphics.peekScissorStack();
+        ScreenRectangle bounds = new ScreenRectangle(left, top, right - left, bottom - top).transformMaxBounds(pose);
+        if (scissor != null) {
+            bounds = scissor.intersection(bounds);
+        }
+        guiGraphics.submitGuiElementRenderState(new PortalQuadRenderState(
+                RenderPipelines.END_PORTAL,
+                portalTextures,
+                pose,
+                left, top, right, bottom,
+                scissor,
+                bounds
+        ));
+
+        // Equivalent to the original RenderType.guiOverlay() pass.
+        guiGraphics.nextStratum();
+        int alpha = Mth.clamp((int) (color * 255.0f), 0, 255);
+        guiGraphics.fill(RenderPipelines.GUI, left, top, right, bottom, ARGB.color(alpha, 0, 0, 0));
+    }
+
+    private record PortalQuadRenderState(
+            RenderPipeline pipeline,
+            TextureSetup textureSetup,
+            Matrix3x2fc pose,
+            int x0,
+            int y0,
+            int x1,
+            int y1,
+            @Nullable ScreenRectangle scissorArea,
+            @Nullable ScreenRectangle bounds
+    ) implements GuiElementRenderState {
+        @Override
+        public void buildVertices(VertexConsumer vertexConsumer) {
+            vertexConsumer.addVertexWith2DPose(this.pose(), this.x0(), this.y0());
+            vertexConsumer.addVertexWith2DPose(this.pose(), this.x0(), this.y1());
+            vertexConsumer.addVertexWith2DPose(this.pose(), this.x1(), this.y1());
+            vertexConsumer.addVertexWith2DPose(this.pose(), this.x1(), this.y0());
+        }
     }
 
     private static Vector4f lerpColor(Vector4f a, Vector4f b, float pDelta) {
@@ -332,9 +405,12 @@ public class EldritchResearchScreen extends Screen {
     }
 
     @Override
-    public boolean mouseClicked(double pMouseX, double pMouseY, int pButton) {
-        int mouseX = (int) pMouseX;
-        int mouseY = (int) pMouseY;
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        double pMouseX = event.x();
+        double pMouseY = event.y();
+        int pButton = event.button();
+        int mouseX = Math.round((float) (pMouseX - this.width * 0.5) / this.layoutScale + this.width * 0.5f);
+        int mouseY = Math.round((float) (pMouseY - this.height * 0.5) / this.layoutScale + this.height * 0.5f);
         //Only allow initiating the learn process if they are holding a manuscript
         if (Minecraft.getInstance().player != null && Minecraft.getInstance().player.getItemInHand(activeHand).is(ItemRegistry.ELDRITCH_PAGE.get())) {
             for (int i = 0; i < nodes.size(); i++) {
@@ -351,7 +427,7 @@ public class EldritchResearchScreen extends Screen {
             }
         }
 
-        return super.mouseClicked(pMouseX, pMouseY, pButton);
+        return super.mouseClicked(event, doubleClick);
     }
 
     public boolean isHoveringNode(SpellNode node, int mouseX, int mouseY) {
@@ -360,30 +436,30 @@ public class EldritchResearchScreen extends Screen {
     }
 
     @Override
-    public boolean mouseReleased(double pMouseX, double pMouseY, int pButton) {
+    public boolean mouseReleased(MouseButtonEvent event) {
         isMouseHoldingSpell = false;
         isMouseDragging = false;
-        return super.mouseReleased(pMouseX, pMouseY, pButton);
+        return super.mouseReleased(event);
     }
 
     @Override
-    public boolean mouseDragged(double pMouseX, double pMouseY, int pButton, double pDragX, double pDragY) {
+    public boolean mouseDragged(MouseButtonEvent event, double pDragX, double pDragY) {
         if (this.isMouseDragging && false) {
             viewportOffset = new Vec2((float) (viewportOffset.x + pDragX), (float) (viewportOffset.y + pDragY));
             return true;
         } else {
-            return super.mouseDragged(pMouseX, pMouseY, pButton, pDragX, pDragY);
+            return super.mouseDragged(event, pDragX, pDragY);
         }
     }
 
 
-    public boolean keyPressed(int pKeyCode, int pScanCode, int pModifiers) {
-        InputConstants.Key mouseKey = InputConstants.getKey(pKeyCode, pScanCode);
+    public boolean keyPressed(KeyEvent event) {
+        InputConstants.Key mouseKey = InputConstants.getKey(event);
         if (this.minecraft.options.keyInventory.isActiveAndMatches(mouseKey)) {
             this.onClose();
             return true;
         }
-        return super.keyPressed(pKeyCode, pScanCode, pModifiers);
+        return super.keyPressed(event);
     }
 
     @Override
@@ -401,13 +477,13 @@ public class EldritchResearchScreen extends Screen {
     record NodeConnection(SpellNode node1, SpellNode node2) {
     }
 
-//    private static void setTexture(ResourceLocation texture) {
+//    private static void setTexture(Identifier texture) {
 //        RenderSystem.setShader(GameRenderer::getPositionTexShader);
 //        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
 //        RenderSystem.setShaderTexture(0, texture);
 //    }
 //
-//    private static void setTranslucentTexture(ResourceLocation texture) {
+//    private static void setTranslucentTexture(Identifier texture) {
 //        RenderSystem.enableBlend();
 //        RenderSystem.defaultBlendFunc();
 //        RenderSystem.setShader(GameRenderer::getRendertypeTranslucentShader);

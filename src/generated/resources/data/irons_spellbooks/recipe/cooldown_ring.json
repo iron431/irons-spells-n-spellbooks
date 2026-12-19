@@ -1,21 +1,17 @@
 {
-  "type": "minecraft:crafting_shaped",
-  "category": "misc",
-  "key": {
-    "M": {
-      "tag": "c:ingots/copper"
-    },
-    "X": {
-      "item": "irons_spellbooks:mithril_scrap"
-    }
-  },
-  "pattern": [
-    " M ",
-    "MXM",
-    " M "
-  ],
-  "result": {
-    "count": 1,
-    "id": "irons_spellbooks:cooldown_ring"
-  }
+    "type":  "minecraft:crafting_shaped",
+    "category":  "misc",
+    "key":  {
+                "M":  "#c:ingots/copper",
+                "X":  "irons_spellbooks:mithril_scrap"
+            },
+    "pattern":  [
+                    " M ",
+                    "MXM",
+                    " M "
+                ],
+    "result":  {
+                   "count":  1,
+                   "id":  "irons_spellbooks:cooldown_ring"
+               }
 }

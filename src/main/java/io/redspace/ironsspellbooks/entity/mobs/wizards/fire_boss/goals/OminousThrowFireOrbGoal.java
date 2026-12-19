@@ -49,12 +49,12 @@ public class OminousThrowFireOrbGoal extends AnimatedActionGoal<FireBossEntity> 
         if (target != null) {
             mob.playSound(SoundRegistry.FIRE_BOSS_FIREBALL.get(), 3f, Utils.random.nextIntBetweenInclusive(80, 110) * .01f);
             mob.playSound(SoundRegistry.SOULCALLER_TOLL_SUCCESS.get(), 3f, .75f);
-            MagicManager.spawnParticles(mob.level, new BlastwaveParticleOptions(1, .6f, 0.3f, 8), mob.getX(), mob.getBoundingBox().getCenter().y, mob.getZ(), 0, 0, 0, 0, 0, true);
+            MagicManager.spawnParticles(mob.level(), new BlastwaveParticleOptions(1, .6f, 0.3f, 8), mob.getX(), mob.getBoundingBox().getCenter().y, mob.getZ(), 0, 0, 0, 0, 0, true);
 
             Vec3 delta = this.mob.position().subtract(target.position()).normalize();
             Vec3 random = Utils.getRandomVec3(1).normalize().subtract(delta).normalize();
             float intensity = Mth.lerp(mob.getHealth() / mob.getMaxHealth(), 1, 0.75f);
-            OminousFireOrbEntity fireOrb = new OminousFireOrbEntity(mob.level);
+            OminousFireOrbEntity fireOrb = new OminousFireOrbEntity(mob.level());
             fireOrb.setFuse(20 * 25);
             fireOrb.setDamage(160 * intensity);
             fireOrb.setHealth(150);
@@ -62,7 +62,7 @@ public class OminousThrowFireOrbGoal extends AnimatedActionGoal<FireBossEntity> 
             fireOrb.setOwner(mob);
             fireOrb.setPos(mob.getEyePosition());
             fireOrb.setDeltaMovement(random.scale(0.3).add(0, 1, 0));
-            mob.level.addFreshEntity(fireOrb);
+            mob.level().addFreshEntity(fireOrb);
         }
     }
 }

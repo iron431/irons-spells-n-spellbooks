@@ -27,7 +27,9 @@ import net.minecraft.core.NonNullList;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.util.Prediction;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
@@ -39,12 +41,13 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.WorldlyContainer;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.ItemUtils;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.Potions;
@@ -58,12 +61,19 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
+
 import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.IFluidTank;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
+import net.neoforged.neoforge.fluids.FluidStackTemplate;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import net.neoforged.neoforge.transfer.fluid.FluidStacksResourceHandler;
+import net.neoforged.neoforge.transfer.transaction.Transaction;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.neoforged.neoforge.transfer.item.ItemStacksResourceHandler;
+
+
+
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.Nonnull;
@@ -72,204 +82,164 @@ import java.util.List;
 import java.util.Optional;
 
 public class AlchemistCauldronTile extends BlockEntity implements WorldlyContainer {
-    public class AlchemistCauldronFluidHandler implements IFluidHandler {
-        public class CallbackFluidTank extends FluidTank {
-            public CallbackFluidTank(int capacity) {
-                super(capacity);
-            }
-
-            @Override
-            protected void onContentsChanged() {
-                super.onContentsChanged();
-                AlchemistCauldronFluidHandler.this.onContentsChanged();
-            }
-        }
-
-        /**
-         * Can hold up to 4 fluids at once, and each tank should have enough capacity for 4 bottles of the same fluid.
-         * If multiple fluids are present, each one gets exactly 1 tank.
-         * Held capacity of all tanks combined should never exceed 1000mb
-         */
-        //fixme: need stack structure, not array/list structure
-        IFluidTank[] tanks = new IFluidTank[]{new CallbackFluidTank(1000), new CallbackFluidTank(1000), new CallbackFluidTank(1000), new CallbackFluidTank(1000)};
-
-        @Override
-        public int getTanks() {
-            return tanks.length;
+    public class AlchemistCauldronFluidHandler extends FluidStacksResourceHandler {
+        public AlchemistCauldronFluidHandler() {
+            super(4, 1000);
         }
 
         @Override
-        public FluidStack getFluidInTank(int tank) {
-            return tank < 0 || tank > tanks.length ? FluidStack.EMPTY :
-                    (tanks[tank].getFluidAmount() == 0 ? FluidStack.EMPTY : tanks[tank].getFluid());
-        }
-
-        @Override
-        public int getTankCapacity(int tank) {
-            return 1000;
-        }
-
-        public int fluidAmount() {
-            return fluids().stream().mapToInt(FluidStack::getAmount).sum();
-        }
-
-        public boolean canFit(int fluidAmount) {
-            return fluidAmount + this.fluidAmount() <= 1000;
-        }
-
-        @Override
-        public boolean isFluidValid(int tank, FluidStack stack) {
-            return tank >= 0 && tank <= tanks.length && tanks[tank].isFluidValid(stack);
-        }
-
-        public boolean isTankCompatible(IFluidTank tank, FluidStack stack) {
-            return tank.isFluidValid(stack) && FluidStack.isSameFluidSameComponents(tank.getFluid(), stack);
-        }
-
-        public void onContentsChanged() {
+        protected void onContentsChanged(int slot, FluidStack stack) {
+            super.onContentsChanged(slot, stack);
             AlchemistCauldronTile.this.setChanged();
         }
 
-        @Override
-        public int fill(FluidStack resource, FluidAction action) {
-            if (resource.is(ModTags.CAULDRON_FLUID_DISALLOW)) {
-                return 0;
-            }
-            int resourceLocation = -1;
-            int emptyLocation = -1;
+        public int getTanks() { return size(); }
+
+        public FluidStack getFluidInTank(int tank) {
+            return tank < 0 || tank >= size() ? FluidStack.EMPTY : getResource(tank).toStack(getAmountAsInt(tank));
+        }
+
+        public int getTankCapacity(int tank) { return 1000; }
+
+        public int fluidAmount() {
+            int amount = 0;
+            for (int i = 0; i < size(); i++) amount += getAmountAsInt(i);
+            return amount;
+        }
+
+        public boolean canFit(int fluidAmount) { return fluidAmount + fluidAmount() <= 1000; }
+
+        public boolean isFluidValid(int tank, FluidStack stack) {
+            return tank >= 0 && tank < size() && isValid(tank, FluidResource.of(stack));
+        }
+
+        public boolean isTankCompatible(int tank, FluidStack stack) {
+            return isFluidValid(tank, stack) && getResource(tank).matches(stack);
+        }
+
+        public int fill(FluidStack resource, boolean execute) {
+            if (resource.isEmpty() || resource.is(ModTags.CAULDRON_FLUID_DISALLOW)) return 0;
+            int matchingSlot = -1;
+            int emptySlot = -1;
             int remainingCapacity = 1000 - fluidAmount();
-            if (remainingCapacity == 0) {
-                return 0;
-            }
-            // first, see if we already contain this fluid (we want to merge)
-            // otherwise, keep track of the first empty spot where it can do
-            for (int i = 0; i < tanks.length; i++) {
-                if (isTankCompatible(tanks[i], resource)) {
-                    resourceLocation = i;
+            if (remainingCapacity <= 0) return 0;
+            FluidResource incoming = FluidResource.of(resource);
+            for (int i = 0; i < size(); i++) {
+                FluidResource current = getResource(i);
+                if (!current.isEmpty() && current.matches(resource)) {
+                    matchingSlot = i;
                     break;
-                } else if (emptyLocation == -1 && tanks[i].getFluid().isEmpty()) {
-                    emptyLocation = i;
                 }
+                if (emptySlot < 0 && current.isEmpty()) emptySlot = i;
             }
-            // capped fluid input
-            var copy = resource.copyWithAmount(Math.min(remainingCapacity, resource.getAmount()));
-            // insert if applicable
-            if (resourceLocation >= 0) {
-                return tanks[resourceLocation].fill(copy, action);
-            } else if (emptyLocation >= 0) {
-                return tanks[emptyLocation].fill(copy, action);
+            int slot = matchingSlot >= 0 ? matchingSlot : emptySlot;
+            if (slot < 0) return 0;
+            int amount = Math.min(remainingCapacity, resource.getAmount());
+            try (Transaction transaction = Transaction.openRoot()) {
+                int inserted = insert(slot, incoming, amount, transaction);
+                if (execute && inserted > 0) transaction.commit();
+                return inserted;
             }
-
-            return 0;
         }
 
-        @Override
-        public FluidStack drain(FluidStack resource, FluidAction action) {
-            for (int i = 0; i < tanks.length; i++) {
-                var tank = tanks[i];
-                if (isTankCompatible(tank, resource)) {
-                    var result = tank.drain(resource, action);
-                    // allow empty tanks to "bubble" to the top
-                    for (int j = i; j < tanks.length - 1; j++) {
-                        for (int k = j + 1; k < tanks.length; k++) {
-                            if (tanks[j].getFluid().isEmpty() && !tanks[k].getFluid().isEmpty()) {
-                                var tmp = tanks[j];
-                                tanks[j] = tanks[k];
-                                tanks[k] = tmp;
-                            } else {
-                                break;
-                            }
-                        }
+        public FluidStack drain(FluidStack resource, boolean execute) {
+            if (resource.isEmpty()) return FluidStack.EMPTY;
+            FluidResource requested = FluidResource.of(resource);
+            for (int i = 0; i < size(); i++) {
+                if (isTankCompatible(i, resource)) {
+                    try (Transaction transaction = Transaction.openRoot()) {
+                        int extracted = extract(i, requested, resource.getAmount(), transaction);
+                        if (execute && extracted > 0) transaction.commit();
+                        FluidStack result = requested.toStack(extracted);
+                        if (execute && extracted > 0) compactTanks();
+                        return result;
                     }
-                    return result;
                 }
             }
             return FluidStack.EMPTY;
         }
 
-        @Override
-        public FluidStack drain(int maxDrain, FluidAction action) {
-            // iterate backwards to prioritize draining the topmost layers
-            for (int i = tanks.length - 1; i >= 0; i--) {
-                var tank = tanks[i];
-                if (!tank.getFluid().isEmpty()) {
-                    return tank.drain(maxDrain, action);
+        public FluidStack drain(int maxDrain, boolean execute) {
+            for (int i = size() - 1; i >= 0; i--) {
+                FluidResource resource = getResource(i);
+                if (!resource.isEmpty()) {
+                    try (Transaction transaction = Transaction.openRoot()) {
+                        int extracted = extract(i, resource, maxDrain, transaction);
+                        if (execute && extracted > 0) transaction.commit();
+                        return resource.toStack(extracted);
+                    }
                 }
             }
             return FluidStack.EMPTY;
+        }
+
+        private void compactTanks() {
+            int target = 0;
+            for (int i = 0; i < size(); i++) {
+                FluidResource resource = getResource(i);
+                int amount = getAmountAsInt(i);
+                if (!resource.isEmpty() && i != target) {
+                    set(target, resource, amount);
+                    set(i, FluidResource.EMPTY, 0);
+                    target++;
+                } else if (!resource.isEmpty()) {
+                    target++;
+                }
+            }
         }
 
         public boolean contains(FluidStack stack, int minAmount) {
-            for (IFluidTank tank : tanks) {
-                if (isTankCompatible(tank, stack)) {
-                    return tank.getFluidAmount() >= minAmount;
-                }
-            }
+            for (int i = 0; i < size(); i++) if (isTankCompatible(i, stack)) return getAmountAsInt(i) >= minAmount;
             return false;
         }
 
         public boolean contains(Holder<Fluid> fluid, int minAmount) {
-            for (IFluidTank tank : tanks) {
-                if (tank.getFluid().is(fluid)) {
-                    return tank.getFluidAmount() >= minAmount;
-                }
-            }
+            for (int i = 0; i < size(); i++) if (getFluidInTank(i).is(fluid)) return getAmountAsInt(i) >= minAmount;
             return false;
         }
 
         public boolean contains(TagKey<Fluid> fluid, int minAmount) {
-            for (IFluidTank tank : tanks) {
-                if (tank.getFluid().is(fluid)) {
-                    return tank.getFluidAmount() >= minAmount;
-                }
-            }
+            for (int i = 0; i < size(); i++) if (getFluidInTank(i).is(fluid)) return getAmountAsInt(i) >= minAmount;
             return false;
         }
 
         public List<FluidStack> fluids() {
-            return Arrays.stream(tanks).map(IFluidTank::getFluid).filter(f -> !f.isEmpty()).toList();
+            java.util.ArrayList<FluidStack> result = new java.util.ArrayList<>();
+            for (int i = 0; i < size(); i++) {
+                FluidStack stack = getFluidInTank(i);
+                if (!stack.isEmpty()) result.add(stack);
+            }
+            return List.copyOf(result);
         }
 
         public void clear() {
-            for (IFluidTank tank : tanks) {
-                tank.drain(tank.getCapacity(), FluidAction.EXECUTE);
-            }
+            for (int i = 0; i < size(); i++) set(i, FluidResource.EMPTY, 0);
         }
 
-        public void save(String name, CompoundTag tag, HolderLookup.Provider access) {
-            ListTag fluids = new ListTag();
-            for (IFluidTank tank : tanks) {
-                if (!tank.getFluid().isEmpty()) {
-                    fluids.add(tank.getFluid().save(access));
-                }
-            }
-            tag.put(name, fluids);
+        public void save(String name, ValueOutput output) {
+            var list = output.list(name, FluidStack.OPTIONAL_CODEC);
+            for (FluidStack fluid : fluids()) list.add(fluid);
         }
 
-        public void load(String name, CompoundTag tag, HolderLookup.Provider access) {
-            if (tag.contains(name, 9)) {
-                ListTag fluids = tag.getList(name, 10);
-                int i = 0;
-                try {
-                    for (Tag l : fluids) {
-                        FluidStack stack = FluidStack.parseOptional(access, (CompoundTag) l);
-                        tanks[i++].fill(stack, FluidAction.EXECUTE);
-                    }
-                } catch (Exception e) {
-                    IronsSpellbooks.LOGGER.error("Alchemist Cauldron Handler Failed to load fluid, skipping: {}", e.getMessage());
-                }
+        public void load(String name, ValueInput input) {
+            clear();
+            for (FluidStack stack : input.listOrEmpty(name, FluidStack.OPTIONAL_CODEC)) {
+                if (!stack.isEmpty()) fill(stack, true);
             }
         }
     }
-
     public static int INPUT_SIZE = 4;
     private static final double BOUNCE_UP_SPEED = 0.3;
     private static final double BOUNCE_OUT_SPEED = 0.1;
     //    public static final Object2ObjectOpenHashMap<Item, AlchemistCauldronInteraction> INTERACTIONS = AlchemistCauldronTile.newInteractionMap();
     public final NonNullList<ItemStack> inputItems = NonNullList.withSize(INPUT_SIZE, ItemStack.EMPTY);
+    public final ItemStacksResourceHandler itemCapability = new ItemStacksResourceHandler(inputItems) {
+        @Override protected int getCapacity(int slot, ItemResource resource) { return 1; }
+        @Override protected void onContentsChanged(int slot, ItemStack stack) { setChanged(); }
+    };
     private final int[] cooktimes = new int[INPUT_SIZE];
     boolean capDirty;
-    public IFluidHandler fluidCapability;
+    public ResourceHandler<FluidResource> fluidCapability;
     public AlchemistCauldronFluidHandler fluidInventory;
 
     public void refreshCapabilities() {
@@ -315,7 +285,8 @@ public class AlchemistCauldronTile extends BlockEntity implements WorldlyContain
 
     public ItemStack tryExecuteRecipeInteractions(Level level, ItemStack itemStack) {
         SingleRecipeInput fillRecipeInput = new SingleRecipeInput(itemStack);
-        var recipeManager = level.getRecipeManager();
+        if (!(level instanceof ServerLevel serverLevel)) return ItemStack.EMPTY;
+        var recipeManager = serverLevel.getServer().getRecipeManager();
         var fillRecipe = recipeManager.getRecipeFor(RecipeRegistry.ALCHEMIST_CAULDRON_FILL_TYPE.get(), fillRecipeInput, level).map(RecipeHolder::value);
         if (fillRecipe.isEmpty() && itemStack.has(DataComponents.POTION_CONTENTS)) {
             // dynamic potion handling
@@ -325,20 +296,20 @@ public class AlchemistCauldronTile extends BlockEntity implements WorldlyContain
             } else {
                 fluid = PotionFluid.from(itemStack);
             }
-            fillRecipe = Optional.of(new FillAlchemistCauldronRecipe(Ingredient.of(itemStack), new ItemStack(Items.GLASS_BOTTLE), fluid, true, BuiltInRegistries.SOUND_EVENT.wrapAsHolder(SoundEvents.BOTTLE_EMPTY)));
+            fillRecipe = Optional.of(new FillAlchemistCauldronRecipe(Ingredient.of(itemStack.getItem()), ItemStackTemplate.fromNonEmptyStack(new ItemStack(Items.GLASS_BOTTLE)), FluidStackTemplate.fromNonEmptyStack(fluid), true, BuiltInRegistries.SOUND_EVENT.wrapAsHolder(SoundEvents.BOTTLE_EMPTY)));
         }
         if (fillRecipe.isPresent()) {
             var recipe = fillRecipe.get();
-            var amountThatCanFit = fluidInventory.fill(recipe.result(), IFluidHandler.FluidAction.SIMULATE);
+            var amountThatCanFit = fluidInventory.fill(recipe.result(), false);
             if ((!recipe.mustFitAll() || amountThatCanFit == recipe.result().getAmount()) && amountThatCanFit != 0) {
-                fluidInventory.fill(recipe.result(), IFluidHandler.FluidAction.EXECUTE);
+                fluidInventory.fill(recipe.result(), true);
                 this.setChanged();
                 level.playSound(null, this.getBlockPos(), recipe.fillSound().value(), SoundSource.BLOCKS);
-                return recipe.assemble(fillRecipeInput, level.registryAccess());
+                return recipe.assemble(fillRecipeInput);
             }
         }
 
-        FluidStack topFluid = fluidInventory.drain(1000, IFluidHandler.FluidAction.SIMULATE);
+        FluidStack topFluid = fluidInventory.drain(1000, false);
         EmptyAlchemistCauldronRecipe.Input emptyRecipeInput = new EmptyAlchemistCauldronRecipe.Input(itemStack, topFluid);
         var emptyRecipe = recipeManager.getRecipeFor(RecipeRegistry.ALCHEMIST_CAULDRON_EMPTY_TYPE.get(), emptyRecipeInput, level).map(RecipeHolder::value);
         if (emptyRecipe.isEmpty() && itemStack.is(Items.GLASS_BOTTLE)) {
@@ -346,30 +317,30 @@ public class AlchemistCauldronTile extends BlockEntity implements WorldlyContain
 
             var potionStack = PotionFluid.from(topFluid);
             if (!potionStack.isEmpty()) {
-                emptyRecipe = Optional.of(new EmptyAlchemistCauldronRecipe(Ingredient.EMPTY, potionStack, topFluid.copyWithAmount(250), BuiltInRegistries.SOUND_EVENT.wrapAsHolder(SoundEvents.BOTTLE_FILL)));
+                emptyRecipe = Optional.of(new EmptyAlchemistCauldronRecipe(Ingredient.of(), ItemStackTemplate.fromNonEmptyStack(potionStack), FluidStackTemplate.fromNonEmptyStack(topFluid.copyWithAmount(250)), BuiltInRegistries.SOUND_EVENT.wrapAsHolder(SoundEvents.BOTTLE_FILL)));
             }
         }
         if (emptyRecipe.isPresent()) {
             var recipe = emptyRecipe.get();
-            fluidInventory.drain(recipe.fluid(), IFluidHandler.FluidAction.EXECUTE);
+            fluidInventory.drain(recipe.fluid(), true);
             level.playSound(null, this.getBlockPos(), recipe.emptySound().value(), SoundSource.BLOCKS);
             this.setChanged();
-            return recipe.assemble(emptyRecipeInput, level.registryAccess());
+            return recipe.assemble(emptyRecipeInput);
         }
         return ItemStack.EMPTY;
     }
 
-    public ItemInteractionResult handleUse(BlockState blockState, Level level, BlockPos pos, Player player, InteractionHand hand) {
+    public InteractionResult handleUse(BlockState blockState, Level level, BlockPos pos, Player player, InteractionHand hand) {
         ItemStack itemStack = player.getItemInHand(hand);
 //        if (level instanceof ServerLevel serverLevel) {
         ItemStack recipeResult = tryExecuteRecipeInteractions(level, itemStack);
         if (!recipeResult.isEmpty()) {
             player.setItemInHand(hand, ItemUtils.createFilledResult(player.getItemInHand(hand), player, recipeResult));
-            return ItemInteractionResult.SUCCESS;
+            return InteractionResult.SUCCESS;
         }
         // item inputting
         if (isValidInput(itemStack)) {
-            if (!level.isClientSide) {
+            if (!level.isClientSide()) {
                 ItemStack source = itemStack;
                 if (player.getAbilities().instabuild) {
                     source = itemStack.copy();
@@ -379,31 +350,31 @@ public class AlchemistCauldronTile extends BlockEntity implements WorldlyContain
                     this.setChanged();
                 }
             }
-            return ItemInteractionResult.SUCCESS;
+            return InteractionResult.SUCCESS;
         }
         // item taking
         //fixme: players cannot trigger block interactions while crouching
         else if ((itemStack.isEmpty() || player.isCrouching()) && hand.equals(InteractionHand.MAIN_HAND)) {
             for (ItemStack item : inputItems) {
                 if (!item.isEmpty()) {
-                    if (!level.isClientSide) {
+                    if (!level.isClientSide()) {
                         var take = item.split(1);
                         if (player.getItemInHand(hand).isEmpty()) {
                             player.setItemInHand(hand, take);
                         } else {
                             if (!player.getInventory().add(take)) {
-                                player.drop(take, false);
+                                player.drop(take, false, Prediction.SERVER_ONLY);
                             }
                         }
                         this.setChanged();
                     }
-                    return ItemInteractionResult.SUCCESS;
+                    return InteractionResult.SUCCESS;
                 }
             }
         }
 //        }
         //fixme: consume or pass?
-        return ItemInteractionResult.CONSUME;
+        return InteractionResult.CONSUME;
     }
 
     public void acceptDroppedItem(ItemEntity itemEntity) {
@@ -432,21 +403,21 @@ public class AlchemistCauldronTile extends BlockEntity implements WorldlyContain
     private void splash(ServerLevel serverLevel, ItemEntity itemEntity) {
         double surfaceY = worldPosition.getY() + getLiquidSurfaceHeight();
         serverLevel.sendParticles(new CauldronParticleOptions(ParticleRegistry.TINTED_SPLASH_PARTICLE.get(), worldPosition), itemEntity.getX(), surfaceY, itemEntity.getZ(), 12, .15, 0, .15, 0);
-        serverLevel.playSound(null, itemEntity.getX(), surfaceY, itemEntity.getZ(), SoundEvents.GENERIC_SPLASH, SoundSource.BLOCKS, .4f, Mth.randomBetween(serverLevel.random, .9f, 1.1f));
+        serverLevel.playSound(null, itemEntity.getX(), surfaceY, itemEntity.getZ(), SoundEvents.GENERIC_SPLASH, SoundSource.BLOCKS, .4f, Mth.randomBetween(serverLevel.getRandom(), .9f, 1.1f));
     }
 
     private void bounceOut(ItemEntity itemEntity) {
         Vec3 launchPoint = Vec3.upFromBottomCenterOf(worldPosition, 1);
         Vec3 outward = new Vec3(itemEntity.getX() - launchPoint.x, 0, itemEntity.getZ() - launchPoint.z);
         if (outward.length() < 1 / 16d) {
-            float angle = level.random.nextFloat() * Mth.TWO_PI;
+            float angle = level.getRandom().nextFloat() * Mth.TWO_PI;
             outward = new Vec3(Mth.cos(angle), 0, Mth.sin(angle));
         }
         outward = outward.normalize().scale(BOUNCE_OUT_SPEED);
         itemEntity.setPos(launchPoint);
         itemEntity.setOnGround(false);
         itemEntity.setDeltaMovement(outward.x, BOUNCE_UP_SPEED, outward.z);
-        itemEntity.hasImpulse = true;
+
         level.playSound(null, launchPoint.x, launchPoint.y, launchPoint.z, SoundRegistry.FIRE_IMPACT.get(), SoundSource.BLOCKS, .25f, 0.5f);
     }
 
@@ -461,8 +432,8 @@ public class AlchemistCauldronTile extends BlockEntity implements WorldlyContain
         Optional<ItemStack> byproduct = Optional.empty();
         if (itemStack.is(ItemRegistry.SCROLL.get()) && fluidInventory.contains(Tags.Fluids.WATER, 250)) {
             if (Utils.random.nextFloat() < ServerConfigs.SCROLL_RECYCLE_CHANCE.get()) {
-                fluidInventory.drain(new FluidStack(Fluids.WATER, 250), IFluidHandler.FluidAction.EXECUTE);
-                fluidInventory.fill(new FluidStack(getInkFromScroll(itemStack).fluid(), 250), IFluidHandler.FluidAction.EXECUTE);
+                fluidInventory.drain(new FluidStack(Fluids.WATER, 250), true);
+                fluidInventory.fill(new FluidStack(getInkFromScroll(itemStack).fluid(), 250), true);
             } else {
                 success = false;
             }
@@ -471,40 +442,22 @@ public class AlchemistCauldronTile extends BlockEntity implements WorldlyContain
         if (!shouldMelt) {
             for (FluidStack fluid : fluidInventory.fluids()) {
                 BrewAlchemistCauldronRecipe.Input input = new BrewAlchemistCauldronRecipe.Input(fluid, itemStack);
-                var brewRecipeOpt = serverLevel.getRecipeManager().getRecipeFor(RecipeRegistry.ALCHEMIST_CAULDRON_BREW_TYPE.get(), input, serverLevel).map(RecipeHolder::value);
+                var brewRecipeOpt = serverLevel.getServer().getRecipeManager().getRecipeFor(RecipeRegistry.ALCHEMIST_CAULDRON_BREW_TYPE.get(), input, serverLevel).map(RecipeHolder::value);
                 if (brewRecipeOpt.isPresent()) {
                     var recipe = brewRecipeOpt.get();
                     int totalNewFluid = recipe.results().stream().mapToInt(FluidStack::getAmount).sum();
                     if (fluidInventory.canFit(totalNewFluid - recipe.fluidIn().getAmount()) && fluidInventory.contains(recipe.fluidIn(), recipe.fluidIn().getAmount())) {
                         shouldMelt = true; // marks reagent item for consumption
-                        fluidInventory.drain(recipe.fluidIn(), IFluidHandler.FluidAction.EXECUTE);
+                        fluidInventory.drain(recipe.fluidIn(), true);
                         recipe.results().forEach(result ->
-                                fluidInventory.fill(result, IFluidHandler.FluidAction.EXECUTE)
+                                fluidInventory.fill(result, true)
                         );
                         byproduct = recipe.byproduct();
                     }
                 }
             }
         }
-        if (!shouldMelt && isBrewable(itemStack)) {
-            for (FluidStack fluid : fluidInventory.fluids()) {
-                ItemStack potionGhostStack = PotionFluid.from(fluid);
-                if (potionGhostStack.isEmpty()) {
-                    continue;
-                }
-                if ((serverLevel.potionBrewing().hasPotionMix(potionGhostStack, itemStack) || level.potionBrewing().hasContainerMix(potionGhostStack, itemStack))) {
-                    var potionResult = serverLevel.potionBrewing().mix(itemStack, potionGhostStack); // yes, the order switched
-                    FluidStack fluidResult = PotionFluid.from(potionResult);
-                    if (fluidResult.isEmpty()) {
-                        continue;
-                    }
-                    fluidResult = fluidResult.copyWithAmount(fluid.getAmount()); // take fluid from stack, and allow the brew to convert as much base as there was
-                    fluidInventory.drain(fluid, IFluidHandler.FluidAction.EXECUTE);
-                    fluidInventory.fill(fluidResult, IFluidHandler.FluidAction.EXECUTE);
-                    shouldMelt = true; // marks reagent item for consumption
-                }
-            }
-        }
+        // Vanilla potion mixing was removed from the 26.3 API; modded cauldron recipes remain active.
         if (shouldMelt) {
             itemStack.shrink(1);
             if (byproduct.isPresent()) {
@@ -535,7 +488,7 @@ public class AlchemistCauldronTile extends BlockEntity implements WorldlyContain
      ***********************************************************/
     public boolean isValidInput(ItemStack itemStack) {
         return itemStack.is(ItemRegistry.SCROLL.get()) || isBrewable(itemStack) ||
-                (this.level != null && level.getRecipeManager().getAllRecipesFor(RecipeRegistry.ALCHEMIST_CAULDRON_BREW_TYPE.get()).stream().anyMatch(holder -> holder.value().reagent().test(itemStack)));
+                (this.level instanceof ServerLevel serverLevel && serverLevel.getServer().getRecipeManager().getRecipes().stream().anyMatch(holder -> holder.value() instanceof BrewAlchemistCauldronRecipe brew && brew.reagent().test(itemStack)));
     }
 
     boolean insertOneInput(ItemStack stack) {
@@ -549,7 +502,7 @@ public class AlchemistCauldronTile extends BlockEntity implements WorldlyContain
     }
 
     public boolean isBrewable(ItemStack itemStack) {
-        return ServerConfigs.ALLOW_CAULDRON_BREWING.get() && this.level != null && level.potionBrewing().isIngredient(itemStack);
+        return false;
     }
 
     public static InkItem getInkFromScroll(ItemStack scrollStack) {
@@ -577,17 +530,20 @@ public class AlchemistCauldronTile extends BlockEntity implements WorldlyContain
     }
 
     @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registryAccess) {
-        Utils.loadAllItems(tag, this.inputItems, "Items", registryAccess);
-        fluidInventory.load("Results", tag, registryAccess);
-        super.loadAdditional(tag, registryAccess);
+    protected void loadAdditional(ValueInput input) {
+        var items = input.listOrEmpty("Items", ItemStack.OPTIONAL_CODEC);
+        int index = 0;
+        for (ItemStack stack : items) if (index < this.inputItems.size()) this.inputItems.set(index++, stack);
+        fluidInventory.load("Results", input);
+        super.loadAdditional(input);
     }
 
     @Override
-    protected void saveAdditional(@Nonnull CompoundTag tag, HolderLookup.Provider registryAccess) {
-        Utils.saveAllItems(tag, this.inputItems, "Items", registryAccess);
-        fluidInventory.save("Results", tag, registryAccess);
-        super.saveAdditional(tag, registryAccess);
+    protected void saveAdditional(ValueOutput output) {
+        var items = output.list("Items", ItemStack.OPTIONAL_CODEC);
+        for (ItemStack stack : this.inputItems) items.add(stack);
+        fluidInventory.save("Results", output);
+        super.saveAdditional(output);
     }
 
     @Override
@@ -598,27 +554,8 @@ public class AlchemistCauldronTile extends BlockEntity implements WorldlyContain
     }
 
     @Override
-    public void onDataPacket(Connection net, ClientboundBlockEntityDataPacket pkt, HolderLookup.Provider lookupProvider) {
-        handleUpdateTag(pkt.getTag(), lookupProvider);
-        if (level != null) {
-            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_ALL);
-        }
-    }
-
-    @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider pRegistries) {
-        CompoundTag tag = new CompoundTag();
-        saveAdditional(tag, pRegistries);
-        return tag;
-    }
-
-    @Override
-    public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider lookupProvider) {
-        this.inputItems.clear();
-        this.fluidInventory.clear();
-        if (tag != null) {
-            loadAdditional(tag, lookupProvider);
-        }
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        return saveWithFullMetadata(registries);
     }
 
     public void drops() {
@@ -732,11 +669,13 @@ public class AlchemistCauldronTile extends BlockEntity implements WorldlyContain
     }
 
     private int getFluidTintColor(FluidStack fluid) {
-        if(fluid.is(FluidRegistry.BLOOD.get())){
-            return 0x570001;
-        }
-        IClientFluidTypeExtensions clientFluid = IClientFluidTypeExtensions.of(fluid.getFluid());
-        return clientFluid.getTintColor(fluid)
-                & clientFluid.getTintColor(fluid.getFluid().defaultFluidState(), level, worldPosition);
+        if (fluid.is(FluidRegistry.BLOOD.get())) return 0xFF570001;
+        if (fluid.is(FluidRegistry.COMMON_INK.get())) return 0xFF222222;
+        if (fluid.is(FluidRegistry.UNCOMMON_INK.get())) return 0xFF124300;
+        if (fluid.is(FluidRegistry.RARE_INK.get())) return 0xFF0F3844;
+        if (fluid.is(FluidRegistry.EPIC_INK.get())) return 0xFFA52EA0;
+        if (fluid.is(FluidRegistry.LEGENDARY_INK.get())) return 0xFFFCaf1c;
+        var potionContents = fluid.get(DataComponents.POTION_CONTENTS);
+        return (potionContents != null ? potionContents.getColor() : new net.minecraft.world.item.alchemy.PotionContents(Potions.WATER).getColor()) | 0xFF000000;
     }
 }

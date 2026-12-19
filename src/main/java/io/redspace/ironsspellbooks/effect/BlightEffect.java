@@ -24,9 +24,9 @@ public class BlightEffect extends MagicMobEffect {
         var effect = event.getEntity().getEffect(MobEffectRegistry.BLIGHT);
         if (effect != null) {
             int lvl = effect.getAmplifier() + 1;
-            float healingMult = 1 + HEALING_PER_LEVEL * lvl;
+            float healingMult = Math.max(0.0f, 1.0f + HEALING_PER_LEVEL * lvl);
             float before = event.getAmount();
-            event.setAmount(event.getAmount() * healingMult);
+            event.setAmount(Math.max(0.0f, before * healingMult));
             //IronsSpellbooks.LOGGER.debug("BlightEffect.reduceHealing: {}->{}", before, event.getAmount());
 
         }
@@ -40,8 +40,10 @@ public class BlightEffect extends MagicMobEffect {
             if (effect != null) {
                 int lvl = effect.getAmplifier() + 1;
                 float before = event.getAmount();
-                float multiplier = 1 + BlightEffect.DAMAGE_PER_LEVEL * lvl;
-                event.setAmount(event.getAmount() * multiplier);
+                // Blight reduces outgoing damage by 5% per level. Clamp high amplifiers
+                // so they cannot produce a negative value rejected by NeoForge.
+                float multiplier = Math.max(0.0f, 1.0f + BlightEffect.DAMAGE_PER_LEVEL * lvl);
+                event.setAmount(Math.max(0.0f, before * multiplier));
                 //IronsSpellbooks.LOGGER.debug("BlightEffect.reduceDamageOutput: {}->{}", before, event.getAmount());
             }
         }

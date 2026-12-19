@@ -1,21 +1,17 @@
 {
-  "type": "minecraft:crafting_shaped",
-  "category": "misc",
-  "key": {
-    "A": {
-      "item": "irons_spellbooks:arcane_ingot"
-    },
-    "D": {
-      "tag": "c:gems/diamond"
-    }
-  },
-  "pattern": [
-    "DA ",
-    "A A",
-    " A "
-  ],
-  "result": {
-    "count": 1,
-    "id": "irons_spellbooks:mana_ring"
-  }
+    "type":  "minecraft:crafting_shaped",
+    "category":  "misc",
+    "key":  {
+                "A":  "irons_spellbooks:arcane_ingot",
+                "D":  "#c:gems/diamond"
+            },
+    "pattern":  [
+                    "DA ",
+                    "A A",
+                    " A "
+                ],
+    "result":  {
+                   "count":  1,
+                   "id":  "irons_spellbooks:mana_ring"
+               }
 }

@@ -27,7 +27,9 @@ public class MixinPlugin implements IMixinConfigPlugin {
         var name = nameT[nameT.length - 1];
         if (name.startsWith("Compat")) {
             String modid = name.substring(7, name.lastIndexOf('$'));
-            return FMLLoader.getLoadingModList().getModFileById(modid) != null;
+            var loader = FMLLoader.getCurrentOrNull();
+            var loadingModList = loader == null ? null : loader.getLoadingModList();
+            return loadingModList != null && loadingModList.getModFileById(modid) != null;
         }
         return true;
     }

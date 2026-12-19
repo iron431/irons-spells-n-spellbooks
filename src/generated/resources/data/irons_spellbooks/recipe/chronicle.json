@@ -1,19 +1,13 @@
 {
-  "type": "minecraft:crafting_shapeless",
-  "category": "misc",
-  "ingredients": [
-    {
-      "item": "minecraft:book"
-    },
-    {
-      "item": "minecraft:gold_ingot"
-    },
-    {
-      "item": "irons_spellbooks:arcane_ingot"
-    }
-  ],
-  "result": {
-    "count": 1,
-    "id": "irons_spellbooks:chronicle"
-  }
+    "type":  "minecraft:crafting_shapeless",
+    "category":  "misc",
+    "ingredients":  [
+                        "minecraft:book",
+                        "minecraft:gold_ingot",
+                        "irons_spellbooks:arcane_ingot"
+                    ],
+    "result":  {
+                   "count":  1,
+                   "id":  "irons_spellbooks:chronicle"
+               }
 }

@@ -1,18 +1,16 @@
 {
-  "type": "minecraft:crafting_shaped",
-  "category": "misc",
-  "key": {
-    "C": {
-      "item": "irons_spellbooks:magic_cloth"
-    }
-  },
-  "pattern": [
-    "CCC",
-    "C C",
-    "C C"
-  ],
-  "result": {
-    "count": 1,
-    "id": "irons_spellbooks:wizard_leggings"
-  }
+    "type":  "minecraft:crafting_shaped",
+    "category":  "misc",
+    "key":  {
+                "C":  "irons_spellbooks:magic_cloth"
+            },
+    "pattern":  [
+                    "CCC",
+                    "C C",
+                    "C C"
+                ],
+    "result":  {
+                   "count":  1,
+                   "id":  "irons_spellbooks:wizard_leggings"
+               }
 }

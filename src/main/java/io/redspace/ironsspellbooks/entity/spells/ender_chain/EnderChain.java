@@ -7,7 +7,9 @@ import io.redspace.ironsspellbooks.damage.DamageSources;
 import io.redspace.ironsspellbooks.entity.mobs.AntiMagicSusceptible;
 import io.redspace.ironsspellbooks.registries.EntityRegistry;
 import io.redspace.ironsspellbooks.util.ParticleHelper;
-import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import io.redspace.ironsspellbooks.util.NbtCompat;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
@@ -41,6 +43,7 @@ public class EnderChain extends Entity implements AntiMagicSusceptible, IEntityW
     private Entity cachedVictim;
 
     private float health = 10f;
+    private int damageCooldown;
     private int lifetime = 200;
     private float restraintStrength = 0.35f;
     public int warmup;
@@ -53,8 +56,6 @@ public class EnderChain extends Entity implements AntiMagicSusceptible, IEntityW
         for (int i = 0; i < SEGMENT_COUNT; i++) {
             this.parts[i] = new EnderChainPart(this, SEGMENT_SIZE, SEGMENT_SIZE);
         }
-        this.setId(ENTITY_COUNTER.getAndAdd(this.parts.length + 1) + 1);
-        this.noCulling = true;
         this.noPhysics = true;
     }
 
@@ -83,12 +84,7 @@ public class EnderChain extends Entity implements AntiMagicSusceptible, IEntityW
         return null;
     }
 
-    @Override
-    public boolean isAlliedTo(@NotNull Entity entity) {
-        return super.isAlliedTo(entity) || entity.getUUID().equals(ownerUUID);
-    }
-
-    public void setVictim(@Nullable Entity victim) {
+public void setVictim(@Nullable Entity victim) {
         if (victim != null) {
             this.victimUUID = victim.getUUID();
             this.cachedVictim = victim;
@@ -146,13 +142,11 @@ public class EnderChain extends Entity implements AntiMagicSusceptible, IEntityW
     @Override
     public void tick() {
         super.tick();
-        if (invulnerableTime > 0) {
-            invulnerableTime--;
-        }
+        if (damageCooldown > 0) damageCooldown--;
         if (warmup < VISUAL_WARMUP_TIME) {
             warmup++;
         }
-        if (!level().isClientSide) {
+        if (!level().isClientSide()) {
             Entity victim = getVictim();
             if (victim == null || victim.isRemoved() || victim.distanceToSqr(this) > 12 * 12 || tickCount > lifetime || health <= 0) {
                 breakChain();
@@ -184,7 +178,7 @@ public class EnderChain extends Entity implements AntiMagicSusceptible, IEntityW
         Vec3 deltaV = displacement.scale(-restraintStrength);
         deltaV.multiply(deltaV);
         victim.setDeltaMovement(victim.getDeltaMovement().add(deltaV));
-        victim.hurtMarked = true;
+
         if (victim.getDeltaMovement().y >= 0) {
             victim.resetFallDistance();
         }
@@ -210,11 +204,11 @@ public class EnderChain extends Entity implements AntiMagicSusceptible, IEntityW
     }
 
     @Override
-    public boolean hurt(@NotNull DamageSource source, float amount) {
-        if (invulnerableTime > 0) {
+    public boolean hurtServer(ServerLevel serverLevel, @NotNull DamageSource source, float amount) {
+        if (damageCooldown > 0) {
             return false;
         }
-        if (level().isClientSide || isInvulnerableTo(source)) {
+        if (level().isClientSide() || isInvulnerableToBase(source)) {
             return false;
         }
         if (DamageSources.isFriendlyFireBetween(source.getEntity(), getOwner())) {
@@ -226,7 +220,7 @@ public class EnderChain extends Entity implements AntiMagicSusceptible, IEntityW
         } else {
             this.playSound(SoundEvents.CHAIN_STEP);
         }
-        invulnerableTime = 10;
+        damageCooldown = 10;
         return true;
     }
 
@@ -236,7 +230,7 @@ public class EnderChain extends Entity implements AntiMagicSusceptible, IEntityW
     }
 
     public void breakChain() {
-        if (!level().isClientSide) {
+        if (!level().isClientSide()) {
             playSound(SoundEvents.CHAIN_BREAK);
             if (parts.length > 0) {
                 int count = 15;
@@ -261,35 +255,29 @@ public class EnderChain extends Entity implements AntiMagicSusceptible, IEntityW
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag tag) {
+    protected void addAdditionalSaveData(ValueOutput output) {
         if (ownerUUID != null) {
-            tag.putUUID("Owner", ownerUUID);
+            NbtCompat.putUUID(output, "Owner", ownerUUID);
         }
         if (victimUUID != null) {
-            tag.putUUID("Victim", victimUUID);
+            NbtCompat.putUUID(output, "Victim", victimUUID);
         }
-        tag.putFloat("Health", health);
-        tag.putInt("Lifetime", lifetime);
-        tag.putInt("Age", tickCount);
-        tag.putFloat("RestraintStrength", restraintStrength);
+        output.putFloat("Health", health);
+        output.putInt("Lifetime", lifetime);
+        output.putInt("Age", tickCount);
+        output.putFloat("RestraintStrength", restraintStrength);
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag tag) {
-        if (tag.hasUUID("Owner")) {
-            this.ownerUUID = tag.getUUID("Owner");
-            this.cachedOwner = null;
-        }
-        if (tag.hasUUID("Victim")) {
-            this.victimUUID = tag.getUUID("Victim");
-            this.cachedVictim = null;
-        }
-        this.health = tag.getFloat("Health");
-        this.lifetime = tag.getInt("Lifetime");
-        this.tickCount = tag.getInt("Age");
-        if (tag.contains("RestraintStrength")) {
-            this.restraintStrength = tag.getFloat("RestraintStrength");
-        }
+    protected void readAdditionalSaveData(ValueInput input) {
+        this.ownerUUID = NbtCompat.getUUID(input, "Owner");
+        this.cachedOwner = null;
+        this.victimUUID = NbtCompat.getUUID(input, "Victim");
+        this.cachedVictim = null;
+        this.health = input.getFloatOr("Health", 0f);
+        this.lifetime = input.getIntOr("Lifetime", 0);
+        this.tickCount = input.getIntOr("Age", 0);
+        this.restraintStrength = input.getFloatOr("RestraintStrength", 0.35f);
     }
 
     @Override

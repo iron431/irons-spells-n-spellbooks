@@ -1,5 +1,6 @@
 package io.redspace.ironsspellbooks.command;
 
+import net.minecraft.core.registries.BuiltInRegistries;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.mojang.brigadier.context.CommandContext;
@@ -8,7 +9,9 @@ import io.redspace.ironsspellbooks.IronsSpellbooks;
 import io.redspace.ironsspellbooks.registries.RecipeRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.fluids.FluidStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeManager;
 
@@ -18,23 +21,33 @@ import java.io.FileWriter;
 public class CreateRecipeCompatGenerator {
 
 
+    private static Object invoke(Object target, String method) {
+        try {
+            return target.getClass().getMethod(method).invoke(target);
+        } catch (ReflectiveOperationException exception) {
+            throw new IllegalStateException("Unable to read alchemist recipe field: " + method, exception);
+        }
+    }
     public static int run(CommandContext<CommandSourceStack> context) {
-        RecipeManager recipeManager = Minecraft.getInstance().level.getRecipeManager();
+        RecipeManager recipeManager = (net.minecraft.world.item.crafting.RecipeManager) Minecraft.getInstance().level.recipeAccess();
         Gson gson = new GsonBuilder().setPrettyPrinting().create();
         new File("create_compat").mkdir();
-        recipeManager.getAllRecipesFor(RecipeRegistry.ALCHEMIST_CAULDRON_EMPTY_TYPE.get()).stream()
+        recipeManager.getRecipes().stream().filter(holder -> holder.value().getType() == RecipeRegistry.ALCHEMIST_CAULDRON_EMPTY_TYPE.get())
                 .forEach(
                         recipeHolder -> {
-                            var recipe = recipeHolder.value();
-                            ResourceLocation resultId = recipe.result().getItemHolder().getKey().location();
+                            Object recipe = recipeHolder.value();
+                            ItemStack resultStack = (ItemStack) invoke(recipe, "result");
+                            FluidStack fluidStack = (FluidStack) invoke(recipe, "fluid");
+                            Ingredient inputIngredient = (Ingredient) invoke(recipe, "input");
+                            Identifier resultId = BuiltInRegistries.ITEM.getKey(resultStack.getItem());
                             if (resultId.getNamespace().equals("irons_spellbooks")) {
                                 String stringJson = String.format(FILL_FORMAT,
-                                        Ingredient.CODEC.encodeStart(JsonOps.INSTANCE, recipe.input()).getOrThrow().toString(),
-                                        recipe.fluid().getFluidHolder().getKey().location().toString(),
-                                        recipe.fluid().getAmount(),
-                                        recipe.result().getItemHolder().getKey().location().toString()
+                                        Ingredient.CODEC.encodeStart(JsonOps.INSTANCE, inputIngredient).getOrThrow().toString(),
+                                        BuiltInRegistries.FLUID.getKey(fluidStack.getFluid()).toString(),
+                                        fluidStack.getAmount(),
+                                        BuiltInRegistries.ITEM.getKey(resultStack.getItem()).toString()
                                 );
-                                String outputFilepath = String.format("create_compat/create_fill_%s.json", recipeHolder.id().getPath().split("/", 2)[1].split("_", 2)[1]);
+                                String outputFilepath = String.format("create_compat/create_fill_%s.json", recipeHolder.id().identifier().getPath().split("/", 2)[1].split("_", 2)[1]);
                                 var file = new File(outputFilepath);
                                 try (FileWriter writer = new FileWriter(file)) {
                                     writer.write(stringJson);
@@ -44,20 +57,23 @@ public class CreateRecipeCompatGenerator {
                             }
                         }
                 );
-        recipeManager.getAllRecipesFor(RecipeRegistry.ALCHEMIST_CAULDRON_FILL_TYPE.get()).stream()
+        recipeManager.getRecipes().stream().filter(holder -> holder.value().getType() == RecipeRegistry.ALCHEMIST_CAULDRON_FILL_TYPE.get())
                 .forEach(
                         recipeHolder -> {
-                            var recipe = recipeHolder.value();
-                            ResourceLocation inputId = recipe.result().getFluidHolder().getKey().location();
+                            Object recipe = recipeHolder.value();
+                            FluidStack resultFluid = (FluidStack) invoke(recipe, "result");
+                            ItemStack returnedStack = (ItemStack) invoke(recipe, "returned");
+                            Ingredient inputIngredient = (Ingredient) invoke(recipe, "input");
+                            Identifier inputId = BuiltInRegistries.FLUID.getKey(resultFluid.getFluid());
                             if (inputId.getNamespace().equals("irons_spellbooks")) {
                                 String stringJson = String.format(EMPTY_FORMAT,
-                                        Ingredient.CODEC.encodeStart(JsonOps.INSTANCE, recipe.input()).getOrThrow().toString(),
-                                        recipe.returned().getItemHolder().getKey().location().toString(),
-                                        recipe.result().getFluidHolder().getKey().location().toString(),
-                                        recipe.result().getAmount()
+                                        Ingredient.CODEC.encodeStart(JsonOps.INSTANCE, inputIngredient).getOrThrow().toString(),
+                                        BuiltInRegistries.ITEM.getKey(returnedStack.getItem()).toString(),
+                                        BuiltInRegistries.FLUID.getKey(resultFluid.getFluid()).toString(),
+                                        resultFluid.getAmount()
                                 );
                                 new File("create_compat").mkdir();
-                                String outputFilepath = String.format("create_compat/create_empty_%s.json", recipeHolder.id().getPath().split("/", 2)[1].split("_", 2)[1]);
+                                String outputFilepath = String.format("create_compat/create_empty_%s.json", recipeHolder.id().identifier().getPath().split("/", 2)[1].split("_", 2)[1]);
                                 var file = new File(outputFilepath);
                                 try (FileWriter writer = new FileWriter(file)) {
                                     writer.write(stringJson);

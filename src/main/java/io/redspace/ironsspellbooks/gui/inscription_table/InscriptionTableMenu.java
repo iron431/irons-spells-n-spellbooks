@@ -105,6 +105,12 @@ public class InscriptionTableMenu extends AbstractContainerMenu {
                 return stack.is(ItemRegistry.SCROLL.get());
             }
 
+            // The Inscription Table parchment uses its own hover feedback.
+            // Suppress the oversized vanilla 24x24 highlight on this slot.
+            @Override
+            public boolean isHighlightable() {
+                return false;
+            }
         };
         resultSlot = new Slot(resultContainer, 2, 208, 136) {
             @Override
