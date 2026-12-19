@@ -147,6 +147,9 @@ public abstract class AbstractSpell extends AbstractSkill {
         if (!(castContext.caster().get() instanceof Player) || castContext.getRecastsRemaining() > 0) {
             castContext.set(SpellcastingComponentTypes.IGNORE_MANA, Unit.INSTANCE);
         }
+        if (castContext.getCastSource().isType(CastSource.COMMAND.type())) {
+            castContext.set(SpellcastingComponentTypes.IGNORE_MANA, Unit.INSTANCE);
+        }
         if (castContext.getCastSource().isType(SpellCastSources.SCROLL)) {
             castContext.set(SpellcastingComponentTypes.IGNORE_MANA, Unit.INSTANCE);
             // todo: likely remove anti-cooldown in future balance patch.

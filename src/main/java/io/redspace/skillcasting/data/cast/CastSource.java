@@ -2,6 +2,7 @@ package io.redspace.skillcasting.data.cast;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.redspace.skillcasting.Skillcasting;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -16,6 +17,7 @@ import net.minecraft.world.entity.EquipmentSlot;
  */
 public record CastSource(String type, String equipmentSlot) {
     public static final CastSource EMPTY = new CastSource("", "");
+    public static final CastSource COMMAND = new CastSource(Skillcasting.id("command").toString(), "");
     public static final Codec<CastSource> CODEC = RecordCodecBuilder.create(builder -> builder.group(
             Codec.STRING.fieldOf("type").forGetter(CastSource::type),
             Codec.STRING.fieldOf("equipment_slot").forGetter(CastSource::equipmentSlot)

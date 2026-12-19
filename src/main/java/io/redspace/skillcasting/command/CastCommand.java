@@ -102,11 +102,11 @@ public class CastCommand {
     private static int castVirtual(CommandContext<CommandSourceStack> context, Holder<AbstractSkill> skill, int level, @Nullable Entity owner) {
         CommandSourceStack source = context.getSource();
         Vec3 direction = Vec3.directionFromRotation(source.getRotation());
-        return SkillcastingUtils.castAt(source.getLevel(), source.getPosition(), direction, skill, level, CastSource.EMPTY, owner).isPresent() ? 1 : 0;
+        return SkillcastingUtils.castAt(source.getLevel(), source.getPosition(), direction, skill, level, CastSource.COMMAND, owner).isPresent() ? 1 : 0;
     }
 
     private static boolean cast(CommandSourceStack source, CasterRef caster, Holder<AbstractSkill> skill, int level, boolean absolute) {
-        CastContext castContext = SkillcastingManager.buildCastContext(caster, skill, level, CastSource.EMPTY);
+        CastContext castContext = SkillcastingManager.buildCastContext(caster, skill, level, CastSource.COMMAND);
         if (absolute) {
             castContext.set(SkillcastingComponentTypes.POSITION_RESOLVER, new FixedPositionResolver(source.getPosition()));
             castContext.set(SkillcastingComponentTypes.DIRECTION_RESOLVER, DirectionResolver.fixedFromRotation(source.getRotation()));

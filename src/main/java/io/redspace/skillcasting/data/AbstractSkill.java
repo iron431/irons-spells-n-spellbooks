@@ -1,5 +1,6 @@
 package io.redspace.skillcasting.data;
 
+import net.minecraft.util.Unit;
 import net.minecraft.world.entity.Entity;
 import io.redspace.skillcasting.data.cast.EntityCasterRef;
 import io.redspace.skillcasting.animation.AnimationHolder;
@@ -7,6 +8,7 @@ import io.redspace.skillcasting.animation.IAnimatedCastingMob;
 import io.redspace.skillcasting.client.animation.AnimationHelper;
 import io.redspace.skillcasting.data.cast.PositionAnchor;
 import io.redspace.skillcasting.data.cast.CastResult;
+import io.redspace.skillcasting.data.cast.CastSource;
 import io.redspace.skillcasting.data.cast.CastType;
 import io.redspace.skillcasting.data.skill.SkillWheelInfo;
 import io.redspace.skillcasting.data.cast.CastEndReason;
@@ -127,6 +129,9 @@ public abstract class AbstractSkill {
         provideCastStartSound(castContext).ifPresent(sound -> castContext.set(SkillcastingComponentTypes.CAST_START_SOUND, sound));
         provideOnCastSound(castContext).ifPresent(sound -> castContext.set(SkillcastingComponentTypes.ON_CAST_SOUND, sound));
         castContext.set(SkillcastingComponentTypes.CASTING_MOVESPEED_MULTIPLIER, getBaseCastingMovespeedMultiplier());
+        if (castContext.getCastSource().isType(CastSource.COMMAND.type())) {
+            castContext.set(SkillcastingComponentTypes.IGNORE_COOLDOWN, Unit.INSTANCE);
+        }
         if (castContext.entityOwner() instanceof LivingEntity livingEntity) {
             castContext.mutate(SkillcastingComponentTypes.COOLDOWN_TICKS, ticks -> (int) (ticks * (2 - SkillcastingUtils.softCapFormula(livingEntity.getAttributeValue(SkillcastingAttributes.COOLDOWN_REDUCTION)))));
             if (getCastType() == CastType.CONTINUOUS) {
