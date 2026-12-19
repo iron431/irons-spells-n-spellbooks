@@ -1,5 +1,7 @@
 package io.redspace.ironsspellbooks.entity.mobs.wizards.cryomancer;
 
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import io.redspace.ironsspellbooks.IronsSpellbooks;
 import io.redspace.ironsspellbooks.api.registry.SchoolRegistry;
 import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
@@ -29,7 +31,7 @@ import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.ResetUniversalAngerTargetGoal;
-import net.minecraft.world.entity.npc.VillagerTrades;
+
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -70,12 +72,12 @@ public class CryomancerEntity extends NeutralWizard implements IMerchantWizard {
         //this.goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 8.0F));
         //this.goalSelector.addGoal(6, new RandomLookAroundGoal(this));
         this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
-        this.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false, this::isHostileTowards));
+        this.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false, (target, serverLevel) -> this.isHostileTowards(target)));
         this.targetSelector.addGoal(5, new ResetUniversalAngerTargetGoal<>(this, false));
     }
 
     @Override
-    public SpawnGroupData finalizeSpawn(ServerLevelAccessor pLevel, DifficultyInstance pDifficulty, MobSpawnType pReason, @Nullable SpawnGroupData pSpawnData) {
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor pLevel, DifficultyInstance pDifficulty, EntitySpawnReason pReason, @Nullable SpawnGroupData pSpawnData) {
         RandomSource randomsource = Utils.random;
         this.populateDefaultEquipmentSlots(randomsource, pDifficulty);
         return super.finalizeSpawn(pLevel, pDifficulty, pReason, pSpawnData);
@@ -120,15 +122,15 @@ public class CryomancerEntity extends NeutralWizard implements IMerchantWizard {
 
     @Override
     protected InteractionResult mobInteract(Player pPlayer, InteractionHand pHand) {
-        boolean preventTrade = isTrading() || isAggressive() || (!this.level.isClientSide && this.getOffers().isEmpty());
+        boolean preventTrade = isTrading() || isAggressive() || (!this.level.isClientSide() && this.getOffers().isEmpty());
         if (!preventTrade) {
-            if (!this.level.isClientSide && !this.getOffers().isEmpty()) {
+            if (!this.level.isClientSide() && !this.getOffers().isEmpty()) {
                 if (shouldRestock()) {
                     restock();
                 }
                 this.startTrading(pPlayer);
             }
-            return InteractionResult.sidedSuccess(level.isClientSide);
+            return (level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.CONSUME);
         }
         return super.mobInteract(pPlayer, pHand);
     }
@@ -243,17 +245,7 @@ public class CryomancerEntity extends NeutralWizard implements IMerchantWizard {
         }
         return this.offers;
     }
-
-    private static final List<VillagerTrades.ItemListing> fillerOffers = List.of(
-//            new AdditionalWanderingTrades.SimpleBuy(16, new ItemCost(Items.CANDLE, 4), 1, 1),
-//            new AdditionalWanderingTrades.SimpleSell(8, new ItemStack(Items.CANDLE, 4), 10, 14),
-//            new AdditionalWanderingTrades.SimpleSell(8, new ItemStack(Items.FIRE_CHARGE, 3), 9, 13),
-//            new AdditionalWanderingTrades.SimpleSell(12, new ItemStack(Items.LANTERN, 3), 6, 10),
-//            new AdditionalWanderingTrades.SimpleBuy(16, new ItemCost(Items.HONEY_BOTTLE, 2), 3, 5),
-//            new AdditionalWanderingTrades.SimpleBuy(16, new ItemCost(Items.BLAZE_ROD, 3), 4, 6)
-    );
-
-    private Collection<MerchantOffer> createRandomOffers(int min, int max) {
+private Collection<MerchantOffer> createRandomOffers(int min, int max) {
 //        Set<Integer> set = Sets.newHashSet();
 //        int fillerTrades = random.nextIntBetweenInclusive(min, max);
 //        for (int i = 0; i < 10 && set.size() < fillerTrades; i++) {
@@ -279,7 +271,7 @@ public class CryomancerEntity extends NeutralWizard implements IMerchantWizard {
 
     @Override
     public void notifyTradeUpdated(ItemStack pStack) {
-        if (!this.level.isClientSide && this.ambientSoundTime > -this.getAmbientSoundInterval() + 20) {
+        if (!this.level.isClientSide() && this.ambientSoundTime > -this.getAmbientSoundInterval() + 20) {
             this.ambientSoundTime = -this.getAmbientSoundInterval();
             this.playSound(this.getTradeUpdatedSound(!pStack.isEmpty()), this.getSoundVolume(), this.getVoicePitch());
         }
@@ -295,14 +287,23 @@ public class CryomancerEntity extends NeutralWizard implements IMerchantWizard {
     }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag pCompound) {
-        super.addAdditionalSaveData(pCompound);
-        serializeMerchant(pCompound, this.offers, this.lastRestockGameTime, this.numberOfRestocksToday);
+    public boolean stillValid(Player player) {
+        return this.isAlive() && player.distanceToSqr(this) <= 64.0D;
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag pCompound) {
+    public void addAdditionalSaveData(ValueOutput pCompound) {
+        super.addAdditionalSaveData(pCompound);
+        pCompound.store("Offers", MerchantOffers.CODEC, this.offers == null ? new MerchantOffers() : this.offers);
+        pCompound.putLong("LastRestockGameTime", this.lastRestockGameTime);
+        pCompound.putInt("NumberOfRestocksToday", this.numberOfRestocksToday);
+    }
+
+    @Override
+    public void readAdditionalSaveData(ValueInput pCompound) {
         super.readAdditionalSaveData(pCompound);
-        deserializeMerchant(pCompound, c -> this.offers = c);
+        this.offers = pCompound.read("Offers", MerchantOffers.CODEC).orElseGet(MerchantOffers::new);
+        this.lastRestockGameTime = pCompound.getLongOr("LastRestockGameTime", 0L);
+        this.numberOfRestocksToday = pCompound.getIntOr("NumberOfRestocksToday", 0);
     }
 }

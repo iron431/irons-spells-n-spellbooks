@@ -47,7 +47,7 @@ public class CreateUndeadRiftGoal extends Goal {
             return false;
         }
         // limit summon count and delay next check if we cannot use
-        int summons = mob.level.getEntities(mob, mob.getBoundingBox().inflate(32), entity -> SummonManager.getOwner(entity) == mob).size();
+        int summons = mob.level().getEntities(mob, mob.getBoundingBox().inflate(32), entity -> SummonManager.getOwner(entity) == mob).size();
         if (summons < 12) {
             return true;
         } else {
@@ -58,7 +58,7 @@ public class CreateUndeadRiftGoal extends Goal {
 
     @Override
     public void start() {
-        Level level = mob.level;
+        Level level = mob.level();
         Entity target = mob.getTarget();
         if (target == null) {
             // should be impossible
@@ -84,7 +84,7 @@ public class CreateUndeadRiftGoal extends Goal {
                 target.getBoundingBox().getCenter(), target.getBoundingBox().getCenter().add(dir.scale(4.5 + target.getBbWidth())),
                 ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, CollisionContext.empty())).getLocation();
         targetPos = Utils.moveToRelativeGroundLevel(level, targetPos.subtract(dir), 3, 10);
-        rift.moveTo(targetPos);
+        rift.setPos(targetPos);
         Utils.fudgeNoCollision(level, rift);
         rift.setYRot(Utils.getAngle(targetPos.x, targetPos.z, target.getX(), target.getZ()) * Mth.RAD_TO_DEG + 90);
         rift.setForcedTarget((LivingEntity) target); // safe cast because the entities of class must extend living entity by proxy of getTarget returning a living entity

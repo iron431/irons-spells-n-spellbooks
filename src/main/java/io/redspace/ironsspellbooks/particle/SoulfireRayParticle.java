@@ -1,150 +1,85 @@
 package io.redspace.ironsspellbooks.particle;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.math.Axis;
 import io.redspace.ironsspellbooks.api.util.Utils;
 import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.particle.*;
-import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.client.particle.Particle;
+import net.minecraft.client.particle.ParticleProvider;
+import io.redspace.ironsspellbooks.compat.particle.ParticleRenderType;
+import net.minecraft.client.particle.SpriteSet;
+import io.redspace.ironsspellbooks.compat.particle.TextureSheetParticle;
+import net.minecraft.client.renderer.state.level.QuadParticleRenderState;
+import net.minecraft.util.ARGB;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
-import net.minecraft.world.phys.AABB;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import org.jetbrains.annotations.NotNull;
-import org.joml.Matrix4f;
+import org.joml.Quaternionf;
 
 public class SoulfireRayParticle extends TextureSheetParticle {
+    private final Vec3 destination;
+    private boolean firsttick;
 
-    Vec3 destination;
-    boolean firsttick = false;
-
-    SoulfireRayParticle(ClientLevel pLevel, double pX, double pY, double pZ, double xd, double yd, double zd, SoulfireRayParticleOptions options) {
-        super(pLevel, pX, pY, pZ, 0, 0, 0);
+    SoulfireRayParticle(ClientLevel level, double x, double y, double z, double xd, double yd, double zd, SoulfireRayParticleOptions options) {
+        super(level, x, y, z, 0, 0, 0);
         this.setSize(1, 1);
         this.quadSize = 1f;
         this.destination = options.getDestination();
         this.lifetime = 15;
-        this.rCol = 1;
-        this.gCol = 1;
-        this.bCol = 1;
+        this.rCol = this.gCol = this.bCol = 1;
     }
 
     @Override
     public void tick() {
         if (!firsttick) {
             firsttick = true;
-            var particle = ParticleTypes.SOUL_FIRE_FLAME; //ParticleHelper.FIRE;
             for (int i = 0; i < 25; i++) {
                 Vec3 random = Utils.getRandomVec3(0.6);
-                level.addParticle(particle, destination.x, destination.y, destination.z, random.x, random.y, random.z);
+                level.addParticle(net.minecraft.core.particles.ParticleTypes.SOUL_FIRE_FLAME, destination.x, destination.y, destination.z, random.x, random.y, random.z);
             }
             Vec3 delta = destination.subtract(this.getPos());
             double length = delta.length();
-            float volume = 0.4f;
             delta = delta.normalize();
-            for (float i = 0; i < length; i += volume) {
+            for (float i = 0; i < length; i += .4f) {
                 Vec3 random = Utils.getRandomVec3(0.03);
-                level.addParticle(particle, this.x + delta.x * i, this.y + delta.y * i, this.z + delta.z * i, random.x, random.y, random.z);
+                level.addParticle(net.minecraft.core.particles.ParticleTypes.SOUL_FIRE_FLAME, this.x + delta.x * i, this.y + delta.y * i, this.z + delta.z * i, random.x, random.y, random.z);
             }
         }
-        if (this.age++ >= this.lifetime) {
-            this.remove();
-        }
+        if (this.age++ >= this.lifetime) this.remove();
     }
 
     @Override
-    public AABB getRenderBoundingBox(float partialTicks) {
-        return AABB.INFINITE;
-    }
-
-    @Override
-    public void render(VertexConsumer consumer, Camera camera, float partialTick) {
-        Vec3 vec3 = camera.getPosition();
-        float f = (float) (Mth.lerp((double) partialTick, this.xo, this.x) - vec3.x());
-        float f1 = (float) (Mth.lerp((double) partialTick, this.yo, this.y) - vec3.y());
-        float f2 = (float) (Mth.lerp((double) partialTick, this.zo, this.z) - vec3.z());
-        PoseStack poseStack = new PoseStack();
-        poseStack.translate(f, f1, f2);
-        Vec3 rayVector = destination.subtract(this.getPos());
-        float baseWidth = 1f;
-        float hullLength = 3 * baseWidth;
-        double distance = rayVector.length();
-        int hulls = (int) (distance / hullLength);
-        double zmargin = distance / (hulls * hullLength); // make up marginal differences caused by truncation of hull unit length
-        rayVector = rayVector.normalize();
-        Vec2 rotation = Utils.rotationFromDirection(rayVector);
-        poseStack.mulPose(Axis.YP.rotation(rotation.y));
-        poseStack.mulPose(Axis.XP.rotation(-rotation.x));
-        poseStack.mulPose(Axis.ZP.rotationDegrees((age + partialTick) * 360 / lifetime));
-        poseStack.scale(1, 1, (float) zmargin);
-        float t = Math.clamp((age + partialTick) / (float) lifetime, 0, 1);
-        float width = Mth.lerp(t, 0.1f, baseWidth);
+    public void extract(QuadParticleRenderState renderState, Camera camera, float partialTick) {
+        Vec3 cameraPos = camera.position();
+        Vec3 origin = new Vec3(Mth.lerp(partialTick, this.xo, this.x), Mth.lerp(partialTick, this.yo, this.y), Mth.lerp(partialTick, this.zo, this.z));
+        Vec3 delta = destination.subtract(this.getPos());
+        double distance = delta.length();
+        if (distance < 1.0E-4) return;
+        Vec3 direction = delta.normalize();
+        Vec2 angles = Utils.rotationFromDirection(direction);
+        Quaternionf rotation = new Quaternionf().rotationY(angles.y).rotateX(-angles.x);
+        float t = Mth.clamp((age + partialTick) / (float) lifetime, 0, 1);
+        float width = Mth.lerp(t, .1f, .65f);
         this.alpha = Mth.lerp(t, 1, 0);
-
-        for (int i = 0; i < hulls; i++) {
-            drawHull(Vec3.ZERO, new Vec3(0, 0, hullLength), width, width, poseStack, consumer);
-            drawHull(Vec3.ZERO, new Vec3(0, 0, hullLength), width * .5f, width * .5f, poseStack, consumer);
-            poseStack.translate(0, 0, hullLength);
+        int color = ARGB.colorFromFloat(this.alpha, this.rCol, this.gCol, this.bCol);
+        for (double d = 0; d < distance; d += .22) {
+            Vec3 point = origin.add(direction.scale(d));
+            renderState.add(net.minecraft.client.particle.SingleQuadParticle.Layer.TRANSLUCENT,
+                    (float)(point.x - cameraPos.x), (float)(point.y - cameraPos.y), (float)(point.z - cameraPos.z),
+                    rotation.x, rotation.y, rotation.z, rotation.w, width, getU0(), getU1(), getV0(), getV1(), color, LightCoordsUtil.FULL_BRIGHT);
         }
     }
-
-    public void drawHull(Vec3 from, Vec3 to, float width, float height, PoseStack poseStack, VertexConsumer consumer) {
-        poseStack.pushPose();
-        for (int i = 0; i < 4; i++) {
-            drawQuad(from.subtract(0, height * .5f, 0), to.subtract(0, height * .5f, 0), width, 0, poseStack.last(), consumer);
-            poseStack.mulPose(Axis.ZP.rotation(Mth.HALF_PI));
-        }
-        poseStack.popPose();
-    }
-
-    public void drawQuad(Vec3 from, Vec3 to, float width, float height, PoseStack.Pose pose, VertexConsumer consumer) {
-        Matrix4f poseMatrix = pose.pose();
-        float halfWidth = width * .5f;
-        float halfHeight = height * .5f;
-        int light = getLightColor(0);
-        consumer.addVertex(poseMatrix, (float) from.x - halfWidth, (float) from.y - halfHeight, (float) from.z).setColor(this.rCol, this.bCol, this.gCol, this.alpha).setUv(getU0(), getV0()).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(0f, 1f, 0f);
-        consumer.addVertex(poseMatrix, (float) from.x + halfWidth, (float) from.y + halfHeight, (float) from.z).setColor(this.rCol, this.bCol, this.gCol, this.alpha).setUv(getU1(), getV0()).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(0f, 1f, 0f);
-        consumer.addVertex(poseMatrix, (float) to.x + halfWidth, (float) to.y + halfHeight, (float) to.z).setColor(this.rCol, this.bCol, this.gCol, this.alpha).setUv(getU1(), getV1()).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(0f, 1f, 0f);
-        consumer.addVertex(poseMatrix, (float) to.x - halfWidth, (float) to.y - halfHeight, (float) to.z).setColor(this.rCol, this.bCol, this.gCol, this.alpha).setUv(getU0(), getV1()).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(0f, 1f, 0f);
-        //backface
-        consumer.addVertex(poseMatrix, (float) to.x - halfWidth, (float) to.y - halfHeight, (float) to.z).setColor(this.rCol, this.bCol, this.gCol, this.alpha).setUv(getU0(), getV1()).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(0f, 1f, 0f);
-        consumer.addVertex(poseMatrix, (float) to.x + halfWidth, (float) to.y + halfHeight, (float) to.z).setColor(this.rCol, this.bCol, this.gCol, this.alpha).setUv(getU1(), getV1()).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(0f, 1f, 0f);
-        consumer.addVertex(poseMatrix, (float) from.x + halfWidth, (float) from.y + halfHeight, (float) from.z).setColor(this.rCol, this.bCol, this.gCol, this.alpha).setUv(getU1(), getV0()).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(0f, 1f, 0f);
-        consumer.addVertex(poseMatrix, (float) from.x - halfWidth, (float) from.y - halfHeight, (float) from.z).setColor(this.rCol, this.bCol, this.gCol, this.alpha).setUv(getU0(), getV0()).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(0f, 1f, 0f);
-    }
-
-    @NotNull
-    @Override
-    public ParticleRenderType getRenderType() {
-        return ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT;
-    }
-
-
-    @Override
-    protected int getLightColor(float pPartialTick) {
-        return LightTexture.FULL_BRIGHT;
-    }
-
-    @OnlyIn(Dist.CLIENT)
     public static class Provider implements ParticleProvider<SoulfireRayParticleOptions> {
         private final SpriteSet sprite;
-
-        public Provider(SpriteSet pSprite) {
-            this.sprite = pSprite;
-        }
-
-        public Particle createParticle(@NotNull SoulfireRayParticleOptions options, @NotNull ClientLevel pLevel, double pX, double pY, double pZ, double pXSpeed, double pYSpeed, double pZSpeed) {
-            var particle = new SoulfireRayParticle(pLevel, pX, pY, pZ, pXSpeed, pYSpeed, pZSpeed, options);
+        public Provider(SpriteSet sprite) { this.sprite = sprite; }
+        @Override
+        public Particle createParticle(@NotNull SoulfireRayParticleOptions options, @NotNull ClientLevel level, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, RandomSource random) {
+            SoulfireRayParticle particle = new SoulfireRayParticle(level, x, y, z, xSpeed, ySpeed, zSpeed, options);
             particle.pickSprite(this.sprite);
             particle.setAlpha(1.0F);
             return particle;
         }
     }
-
 }

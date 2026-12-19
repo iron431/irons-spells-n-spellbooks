@@ -1,13 +1,16 @@
 package io.redspace.ironsspellbooks.particle;
 
+import io.redspace.ironsspellbooks.compat.particle.TextureSheetParticle;
+import io.redspace.ironsspellbooks.compat.particle.ParticleRenderType;
+
+
 import io.redspace.ironsspellbooks.api.util.Utils;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.*;
-import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.util.RandomSource;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.util.Mth;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import org.joml.Vector3f;
 
 public class FireflyParticle extends TextureSheetParticle {
@@ -86,17 +89,14 @@ public class FireflyParticle extends TextureSheetParticle {
         return ParticleRenderType.PARTICLE_SHEET_OPAQUE;
     }
 
-    @Override
-    protected int getLightColor(float pPartialTick) {
+        protected int getLightColor(float pPartialTick) {
 
-        return LightTexture.FULL_BRIGHT;
-//        float litColor = LightTexture.FULL_BRIGHT;
+        return LightCoordsUtil.FULL_BRIGHT;
+//        float litColor = LightCoordsUtil.FULL_BRIGHT;
 //        float darkColor = super.getLightColor(pPartialTick);
 //
 //        return (int) Mth.lerp(litTween, darkColor, litColor);
     }
-
-    @OnlyIn(Dist.CLIENT)
     public static class Provider implements ParticleProvider<SimpleParticleType> {
 
         private final SpriteSet sprites;
@@ -107,7 +107,7 @@ public class FireflyParticle extends TextureSheetParticle {
 
         public Particle createParticle(SimpleParticleType particleType, ClientLevel level,
                                        double x, double y, double z,
-                                       double dx, double dy, double dz) {
+                                       double dx, double dy, double dz, RandomSource random) {
             return new FireflyParticle(level, x, y, z, this.sprites, dx, dy, dz);
         }
 

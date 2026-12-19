@@ -1,5 +1,7 @@
 package io.redspace.ironsspellbooks.entity.spells;
 
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import io.redspace.ironsspellbooks.api.util.Utils;
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
 import io.redspace.ironsspellbooks.entity.spells.small_magic_arrow.SmallMagicArrow;
@@ -31,7 +33,7 @@ public class ArrowVolleyEntity extends AbstractMagicProjectile {
 
     @Override
     public void tick() {
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             if (tickCount % delay == 0) {
                 //do volley
                 int arrows = arrowsPerRow;
@@ -58,17 +60,17 @@ public class ArrowVolleyEntity extends AbstractMagicProjectile {
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag tag) {
+    protected void addAdditionalSaveData(ValueOutput tag) {
         super.addAdditionalSaveData(tag);
         tag.putInt("rows", rows);
         tag.putInt("arrowsPerRow", arrowsPerRow);
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag tag) {
+    protected void readAdditionalSaveData(ValueInput tag) {
         super.readAdditionalSaveData(tag);
-        this.rows = tag.getInt("rows");
-        this.arrowsPerRow = tag.getInt("arrowsPerRow");
+        this.rows = tag.getIntOr("rows", 0);
+        this.arrowsPerRow = tag.getIntOr("arrowsPerRow", 0);
     }
 
     public void setRows(int rows) {

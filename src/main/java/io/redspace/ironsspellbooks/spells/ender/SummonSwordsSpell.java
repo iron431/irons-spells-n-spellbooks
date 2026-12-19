@@ -18,7 +18,7 @@ import io.redspace.ironsspellbooks.entity.spells.summoned_weapons.SummonedWeapon
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.LivingEntity;
@@ -32,7 +32,7 @@ import java.util.List;
 import java.util.Optional;
 
 public class SummonSwordsSpell extends AbstractSpell {
-    private final ResourceLocation spellId = ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "summon_swords");
+    private final Identifier spellId = Identifier.fromNamespaceAndPath(IronsSpellbooks.MODID, "summon_swords");
 
     @Override
     public List<MutableComponent> getUniqueInfo(int spellLevel, LivingEntity caster) {
@@ -69,7 +69,7 @@ public class SummonSwordsSpell extends AbstractSpell {
     }
 
     @Override
-    public ResourceLocation getSpellResource() {
+    public Identifier getSpellResource() {
         return spellId;
     }
 
@@ -125,7 +125,7 @@ public class SummonSwordsSpell extends AbstractSpell {
 
             List<SummonedWeaponEntity> weapons = List.of(claymore, rapier, sword);
             weapons.forEach(weapon -> {
-                weapon.moveTo(entity.position().add(0, 1.2, 0).add(Utils.getRandomVec3(1)));
+                weapon.setPos(entity.position().add(0, 1.2, 0).add(Utils.getRandomVec3(1)));
                 weapon.getAttribute(Attributes.ATTACK_DAMAGE).addPermanentModifier(damageModifier);
                 weapon.getAttribute(Attributes.MAX_HEALTH).addPermanentModifier(healthModifier);
                 weapon.setHealth(weapon.getMaxHealth());

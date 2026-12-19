@@ -2,27 +2,27 @@ package io.redspace.ironsspellbooks.entity.armor;
 
 import io.redspace.ironsspellbooks.IronsSpellbooks;
 import io.redspace.ironsspellbooks.item.armor.CryomancerArmorItem;
-import net.minecraft.resources.ResourceLocation;
-import software.bernie.geckolib.model.DefaultedItemGeoModel;
+import net.minecraft.resources.Identifier;
+import com.geckolib.model.DefaultedItemGeoModel;
 
 public class CryomancerArmorModel extends DefaultedItemGeoModel<CryomancerArmorItem> {
 
     public CryomancerArmorModel() {
-        super(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, ""));
+        super(Identifier.fromNamespaceAndPath(IronsSpellbooks.MODID, ""));
     }
 
     @Override
-    public ResourceLocation getModelResource(CryomancerArmorItem object) {
-        return ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "geo/cryomancer_armor.geo.json");
+    public Identifier getModelResource(com.geckolib.renderer.base.GeoRenderState state) {
+        return Identifier.fromNamespaceAndPath(IronsSpellbooks.MODID, "geo/cryomancer_armor");
     }
 
     @Override
-    public ResourceLocation getTextureResource(CryomancerArmorItem object) {
-        return ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "textures/models/armor/cryomancer.png");
+    public Identifier getTextureResource(com.geckolib.renderer.base.GeoRenderState state) {
+        return Identifier.fromNamespaceAndPath(IronsSpellbooks.MODID, "textures/models/armor/cryomancer.png");
     }
 
     @Override
-    public ResourceLocation getAnimationResource(CryomancerArmorItem animatable) {
-        return ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "animations/wizard_armor_animation.json");
+    public Identifier getAnimationResource(CryomancerArmorItem animatable) {
+        return Identifier.fromNamespaceAndPath(IronsSpellbooks.MODID, "wizard_armor_animation");
     }
 }

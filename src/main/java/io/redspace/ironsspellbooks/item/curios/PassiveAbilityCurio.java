@@ -8,6 +8,7 @@ import net.minecraft.network.chat.Style;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -24,10 +25,11 @@ public abstract class PassiveAbilityCurio extends SimpleDescriptiveCurio {
      * If the curio is off cooldown, return true and trigger cooldown. Otherwise, return false
      */
     public boolean tryProcCooldown(Player player) {
-        if (player.getCooldowns().isOnCooldown(this)) {
+        ItemStack cooldownStack = new ItemStack(this);
+        if (player.getCooldowns().isOnCooldown(cooldownStack)) {
             return false;
         } else {
-            player.getCooldowns().addCooldown(this, getCooldownTicks(player));
+            player.getCooldowns().addCooldown(cooldownStack, getCooldownTicks(player));
             return true;
         }
     }

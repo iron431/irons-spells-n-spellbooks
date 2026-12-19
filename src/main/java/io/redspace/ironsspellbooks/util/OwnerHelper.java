@@ -23,13 +23,13 @@ public class OwnerHelper {
 
     public static void serializeOwner(CompoundTag compoundTag, UUID ownerUUID) {
         if (ownerUUID != null) {
-            compoundTag.putUUID("Summoner", ownerUUID);
+            io.redspace.ironsspellbooks.util.NbtCompat.putUUID(compoundTag, "Summoner", ownerUUID);
         }
     }
 
     public static UUID deserializeOwner(CompoundTag compoundTag) {
-        if (compoundTag.hasUUID("Summoner")) {
-            return compoundTag.getUUID("Summoner");
+        if (compoundTag.contains("Summoner")) {
+            return io.redspace.ironsspellbooks.util.NbtCompat.getUUID(compoundTag, "Summoner");
         }
         return null;
     }

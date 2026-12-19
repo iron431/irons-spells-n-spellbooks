@@ -11,6 +11,8 @@ import io.redspace.ironsspellbooks.registries.SoundRegistry;
 import io.redspace.ironsspellbooks.util.ParticleHelper;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
@@ -19,13 +21,13 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.AnimatableManager;
-import software.bernie.geckolib.animation.AnimationController;
-import software.bernie.geckolib.animation.PlayState;
-import software.bernie.geckolib.animation.RawAnimation;
-import software.bernie.geckolib.util.GeckoLibUtil;
+import com.geckolib.animatable.GeoEntity;
+import com.geckolib.animatable.instance.AnimatableInstanceCache;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.AnimationController;
+import com.geckolib.animation.object.PlayState;
+import com.geckolib.animation.RawAnimation;
+import com.geckolib.util.GeckoLibUtil;
 
 import javax.annotation.Nullable;
 import java.util.Collections;
@@ -68,7 +70,7 @@ public class VoidTentacle extends LivingEntity implements GeoEntity, AntiMagicSu
 
     @Override
     public void tick() {
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             if (age > 300) {
                 //IronsSpellbooks.LOGGER.debug("Discarding void Tentacle (age:{})", age);
                 this.discard();
@@ -124,10 +126,10 @@ public class VoidTentacle extends LivingEntity implements GeoEntity, AntiMagicSu
     }
 
     @Override
-    public boolean hurt(DamageSource pSource, float pAmount) {
+    public boolean hurtServer(ServerLevel serverLevel, DamageSource pSource, float pAmount) {
         if (!pSource.is(DamageTypeTags.BYPASSES_INVULNERABILITY))
             return false;
-        return super.hurt(pSource, pAmount);
+        return super.hurtServer(serverLevel, pSource, pAmount);
     }
 
     @Nullable
@@ -150,15 +152,13 @@ public class VoidTentacle extends LivingEntity implements GeoEntity, AntiMagicSu
     /**
      * (abstract) Protected helper method to read subclass entity data from NBT.
      */
-    public void readAdditionalSaveData(CompoundTag pCompound) {
-        super.readAdditionalSaveData(pCompound);
-        this.age = pCompound.getInt("Age");
-        if (pCompound.hasUUID("Owner")) {
-            this.ownerUUID = pCompound.getUUID("Owner");
-        }
+    protected void readAdditionalSaveData(ValueInput input) {
+        super.readAdditionalSaveData(input);
+        this.age = input.getIntOr("Age", 0);
+        String owner = input.getStringOr("Owner", "");
+        this.ownerUUID = owner.isEmpty() ? null : UUID.fromString(owner);
     }
 
-    @Override
     public Iterable<ItemStack> getArmorSlots() {
         return Collections.singleton(ItemStack.EMPTY);
     }
@@ -173,12 +173,10 @@ public class VoidTentacle extends LivingEntity implements GeoEntity, AntiMagicSu
 
     }
 
-    public void addAdditionalSaveData(CompoundTag pCompound) {
-        super.addAdditionalSaveData(pCompound);
-        pCompound.putInt("Age", this.age);
-        if (this.ownerUUID != null) {
-            pCompound.putUUID("Owner", this.ownerUUID);
-        }
+    protected void addAdditionalSaveData(ValueOutput output) {
+        super.addAdditionalSaveData(output);
+        output.putInt("Age", this.age);
+        if (this.ownerUUID != null) output.putString("Owner", this.ownerUUID.toString());
     }
 
     @Override
@@ -199,15 +197,15 @@ public class VoidTentacle extends LivingEntity implements GeoEntity, AntiMagicSu
 //        return entityData.get(DATA_DELAY);
 //    }
 
-    private PlayState animationPredicate(software.bernie.geckolib.animation.AnimationState event) {
+    private PlayState animationPredicate(com.geckolib.animation.state.AnimationTest event) {
         //if (age >= getDelay()) {
-        var controller = event.getController();
-        //if (controller.getAnimationState() == AnimationState.Stopped) {
+        var controller = event.controller();
+        //if (controller.getPlayState() == AnimationTest.Stopped) {
         //}
         //IronsSpellbooks.LOGGER.debug("TentacleAnimOffset: {}", controller.tickOffset);
         if (age > 220 && Utils.random.nextFloat() < .04f) {
             controller.setAnimation(ANIMATION_RETREAT);
-        } else if (controller.getAnimationState() == AnimationController.State.STOPPED) {
+        } else if (io.redspace.ironsspellbooks.util.GeckoCompat.isStopped(controller)) {
 //            controller.setAnimationSpeed((2 + Utils.random.nextFloat()) / 2f);
 //            int animation = random.nextInt(3);
 //            //IronsSpellbooks.LOGGER.debug("Choosing new animation ({})", animation);
@@ -225,10 +223,10 @@ public class VoidTentacle extends LivingEntity implements GeoEntity, AntiMagicSu
         //return PlayState.STOP;
     }
 
-    private PlayState risePredicate(software.bernie.geckolib.animation.AnimationState event) {
+    private PlayState risePredicate(com.geckolib.animation.state.AnimationTest event) {
         //if (age >= getDelay()) {
-        var controller = event.getController();
-        //if (controller.getAnimationState() == AnimationState.Stopped) {
+        var controller = event.controller();
+        //if (controller.getPlayState() == AnimationTest.Stopped) {
         //}
         //IronsSpellbooks.LOGGER.debug("TentacleAnimOffset: {}", controller.tickOffset);
         if (age < 10) {
@@ -248,8 +246,8 @@ public class VoidTentacle extends LivingEntity implements GeoEntity, AntiMagicSu
     private final RawAnimation ANIMATION_FLAIL3 = RawAnimation.begin().thenPlay("flail3");
     private final RawAnimation ANIMATION_IDLE = RawAnimation.begin().thenLoop("idle");
 
-    private final AnimationController controller = new AnimationController(this, "void_tentacle_controller", 20, this::animationPredicate);
-    private final AnimationController riseController = new AnimationController(this, "void_tentacle_rise_controller", 0, this::risePredicate);
+    private final AnimationController controller = new AnimationController<>("void_tentacle_controller", this::animationPredicate);
+    private final AnimationController riseController = new AnimationController<>("void_tentacle_rise_controller", this::risePredicate);
 
 
     @Override

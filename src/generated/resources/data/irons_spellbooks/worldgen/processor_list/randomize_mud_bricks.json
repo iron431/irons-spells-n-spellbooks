@@ -13,8 +13,8 @@
             "predicate_type": "minecraft:always_true"
           },
           "output_state": {
-            "Name": "minecraft:brown_mushroom_block",
-            "Properties": {
+            "id": "minecraft:brown_mushroom_block",
+            "properties": {
               "down": "true",
               "east": "true",
               "north": "true",
@@ -34,7 +34,7 @@
             "predicate_type": "minecraft:always_true"
           },
           "output_state": {
-            "Name": "minecraft:packed_mud"
+            "id": "minecraft:packed_mud"
           }
         }
       ]

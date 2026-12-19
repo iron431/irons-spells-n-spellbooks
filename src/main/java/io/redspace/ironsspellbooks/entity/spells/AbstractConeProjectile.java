@@ -1,5 +1,7 @@
 package io.redspace.ironsspellbooks.entity.spells;
 
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import io.redspace.ironsspellbooks.api.entity.NoKnockbackProjectile;
 import io.redspace.ironsspellbooks.api.util.Utils;
 import net.minecraft.nbt.CompoundTag;
@@ -147,7 +149,7 @@ public abstract class AbstractConeProjectile extends Projectile implements NoKno
         }
 
         /* Hit Detection */
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             if (dealDamageActive) {
                 for (Entity entity : getSubEntityCollisions()) {
                     //irons_spellbooks.LOGGER.debug("ConeOfColdHit : {}", entity.getName().getString());
@@ -177,14 +179,14 @@ public abstract class AbstractConeProjectile extends Projectile implements NoKno
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag pCompound) {
+    protected void addAdditionalSaveData(ValueOutput pCompound) {
         super.addAdditionalSaveData(pCompound);
         pCompound.putFloat("Damage", this.damage);
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag pCompound) {
+    protected void readAdditionalSaveData(ValueInput pCompound) {
         super.readAdditionalSaveData(pCompound);
-        this.damage = pCompound.getFloat("Damage");
+        this.damage = pCompound.getFloatOr("Damage", 0f);
     }
 }

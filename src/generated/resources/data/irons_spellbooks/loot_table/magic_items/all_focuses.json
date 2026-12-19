@@ -6,7 +6,7 @@
         {
           "type": "minecraft:tag",
           "expand": true,
-          "name": "irons_spellbooks:lootable_focus"
+          "items": "#irons_spellbooks:lootable_focus"
         }
       ],
       "rolls": 1.0

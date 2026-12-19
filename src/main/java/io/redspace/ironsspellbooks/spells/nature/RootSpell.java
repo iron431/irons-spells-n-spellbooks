@@ -14,7 +14,7 @@ import io.redspace.ironsspellbooks.entity.spells.root.RootEntity;
 import io.redspace.ironsspellbooks.util.ModTags;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -27,7 +27,7 @@ import java.util.List;
 import java.util.Optional;
 
 public class RootSpell extends AbstractSpell {
-    private final ResourceLocation spellId = ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "root");
+    private final Identifier spellId = Identifier.fromNamespaceAndPath(IronsSpellbooks.MODID, "root");
 
     @Override
     public List<MutableComponent> getUniqueInfo(int spellLevel, LivingEntity caster) {
@@ -63,7 +63,7 @@ public class RootSpell extends AbstractSpell {
     }
 
     @Override
-    public ResourceLocation getSpellResource() {
+    public Identifier getSpellResource() {
         return spellId;
     }
 
@@ -86,18 +86,18 @@ public class RootSpell extends AbstractSpell {
     public void onCast(Level level, int spellLevel, LivingEntity entity, CastSource castSource, MagicData playerMagicData) {
         if (playerMagicData.getAdditionalCastData() instanceof TargetEntityCastData castTargetingData) {
             LivingEntity target = castTargetingData.getTarget((ServerLevel) level);
-            if (target != null && !target.getType().is(ModTags.CANT_ROOT)) {
+            if (target != null && !target.typeHolder().is(ModTags.CANT_ROOT)) {
                 Vec3 spawn = target.position();
                 float health = getRootHealth(spellLevel, entity);
                 RootEntity rootEntity = new RootEntity(level, entity);
                 rootEntity.setDuration(getDuration(spellLevel, entity));
                 rootEntity.setTarget(target);
-                rootEntity.moveTo(spawn);
+                rootEntity.setPos(spawn);
                 rootEntity.getAttribute(Attributes.MAX_HEALTH).setBaseValue(health);
                 rootEntity.setHealth(health);
                 level.addFreshEntity(rootEntity);
                 target.stopRiding();
-                target.startRiding(rootEntity, true);
+                target.startRiding(rootEntity, true, true);
             }
         }
 

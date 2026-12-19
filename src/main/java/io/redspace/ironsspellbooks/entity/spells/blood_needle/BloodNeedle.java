@@ -1,5 +1,7 @@
 package io.redspace.ironsspellbooks.entity.spells.blood_needle;
 
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
 import io.redspace.ironsspellbooks.api.util.Utils;
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
@@ -43,12 +45,12 @@ public class BloodNeedle extends AbstractMagicProjectile {
     }
 
     public void setZRot(float zRot) {
-        if (!level.isClientSide)
+        if (!level.isClientSide())
             entityData.set(DATA_Z_ROT, zRot);
     }
 
     public void setScale(float scale) {
-        if (!level.isClientSide)
+        if (!level.isClientSide())
             entityData.set(DATA_SCALE, scale);
     }
 
@@ -68,7 +70,7 @@ public class BloodNeedle extends AbstractMagicProjectile {
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag tag) {
+    protected void addAdditionalSaveData(ValueOutput tag) {
         super.addAdditionalSaveData(tag);
         tag.putFloat("zRot", getZRot());
         if (getScale() != 1)
@@ -76,11 +78,11 @@ public class BloodNeedle extends AbstractMagicProjectile {
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag tag) {
+    protected void readAdditionalSaveData(ValueInput tag) {
         super.readAdditionalSaveData(tag);
-        setZRot(tag.getFloat("zRot"));
-        if (tag.contains("Scale"))
-            setScale(tag.getFloat("Scale"));
+        setZRot(tag.getFloatOr("zRot", 0f));
+        if (Float.isFinite(tag.getFloatOr("Scale", Float.NaN)))
+            setScale(tag.getFloatOr("Scale", 0f));
     }
 
     @Override

@@ -1,21 +1,17 @@
 {
-  "type": "minecraft:crafting_shaped",
-  "category": "misc",
-  "key": {
-    "D": {
-      "item": "minecraft:polished_deepslate"
-    },
-    "O": {
-      "item": "minecraft:crying_obsidian"
-    }
-  },
-  "pattern": [
-    "DDD",
-    " O ",
-    "OOO"
-  ],
-  "result": {
-    "count": 1,
-    "id": "irons_spellbooks:scroll_forge"
-  }
+    "type":  "minecraft:crafting_shaped",
+    "category":  "misc",
+    "key":  {
+                "D":  "minecraft:polished_deepslate",
+                "O":  "minecraft:crying_obsidian"
+            },
+    "pattern":  [
+                    "DDD",
+                    " O ",
+                    "OOO"
+                ],
+    "result":  {
+                   "count":  1,
+                   "id":  "irons_spellbooks:scroll_forge"
+               }
 }

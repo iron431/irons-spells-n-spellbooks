@@ -23,11 +23,11 @@
 //
 //    @Override
 //    public boolean runFixer(CompoundTag tag) {
-/// /        if (tag != null && tag.contains("id", Tag.TAG_STRING)) {
+/// /        if (tag != null && tag.contains("id")) {
 /// /            AtomicBoolean fixed = new AtomicBoolean(false);
 /// /            preScanValuesToMatch().forEach(v -> {
-/// /                if (tag.getString("id").equals(v)) {
-/// /                    var itemTag = tag.getCompound("tag");
+/// /                if (tag.getStringOr("id", "").equals(v)) {
+/// /                    var itemTag = tag.getCompoundOrEmpty("tag");
 /// /                    if (itemTag.contains(SpellContainer.SPELL_SLOT_CONTAINER)) {
 /// /                        var spellBookTag = itemTag.getCompound(SpellContainer.SPELL_SLOT_CONTAINER);
 /// /                        switch (v) {

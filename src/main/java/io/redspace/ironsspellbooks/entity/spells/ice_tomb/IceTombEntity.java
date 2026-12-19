@@ -10,7 +10,9 @@ import io.redspace.ironsspellbooks.entity.mobs.ice_spider.ICritablePartEntity;
 import io.redspace.ironsspellbooks.entity.spells.root.PreventDismount;
 import io.redspace.ironsspellbooks.registries.EntityRegistry;
 import io.redspace.ironsspellbooks.util.ParticleHelper;
-import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import io.redspace.ironsspellbooks.util.NbtCompat;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -19,7 +21,7 @@ import net.minecraft.world.entity.*;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.fluids.FluidType;
+
 import org.jetbrains.annotations.NotNull;
 
 import javax.annotation.Nullable;
@@ -38,6 +40,7 @@ public class IceTombEntity extends Entity implements PreventDismount, AntiMagicS
     private int lifetime = -1;
 
     private float healing;
+    private int damageCooldown;
 
     public IceTombEntity(EntityType<?> entityType, Level level) {
         super(entityType, level);
@@ -99,6 +102,12 @@ public class IceTombEntity extends Entity implements PreventDismount, AntiMagicS
     @Override
     public void tick() {
         super.tick();
+        // In 26.3, entity movement is authoritative on the logical server.
+        // The client receives the tomb position and passenger state from tracking updates.
+        if (!(level instanceof ServerLevel)) {
+            return;
+        }
+        if (damageCooldown > 0) damageCooldown--;
         if (evil) {
             getPassengers().forEach(this::doNegativeEffects);
         } else {
@@ -135,20 +144,21 @@ public class IceTombEntity extends Entity implements PreventDismount, AntiMagicS
     }
 
     @Override
-    public boolean hurt(DamageSource source, float amount) {
-        if (!level.isClientSide && health > 0) {
+    public boolean hurtServer(ServerLevel serverLevel, DamageSource source, float amount) {
+        if (!level.isClientSide() && health > 0) {
             if (DamageSources.isFriendlyFireBetween(source.getEntity(), this.getFirstPassenger())) {
                 return false;
             }
-            if (!isInvulnerableTo(source) && (source.getEntity() == null || !isPassengerOfSameVehicle(source.getEntity()))) {
+            if (!isInvulnerableToBase(source) && (source.getEntity() == null || !isPassengerOfSameVehicle(source.getEntity())) && damageCooldown <= 0) {
                 health -= amount;
                 if (health <= 0) {
                     die(source, amount);
                 }
+                damageCooldown = 10;
                 return true;
             }
         }
-        return super.hurt(source, amount);
+        return false;
     }
 
     public void die(DamageSource damageSource, float amount) {
@@ -160,7 +170,7 @@ public class IceTombEntity extends Entity implements PreventDismount, AntiMagicS
     }
 
     @Override
-    public void kill() {
+    public void kill(ServerLevel serverLevel) {
         destroyTomb();
     }
 
@@ -182,7 +192,7 @@ public class IceTombEntity extends Entity implements PreventDismount, AntiMagicS
     }
 
     public void destroyTomb() {
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             this.ejectPassengers();
             this.playSound(SoundEvents.GLASS_BREAK, 2, 1);
             MagicManager.spawnParticles(level, ParticleHelper.SNOW_DUST, getX(), getY() + 1, getZ(), 50, 0.2, 0.2, 0.2, 0.2, false);
@@ -203,20 +213,20 @@ public class IceTombEntity extends Entity implements PreventDismount, AntiMagicS
 
 
     @Override
-    public boolean isPushedByFluid(FluidType type) {
+    public boolean isPushedByFluid() {
         return false;
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag compound) {
+    protected void addAdditionalSaveData(ValueOutput output) {
         if (this.ownerUUID != null) {
-            compound.putUUID("Owner", this.ownerUUID);
+            NbtCompat.putUUID(output, "Owner", this.ownerUUID);
         }
-        compound.putInt("age", tickCount);
-        compound.putInt("lifetime", lifetime);
-        compound.putBoolean("evil", this.evil);
-        compound.putFloat("health", this.health);
-        compound.putFloat("healing", this.healing);
+        output.putInt("age", tickCount);
+        output.putInt("lifetime", lifetime);
+        output.putBoolean("evil", this.evil);
+        output.putFloat("health", this.health);
+        output.putFloat("healing", this.healing);
     }
 
     @Override
@@ -224,22 +234,15 @@ public class IceTombEntity extends Entity implements PreventDismount, AntiMagicS
         return false;
     }
 
-    @Override
-    public boolean shouldRiderSit() {
-        return false;
-    }
-
-    @Override
-    protected void readAdditionalSaveData(CompoundTag compound) {
-        if (compound.hasUUID("Owner")) {
-            this.ownerUUID = compound.getUUID("Owner");
-            this.cachedOwner = null;
-        }
-        this.tickCount = compound.getInt("age");
-        this.lifetime = compound.getInt("lifetime");
-        this.evil = compound.getBoolean("evil");
-        this.health = compound.getFloat("health");
-        this.healing = compound.getFloat("healing");
+@Override
+    protected void readAdditionalSaveData(ValueInput input) {
+        this.ownerUUID = NbtCompat.getUUID(input, "Owner");
+        this.cachedOwner = null;
+        this.tickCount = input.getIntOr("age", 0);
+        this.lifetime = input.getIntOr("lifetime", 0);
+        this.evil = input.getBooleanOr("evil", false);
+        this.health = input.getFloatOr("health", 0f);
+        this.healing = input.getFloatOr("healing", 0f);
     }
 
     public void refreshDimensions() {
@@ -269,7 +272,7 @@ public class IceTombEntity extends Entity implements PreventDismount, AntiMagicS
     }
 
     @Override
-    public boolean canBeCollidedWith() {
+    public boolean canBeCollidedWith(@Nullable Entity other) {
         return true;
     }
 

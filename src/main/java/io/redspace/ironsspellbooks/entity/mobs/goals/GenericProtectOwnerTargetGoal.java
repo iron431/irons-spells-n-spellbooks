@@ -35,11 +35,11 @@ public class GenericProtectOwnerTargetGoal extends TargetGoal {
             return false;
         } else {
             if (--intervalToCheck <= 0) {
-                var entities = owner.level.getEntitiesOfClass(Mob.class, owner.getBoundingBox().inflate(16, 8, 16), potentionalAggressor -> potentionalAggressor.getTarget() != null &&
+                var entities = owner.level().getEntitiesOfClass(Mob.class, owner.getBoundingBox().inflate(16, 8, 16), potentionalAggressor -> potentionalAggressor.getTarget() != null &&
                         (potentionalAggressor.getTarget().getUUID().equals(owner.getUUID())
                                 || (potentionalAggressor.getTarget() instanceof IMagicSummon summon
                                 && summon.getSummoner() != null && summon.getSummoner().getUUID().equals(owner.getUUID())))
-                        && Utils.hasLineOfSight(mob.level, mob.getEyePosition(), potentionalAggressor.getEyePosition(), false)
+                        && Utils.hasLineOfSight(mob.level(), mob.getEyePosition(), potentionalAggressor.getEyePosition(), false)
                 );
                 if (entities.isEmpty()) {
                     currentIntensity = Math.max(0, currentIntensity - 10);

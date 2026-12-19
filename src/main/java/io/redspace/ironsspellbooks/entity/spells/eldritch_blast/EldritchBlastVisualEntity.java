@@ -1,5 +1,7 @@
 package io.redspace.ironsspellbooks.entity.spells.eldritch_blast;
 
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import io.redspace.ironsspellbooks.registries.EntityRegistry;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -35,13 +37,18 @@ public class EldritchBlastVisualEntity extends Entity implements IEntityWithComp
     }
 
     @Override
+    public boolean hurtServer(net.minecraft.server.level.ServerLevel level, net.minecraft.world.damagesource.DamageSource source, float amount) {
+        return false;
+    }
+
+    @Override
     public void tick() {
         if (tickCount == 1) {
-            if (level.isClientSide) {
+            if (level.isClientSide()) {
                 var forward = getForward();
                 for (float i = 1; i < distance; i += .5f) {
                     Vec3 pos = position().add(forward.scale(i));
-                    level.addParticle(ParticleTypes.SMOKE, false, pos.x, pos.y + .5, pos.z, 0, 0, 0);
+                    level.addParticle(ParticleTypes.SMOKE, false, false, pos.x, pos.y + .5, pos.z, 0, 0, 0);
                 }
             }
         } else if (tickCount > lifetime) {
@@ -60,12 +67,12 @@ public class EldritchBlastVisualEntity extends Entity implements IEntityWithComp
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag pCompound) {
+    protected void readAdditionalSaveData(ValueInput pCompound) {
 
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag pCompound) {
+    protected void addAdditionalSaveData(ValueOutput pCompound) {
 
     }
 

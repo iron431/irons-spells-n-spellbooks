@@ -56,8 +56,8 @@ public class SummonedRapierEntity extends SummonedWeaponEntity {
     }
 
     @Override
-    public boolean hurt(DamageSource pSource, float pAmount) {
-        if (!level.isClientSide && pSource.getEntity() != null && !pSource.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+    public boolean hurtServer(net.minecraft.server.level.ServerLevel level, DamageSource pSource, float pAmount) {
+        if (!level.isClientSide() && pSource.getEntity() != null && !pSource.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             // first, ignore summoner damage
             if (shouldIgnoreDamage(pSource)) {
                 return false;
@@ -68,7 +68,7 @@ public class SummonedRapierEntity extends SummonedWeaponEntity {
                 return false;
             }
         }
-        return super.hurt(pSource, pAmount);
+        return super.hurtServer(level, pSource, pAmount);
     }
 
     public void performSidestep(Entity damager) {

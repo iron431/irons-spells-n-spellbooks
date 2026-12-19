@@ -20,10 +20,10 @@ import java.util.Optional;
 
 public class FallingBlockParticleOption implements ParticleOptions {
     private static final Codec<BlockState> BLOCK_STATE_CODEC = Codec.withAlternative(
-            BlockState.CODEC, BuiltInRegistries.BLOCK.byNameCodec(), Block::defaultBlockState
+            BlockState.CODEC, BuiltInRegistries.BLOCK.byNameCodec(), block -> block.defaultBlockState()
     );
     private static final StreamCodec<ByteBuf, BlockState> BLOCK_STATE_STREAM_CODEC = ByteBufCodecs.idMapper(Block.BLOCK_STATE_REGISTRY);
-    private static final StreamCodec<RegistryFriendlyByteBuf, Vec3> VEC3_STREAM_CODEC = StreamCodec.of(FriendlyByteBuf::writeVec3, FriendlyByteBuf::readVec3);
+    private static final StreamCodec<RegistryFriendlyByteBuf, Vec3> VEC3_STREAM_CODEC = StreamCodec.of((buf, vec) -> { buf.writeDouble(vec.x); buf.writeDouble(vec.y); buf.writeDouble(vec.z); }, buf -> new Vec3(buf.readDouble(), buf.readDouble(), buf.readDouble()));
     private final ParticleType<FallingBlockParticleOption> type;
     private final BlockState state;
 

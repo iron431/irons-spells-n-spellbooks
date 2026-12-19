@@ -14,12 +14,12 @@ import io.redspace.ironsspellbooks.capabilities.magic.SummonManager;
 import io.redspace.ironsspellbooks.network.debug.PlayPlayerAnimationPacket;
 import io.redspace.ironsspellbooks.registries.ItemRegistry;
 import net.minecraft.ChatFormatting;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
-import net.minecraft.commands.arguments.ResourceLocationArgument;
+import net.minecraft.commands.arguments.IdentifierArgument;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
@@ -45,7 +45,7 @@ public class IronsDebugCommand {
 
     public static void register(CommandDispatcher<CommandSourceStack> pDispatcher) {
         pDispatcher.register(Commands.literal("ironsDebug").requires((p_138819_) -> {
-                    return p_138819_.hasPermission(2);
+                    return p_138819_.permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER);
                 }).then(Commands.argument("dataType", EnumArgument.enumArgument(IronsDebugCommandTypes.class)).executes((commandContext) -> {
                     return getDataForType(commandContext.getSource(), commandContext.getArgument("dataType", IronsDebugCommandTypes.class));
                 })).then(Commands.literal("spellCount").executes((commandContext -> {
@@ -101,7 +101,7 @@ public class IronsDebugCommand {
                                     return 1;
                                 })
                 )))
-                .then(Commands.literal("palettizer").then(Commands.argument("minecraft:textures/entity/player/wide/steve.png", ResourceLocationArgument.id()).then(Commands.argument("CSV-Hex", StringArgumentType.string()).executes(IronsDebugCommand::palettizeCommand)))));
+                .then(Commands.literal("palettizer").then(Commands.argument("minecraft:textures/entity/player/wide/steve.png", IdentifierArgument.id()).then(Commands.argument("CSV-Hex", StringArgumentType.string()).executes(IronsDebugCommand::palettizeCommand)))));
     }
 
     private static int playPlayerAnimation(CommandContext<CommandSourceStack> context) {
@@ -115,7 +115,7 @@ public class IronsDebugCommand {
         if (!animation.contains(":")) {
             animation = "irons_spellbooks:" + animation;
         }
-        ResourceLocation animationId = ResourceLocation.parse(animation);
+        Identifier animationId = Identifier.parse(animation);
 
         PacketDistributor.sendToPlayer(player, new PlayPlayerAnimationPacket(player.getUUID(), animationId));
         source.sendSuccess(() -> Component.literal("Playing animation: " + animationId), true);
@@ -125,7 +125,7 @@ public class IronsDebugCommand {
     private static int palettizeCommand(CommandContext<CommandSourceStack> context) {
         try {
 
-            var resource = ResourceLocationArgument.getId(context, "minecraft:textures/entity/player/wide/steve.png");
+            var resource = IdentifierArgument.getId(context, "minecraft:textures/entity/player/wide/steve.png");
             if (!resource.getPath().endsWith(".png")) {
                 resource = resource.withSuffix(".png");
             }
@@ -137,7 +137,7 @@ public class IronsDebugCommand {
             List<Integer> colors = Arrays.stream(colorListString.split(",")).map(i -> Integer.parseInt(i, 16) | 0xFF000000).toList();
             var image = NativeImage.read(Minecraft.getInstance().getResourceManager().getResource(resource).get().open());
             List<Integer> colorkey = new ArrayList<>();
-            Arrays.stream(image.getPixelsRGBA()).distinct().filter(c -> !new Color(c).empty()).forEach(colorkey::add);
+            Arrays.stream(image.getPixels()).distinct().filter(c -> !new Color(c).empty()).forEach(colorkey::add);
             colorkey.sort(Comparator.comparing(i -> new Color(i).luminance()));
             if (colors.size() != colorkey.size()) {
                 context.getSource().sendFailure(Component.literal(String.format("mismatch warning: image has %s colors, palette has %d", colorkey.size(), colors.size())));
@@ -167,7 +167,7 @@ public class IronsDebugCommand {
                 return 0;
             } else {
                 context.getSource().sendSuccess(() -> Component.literal("success").withStyle(Style.EMPTY.withUnderlined(true).withClickEvent(
-                        new ClickEvent(ClickEvent.Action.OPEN_FILE, file.getAbsolutePath())
+                        new ClickEvent.OpenFile( file.getAbsolutePath())
                 )), true);
                 return 1;
             }
@@ -222,7 +222,7 @@ public class IronsDebugCommand {
             writer.close();
 
             Component component = Component.literal(file.getName()).withStyle(ChatFormatting.UNDERLINE).withStyle((style) -> {
-                return style.withClickEvent(new ClickEvent(ClickEvent.Action.OPEN_FILE, file.getAbsolutePath()));
+                return style.withClickEvent(new ClickEvent.OpenFile( file.getAbsolutePath()));
             });
             source.sendSuccess(() -> Component.translatable("commands.irons_spellbooks.irons_debug_command.success", component), true);
         } catch (Exception ignored) {

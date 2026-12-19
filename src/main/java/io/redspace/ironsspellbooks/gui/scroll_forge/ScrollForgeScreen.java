@@ -1,5 +1,7 @@
 package io.redspace.ironsspellbooks.gui.scroll_forge;
 
+import net.minecraft.network.chat.FontDescription;
+import net.minecraft.client.renderer.RenderPipelines;
 import io.redspace.ironsspellbooks.IronsSpellbooks;
 import io.redspace.ironsspellbooks.api.config.SpellConfigManager;
 import io.redspace.ironsspellbooks.api.config.SpellConfigParameter;
@@ -12,35 +14,36 @@ import io.redspace.ironsspellbooks.network.ScrollForgeSelectSpellPacket;
 import io.redspace.ironsspellbooks.util.ModTags;
 import io.redspace.ironsspellbooks.util.TooltipsUtils;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
 
 public class ScrollForgeScreen extends AbstractContainerScreen<ScrollForgeMenu> {
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "textures/gui/scroll_forge.png");
+    private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(IronsSpellbooks.MODID, "textures/gui/scroll_forge.png");
     private static final int SPELL_LIST_X = 89;
     private static final int SPELL_LIST_Y = 15;
     private static final int SCROLL_BAR_X = 199;
     private static final int SCROLL_BAR_Y = 15;
     private static final int SCROLL_BAR_WIDTH = 12;
     private static final int SCROLL_BAR_HEIGHT = 56;
-    public static final ResourceLocation RUNIC_FONT = ResourceLocation.withDefaultNamespace("illageralt");
-    public static final ResourceLocation ENCHANT_FONT = ResourceLocation.withDefaultNamespace("alt");
+    public static final FontDescription.Resource RUNIC_FONT = new FontDescription.Resource(Identifier.withDefaultNamespace("illageralt"));
+    public static final FontDescription.Resource ENCHANT_FONT = new FontDescription.Resource(Identifier.withDefaultNamespace("alt"));
 
     private List<SpellCardInfo> availableSpells;
     private ItemStack[] oldMenuSlots = {ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY};
@@ -50,9 +53,7 @@ public class ScrollForgeScreen extends AbstractContainerScreen<ScrollForgeMenu> 
     private boolean isScrollbarHeld;
 
     public ScrollForgeScreen(ScrollForgeMenu menu, Inventory inventory, Component title) {
-        super(menu, inventory, title);
-        this.imageWidth = 218;
-        this.imageHeight = 166;
+        super(menu, inventory, title, 218, 166);
     }
 
     @Override
@@ -82,19 +83,16 @@ public class ScrollForgeScreen extends AbstractContainerScreen<ScrollForgeMenu> 
         availableSpells.clear();
     }
 
-    @Override
-    public void render(GuiGraphics guiHelper, int mouseX, int mouseY, float delta) {
-        super.render(guiHelper, mouseX, mouseY, delta);
-        renderTooltip(guiHelper, mouseX, mouseY);
-    }
-
-    @Override
-    protected void renderBg(GuiGraphics guiHelper, float partialTick, int mouseX, int mouseY) {
+@Override
+    public void extractContents(GuiGraphicsExtractor guiHelper, int mouseX, int mouseY, float partialTick) {
         //setTexture(TEXTURE);
 
-        guiHelper.blit(TEXTURE, leftPos, topPos, 0, 0, imageWidth, imageHeight);
+        guiHelper.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, leftPos, topPos, 0, 0, imageWidth, imageHeight, 256, 256);
+
+        // Preserve vanilla container slots, item stacks, labels, and tooltips in 26.3.
+        super.extractContents(guiHelper, mouseX, mouseY, partialTick);
         float scrollOffset = Mth.clamp((float) this.scrollOffset / (this.totalRowCount() - 3), 0, 1);
-        guiHelper.blit(TEXTURE, leftPos + SCROLL_BAR_X, (int) (topPos + SCROLL_BAR_Y + scrollOffset * (SCROLL_BAR_HEIGHT - 15)), imageWidth + (isScrollbarHeld ? 12 : 0), 0, 12, 15);
+        guiHelper.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, leftPos + SCROLL_BAR_X, (int) (topPos + SCROLL_BAR_Y + scrollOffset * (SCROLL_BAR_HEIGHT - 15)), imageWidth + (isScrollbarHeld ? 12 : 0), 0, 12, 15, 256, 256);
 //        if (lastFocusItem != menu.getFocusSlot().getItem()) {
 //            generateSpellList();
 //            lastFocusItem = menu.getFocusSlot().getItem();
@@ -118,7 +116,7 @@ public class ScrollForgeScreen extends AbstractContainerScreen<ScrollForgeMenu> 
             return false;
     }
 
-    private void renderSpellList(GuiGraphics guiHelper, float partialTick, int mouseX, int mouseY) {
+    private void renderSpellList(GuiGraphicsExtractor guiHelper, float partialTick, int mouseX, int mouseY) {
         ItemStack inkStack = menu.getInkSlot().getItem();
 
         SpellRarity inkRarity = getRarityFromInk(inkStack.getItem());
@@ -151,7 +149,7 @@ public class ScrollForgeScreen extends AbstractContainerScreen<ScrollForgeMenu> 
         }
 
         if (additionalTooltip != null) {
-            guiHelper.renderTooltip(font, additionalTooltip, mouseX, mouseY);
+            guiHelper.setTooltipForNextFrame(font, additionalTooltip, mouseX, mouseY);
         }
     }
 
@@ -189,7 +187,7 @@ public class ScrollForgeScreen extends AbstractContainerScreen<ScrollForgeMenu> 
 
     private void setSelectedSpell(AbstractSpell spell) {
         selectedSpell = spell;
-        PacketDistributor.sendToServer(new ScrollForgeSelectSpellPacket(this.menu.blockEntity.getBlockPos(), spell.getSpellId()));
+        ClientPacketDistributor.sendToServer(new ScrollForgeSelectSpellPacket(this.menu.blockEntity.getBlockPos(), spell.getSpellId()));
     }
 
     private SpellRarity getRarityFromInk(Item ink) {
@@ -205,29 +203,29 @@ public class ScrollForgeScreen extends AbstractContainerScreen<ScrollForgeMenu> 
     }
 
     @Override
-    public boolean mouseClicked(double pMouseX, double pMouseY, int pButton) {
-        isScrollbarHeld = isHovering(SCROLL_BAR_X, SCROLL_BAR_Y, 12, 56, pMouseX, pMouseY);
-        return super.mouseClicked(pMouseX, pMouseY, pButton);
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        isScrollbarHeld = isHovering(SCROLL_BAR_X, SCROLL_BAR_Y, 12, 56, event.x(), event.y());
+        return super.mouseClicked(event, doubleClick);
     }
 
     @Override
-    public boolean mouseReleased(double pMouseX, double pMouseY, int pButton) {
+    public boolean mouseReleased(MouseButtonEvent event) {
         isScrollbarHeld = false;
-        return super.mouseReleased(pMouseX, pMouseY, pButton);
+        return super.mouseReleased(event);
     }
 
     @Override
-    public boolean mouseDragged(double pMouseX, double pMouseY, int pButton, double pDragX, double pDragY) {
+    public boolean mouseDragged(MouseButtonEvent event, double pDragX, double pDragY) {
         int i = this.totalRowCount() - 3;
         if (this.isScrollbarHeld) {
             int j = this.topPos + SCROLL_BAR_Y;
             int k = j + SCROLL_BAR_HEIGHT;
-            var scrollOffs = ((float) pMouseY - (float) j - 7.5F) / ((float) (k - j) - 15.0F);
+            var scrollOffs = ((float) event.y() - (float) j - 7.5F) / ((float) (k - j) - 15.0F);
             scrollOffs = Mth.clamp(scrollOffs, 0.0F, 1.0F);
             this.scrollOffset = Math.max((int) ((double) (scrollOffs * (float) i) + 0.5D), 0);
             return true;
         } else {
-            return super.mouseDragged(pMouseX, pMouseY, pButton, pDragX, pDragY);
+            return super.mouseDragged(event, pDragX, pDragY);
         }
     }
 
@@ -258,25 +256,26 @@ public class ScrollForgeScreen extends AbstractContainerScreen<ScrollForgeMenu> 
             this.rarity = spell.getRarity(spellLevel);
         }
 
-        void draw(ScrollForgeScreen screen, GuiGraphics guiHelper, int x, int y, int mouseX, int mouseY) {
+        void draw(ScrollForgeScreen screen, GuiGraphicsExtractor guiHelper, int x, int y, int mouseX, int mouseY) {
             if (this.activityState == ActivityState.ENABLED || this.activityState == ActivityState.UNLEARNED_ERROR) {
                 //Draw with highlighted or regular color
                 if (spell == screen.getSelectedSpell())
-                    guiHelper.blit(TEXTURE, x, y, 0, 204, 108, 19);
+                    guiHelper.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, x, y, 0, 204, 108, 19, 256, 256);
                 else
-                    guiHelper.blit(TEXTURE, x, y, 0, 166, 108, 19);
+                    guiHelper.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, x, y, 0, 166, 108, 19, 256, 256);
             } else {
                 //"hidden" color
-                guiHelper.blit(TEXTURE, x, y, 0, 185, 108, 19);
+                guiHelper.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, x, y, 0, 185, 108, 19, 256, 256);
             }
             var texture = (this.activityState == ActivityState.ENABLED ? spell.getSpellIconResource() : SpellRegistry.none().getSpellIconResource());
-            guiHelper.blit(texture, x + 108 - 18, y + 1, 0, 0, 16, 16, 16, 16);
+            guiHelper.blit(RenderPipelines.GUI_TEXTURED, texture, x + 108 - 18, y + 1, 0, 0, 16, 16, 16, 16);
 
             int maxWidth = 108 - 20;
             var text = trimText(font, getDisplayName().withStyle(this.activityState == ActivityState.ENABLED ? Style.EMPTY : Style.EMPTY.withFont(RUNIC_FONT)), maxWidth);
             int textX = x + 2;
             int textY = y + 3;
-            guiHelper.drawWordWrap(font, text, textX, textY, maxWidth, 0xFFFFFF);
+            Style textStyle = this.activityState == ActivityState.ENABLED ? Style.EMPTY : Style.EMPTY.withFont(RUNIC_FONT);
+            guiHelper.text(font, FormattedCharSequence.forward(text.getString(), textStyle), textX, textY, 0xFFFFFFFF);
         }
 
         @Nullable

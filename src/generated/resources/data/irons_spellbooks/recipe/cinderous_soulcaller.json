@@ -1,24 +1,18 @@
 {
-  "type": "minecraft:crafting_shaped",
-  "category": "misc",
-  "key": {
-    "C": {
-      "item": "irons_spellbooks:cinder_essence"
-    },
-    "E": {
-      "item": "minecraft:echo_shard"
-    },
-    "N": {
-      "item": "minecraft:netherite_scrap"
-    }
-  },
-  "pattern": [
-    "CNC",
-    "CEC",
-    "CNC"
-  ],
-  "result": {
-    "count": 1,
-    "id": "irons_spellbooks:cinderous_soulcaller"
-  }
+    "type":  "minecraft:crafting_shaped",
+    "category":  "misc",
+    "key":  {
+                "C":  "irons_spellbooks:cinder_essence",
+                "E":  "minecraft:echo_shard",
+                "N":  "minecraft:netherite_scrap"
+            },
+    "pattern":  [
+                    "CNC",
+                    "CEC",
+                    "CNC"
+                ],
+    "result":  {
+                   "count":  1,
+                   "id":  "irons_spellbooks:cinderous_soulcaller"
+               }
 }

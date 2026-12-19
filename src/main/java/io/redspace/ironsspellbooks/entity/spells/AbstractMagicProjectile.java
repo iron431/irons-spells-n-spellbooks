@@ -10,7 +10,9 @@ import io.redspace.ironsspellbooks.entity.mobs.AntiMagicSusceptible;
 import io.redspace.ironsspellbooks.util.ModTags;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
-import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import io.redspace.ironsspellbooks.util.NbtCompat;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -87,7 +89,7 @@ public abstract class AbstractMagicProjectile extends Projectile implements Anti
 
     @Override
     public void checkDespawn() {
-        if (this.level instanceof ServerLevel serverLevel && !serverLevel.getChunkSource().chunkMap.getDistanceManager().inEntityTickingRange(this.chunkPosition().toLong())) {
+        if (this.level instanceof ServerLevel serverLevel && !serverLevel.isPositionEntityTicking(this.blockPosition())) {
             this.discard();
         }
     }
@@ -103,7 +105,7 @@ public abstract class AbstractMagicProjectile extends Projectile implements Anti
             discard();
             return;
         }
-        if (level.isClientSide) {
+        if (level.isClientSide()) {
             trailParticles();
         }
         handleEntityHoming();
@@ -289,7 +291,7 @@ public abstract class AbstractMagicProjectile extends Projectile implements Anti
     @Override
     protected void onHit(@NotNull HitResult hitresult) {
         super.onHit(hitresult);
-        if (!level.isClientSide && hitresult.getType() != HitResult.Type.MISS) {
+        if (!level.isClientSide() && hitresult.getType() != HitResult.Type.MISS) {
             if (hitresult.getType() != HitResult.Type.BLOCK || collidesWithBlocks()) {
                 var vec = hitresult.getLocation();
                 impactParticles(vec.x, vec.y, vec.z);
@@ -321,41 +323,33 @@ public abstract class AbstractMagicProjectile extends Projectile implements Anti
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag tag) {
-        super.addAdditionalSaveData(tag);
-        tag.putFloat("Damage", this.getDamage());
+    protected void addAdditionalSaveData(ValueOutput output) {
+        super.addAdditionalSaveData(output);
+        output.putFloat("Damage", this.getDamage());
         if (explosionRadius != 0) {
-            tag.putFloat("ExplosionRadius", explosionRadius);
+            output.putFloat("ExplosionRadius", explosionRadius);
         }
         if (getPierceLevel() != 0) {
-            tag.putInt("PierceLevel", getPierceLevel());
+            output.putInt("PierceLevel", getPierceLevel());
         }
         if (this.homingTargetUUID != null) {
-            tag.putUUID("homingTarget", homingTargetUUID);
+            NbtCompat.putUUID(output, "homingTarget", homingTargetUUID);
         }
         if (getRicochetLevel() != 0) {
-            tag.putInt("RicochetLevel", getRicochetLevel());
+            output.putInt("RicochetLevel", getRicochetLevel());
         }
-        tag.putInt("Age", tickCount);
+        output.putInt("Age", tickCount);
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag tag) {
-        super.readAdditionalSaveData(tag);
-        this.damage = tag.getFloat("Damage");
-        if (tag.contains("ExplosionRadius")) {
-            this.explosionRadius = tag.getFloat("ExplosionRadius");
-        }
-        if (tag.contains("PierceLevel")) {
-            this.setPierceLevel(tag.getInt("PierceLevel"));
-        }
-        if (tag.contains("homingTarget", 11)) {
-            this.homingTargetUUID = tag.getUUID("homingTarget");
-        }
-        if (tag.contains("RicochetLevel")) {
-            setRicochetLevel(tag.getInt("RicochetLevel"));
-        }
-        this.tickCount = tag.getInt("Age");
+    protected void readAdditionalSaveData(ValueInput input) {
+        super.readAdditionalSaveData(input);
+        this.damage = input.getFloatOr("Damage", 0f);
+        this.explosionRadius = input.getFloatOr("ExplosionRadius", 0f);
+        this.setPierceLevel(input.getIntOr("PierceLevel", 0));
+        this.homingTargetUUID = NbtCompat.getUUID(input, "homingTarget");
+        setRicochetLevel(input.getIntOr("RicochetLevel", 0));
+        this.tickCount = input.getIntOr("Age", 0);
     }
 
     @Override
@@ -516,7 +510,7 @@ public abstract class AbstractMagicProjectile extends Projectile implements Anti
 
     @UnstableApi
     public boolean canRicochet() {
-        return !getType().is(ModTags.CANT_RICOCHET) && getRicochetLevel() != 0;
+        return !getType().builtInRegistryHolder().is(ModTags.CANT_RICOCHET) && getRicochetLevel() != 0;
     }
 
     @Override

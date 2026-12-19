@@ -12,11 +12,14 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.hoglin.Hoglin;
 import net.minecraft.world.entity.monster.piglin.AbstractPiglin;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.TooltipDisplay;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
+import java.util.function.Consumer;
 
 public class NetherwardTinctureItem extends DrinkableItem {
     private static final Component DESCRIPTION = Component.translatable("item.irons_spellbooks.netherward_tincture.desc").withStyle(ChatFormatting.GRAY);
@@ -26,9 +29,9 @@ public class NetherwardTinctureItem extends DrinkableItem {
     }
 
     @Override
-    public void appendHoverText(@NotNull ItemStack pStack, @NotNull TooltipContext context, @NotNull List<Component> pTooltipComponents, @NotNull TooltipFlag pIsAdvanced) {
-        super.appendHoverText(pStack, context, pTooltipComponents, pIsAdvanced);
-        pTooltipComponents.add(DESCRIPTION);
+    public void appendHoverText(ItemStack pStack, Item.TooltipContext context, TooltipDisplay display, Consumer<Component> tooltip, TooltipFlag pIsAdvanced) {
+        super.appendHoverText(pStack, context, display, tooltip, pIsAdvanced);
+        tooltip.accept(DESCRIPTION);
     }
 
     private static void applyEffect(ItemStack itemStack, LivingEntity livingEntity) {
@@ -39,12 +42,12 @@ public class NetherwardTinctureItem extends DrinkableItem {
             hoglin.setImmuneToZombification(true);
             hoglin.playSound(SoundEvents.HOGLIN_CONVERTED_TO_ZOMBIFIED);
         }
-        livingEntity.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 10 * 20));
+        livingEntity.addEffect(new MobEffectInstance(MobEffects.NAUSEA, 10 * 20));
         livingEntity.playSound(SoundEvents.INK_SAC_USE);
     }
 
     public SoundEvent getDrinkingSound() {
-        return SoundEvents.HONEY_DRINK;
+        return SoundEvents.HONEY_DRINK.value();
     }
 
     @Override

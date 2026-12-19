@@ -21,7 +21,7 @@ public class MusicManager {
     private boolean resumeNext;
 
     public static void createEvent(Entity entity, IMusicHandler event) {
-        createEvent(entity.level.dimension(), entity.getUUID(), event);
+        createEvent(entity.level().dimension(), entity.getUUID(), event);
     }
 
     public static void createEvent(ResourceKey<Level> dimension, UUID id, IMusicHandler event) {
@@ -64,7 +64,7 @@ public class MusicManager {
     @SubscribeEvent
     public static void tick(ClientTickEvent.Pre event) {
         if (Minecraft.getInstance().player != null && !Minecraft.getInstance().isPaused()) {
-            var manager = getManagerFor(Minecraft.getInstance().player.level.dimension());
+            var manager = getManagerFor(Minecraft.getInstance().player.level().dimension());
             if (manager.musicHandlers.isEmpty()) {
                 return;
             }

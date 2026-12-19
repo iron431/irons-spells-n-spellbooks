@@ -1,5 +1,7 @@
 package io.redspace.ironsspellbooks.entity.spells;
 
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import io.redspace.ironsspellbooks.api.magic.MagicData;
 import io.redspace.ironsspellbooks.entity.mobs.AntiMagicSusceptible;
 import io.redspace.ironsspellbooks.registries.EntityRegistry;
@@ -71,7 +73,11 @@ public abstract class AbstractShieldEntity extends Entity implements AntiMagicSu
     }
 
     protected void destroy() {
-        kill();
+        if (level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+            kill(serverLevel);
+        } else {
+            discard();
+        }
     }
 
     @Override
@@ -104,7 +110,7 @@ public abstract class AbstractShieldEntity extends Entity implements AntiMagicSu
     }
 
     @Override
-    public boolean canBeCollidedWith() {
+    public boolean canBeCollidedWith(Entity entity) {
         return false;
     }
 
@@ -114,14 +120,12 @@ public abstract class AbstractShieldEntity extends Entity implements AntiMagicSu
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag pCompound) {
-        if (pCompound.contains("Health", 99)) {
-            this.setHealth(pCompound.getFloat("Health"));
-        }
+    protected void readAdditionalSaveData(ValueInput pCompound) {
+        this.setHealth(pCompound.getFloatOr("Health", this.getHealth()));
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag pCompound) {
+    protected void addAdditionalSaveData(ValueOutput pCompound) {
         pCompound.putFloat("Health", this.getHealth());
 
     }

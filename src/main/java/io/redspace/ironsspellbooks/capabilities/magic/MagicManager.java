@@ -54,31 +54,31 @@ public class MagicManager implements IMagicManager {
                     var spell = SpellRegistry.getSpell(playerMagicData.getCastingSpellId());
                     if ((spell.getCastType() == CastType.LONG && !serverPlayer.isUsingItem()) || spell.getCastType() == CastType.INSTANT) {
                         if (playerMagicData.getCastDurationRemaining() <= 0) {
-                            spell.castSpell(serverPlayer.level, playerMagicData.getCastingSpellLevel(), serverPlayer, playerMagicData.getCastSource(), true);
+                            spell.castSpell(serverPlayer.level(), playerMagicData.getCastingSpellLevel(), serverPlayer, playerMagicData.getCastSource(), true);
                             if (playerMagicData.getCastSource() == CastSource.SCROLL) {
                                 Scroll.attemptRemoveScrollAfterCast(serverPlayer);
                             }
-                            spell.onServerCastComplete(serverPlayer.level, playerMagicData.getCastingSpellLevel(), serverPlayer, playerMagicData, false);
+                            spell.onServerCastComplete(serverPlayer.level(), playerMagicData.getCastingSpellLevel(), serverPlayer, playerMagicData, false);
                         }
                     } else if (spell.getCastType() == CastType.CONTINUOUS) {
                         if ((playerMagicData.getCastDurationRemaining()) % CONTINUOUS_CAST_TICK_INTERVAL == 0) {
                             if (playerMagicData.getCastDurationRemaining() <= 0 || (playerMagicData.getCastSource().consumesMana() && playerMagicData.getMana() - spell.getManaCost(playerMagicData.getCastingSpellLevel()) * 2 < 0)) {
-                                spell.castSpell(serverPlayer.level, playerMagicData.getCastingSpellLevel(), serverPlayer, playerMagicData.getCastSource(), true);
+                                spell.castSpell(serverPlayer.level(), playerMagicData.getCastingSpellLevel(), serverPlayer, playerMagicData.getCastSource(), true);
 
                                 if (playerMagicData.getCastSource() == CastSource.SCROLL) {
                                     Scroll.attemptRemoveScrollAfterCast(serverPlayer);
                                 }
 
-                                spell.onServerCastComplete(serverPlayer.level, playerMagicData.getCastingSpellLevel(), serverPlayer, playerMagicData, false);
+                                spell.onServerCastComplete(serverPlayer.level(), playerMagicData.getCastingSpellLevel(), serverPlayer, playerMagicData, false);
 
                             } else {
-                                spell.castSpell(serverPlayer.level, playerMagicData.getCastingSpellLevel(), serverPlayer, playerMagicData.getCastSource(), false);
+                                spell.castSpell(serverPlayer.level(), playerMagicData.getCastingSpellLevel(), serverPlayer, playerMagicData.getCastSource(), false);
                             }
                         }
                     }
                     playerMagicData.handleCastDuration();
                     if (playerMagicData.isCasting()) {
-                        spell.onServerCastTick(serverPlayer.level, playerMagicData.getCastingSpellLevel(), serverPlayer, playerMagicData);
+                        spell.onServerCastTick(serverPlayer.level(), playerMagicData.getCastingSpellLevel(), serverPlayer, playerMagicData);
                     }
                 }
 
@@ -123,6 +123,6 @@ public class MagicManager implements IMagicManager {
     }
 
     public static void spawnParticles(Level level, ParticleOptions particle, double x, double y, double z, int count, double deltaX, double deltaY, double deltaZ, double speed, boolean force) {
-        level.getServer().getPlayerList().getPlayers().forEach(player -> ((ServerLevel) level).sendParticles(player, particle, force, x, y, z, count, deltaX, deltaY, deltaZ, speed));
+        level.getServer().getPlayerList().getPlayers().forEach(player -> ((ServerLevel) level).sendParticles(player, particle, force, false, x, y, z, count, deltaX, deltaY, deltaZ, speed));
     }
 }

@@ -1,7 +1,7 @@
 package io.redspace.ironsspellbooks.entity.mobs.wizards;
 
 import io.redspace.ironsspellbooks.IronsSpellbooks;
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.world.item.trading.Merchant;
@@ -34,8 +34,8 @@ public interface IMerchantWizard extends Merchant {
                     .resultOrPartial(Util.prefix("Failed to load offers: ", IronsSpellbooks.LOGGER::warn))
                     .ifPresent(setOffers);
         }
-        setLastRestockGameTime(pCompound.getLong("LastRestock"));
-        setRestocksToday(pCompound.getInt("RestocksToday"));
+        setLastRestockGameTime(pCompound.getLongOr("LastRestock", 0L));
+        setRestocksToday(pCompound.getIntOr("RestocksToday", 0));
     }
 
     default boolean isTrading() {
@@ -71,7 +71,7 @@ public interface IMerchantWizard extends Merchant {
         //If total game time has exceeded one half day, we can restock.
         boolean hasDayElapsed = currentGameTime > timeToNextRestock;
 
-        long currentDayTime = level().getDayTime();
+        long currentDayTime = level().getGameTime();
         if (getLastRestockCheckDayTime() > 0L) {
             long lastRestockDay = getLastRestockCheckDayTime() / 24000L;
             long currentDay = currentDayTime / 24000L;

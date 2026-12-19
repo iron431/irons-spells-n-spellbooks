@@ -13,7 +13,7 @@
   },
   "display": {
     "announce_to_chat": false,
-    "background": "irons_spellbooks:textures/block/pedestal_side.png",
+    "background": "irons_spellbooks:block/pedestal_side",
     "description": {
       "translate": "advancements.irons_spellbooks.root.description"
     },

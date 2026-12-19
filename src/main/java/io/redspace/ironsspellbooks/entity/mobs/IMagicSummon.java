@@ -15,7 +15,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.OwnableEntity;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.registries.DeferredHolder;
 
@@ -56,17 +56,17 @@ public interface IMagicSummon extends AntiMagicSusceptible {
 
     default void onDeathHelper() {
         if (this instanceof LivingEntity entity) {
-            Level level = entity.level;
+            Level level = entity.level();
             var deathMessage = entity.getCombatTracker().getDeathMessage();
 
-            if (!level.isClientSide && level.getGameRules().getBoolean(GameRules.RULE_SHOWDEATHMESSAGES) && getSummoner() instanceof ServerPlayer player) {
+            if (level instanceof net.minecraft.server.level.ServerLevel serverLevel && serverLevel.getGameRules().get(GameRules.SHOW_DEATH_MESSAGES) && getSummoner() instanceof ServerPlayer player) {
                 player.sendSystemMessage(deathMessage);
             }
         }
     }
 
     default void onRemovedHelper(Entity entity) {
-        if (entity.level.isClientSide) {
+        if (entity.level().isClientSide()) {
             return;
         }
         var reason = entity.getRemovalReason();
@@ -84,30 +84,6 @@ public interface IMagicSummon extends AntiMagicSusceptible {
             SummonManager.removeSummon(entity);
             SummonManager.stopTrackingExpiration(entity);
         }
-    }
-
-    /**
-     * Summons are no longer tracked via mobeffects, see {@link IMagicSummon#onRemovedHelper(Entity)}
-     */
-    @Deprecated(forRemoval = true)
-    default void onRemovedHelper(Entity entity, DeferredHolder<MobEffect, SummonTimer> holder) {
-        /*
-        Decreases player's summon timer amplifier to keep track of how many of their summons remain.
-        */
-        var reason = entity.getRemovalReason();
-        if (reason != null && getSummoner() instanceof ServerPlayer player && reason.shouldDestroy()) {
-            var effect = player.getEffect(holder);
-            if (effect != null) {
-                var decrement = new MobEffectInstance(holder, effect.getDuration(), effect.getAmplifier() - 1, false, false, true);
-                if (decrement.getAmplifier() >= 0) {
-                    player.getActiveEffectsMap().put(holder, decrement);
-                    player.connection.send(new ClientboundUpdateMobEffectPacket(player.getId(), decrement, false));
-                } else {
-                    player.removeEffect(holder);
-                }
-            }
-        }
-        onRemovedHelper(entity);
     }
 
 }

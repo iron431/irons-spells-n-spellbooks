@@ -1,12 +1,14 @@
 package io.redspace.ironsspellbooks.particle;
 
+import io.redspace.ironsspellbooks.compat.particle.TextureSheetParticle;
+import io.redspace.ironsspellbooks.compat.particle.ParticleRenderType;
+
+
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.*;
-import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.util.RandomSource;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.core.particles.SimpleParticleType;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
-
 public class WispParticle extends TextureSheetParticle {
     private final SpriteSet sprites;
 
@@ -40,8 +42,6 @@ public class WispParticle extends TextureSheetParticle {
     public ParticleRenderType getRenderType() {
         return ParticleRenderType.PARTICLE_SHEET_OPAQUE;
     }
-
-    @OnlyIn(Dist.CLIENT)
     public static class Provider implements ParticleProvider<SimpleParticleType> {
         private final SpriteSet sprites;
 
@@ -51,13 +51,12 @@ public class WispParticle extends TextureSheetParticle {
 
         public Particle createParticle(SimpleParticleType particleType, ClientLevel level,
                                        double x, double y, double z,
-                                       double dx, double dy, double dz) {
+                                       double dx, double dy, double dz, RandomSource random) {
             return new WispParticle(level, x, y, z, this.sprites, dx, dy, dz);
         }
     }
 
-    @Override
-    protected int getLightColor(float pPartialTick) {
-        return LightTexture.FULL_BRIGHT;
+        protected int getLightColor(float pPartialTick) {
+        return LightCoordsUtil.FULL_BRIGHT;
     }
 }

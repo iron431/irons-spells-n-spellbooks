@@ -28,7 +28,7 @@ public class DataAttachmentRegistry {
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<IArmorCapeProvider.CapeData>> CAPE_DATA = ATTACHMENT_TYPES.register("cape_data",
             () -> AttachmentType.builder((holder) -> new IArmorCapeProvider.CapeData()).build());
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<EchoingStrikesData>> ECHOING_STRIKES_DATA = ATTACHMENT_TYPES.register("echoing_strikes_data",
-            () -> AttachmentType.builder(EchoingStrikesData::new).serialize(Codec.INT.xmap(EchoingStrikesData::new, EchoingStrikesData::getHitCount), EchoingStrikesData::hasHitsRemaining).build());
+            () -> AttachmentType.builder(EchoingStrikesData::new).serialize(Codec.INT.fieldOf("hit_count").xmap(EchoingStrikesData::new, EchoingStrikesData::getHitCount), EchoingStrikesData::hasHitsRemaining).build());
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<OakskinData>> OAKSKIN_FROM_ELIXIR = ATTACHMENT_TYPES.register("oakskin_data",
             () -> AttachmentType.builder(holder -> OakskinData.INSTANCE).serialize(OakskinData.CODEC).build());
 }

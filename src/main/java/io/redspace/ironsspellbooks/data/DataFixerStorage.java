@@ -5,14 +5,14 @@
 //import net.minecraft.nbt.CompoundTag;
 //import net.minecraft.world.level.Level;
 //import net.minecraft.world.level.saveddata.SavedData;
-//import net.minecraft.world.level.storage.DimensionDataStorage;
+//import net.minecraft.world.level.storage.SavedDataStorage;
 //import net.minecraft.world.level.storage.LevelStorageSource;
 //import org.jetbrains.annotations.NotNull;
 //
 //TODO: 1.21: clean out world upgrader
 //public class DataFixerStorage extends SavedData {
 //    public static DataFixerStorage INSTANCE;
-//    private DimensionDataStorage overworldDataStorage;
+//    private SavedDataStorage overworldDataStorage;
 //    private int dataVersion;
 //
 //    public static void init(LevelStorageSource.LevelStorageAccess levelStorageAccess) {
@@ -27,7 +27,7 @@
 //
 //        }
 //
-//        var overworldDataStorage = new DimensionDataStorage(file, dataFixer);
+//        var overworldDataStorage = new SavedDataStorage(file, dataFixer);
 //
 //        DataFixerStorage.INSTANCE = overworldDataStorage.computeIfAbsent(
 //                DataFixerStorage::load,
@@ -63,7 +63,7 @@
 //    }
 //
 //    public static DataFixerStorage load(CompoundTag tag) {
-//        int dataVersion = tag.getInt("dataVersion");
+//        int dataVersion = tag.getIntOr("dataVersion", 0);
 //        return new DataFixerStorage(dataVersion);
 //    }
 //}

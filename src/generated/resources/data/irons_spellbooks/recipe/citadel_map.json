@@ -1,24 +1,18 @@
 {
-  "type": "minecraft:crafting_shaped",
-  "category": "misc",
-  "key": {
-    "C": {
-      "item": "irons_spellbooks:cinder_essence"
-    },
-    "F": {
-      "item": "irons_spellbooks:ancient_knowledge_fragment"
-    },
-    "P": {
-      "item": "minecraft:paper"
-    }
-  },
-  "pattern": [
-    "PFP",
-    "CPC",
-    "PFP"
-  ],
-  "result": {
-    "count": 1,
-    "id": "irons_spellbooks:furled_map_citadel"
-  }
+    "type":  "minecraft:crafting_shaped",
+    "category":  "misc",
+    "key":  {
+                "C":  "irons_spellbooks:cinder_essence",
+                "F":  "irons_spellbooks:ancient_knowledge_fragment",
+                "P":  "minecraft:paper"
+            },
+    "pattern":  [
+                    "PFP",
+                    "CPC",
+                    "PFP"
+                ],
+    "result":  {
+                   "count":  1,
+                   "id":  "irons_spellbooks:furled_map_citadel"
+               }
 }

@@ -4,12 +4,12 @@ import io.redspace.ironsspellbooks.entity.spells.portal.PortalPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.Vec3;
 
 public class NBT {
 //    public static GlobalPos readGlobalPos(CompoundTag compoundTag) {
-//        var resourcelocation = ResourceLocation.fromNamespaceAndPath(compoundTag.getString("res"));
+//        var resourcelocation = Identifier.fromNamespaceAndPath(compoundTag.getStringOr("res", ""));
 //        var posTag = (CompoundTag) compoundTag.get("pos");
 //        var blockPos = NbtUtils.readBlockPos(posTag);
 //        var resourceKey = ResourceKey.create(Registries.DIMENSION, resourcelocation);
@@ -18,7 +18,7 @@ public class NBT {
 
 //    public static CompoundTag writeGlobalPos(GlobalPos globalPos) {
 //        var tag = new CompoundTag();
-//        tag.putString("res", globalPos.dimension().location().toString());
+//        tag.putString("res", globalPos.dimension().identifier().toString());
 //
 //        var posTag = NbtUtils.writeBlockPos(globalPos.pos());
 //        tag.put("pos", posTag);
@@ -28,7 +28,7 @@ public class NBT {
 
     public static CompoundTag writePortalPos(PortalPos globalPos) {
         var tag = new CompoundTag();
-        tag.putString("res", globalPos.dimension().location().toString());
+        tag.putString("res", globalPos.dimension().identifier().toString());
 
         var posTag = writeVec3Pos(globalPos.pos());
         tag.put("pos", posTag);
@@ -39,16 +39,16 @@ public class NBT {
     }
 
     public static PortalPos readPortalPos(CompoundTag compoundTag) {
-        var resourcelocation = ResourceLocation.parse(compoundTag.getString("res"));
+        var resourcelocation = Identifier.parse(compoundTag.getStringOr("res", ""));
         var posTag = (CompoundTag) compoundTag.get("pos");
         var pos = readVec3(posTag);
         var resourceKey = ResourceKey.create(Registries.DIMENSION, resourcelocation);
-        var rotation = compoundTag.getFloat("rot");
+        var rotation = compoundTag.getFloatOr("rot", 0f);
         return PortalPos.of(resourceKey, pos, rotation);
     }
 
     public static Vec3 readVec3(CompoundTag pTag) {
-        return new Vec3(pTag.getDouble("X"), pTag.getDouble("Y"), pTag.getDouble("Z"));
+        return new Vec3(pTag.getDoubleOr("X", 0d), pTag.getDoubleOr("Y", 0d), pTag.getDoubleOr("Z", 0d));
     }
 
     public static CompoundTag writeVec3Pos(Vec3 pPos) {

@@ -1,5 +1,7 @@
 package io.redspace.ironsspellbooks.entity;
 
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
 import io.redspace.ironsspellbooks.registries.EntityRegistry;
 import net.minecraft.core.BlockPos;
@@ -87,7 +89,7 @@ public class VisualFallingBlockEntity extends FallingBlockEntity {
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag pCompound) {
+    protected void readAdditionalSaveData(ValueInput pCompound) {
         super.readAdditionalSaveData(pCompound);
         this.dropItem = false;
         this.cancelDrop = true;
@@ -100,13 +102,13 @@ public class VisualFallingBlockEntity extends FallingBlockEntity {
 
     @Override
     public void callOnBrokenAfterFall(Block pBlock, BlockPos pPos) {
-        if (!level.isClientSide && particlesOnImpact) {
+        if (!level.isClientSide() && particlesOnImpact) {
             MagicManager.spawnParticles(level, new BlockParticleOption(ParticleTypes.BLOCK, this.blockState), getX(), getY(), getZ(), 25, .25, .25, .25, .04, false);
         }
     }
 
     @Override
-    public boolean causeFallDamage(float pFallDistance, float pMultiplier, DamageSource pSource) {
+    public boolean causeFallDamage(double pFallDistance, float pMultiplier, DamageSource pSource) {
         return false;
     }
 

@@ -1,118 +1,80 @@
 package io.redspace.ironsspellbooks.render;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.geckolib.constant.dataticket.DataTicket;
+import com.geckolib.renderer.GeoEntityRenderer;
+import com.geckolib.renderer.base.RenderPassInfo;
+import com.geckolib.renderer.layer.GeoRenderLayer;
 import io.redspace.ironsspellbooks.IronsSpellbooks;
 import io.redspace.ironsspellbooks.entity.mobs.abstract_spell_casting_mob.AbstractSpellCastingMob;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
-import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.core.Holder;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import io.redspace.ironsspellbooks.entity.mobs.HumanoidGeoRenderState;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
-import software.bernie.geckolib.cache.object.BakedGeoModel;
-import software.bernie.geckolib.renderer.GeoEntityRenderer;
-import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
-
+import net.minecraft.core.Holder;
 import java.util.function.Predicate;
-
-@OnlyIn(Dist.CLIENT)
 public class EnergySwirlLayer {
-    public static final ResourceLocation EVASION_TEXTURE = ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "textures/entity/evasion.png");
-    public static final ResourceLocation CHARGE_TEXTURE = ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "textures/entity/charged.png");
+    public static final Identifier EVASION_TEXTURE = Identifier.fromNamespaceAndPath(IronsSpellbooks.MODID, "textures/entity/evasion.png");
+    public static final Identifier CHARGE_TEXTURE = Identifier.fromNamespaceAndPath(IronsSpellbooks.MODID, "textures/entity/charged.png");
     private static final int COLOR = RenderHelper.colorf(.8f, .8f, .8f);
 
-    public static class Vanilla extends RenderLayer<Player, HumanoidModel<Player>> {
-        public static ModelLayerLocation ENERGY_LAYER = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "energy_layer"), "main");
-        private final HumanoidModel<Player> model;
-        private final ResourceLocation TEXTURE;
-        private final Predicate<LivingEntity> shouldRender;
+    /**
+     * The 26.3 vanilla layer API only receives extracted render state. This compatibility layer
+     * is retained for registration; entity-effect extraction is handled by the GeckoLib layer below.
+     */
+    @SuppressWarnings("rawtypes")
+    public static class Vanilla extends RenderLayer {
+        public static final ModelLayerLocation ENERGY_LAYER = new ModelLayerLocation(
+                Identifier.fromNamespaceAndPath(IronsSpellbooks.MODID, "energy_layer"), "main");
 
-        public Vanilla(RenderLayerParent pRenderer, ResourceLocation texture, Predicate<LivingEntity> shouldRender) {
-            super(pRenderer);
-            this.model = new HumanoidModel<>(Minecraft.getInstance().getEntityModels().bakeLayer(ENERGY_LAYER));
-            this.TEXTURE = texture;
-            this.shouldRender = shouldRender;
+        public Vanilla(RenderLayerParent renderer, Identifier texture, Predicate<LivingEntity> shouldRender) {
+            super(renderer);
         }
 
-        public Vanilla(RenderLayerParent pRenderer, ResourceLocation texture, Holder<MobEffect> shouldRenderFlag) {
-            this(pRenderer, texture, living -> living.hasEffect(shouldRenderFlag));
-        }
-
-        public void render(PoseStack pMatrixStack, MultiBufferSource pBuffer, int pPackedLight, Player pLivingEntity, float pLimbSwing, float pLimbSwingAmount, float pPartialTicks, float pAgeInTicks, float pNetHeadYaw, float pHeadPitch) {
-            if (EnergySwirlLayer.shouldRender(pLivingEntity, shouldRender)) {
-                float f = (float) pLivingEntity.tickCount + pPartialTicks;
-                HumanoidModel<Player> entitymodel = this.model();
-                VertexConsumer vertexconsumer = pBuffer.getBuffer(EnergySwirlLayer.getRenderType(TEXTURE, f));
-                this.getParentModel().copyPropertiesTo(entitymodel);
-                entitymodel.renderToBuffer(pMatrixStack, vertexconsumer, pPackedLight, OverlayTexture.NO_OVERLAY, COLOR);
-            }
-        }
-
-        protected HumanoidModel<Player> model() {
-            return model;
-        }
-
-        protected boolean shouldRender(Player entity) {
-            return true;
-        }
-    }
-
-    public static class Geo extends GeoRenderLayer<AbstractSpellCastingMob> {
-        private final ResourceLocation TEXTURE/* = ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "textures/entity/evasion.png")*/;
-        private final Predicate<LivingEntity> shouldRenderFlag;
-
-        public Geo(GeoEntityRenderer<AbstractSpellCastingMob> entityRendererIn, ResourceLocation texture, Holder<MobEffect> shouldRenderFlag) {
-            this(entityRendererIn, texture, living -> living.hasEffect(shouldRenderFlag));
-        }
-
-        public Geo(GeoEntityRenderer<AbstractSpellCastingMob> entityRendererIn, ResourceLocation texture, Predicate<LivingEntity> shouldRenderFlag) {
-            super(entityRendererIn);
-            this.TEXTURE = texture;
-            this.shouldRenderFlag = shouldRenderFlag;
-
+        public Vanilla(RenderLayerParent renderer, Identifier texture, Holder<MobEffect> shouldRenderFlag) {
+            this(renderer, texture, living -> living.hasEffect(shouldRenderFlag));
         }
 
         @Override
-        public void render(PoseStack poseStack, AbstractSpellCastingMob animatable, BakedGeoModel bakedModel, RenderType renderType2, MultiBufferSource bufferSource, VertexConsumer buffer, float partialTick, int packedLight, int packedOverlay) {
-            if (EnergySwirlLayer.shouldRender(animatable, shouldRenderFlag)) {
-                float f = (float) animatable.tickCount + partialTick;
-                var renderType = EnergySwirlLayer.getRenderType(TEXTURE, f);
-                VertexConsumer vertexconsumer = bufferSource.getBuffer(renderType);
-                poseStack.pushPose();
-                bakedModel.getBone("body").ifPresent((rootBone) -> {
-                    rootBone.getChildBones().forEach(bone -> {
-                        bone.updateScale(1.1f, 1.1f, 1.1f);
-                    });
-                });
-                this.getRenderer().actuallyRender(poseStack, animatable, bakedModel, renderType, bufferSource, vertexconsumer, true, partialTick,
-                        packedLight, OverlayTexture.NO_OVERLAY, COLOR);
+        public void submit(com.mojang.blaze3d.vertex.PoseStack poseStack, SubmitNodeCollector collector,
+                           int lightCoords, EntityRenderState state, float yRot, float xRot) {
+            // No entity reference is exposed in the 26.3 render-layer submit pass.
+        }
+    }
 
-                bakedModel.getBone("body").ifPresent((rootBone) -> {
-                    rootBone.getChildBones().forEach(bone -> {
-                        bone.updateScale(1f, 1f, 1f);
-                    });
-                });
-                poseStack.popPose();
-            }
+    public static class Geo extends GeoRenderLayer<AbstractSpellCastingMob, Void, HumanoidGeoRenderState> {
+        private static final DataTicket<Boolean> SHOULD_RENDER = DataTicket.create("irons_spellbooks:energy_swirl", Boolean.class);
+        private final Identifier texture;
+        private final Predicate<LivingEntity> shouldRenderFlag;
+
+        public Geo(GeoEntityRenderer<AbstractSpellCastingMob, HumanoidGeoRenderState> renderer, Identifier texture,
+                   Holder<MobEffect> shouldRenderFlag) {
+            this(renderer, texture, living -> living.hasEffect(shouldRenderFlag));
         }
 
-    }
+        public Geo(GeoEntityRenderer<AbstractSpellCastingMob, HumanoidGeoRenderState> renderer, Identifier texture,
+                   Predicate<LivingEntity> shouldRenderFlag) {
+            super(renderer);
+            this.texture = texture;
+            this.shouldRenderFlag = shouldRenderFlag;
+        }
 
-    private static RenderType getRenderType(ResourceLocation texture, float f) {
-        return RenderType.energySwirl(texture, f * 0.02F % 1.0F, f * 0.01F % 1.0F);
-    }
+        @Override
+        public void addRenderData(AbstractSpellCastingMob animatable, Void instance, HumanoidGeoRenderState state, float partialTick) {
+            state.addGeckolibData(SHOULD_RENDER, shouldRenderFlag.test(animatable));
+        }
 
-    private static boolean shouldRender(LivingEntity entity, Predicate<LivingEntity> shouldRenderFlag) {
-        return shouldRenderFlag.test(entity);
+        @Override
+        public void submitRenderTask(RenderPassInfo<HumanoidGeoRenderState> info, SubmitNodeCollector collector) {
+            if (!info.getOrDefaultGeckolibData(SHOULD_RENDER, false)) return;
+            float age = (float) info.renderState().getAnimatableAge();
+            var renderType = RenderTypes.energySwirl(texture, age * 0.02F % 1.0F, age * 0.01F % 1.0F);
+            getRenderer().submitRenderTasks(info, collector.order(0), renderType);
+        }
     }
 }

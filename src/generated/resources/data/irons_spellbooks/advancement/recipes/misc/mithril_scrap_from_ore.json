@@ -1,32 +1,32 @@
 {
-  "parent": "minecraft:recipes/root",
-  "criteria": {
-    "has_raw_mithril": {
-      "conditions": {
-        "items": [
-          {
-            "items": "irons_spellbooks:raw_mithril"
-          }
-        ]
-      },
-      "trigger": "minecraft:inventory_changed"
-    },
-    "has_the_recipe": {
-      "conditions": {
-        "recipe": "irons_spellbooks:mithril_scrap_from_ore"
-      },
-      "trigger": "minecraft:recipe_unlocked"
-    }
-  },
-  "requirements": [
-    [
-      "has_the_recipe",
-      "has_raw_mithril"
-    ]
-  ],
-  "rewards": {
-    "recipes": [
-      "irons_spellbooks:mithril_scrap_from_ore"
-    ]
-  }
+    "parent":  "minecraft:recipes/root",
+    "criteria":  {
+                     "has_raw_mithril":  {
+                                             "conditions":  {
+                                                                "items":  [
+                                                                              {
+                                                                                  "items":  "irons_spellbooks:raw_mithril"
+                                                                              }
+                                                                          ]
+                                                            },
+                                             "trigger":  "minecraft:inventory_changed"
+                                         },
+                     "has_the_recipe":  {
+                                            "conditions":  {
+                                                               "recipes":  "irons_spellbooks:mithril_scrap_from_ore"
+                                                           },
+                                            "trigger":  "minecraft:recipe_unlocked"
+                                        }
+                 },
+    "requirements":  [
+                         [
+                             "has_the_recipe",
+                             "has_raw_mithril"
+                         ]
+                     ],
+    "rewards":  {
+                    "recipes":  [
+                                    "irons_spellbooks:mithril_scrap_from_ore"
+                                ]
+                }
 }

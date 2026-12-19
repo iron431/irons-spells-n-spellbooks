@@ -20,10 +20,10 @@
 //import io.redspace.ironsspellbooks.spells.void_school.VoidTentaclesSpell;
 //import net.minecraft.network.chat.Component;
 //import net.minecraft.network.chat.MutableComponent;
-//import net.minecraft.resources.ResourceLocation;
+//import net.minecraft.resources.Identifier;
 //import net.minecraft.world.damagesource.DamageSource;
 //import net.minecraft.world.entity.Entity;
-//import net.minecraft.world.item.UseAnim;
+//import net.minecraft.world.item.ItemItemUseAnimationation;
 //
 //import java.util.ArrayList;
 //import java.util.Arrays;
@@ -146,10 +146,10 @@
 //        };
 //    }
 //
-//    public UseAnim getUseAnim() {
+//    public ItemUseAnimation getItemUseAnimation() {
 //        return switch (this) {
-//            case LIGHTNING_LANCE_SPELL -> UseAnim.SPEAR;
-//            default -> UseAnim.BOW;
+//            case LIGHTNING_LANCE_SPELL -> ItemUseAnimation.SPEAR;
+//            default -> ItemUseAnimation.BOW;
 //        };
 //    }
 //
@@ -314,8 +314,8 @@
 //        return Component.translatable(getComponentId());
 //    }
 //
-////    public ResourceLocation getResourceLocation() {
-////        return ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "textures/gui/spell_icons/" + this.getId() + ".png");
+////    public Identifier getIdentifier() {
+////        return Identifier.fromNamespaceAndPath(IronsSpellbooks.MODID, "textures/gui/spell_icons/" + this.getId() + ".png");
 ////    }
 //
 //    public DamageSource getDamageSource() {

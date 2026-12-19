@@ -17,12 +17,13 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
@@ -31,9 +32,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import javax.annotation.Nullable;
 
 public class ArcaneAnvilBlock extends FallingBlock {
-    public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
-
-    public static final MapCodec<ArcaneAnvilBlock> CODEC = simpleCodec((properties) -> new ArcaneAnvilBlock());
+    public static final EnumProperty<Direction> FACING = HorizontalDirectionalBlock.FACING;
 
     private static final VoxelShape BASE = Block.box(2.0D, 0.0D, 2.0D, 14.0D, 4.0D, 14.0D);
     private static final VoxelShape X_LEG1 = Block.box(3.0D, 4.0D, 4.0D, 13.0D, 5.0D, 12.0D);
@@ -47,16 +46,15 @@ public class ArcaneAnvilBlock extends FallingBlock {
     private static final Component CONTAINER_TITLE = Component.translatable("ui.irons_spellbooks.arcane_anvil_title");
 
 
-    public ArcaneAnvilBlock() {
-        super(BlockBehaviour.Properties.ofFullCopy(Blocks.ENCHANTING_TABLE).noOcclusion().sound(SoundType.AMETHYST));
-    }
+@Override
+public int getDustColor(BlockState state, BlockGetter level, BlockPos pos) {
+    return MapColor.METAL.col;
+}
 
-    @Override
-    protected MapCodec<? extends FallingBlock> codec() {
-        return CODEC;
+public ArcaneAnvilBlock() {
+        super(io.redspace.ironsspellbooks.util.BlockRegistrationProperties.withId("arcane_anvil", BlockBehaviour.Properties.ofFullCopy(Blocks.ENCHANTING_TABLE).noOcclusion().sound(SoundType.AMETHYST)));
     }
-
-    protected void falling(FallingBlockEntity pFallingEntity) {
+protected void falling(FallingBlockEntity pFallingEntity) {
         pFallingEntity.setHurtsEntities(2.0F, 40);
     }
 
@@ -99,7 +97,7 @@ public class ArcaneAnvilBlock extends FallingBlock {
 
     @Override
     protected InteractionResult useWithoutItem(BlockState pState, Level pLevel, BlockPos pPos, Player pPlayer, BlockHitResult pHitResult) {
-        if (pLevel.isClientSide) {
+        if (pLevel.isClientSide()) {
             return InteractionResult.SUCCESS;
         } else {
             pPlayer.openMenu(pState.getMenuProvider(pLevel, pPos));

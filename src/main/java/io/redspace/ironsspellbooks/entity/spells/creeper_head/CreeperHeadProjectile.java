@@ -94,7 +94,7 @@ public class CreeperHeadProjectile extends AbstractMagicProjectile {
 
     @Override
     protected void onHit(@NotNull HitResult hitResult) {
-        if (!this.level().isClientSide) {
+        if (!this.level().isClientSide()) {
             var entities = level().getEntities(this, this.getBoundingBox().inflate(explosionRadius));
             for (Entity entity : entities) {
                 double distance = entity.position().distanceTo(hitResult.getLocation());

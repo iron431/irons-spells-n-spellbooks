@@ -1,24 +1,18 @@
 {
-  "type": "minecraft:crafting_shaped",
-  "category": "misc",
-  "key": {
-    "A": {
-      "item": "irons_spellbooks:arcane_rune"
-    },
-    "T": {
-      "item": "irons_spellbooks:conjurers_talisman"
-    },
-    "V": {
-      "item": "irons_spellbooks:bloody_vellum"
-    }
-  },
-  "pattern": [
-    " V ",
-    "VTV",
-    "AV "
-  ],
-  "result": {
-    "count": 1,
-    "id": "irons_spellbooks:greater_conjurers_talisman"
-  }
+    "type":  "minecraft:crafting_shaped",
+    "category":  "misc",
+    "key":  {
+                "A":  "irons_spellbooks:arcane_rune",
+                "T":  "irons_spellbooks:conjurers_talisman",
+                "V":  "irons_spellbooks:bloody_vellum"
+            },
+    "pattern":  [
+                    " V ",
+                    "VTV",
+                    "AV "
+                ],
+    "result":  {
+                   "count":  1,
+                   "id":  "irons_spellbooks:greater_conjurers_talisman"
+               }
 }

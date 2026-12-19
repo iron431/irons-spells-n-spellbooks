@@ -1,24 +1,18 @@
 {
-  "type": "minecraft:crafting_shaped",
-  "category": "misc",
-  "key": {
-    "D": {
-      "item": "irons_spellbooks:arcane_essence"
-    },
-    "I": {
-      "tag": "c:ingots/iron"
-    },
-    "L": {
-      "item": "minecraft:soul_lantern"
-    }
-  },
-  "pattern": [
-    "DID",
-    "ILI",
-    "DID"
-  ],
-  "result": {
-    "count": 1,
-    "id": "irons_spellbooks:wayward_compass"
-  }
+    "type":  "minecraft:crafting_shaped",
+    "category":  "misc",
+    "key":  {
+                "D":  "irons_spellbooks:arcane_essence",
+                "I":  "#c:ingots/iron",
+                "L":  "minecraft:soul_lantern"
+            },
+    "pattern":  [
+                    "DID",
+                    "ILI",
+                    "DID"
+                ],
+    "result":  {
+                   "count":  1,
+                   "id":  "irons_spellbooks:wayward_compass"
+               }
 }

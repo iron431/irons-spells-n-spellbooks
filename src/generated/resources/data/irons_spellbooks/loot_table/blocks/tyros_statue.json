@@ -2,15 +2,24 @@
   "type": "minecraft:block",
   "pools": [
     {
-      "bonus_rolls": 0.0,
+      "rolls": 1.0,
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "irons_spellbooks:tyros_statue"
+          "name": "irons_spellbooks:tyros_statue",
+          "conditions": [
+            {
+              "condition": "minecraft:block_state_property",
+              "block": "irons_spellbooks:tyros_statue",
+              "properties": {
+                "x_offset": "0",
+                "y_offset": "0",
+                "z_offset": "0"
+              }
+            }
+          ]
         }
-      ],
-      "rolls": 1.0
+      ]
     }
-  ],
-  "random_sequence": "irons_spellbooks:blocks/tyros_statue"
+  ]
 }

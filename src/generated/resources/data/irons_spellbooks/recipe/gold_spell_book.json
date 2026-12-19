@@ -1,32 +1,28 @@
 {
-  "type": "minecraft:crafting_shaped",
-  "category": "misc",
-  "key": {
-    "G": {
-      "tag": "c:ingots/gold"
-    },
-    "H": {
-      "item": "irons_spellbooks:hogskin"
-    },
-    "M": {
-      "item": "irons_spellbooks:arcane_essence"
-    }
-  },
-  "pattern": [
-    "GMM",
-    "GHH",
-    "GMM"
-  ],
-  "result": {
-    "components": {
-      "irons_spellbooks:spell_container": {
-        "data": [],
-        "maxSpells": 8,
-        "mustEquip": true,
-        "spellWheel": true
-      }
-    },
-    "count": 1,
-    "id": "irons_spellbooks:gold_spell_book"
-  }
+    "type":  "minecraft:crafting_shaped",
+    "category":  "misc",
+    "key":  {
+                "G":  "#c:ingots/gold",
+                "H":  "irons_spellbooks:hogskin",
+                "M":  "irons_spellbooks:arcane_essence"
+            },
+    "pattern":  [
+                    "GMM",
+                    "GHH",
+                    "GMM"
+                ],
+    "result":  {
+                   "components":  {
+                                      "irons_spellbooks:spell_container":  {
+                                                                               "data":  [
+
+                                                                                        ],
+                                                                               "maxSpells":  8,
+                                                                               "mustEquip":  true,
+                                                                               "spellWheel":  true
+                                                                           }
+                                  },
+                   "count":  1,
+                   "id":  "irons_spellbooks:gold_spell_book"
+               }
 }

@@ -46,7 +46,8 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -63,10 +64,11 @@ import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityReference;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -77,7 +79,7 @@ import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
-import net.minecraft.world.entity.animal.Pig;
+import net.minecraft.world.entity.animal.pig.Pig;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -88,11 +90,11 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.entity.IEntityWithComplexSpawn;
 import net.neoforged.neoforge.network.PacketDistributor;
-import software.bernie.geckolib.animation.AnimatableManager;
-import software.bernie.geckolib.animation.AnimationController;
-import software.bernie.geckolib.animation.AnimationState;
-import software.bernie.geckolib.animation.PlayState;
-import software.bernie.geckolib.animation.RawAnimation;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.AnimationController;
+import com.geckolib.animation.state.AnimationTest;
+import com.geckolib.animation.object.PlayState;
+import com.geckolib.animation.RawAnimation;
 
 import javax.annotation.Nullable;
 import java.util.List;
@@ -135,7 +137,12 @@ public class FireBossEntity extends AbstractSpellCastingMob implements Enemy, IA
             case PROC_HALF_HEALTH_TIMER -> this.halfHealthTimer = HALF_HEALTH_ANIM_DURATION;
             case STOP_HALF_HEALTH_TIMER -> {
                 this.halfHealthTimer = 0;
-                this.playAnimation("idle");
+                // The animation set has no generic "idle" clip. Clear the completed
+                // half-health sequence so its last frame cannot remain on the model.
+                this.animationToPlay = null;
+                this.meleeController.reset();
+                this.canAnimateOver = false;
+                this.stopHeadAnimation = false;
             }
             case START_MUSIC -> MusicManager.createEvent(this, new FireBossMusicHandler(true));
             case STOP_MUSIC -> MusicManager.stopEvent(this.uuid);
@@ -220,7 +227,7 @@ public class FireBossEntity extends AbstractSpellCastingMob implements Enemy, IA
         return new LookControl(this) {
             //This allows us to more rapidly turn towards our target. Helps to make sure his targets are aligned with his swing animations
             @Override
-            protected float rotateTowards(float pFrom, float pTo, float pMaxDelta) {
+            public float rotateTowards(float pFrom, float pTo, float pMaxDelta) {
                 return super.rotateTowards(pFrom, pTo, pMaxDelta * 2.5f);
             }
 
@@ -435,8 +442,8 @@ public class FireBossEntity extends AbstractSpellCastingMob implements Enemy, IA
     }
 
     @Override
-    public boolean isInvulnerableTo(DamageSource pSource) {
-        return isSpawning() || isDespawning() || super.isInvulnerableTo(pSource);
+    public boolean isInvulnerableTo(ServerLevel serverLevel, DamageSource pSource) {
+        return isSpawning() || isDespawning() || super.isInvulnerableTo(serverLevel, pSource);
     }
 
     @Override
@@ -445,7 +452,7 @@ public class FireBossEntity extends AbstractSpellCastingMob implements Enemy, IA
     }
 
     @Override
-    public SpawnGroupData finalizeSpawn(ServerLevelAccessor pLevel, DifficultyInstance pDifficulty, MobSpawnType pReason, @Nullable SpawnGroupData pSpawnData) {
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor pLevel, DifficultyInstance pDifficulty, EntitySpawnReason pReason, @Nullable SpawnGroupData pSpawnData) {
         super.finalizeSpawn(pLevel, pDifficulty, pReason, pSpawnData);
         RandomSource randomsource = Utils.random;
         this.populateDefaultEquipmentSlots(randomsource, pDifficulty);
@@ -489,7 +496,7 @@ public class FireBossEntity extends AbstractSpellCastingMob implements Enemy, IA
 
     public void procSpectralDagger(int ticks) {
         this.entityData.set(DATA_DAGGER_TIME, ticks);
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             serverTriggerEvent(DAGGER_PARTICLES);
         }
     }
@@ -518,14 +525,14 @@ public class FireBossEntity extends AbstractSpellCastingMob implements Enemy, IA
         if (isSpawning()) {
             spawnTimer--;
             handleSpawnSequence();
-            if (spawnTimer == 0 && !level.isClientSide) {
+            if (spawnTimer == 0 && !level.isClientSide()) {
                 spawnKnight(true);
                 spawnKnight(false);
             }
         } else if (isDespawning()) {
             // reuse death time for fadeout animations
             deathTime++;
-            if (!level.isClientSide) {
+            if (!level.isClientSide()) {
                 deathParticles();
                 if (getTarget() != null) {
                     // stop despawning if we re-aggro
@@ -540,11 +547,11 @@ public class FireBossEntity extends AbstractSpellCastingMob implements Enemy, IA
             deathTime = Math.max(0, deathTime - 3);
         } else if (isHalfHealthAttacking()) {
             halfHealthTimer--;
-            if (!level.isClientSide) {
+            if (!level.isClientSide()) {
                 handleHalfHealthSequence();
             }
         }
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             // while this is server-only logic, this cannot be in aistep because ai is disabled during stance breaks
             if (isStanceBroken()) {
                 stanceBreakTimer--;
@@ -563,8 +570,8 @@ public class FireBossEntity extends AbstractSpellCastingMob implements Enemy, IA
     }
 
     @Override
-    protected void customServerAiStep() {
-        super.customServerAiStep();
+    protected void customServerAiStep(ServerLevel serverLevel) {
+        super.customServerAiStep(serverLevel);
         float maxHealth = this.getMaxHealth();
         float currentHealth = this.getHealth();
         if (stanceBreakCounter == 0) {
@@ -600,8 +607,8 @@ public class FireBossEntity extends AbstractSpellCastingMob implements Enemy, IA
     }
 
     @Override
-    public boolean doHurtTarget(Entity entity) {
-        if (super.doHurtTarget(entity)) {
+    public boolean doHurtTarget(ServerLevel serverLevel, Entity entity) {
+        if (super.doHurtTarget(serverLevel, entity)) {
             entity.igniteForSeconds(2);
             return true;
         }
@@ -609,7 +616,7 @@ public class FireBossEntity extends AbstractSpellCastingMob implements Enemy, IA
     }
 
     private void handleHalfHealthSequence() {
-        if (level.isClientSide) {
+        if (level.isClientSide()) {
             return;
         }
         // force tick various controls while overall ai is turned off
@@ -718,12 +725,12 @@ public class FireBossEntity extends AbstractSpellCastingMob implements Enemy, IA
         float worldZOffset = Mth.lerp(walkProgress, -60 / 16f * getScale(), 0);
         Vec3 position = this.position().add(new Vec3(0, 0, worldZOffset).yRot(-this.getYRot() * Mth.DEG_TO_RAD));
         // timed delay to sync beginning of music with beginning of fight
-        if (!level.isClientSide && animProgress == 65) {
+        if (!level.isClientSide() && animProgress == 65) {
             this.serverTriggerEvent(START_MUSIC);
         }
         if (animProgress == SPAWN_DELAY) {
             // begin walking out of puff of smoke
-            if (!level.isClientSide) {
+            if (!level.isClientSide()) {
                 //smoke to step out of
                 MagicManager.spawnParticles(level, ParticleTypes.CAMPFIRE_COSY_SMOKE, position.x, position.y + 1.2, position.z, (int) (165 * getScale()), 0.4 * getScale(), 1.0 * getScale(), 0.4 * getScale(), 0.01, true);
                 MagicManager.spawnParticles(level, ParticleHelper.FOG_CAMPFIRE_SMOKE, position.x, position.y + 0.1, position.z, 6, 0.6, .1, 0.6, 0.05, true);
@@ -759,7 +766,7 @@ public class FireBossEntity extends AbstractSpellCastingMob implements Enemy, IA
         this.playSound(SoundRegistry.FIRE_BOSS_ACCENT.get(), 5, 1);
         Vec3 vec3 = this.getBoundingBox().getCenter();
         MagicManager.spawnParticles(level, ParticleRegistry.EMBEROUS_ASH_PARTICLE.get(), vec3.x, vec3.y, vec3.z, 25, 0.2, 0.2, 0.2, 0.12, false);
-        killNearbySummonedKnights();
+        killNearbySummonedKnights((ServerLevel) level);
         remove(RemovalReason.DISCARDED);
         IronsSpellbooks.LOGGER.info("{} despawned due to inactivity", this);
     }
@@ -770,7 +777,7 @@ public class FireBossEntity extends AbstractSpellCastingMob implements Enemy, IA
             float angle = (left ? -90 : 90) * Mth.DEG_TO_RAD;
             Vec3 offset = this.getForward().multiply(3, 0, 3).scale(this.getScale()).yRot(angle);
             Vec3 spawn = Utils.moveToRelativeGroundLevel(level, Utils.raycastForBlock(level, this.getEyePosition(), this.position().add(offset), ClipContext.Fluid.NONE).getLocation(), 4);
-            knight.moveTo(spawn.add(0, 0.1, 0));
+            knight.setPos(spawn.add(0, 0.1, 0));
             Utils.fudgeNoCollision(level, knight);
             if (level.collidesWithSuffocatingBlock(knight, knight.getBoundingBox())) {
                 return;
@@ -781,7 +788,7 @@ public class FireBossEntity extends AbstractSpellCastingMob implements Enemy, IA
             if (isSoulMode()) {
                 knight.setIsRestored();
             }
-            knight.finalizeSpawn(serverLevel, level.getCurrentDifficultyAt(this.blockPosition()), MobSpawnType.MOB_SUMMONED, null);
+            knight.finalizeSpawn(serverLevel, serverLevel.getCurrentDifficultyAt(this.blockPosition()), EntitySpawnReason.MOB_SUMMONED, null);
             level.addFreshEntity(knight);
             level.playSound(null, spawn.x, spawn.y, spawn.z, SoundRegistry.FIRE_BOSS_ACCENT.get(), this.getSoundSource(), 2, .9f);
         }
@@ -798,24 +805,24 @@ public class FireBossEntity extends AbstractSpellCastingMob implements Enemy, IA
         FireEruptionAoe aoe = new FireEruptionAoe(level, radius);
         aoe.setOwner(this);
         aoe.setDamage(damage);
-        aoe.moveTo(pos);
+        aoe.setPos(pos);
         level.addFreshEntity(aoe);
         CameraShakeManager.addCameraShake(new CameraShakeData(level, 20 + (int) radius, pos, radius * 2 + 5));
     }
 
     @Override
-    public void kill() {
+    public void kill(ServerLevel serverLevel) {
         if (this.isDeadOrDying() || this.isSpawning()) {
             discard();
         } else {
-            super.kill();
+            super.kill(serverLevel);
         }
     }
 
     @Override
     public void die(DamageSource pDamageSource) {
         super.die(pDamageSource);
-        if (this.isDeadOrDying() && !this.level.isClientSide) {
+        if (this.isDeadOrDying() && !this.level.isClientSide()) {
             this.stanceBreakTimer = 0;
             this.stopHalfHealthAttack();
             this.castComplete();
@@ -825,30 +832,31 @@ public class FireBossEntity extends AbstractSpellCastingMob implements Enemy, IA
             this.playSound(SoundRegistry.FIRE_BOSS_DEATH.get(), 5, 1);
             Vec3 vec3 = this.getBoundingBox().getCenter();
             MagicManager.spawnParticles(level, ParticleRegistry.EMBEROUS_ASH_PARTICLE.get(), vec3.x, vec3.y, vec3.z, 25, 0.2, 0.2, 0.2, 0.12, false);
-            killNearbySummonedKnights();
+            killNearbySummonedKnights((ServerLevel) level);
             level.getEntitiesOfClass(FieryDaggerEntity.class, this.getBoundingBox().inflate(2, 3, 2)).stream().filter(dagger -> dagger.getOwner() == this).forEach(Entity::discard);
         }
     }
 
-    private void killNearbySummonedKnights() {
-        level.getEntitiesOfClass(KeeperEntity.class, this.getBoundingBox().inflate(50, 20, 50)).stream().filter(KeeperEntity::isSummoned).forEach(LivingEntity::kill);
+    private void killNearbySummonedKnights(ServerLevel serverLevel) {
+        serverLevel.getEntitiesOfClass(KeeperEntity.class, this.getBoundingBox().inflate(50, 20, 50)).stream().filter(KeeperEntity::isSummoned).forEach(entity -> entity.kill(serverLevel));
     }
 
     @Override
     protected void dropAllDeathLoot(ServerLevel pLevel, DamageSource pDamageSource) {
         // prevent drops from appearing before death animation, just store them
-        this.dropEquipment();
-        this.dropExperience(pDamageSource.getEntity());
-        boolean playerDeath = this.lastHurtByPlayerTime > 0;
+        this.dropEquipment(pLevel);
+        this.dropExperience(pLevel, pDamageSource.getEntity());
+        Player lastHurt = this.getLastHurtByPlayer();
+        boolean playerDeath = this.getLastHurtByPlayerMemoryTime() > 0;
         this.dropCustomDeathLoot(pLevel, pDamageSource, playerDeath);
-        ServerPlayer lastDamagingPlayer = playerDeath && this.lastHurtByPlayer instanceof ServerPlayer serverPlayer ? serverPlayer : null;
+        ServerPlayer lastDamagingPlayer = playerDeath && lastHurt instanceof ServerPlayer serverPlayer ? serverPlayer : null;
         this.bossLoot.prepareDrops(this, pLevel, pDamageSource, playerDeath, isOminous(), lastDamagingPlayer);
     }
 
     @Override
     protected void tickDeath() {
         this.deathTime++;
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             float scale = getScale();
             Vec3 vec3 = this.position();
             deathParticles();
@@ -893,7 +901,7 @@ public class FireBossEntity extends AbstractSpellCastingMob implements Enemy, IA
     }
 
     @Override
-    public boolean causeFallDamage(float pFallDistance, float pMultiplier, DamageSource pSource) {
+    public boolean causeFallDamage(double pFallDistance, float pMultiplier, DamageSource pSource) {
         return false;
     }
 
@@ -923,11 +931,9 @@ public class FireBossEntity extends AbstractSpellCastingMob implements Enemy, IA
     }
 
     @Override
-    public void knockback(double pStrength, double pX, double pZ) {
-        if (isStanceBroken()) {
-            return;
-        }
-        super.knockback(pStrength, pX, pZ);
+    public void knockback(double pStrength, double pX, double pZ, DamageSource source, float damage) {
+        if (isStanceBroken()) return;
+        super.knockback(pStrength, pX, pZ, source, damage);
     }
 
     @Override
@@ -936,7 +942,7 @@ public class FireBossEntity extends AbstractSpellCastingMob implements Enemy, IA
     }
 
     RawAnimation animationToPlay = null;
-    private final AnimationController<FireBossEntity> meleeController = new AnimationController<>(this, "melee_animations", 0, this::predicate);
+    private final AnimationController<FireBossEntity> meleeController = new AnimationController<>("melee_animations", 0, this::predicate);
 
     @Override
     public void playAnimation(String animationId) {
@@ -953,14 +959,28 @@ public class FireBossEntity extends AbstractSpellCastingMob implements Enemy, IA
         return !stopHeadAnimation;
     }
 
-    private PlayState predicate(AnimationState<FireBossEntity> animationEvent) {
-        var controller = animationEvent.getController();
+    private PlayState predicate(AnimationTest<FireBossEntity> animationEvent) {
+        var controller = animationEvent.controller();
 
         if (this.animationToPlay != null) {
-            controller.forceAnimationReset();
+            controller.reset();
             controller.setAnimation(animationToPlay);
             animationToPlay = null;
+            return PlayState.CONTINUE;
         }
+
+        // GeckoLib 5 can keep the final bone snapshot after a one-shot attack.
+        // Reset finished clips before the generic walk/look animation is allowed
+        // to resume, otherwise both poses are blended together.
+        if (controller.getCurrentRawAnimation() == null || controller.hasAnimationFinished()) {
+            if (controller.getCurrentRawAnimation() != null) {
+                controller.reset();
+            }
+            canAnimateOver = false;
+            stopHeadAnimation = false;
+            return PlayState.STOP;
+        }
+
         return PlayState.CONTINUE;
     }
 
@@ -971,13 +991,18 @@ public class FireBossEntity extends AbstractSpellCastingMob implements Enemy, IA
     }
 
     @Override
-    public boolean isAnimating() {
-        return (meleeController.getAnimationState() == AnimationController.State.RUNNING && !canAnimateOver) || super.isAnimating();
+    protected boolean resetCastingControllersWhenStopped() {
+        return true;
     }
 
     @Override
-    public boolean hurt(DamageSource pSource, float pAmount) {
-        if (level.isClientSide) {
+    public boolean isAnimating() {
+        return (io.redspace.ironsspellbooks.util.GeckoCompat.isRunning(meleeController) && !canAnimateOver) || super.isAnimating();
+    }
+
+    @Override
+    public boolean hurtServer(ServerLevel serverLevel, DamageSource pSource, float pAmount) {
+        if (level.isClientSide()) {
             return false;
         }
         /*
@@ -1022,12 +1047,12 @@ public class FireBossEntity extends AbstractSpellCastingMob implements Enemy, IA
             Utils.doMobBreakSuffocatingBlocks(this);
             destroyBlockDelay = 40;
         }
-        return super.hurt(pSource, pAmount);
+        return super.hurtServer(serverLevel, pSource, pAmount);
     }
 
     @Override
-    protected void actuallyHurt(DamageSource damageSource, float damageAmount) {
-        super.actuallyHurt(damageSource, damageAmount);
+    protected void actuallyHurt(ServerLevel serverLevel, DamageSource damageSource, float damageAmount) {
+        super.actuallyHurt(serverLevel, damageSource, damageAmount);
         if (isHalfHealthAttacking()) {
             halfHealthDamageAccumulated += damageAmount;
         }
@@ -1079,59 +1104,57 @@ public class FireBossEntity extends AbstractSpellCastingMob implements Enemy, IA
     }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag pCompound) {
-        super.addAdditionalSaveData(pCompound);
-        pCompound.putInt("stanceBreakCount", stanceBreakCounter);
-        pCompound.putInt("playerScale", playerScale);
+    protected void addAdditionalSaveData(ValueOutput output) {
+        super.addAdditionalSaveData(output);
+        output.putInt("stanceBreakCount", stanceBreakCounter);
+        output.putInt("playerScale", playerScale);
         if (stanceBreakTimer > 0) {
-            pCompound.putInt("stanceBreakTime", stanceBreakTimer);
+            output.putInt("stanceBreakTime", stanceBreakTimer);
         }
-        pCompound.putBoolean("soulMode", isSoulMode());
-        bossLoot.save(pCompound, this.registryAccess());
-        pCompound.putLong("unloadedGametime", level.getGameTime());
-        pCompound.putInt("halfHealthTimer", halfHealthTimer);
-        pCompound.putFloat("halfHealthDamage", halfHealthDamageAccumulated);
-        pCompound.putBoolean("halfHealthAttack", hasPerformedHalfHealthAttack);
-        pCompound.putBoolean("ominous", isOminous());
+        output.putBoolean("soulMode", isSoulMode());
+        CompoundTag lootTag = new CompoundTag();
+        bossLoot.save(lootTag, this.registryAccess());
+        output.store("bossLoot", CompoundTag.CODEC, lootTag);
+        output.putLong("unloadedGametime", level.getGameTime());
+        output.putInt("halfHealthTimer", halfHealthTimer);
+        output.putFloat("halfHealthDamage", halfHealthDamageAccumulated);
+        output.putBoolean("halfHealthAttack", hasPerformedHalfHealthAttack);
+        output.putBoolean("ominous", isOminous());
         if (spawnPos != null) {
-            pCompound.put("SpawnPos", NBT.writeVec3Pos(spawnPos));
+            output.store("SpawnPos", CompoundTag.CODEC, NBT.writeVec3Pos(spawnPos));
         }
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag pCompound) {
-        super.readAdditionalSaveData(pCompound);
-        this.stanceBreakCounter = pCompound.getInt("stanceBreakCount");
-        this.playerScale = pCompound.getInt("playerScale");
+    protected void readAdditionalSaveData(ValueInput input) {
+        super.readAdditionalSaveData(input);
+        this.stanceBreakCounter = input.getIntOr("stanceBreakCount", 0);
+        this.playerScale = input.getIntOr("playerScale", 0);
         if (this.hasCustomName()) {
             this.bossEvent.setName(this.getDisplayName());
         }
-        int stanceTime = pCompound.getInt("stanceBreakTime");
+        int stanceTime = input.getIntOr("stanceBreakTime", 0);
         if (stanceTime > 0) {
             this.stanceBreakTimer = stanceTime;
-            if (level.isClientSide) {
+            if (level.isClientSide()) {
                 //todo: sync anim to completed time
                 this.animationToPlay = RawAnimation.begin().thenPlay("fire_boss_break_stance");
             }
         }
 
-        this.setSoulMode(pCompound.getBoolean("soulMode"));
-        bossLoot.load(pCompound, this.registryAccess());
-        this.halfHealthTimer = pCompound.getInt("halfHealthTimer");
-        this.halfHealthDamageAccumulated = pCompound.getFloat("halfHealthDamage");
-        this.hasPerformedHalfHealthAttack = pCompound.getBoolean("halfHealthAttack");
-        setIsOminous(pCompound.getBoolean("ominous"));
-        if (pCompound.contains("SpawnPos", Tag.TAG_COMPOUND)) {
-            this.spawnPos = NBT.readVec3(pCompound.getCompound("SpawnPos"));
-        } else {
-            this.spawnPos = null;
-        }
+        this.setSoulMode(input.getBooleanOr("soulMode", false));
+        input.read("bossLoot", CompoundTag.CODEC).ifPresent(tag -> bossLoot.load(tag, this.registryAccess()));
+        this.halfHealthTimer = input.getIntOr("halfHealthTimer", 0);
+        this.halfHealthDamageAccumulated = input.getFloatOr("halfHealthDamage", 0f);
+        this.hasPerformedHalfHealthAttack = input.getBooleanOr("halfHealthAttack", false);
+        setIsOminous(input.getBooleanOr("ominous", false));
+        this.spawnPos = input.read("SpawnPos", CompoundTag.CODEC).map(NBT::readVec3).orElse(null);
     }
 
     @Override
-    public void load(CompoundTag pCompound) {
-        if (pCompound.contains("unloadedGametime", 99)) {
-            var unloadTimestamp = pCompound.getLong("unloadedGametime");
+    public void load(ValueInput input) {
+        long unloadTimestamp = input.getLongOr("unloadedGametime", -1L);
+        if (unloadTimestamp >= 0L) {
             var delta = level.getGameTime() - unloadTimestamp;
             if (delta > UNLOADED_DESPAWN_LIMIT_SECONDS * 20) {
                 this.setRemoved(RemovalReason.DISCARDED);
@@ -1139,17 +1162,14 @@ public class FireBossEntity extends AbstractSpellCastingMob implements Enemy, IA
                 return;
             }
         }
-        super.load(pCompound);
-        if (!level.isClientSide) {
+        super.load(input);
+        if (!level.isClientSide()) {
             // re-sync uuid if we are loading from file rather than creating new entity (uuid is loaded in super.load)
             createBossEvent();
         }
     }
 
-    @Override
-    public boolean isAlliedTo(Entity pEntity) {
-        return super.isAlliedTo(pEntity) || pEntity.getType().is(ModTags.INFERNAL_ALLIES);
-    }
+
 
     @Override
     protected PathNavigation createNavigation(Level pLevel) {

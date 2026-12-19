@@ -1,31 +1,25 @@
 {
-  "type": "minecraft:smithing_transform",
-  "addition": {
-    "tag": "c:ingots/pyrium"
-  },
-  "base": {
-    "item": "irons_spellbooks:decrepit_scythe"
-  },
-  "result": {
-    "components": {
-      "irons_spellbooks:spell_container": {
-        "data": [
-          {
-            "id": "irons_spellbooks:raise_hell",
-            "index": 0,
-            "level": 3,
-            "locked": true
-          }
-        ],
-        "maxSpells": 1,
-        "mustEquip": false,
-        "spellWheel": true
-      }
-    },
-    "count": 1,
-    "id": "irons_spellbooks:hellrazor"
-  },
-  "template": {
-    "item": "irons_spellbooks:timeless_slurry"
-  }
+    "type":  "minecraft:smithing_transform",
+    "addition":  "#c:ingots/pyrium",
+    "base":  "irons_spellbooks:decrepit_scythe",
+    "result":  {
+                   "components":  {
+                                      "irons_spellbooks:spell_container":  {
+                                                                               "data":  [
+                                                                                            {
+                                                                                                "id":  "irons_spellbooks:raise_hell",
+                                                                                                "index":  0,
+                                                                                                "level":  3,
+                                                                                                "locked":  true
+                                                                                            }
+                                                                                        ],
+                                                                               "maxSpells":  1,
+                                                                               "mustEquip":  false,
+                                                                               "spellWheel":  true
+                                                                           }
+                                  },
+                   "count":  1,
+                   "id":  "irons_spellbooks:hellrazor"
+               },
+    "template":  "irons_spellbooks:timeless_slurry"
 }

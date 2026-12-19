@@ -5,7 +5,6 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.effect.MobEffectUtil;
-import net.minecraft.world.item.alchemy.Potion;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.FluidType;
 
@@ -24,7 +23,7 @@ public class PotionFluidType extends FluidType {
         var potionContents = stack.get(DataComponents.POTION_CONTENTS);
         var bottle = stack.getOrDefault(ComponentRegistry.POTION_BOTTLE_TYPE, PotionFluid.BottleType.REGULAR);
         if (potionContents != null) {
-            return Potion.getName(potionContents.potion(), String.format("item.minecraft.%s.effect.", bottle.descriptionId()));
+            return potionContents.getName(String.format("item.minecraft.%s.effect.", bottle.descriptionId())).getString();
         }
         return super.getDescriptionId(stack);
     }
@@ -40,7 +39,7 @@ public class PotionFluidType extends FluidType {
                 if (primary.getAmplifier() > 0) {
                     component = component.append(" " + simpleRomanNumeral(primary.getAmplifier() + 1));
                 }
-                if (!primary.getEffect().value().isInstantenous() && primary.getDuration() > 0) {
+                if (!primary.getEffect().value().isInstantaneous() && primary.getDuration() > 0) {
                     component = component.append(String.format(" (%s)", MobEffectUtil.formatDuration(primary, 1f, 20f).getString()));
                 }
                 return component;

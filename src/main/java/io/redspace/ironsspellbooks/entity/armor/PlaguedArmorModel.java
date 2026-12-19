@@ -2,8 +2,8 @@ package io.redspace.ironsspellbooks.entity.armor;
 
 import io.redspace.ironsspellbooks.IronsSpellbooks;
 import io.redspace.ironsspellbooks.item.armor.PlaguedArmorItem;
-import net.minecraft.resources.ResourceLocation;
-import software.bernie.geckolib.model.GeoModel;
+import net.minecraft.resources.Identifier;
+import com.geckolib.model.GeoModel;
 
 public class PlaguedArmorModel extends GeoModel<PlaguedArmorItem> {
 
@@ -13,18 +13,18 @@ public class PlaguedArmorModel extends GeoModel<PlaguedArmorItem> {
     }
 
     @Override
-    public ResourceLocation getModelResource(PlaguedArmorItem object) {
-        return ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "geo/plagued_armor.geo.json");
+    public Identifier getModelResource(com.geckolib.renderer.base.GeoRenderState state) {
+        return Identifier.fromNamespaceAndPath(IronsSpellbooks.MODID, "geo/plagued_armor");
     }
 
     @Override
-    public ResourceLocation getTextureResource(PlaguedArmorItem object) {
-        return ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "textures/models/armor/plagued.png");
+    public Identifier getTextureResource(com.geckolib.renderer.base.GeoRenderState state) {
+        return Identifier.fromNamespaceAndPath(IronsSpellbooks.MODID, "textures/models/armor/plagued.png");
     }
 
     @Override
-    public ResourceLocation getAnimationResource(PlaguedArmorItem animatable) {
-        return ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "animations/wizard_armor_animation.json");
+    public Identifier getAnimationResource(PlaguedArmorItem animatable) {
+        return Identifier.fromNamespaceAndPath(IronsSpellbooks.MODID, "wizard_armor_animation");
     }
 //    public static String listOfBonesToString(List<IBone> list){
 //        String s = "";

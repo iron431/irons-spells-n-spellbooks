@@ -1,11 +1,13 @@
 package io.redspace.ironsspellbooks.particle;
 
+import io.redspace.ironsspellbooks.compat.particle.TextureSheetParticle;
+import io.redspace.ironsspellbooks.compat.particle.ParticleRenderType;
+
+
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.*;
+import net.minecraft.util.RandomSource;
 import net.minecraft.core.particles.SimpleParticleType;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
-
 public class SnowflakeParticle extends TextureSheetParticle {
     private final SpriteSet sprites;
 
@@ -58,8 +60,6 @@ public class SnowflakeParticle extends TextureSheetParticle {
     public ParticleRenderType getRenderType() {
         return ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT;
     }
-
-    @OnlyIn(Dist.CLIENT)
     public static class Provider implements ParticleProvider<SimpleParticleType> {
         private final SpriteSet sprites;
 
@@ -69,7 +69,7 @@ public class SnowflakeParticle extends TextureSheetParticle {
 
         public Particle createParticle(SimpleParticleType particleType, ClientLevel level,
                                        double x, double y, double z,
-                                       double dx, double dy, double dz) {
+                                       double dx, double dy, double dz, RandomSource random) {
             return new SnowflakeParticle(level, x, y, z, this.sprites, dx, dy, dz);
         }
     }

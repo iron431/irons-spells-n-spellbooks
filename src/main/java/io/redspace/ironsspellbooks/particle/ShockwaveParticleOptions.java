@@ -11,13 +11,14 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.util.ExtraCodecs;
 import org.jetbrains.annotations.NotNull;
 import org.joml.Vector3f;
+import org.joml.Vector3fc;
 
 public class ShockwaveParticleOptions implements ParticleOptions {
     protected final boolean fullbright;
     private final float scale;
-    private final Vector3f color;
+    private final Vector3fc color;
 
-    public ShockwaveParticleOptions(Vector3f color, float scale, boolean glowing) {
+    public ShockwaveParticleOptions(Vector3fc color, float scale, boolean glowing) {
         this.scale = scale;
         this.color = color;
         this.fullbright = glowing;
@@ -32,7 +33,7 @@ public class ShockwaveParticleOptions implements ParticleOptions {
     }
 
 
-    public Vector3f color() {
+    public Vector3fc color() {
         return color;
     }
 
@@ -44,9 +45,9 @@ public class ShockwaveParticleOptions implements ParticleOptions {
 
     public static StreamCodec<? super ByteBuf, ShockwaveParticleOptions> STREAM_CODEC = StreamCodec.of(
             (buf, option) -> {
-                buf.writeFloat(option.color.x);
-                buf.writeFloat(option.color.y);
-                buf.writeFloat(option.color.z);
+                buf.writeFloat(option.color.x());
+                buf.writeFloat(option.color.y());
+                buf.writeFloat(option.color.z());
                 buf.writeFloat(option.scale);
                 buf.writeBoolean(option.fullbright);
             },

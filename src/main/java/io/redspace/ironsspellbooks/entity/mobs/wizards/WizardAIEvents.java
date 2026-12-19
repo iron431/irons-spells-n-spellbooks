@@ -1,4 +1,5 @@
 package io.redspace.ironsspellbooks.entity.mobs.wizards;
+import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
 
 import io.redspace.ironsspellbooks.IronsSpellbooks;
 import io.redspace.ironsspellbooks.entity.mobs.abstract_spell_casting_mob.NeutralWizard;
@@ -18,7 +19,7 @@ import java.util.List;
 public class WizardAIEvents {
 
     @SubscribeEvent
-    public static void onBlockBreak(BlockEvent.BreakEvent event) {
+    public static void onBlockBreak(BreakBlockEvent event) {
         if (event.getState().is(ModTags.GUARDED_BY_WIZARDS)) {
             angerNearbyWizards(event.getPlayer(), 3, false, true);
         }
@@ -39,12 +40,12 @@ public class WizardAIEvents {
         if (player.getAbilities().instabuild) {
             return;
         }
-        List<NeutralWizard> list = player.level.getEntitiesOfClass(NeutralWizard.class, player.getBoundingBox().inflate(16.0D));
+        List<NeutralWizard> list = player.level().getEntitiesOfClass(NeutralWizard.class, player.getBoundingBox().inflate(16.0D));
         list.stream().filter((neutralWizard) -> (neutralWizard.guardsBlocks() || !blockRelated) && (!requireLineOfSight || BehaviorUtils.canSee(neutralWizard, player))).forEach((neutralWizard) -> {
             neutralWizard.increaseAngerLevel(player, angerLevel, true);
-            neutralWizard.setPersistentAngerTarget(player.getUUID());
+            neutralWizard.setPersistentAngerTarget(net.minecraft.world.entity.EntityReference.of(player.getUUID()));
             if (blockRelated && player instanceof ServerPlayer serverPlayer) {
-                var advancement = serverPlayer.serverLevel().getServer().getAdvancements().get(IronsSpellbooks.id("irons_spellbooks/steal_from_wizard"));
+                var advancement = ((net.minecraft.server.level.ServerLevel) serverPlayer.level()).getServer().getAdvancements().get(IronsSpellbooks.id("irons_spellbooks/steal_from_wizard"));
                 if (advancement != null) {
                     serverPlayer.getAdvancements().award(advancement, "anger_wizard");
                 }

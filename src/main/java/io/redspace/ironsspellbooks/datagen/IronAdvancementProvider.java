@@ -6,7 +6,7 @@ import io.redspace.ironsspellbooks.registries.ItemRegistry;
 import net.minecraft.advancements.Advancement;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.advancements.AdvancementType;
-import net.minecraft.advancements.CriteriaTriggers;
+import net.minecraft.advancements.triggers.CriteriaTriggers;
 import net.minecraft.advancements.Criterion;
 import net.minecraft.advancements.critereon.ImpossibleTrigger;
 import net.minecraft.advancements.critereon.InventoryChangeTrigger;
@@ -16,7 +16,7 @@ import net.minecraft.advancements.critereon.PlayerTrigger;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ItemLike;
@@ -29,7 +29,7 @@ import java.util.Optional;
 import java.util.function.Consumer;
 
 public class IronAdvancementProvider implements AdvancementProvider.AdvancementGenerator {
-    private static final ResourceLocation PEDESTAL_BACKGROUND = IronsSpellbooks.id("textures/block/pedestal_side.png");
+    private static final Identifier PEDESTAL_BACKGROUND = IronsSpellbooks.id("block/pedestal_side");
 
     @Override
     public void generate(HolderLookup.Provider registries, Consumer<AdvancementHolder> saver, ExistingFileHelper existingFileHelper) {
@@ -44,7 +44,7 @@ public class IronAdvancementProvider implements AdvancementProvider.AdvancementG
         inventory(saver, "make_arcane_anvil", "make_scroll_forge", ItemRegistry.ACANE_ANVIL_BLOCK_ITEM.get(), "make_arcane_anvil", AdvancementType.CHALLENGE, true, true, false, "arcane_anvil", ItemRegistry.ACANE_ANVIL_BLOCK_ITEM.get());
         inventory(saver, "make_wayward_compass", "root", ItemRegistry.WAYWARD_COMPASS.get(), "make_wayward_compass", AdvancementType.GOAL, true, true, false, "inscription_table", ItemRegistry.WAYWARD_COMPASS.get());
 
-        builder(ResourceLocation.withDefaultNamespace("story/mine_stone"), inscriptionTable, "make_inscription_table", AdvancementType.GOAL, true, true, false)
+        builder(Identifier.withDefaultNamespace("story/mine_stone"), inscriptionTable, "make_inscription_table", AdvancementType.GOAL, true, true, false)
                 .addCriterion("inscription_table", hasAny(inscriptionTable))
                 .save(saver, IronsSpellbooks.id("make_inscription_table").toString());
 
@@ -107,7 +107,7 @@ public class IronAdvancementProvider implements AdvancementProvider.AdvancementG
         return builder(id(parent), icon, langName, frame, toast, announce, hidden);
     }
 
-    private static Advancement.Builder builder(ResourceLocation parent, ItemLike icon, String langName, AdvancementType frame, boolean toast, boolean announce, boolean hidden) {
+    private static Advancement.Builder builder(Identifier parent, ItemLike icon, String langName, AdvancementType frame, boolean toast, boolean announce, boolean hidden) {
         return Advancement.Builder.advancement()
                 .parent(parent)
                 .display(new ItemStack(icon), title(langName), description(langName), null, frame, toast, announce, hidden);
@@ -125,7 +125,7 @@ public class IronAdvancementProvider implements AdvancementProvider.AdvancementG
         return Component.translatable("advancements.irons_spellbooks." + langName + ".description");
     }
 
-    private static ResourceLocation id(String name) {
+    private static Identifier id(String name) {
         return IronsSpellbooks.id("irons_spellbooks/" + name);
     }
 }

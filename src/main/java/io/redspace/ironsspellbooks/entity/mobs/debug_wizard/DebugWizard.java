@@ -1,5 +1,7 @@
 package io.redspace.ironsspellbooks.entity.mobs.debug_wizard;
 
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import io.redspace.ironsspellbooks.IronsSpellbooks;
 import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
 import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
@@ -53,7 +55,7 @@ public class DebugWizard extends AbstractSpellCastingMob implements Enemy {
     public void onSyncedDataUpdated(EntityDataAccessor<?> pKey) {
         super.onSyncedDataUpdated(pKey);
 
-        if (!level().isClientSide) {
+        if (!level().isClientSide()) {
             return;
         }
 
@@ -73,7 +75,7 @@ public class DebugWizard extends AbstractSpellCastingMob implements Enemy {
     }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag pCompound) {
+    public void addAdditionalSaveData(ValueOutput pCompound) {
         super.addAdditionalSaveData(pCompound);
         pCompound.putString("spellId", spell.getSpellId());
         pCompound.putInt("spellLevel", spellLevel);
@@ -82,12 +84,12 @@ public class DebugWizard extends AbstractSpellCastingMob implements Enemy {
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag pCompound) {
+    public void readAdditionalSaveData(ValueInput pCompound) {
         super.readAdditionalSaveData(pCompound);
-        spell = SpellRegistry.getSpell(pCompound.getString("spellId"));
-        spellLevel = pCompound.getInt("spellLevel");
-        targetsPlayer = pCompound.getBoolean("targetsPlayer");
-        cancelCastAfterTicks = pCompound.getInt("cancelCastAfterTicks");
+        spell = SpellRegistry.getSpell(pCompound.getStringOr("spellId", ""));
+        spellLevel = pCompound.getIntOr("spellLevel", 0);
+        targetsPlayer = pCompound.getBooleanOr("targetsPlayer", false);
+        cancelCastAfterTicks = pCompound.getIntOr("cancelCastAfterTicks", 0);
         initGoals();
     }
 

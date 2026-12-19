@@ -1,5 +1,7 @@
 package io.redspace.ironsspellbooks.entity.spells.poison_arrow;
 
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
 import io.redspace.ironsspellbooks.damage.DamageSources;
@@ -97,7 +99,7 @@ public class PoisonArrow extends AbstractMagicProjectile {
         this.playSound(SoundEvents.ARROW_HIT, 1.0F, 1.2F / (this.random.nextFloat() * 0.2F + 0.9F));
         this.inGround = true;
         this.shakeTime = 7;
-        if (!level().isClientSide && !hasEmittedPoison) {
+        if (!level().isClientSide() && !hasEmittedPoison) {
             createPoisonCloud(pResult.getLocation());
         }
 
@@ -107,15 +109,15 @@ public class PoisonArrow extends AbstractMagicProjectile {
 
     @Override
     protected void onHitEntity(@NotNull EntityHitResult entityHitResult) {
-        if (level().isClientSide)
+        if (level().isClientSide())
             return;
         Entity entity = entityHitResult.getEntity();
         boolean hit = DamageSources.applyDamage(entity, getDamage(), SpellRegistry.POISON_ARROW_SPELL.get().getDamageSource(this, getOwner()));
         //TODO: add evasion and stuff. Also do this for all other projectiles?
-        boolean ignore = entity.getType() == EntityType.ENDERMAN;
+        boolean ignore = entity.getType() == net.minecraft.world.entity.EntityTypes.ENDERMAN;
         if (hit) {
             if (!ignore) {
-                if (!level().isClientSide && !hasEmittedPoison)
+                if (!level().isClientSide() && !hasEmittedPoison)
                     createPoisonCloud(entity.position());
                 if (entity instanceof LivingEntity livingEntity)
                     livingEntity.setArrowCount(livingEntity.getArrowCount() + 1);
@@ -131,7 +133,7 @@ public class PoisonArrow extends AbstractMagicProjectile {
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag tag) {
+    protected void addAdditionalSaveData(ValueOutput tag) {
         super.addAdditionalSaveData(tag);
         tag.putBoolean("inGround", this.inGround);
         tag.putBoolean("hasEmittedPoison", hasEmittedPoison);
@@ -139,23 +141,23 @@ public class PoisonArrow extends AbstractMagicProjectile {
     }
 
     public void createPoisonCloud(Vec3 location) {
-        if (!level().isClientSide) {
+        if (!level().isClientSide()) {
             PoisonCloud cloud = new PoisonCloud(level());
             cloud.setOwner(getOwner());
             cloud.setDuration(200);
             cloud.setDamage(aoeDamage);
-            cloud.moveTo(location);
+            cloud.setPos(location);
             level().addFreshEntity(cloud);
             hasEmittedPoison = true;
         }
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag tag) {
+    protected void readAdditionalSaveData(ValueInput tag) {
         super.readAdditionalSaveData(tag);
-        this.inGround = tag.getBoolean("inGround");
-        this.hasEmittedPoison = tag.getBoolean("hasEmittedPoison");
-        this.aoeDamage = tag.getFloat("aoeDamage");
+        this.inGround = tag.getBooleanOr("inGround", false);
+        this.hasEmittedPoison = tag.getBooleanOr("hasEmittedPoison", false);
+        this.aoeDamage = tag.getFloatOr("aoeDamage", 0f);
     }
 
     @Override

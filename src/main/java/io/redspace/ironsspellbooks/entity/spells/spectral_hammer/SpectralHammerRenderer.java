@@ -1,37 +1,45 @@
 package io.redspace.ironsspellbooks.entity.spells.spectral_hammer;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.geckolib.constant.dataticket.DataTicket;
+import com.geckolib.renderer.base.RenderPassInfo;
+import io.redspace.ironsspellbooks.entity.mobs.BasicGeoRenderState;
 import io.redspace.ironsspellbooks.render.GeoLivingEntityRenderer;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.Vec2;
-import org.jetbrains.annotations.Nullable;
-import software.bernie.geckolib.cache.object.BakedGeoModel;
 
 public class SpectralHammerRenderer extends GeoLivingEntityRenderer<SpectralHammer> {
-    public SpectralHammerRenderer(EntityRendererProvider.Context renderManager) {
-        super(renderManager, new SpectralHammerModel());
+    private static final DataTicket<Vec2> SWIRL_OFFSET = DataTicket.create("irons_spellbooks:spectral_hammer_swirl", Vec2.class);
+
+    public SpectralHammerRenderer(EntityRendererProvider.Context context) {
+        super(context, new SpectralHammerModel());
         this.shadowRadius = 0.3f;
     }
 
     @Override
-    public ResourceLocation getTextureLocation(SpectralHammer animatable) {
+    public Identifier getTextureLocation(BasicGeoRenderState state) {
         return SpectralHammerModel.textureResource;
     }
 
     @Override
-    public void preRender(PoseStack poseStack, SpectralHammer animatable, BakedGeoModel model, @Nullable MultiBufferSource bufferSource, @Nullable VertexConsumer buffer, boolean isReRender, float partialTick, int packedLight, int packedOverlay, int colour) {
-        poseStack.scale(2, 2, 2);
-        super.preRender(poseStack, animatable, model, bufferSource, buffer, isReRender, partialTick, packedLight, packedOverlay, colour);
+    public void addRenderData(SpectralHammer entity, Void instance, BasicGeoRenderState state, float partialTick) {
+        super.addRenderData(entity, instance, state, partialTick);
+        state.addGeckolibData(SWIRL_OFFSET, getEnergySwirlOffset(entity, partialTick));
     }
 
     @Override
-    public RenderType getRenderType(SpectralHammer animatable, ResourceLocation texture, @Nullable MultiBufferSource bufferSource, float partialTick) {
-        Vec2 vec2 = getEnergySwirlOffset(animatable, partialTick);
-        return RenderType.energySwirl(texture, vec2.x, vec2.y);
+    public void preRenderPass(RenderPassInfo<BasicGeoRenderState> info, SubmitNodeCollector collector) {
+        info.poseStack().scale(2, 2, 2);
+        super.preRenderPass(info, collector);
+    }
+
+    @Override
+    public RenderType getRenderType(BasicGeoRenderState state, Identifier texture) {
+        Vec2 offset = state.getOrDefaultGeckolibData(SWIRL_OFFSET, Vec2.ZERO);
+        return RenderTypes.energySwirl(texture, offset.x, offset.y);
     }
 
     private static float shittyNoise(float f) {
@@ -46,5 +54,4 @@ public class SpectralHammerRenderer extends GeoLivingEntityRenderer<SpectralHamm
     public static Vec2 getEnergySwirlOffset(SpectralHammer entity, float partialTicks) {
         return getEnergySwirlOffset(entity, partialTicks, 0);
     }
-
 }

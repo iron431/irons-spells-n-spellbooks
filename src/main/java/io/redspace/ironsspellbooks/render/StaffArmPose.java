@@ -10,7 +10,6 @@ import net.neoforged.neoforge.client.IArmPoseTransformer;
  * Serves as abstraction for dedicated server, which cannot comprehend this magick.
  */
 public class StaffArmPose {
-    //    @OnlyIn(Dist.CLIENT)
 //    public static HumanoidModel.ArmPose STAFF_ARM_POS = HumanoidModel.ArmPose.;HumanoidModel.ArmPose.create("IRONS_SPELLBOOKS_STAFF", false,
 //            (model, entity, arm) ->
 //            (arm == HumanoidArm.RIGHT ? model.rightArm : model.leftArm).xRot = Mth.lerp(.85f, (arm == HumanoidArm.RIGHT ? model.rightArm : model.leftArm).xRot,((-(float) Math.PI / 3.5F) + model.head.xRot / 2f)));

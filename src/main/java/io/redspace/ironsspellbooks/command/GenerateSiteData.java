@@ -1,4 +1,6 @@
 package io.redspace.ironsspellbooks.command;
+import net.minecraft.server.permissions.Permissions;
+import net.minecraft.world.item.equipment.ArmorType;
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
@@ -25,10 +27,10 @@ import net.minecraft.commands.Commands;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.item.ArmorItem;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
@@ -117,7 +119,7 @@ public class GenerateSiteData {
 
     public static void register(CommandDispatcher<CommandSourceStack> pDispatcher) {
         pDispatcher.register(Commands.literal("generateSiteData").requires((p_138819_) -> {
-            return p_138819_.hasPermission(2);
+            return p_138819_.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER);
         }).executes((commandContext) -> {
             return generateSiteData(commandContext.getSource());
         }));
@@ -168,15 +170,15 @@ public class GenerateSiteData {
                             var name = item.getName(item.getDefaultInstance()).getString();
                             if (item.getDescriptionId().contains("patchouli") || item.getDescriptionId().contains("spawn_egg") || item.getDescriptionId().equals("item.irons_spellbooks.scroll")) {
                                 return;
-                            } else if (item instanceof ArmorItem armorItem) {
-                                Class<? extends ArmorItem> armortype = armorItem.getClass();
+                            } else if (item.getDefaultInstance().has(DataComponents.EQUIPPABLE)) {
+                                Class<?> armortype = item.getClass();
                                 boolean hasGroup = ItemRegistry.getIronsItems().stream().filter(holder -> armortype.isAssignableFrom(holder.value().getClass())).toList().size() > 1;
                                 int sort = 0;
                                 String group = "All Armor";
                                 if (hasGroup) {
                                     var words = name.split(" ");
                                     group = Arrays.stream(words).limit(words.length - 1).collect(Collectors.joining(" ")) + " Armor";
-                                    sort = 3 - armorItem.getEquipmentSlot().getIndex();
+                                    sort = 3 - item.getDefaultInstance().get(DataComponents.EQUIPPABLE).slot().getIndex();
                                 }
                                 if (recipe != null) {
                                     appendRecipeSorted(armorBuilder, recipe, getRecipeData(recipe), group, tooltip, sort);
@@ -273,12 +275,12 @@ public class GenerateSiteData {
 
     @NotNull
     private static ArrayList<RecipeIngredientData> getRecipeData(Recipe<?> recipe) {
-        var resultItemResourceLocation = BuiltInRegistries.ITEM.getKey(recipe.getResultItem(level.registryAccess()).getItem());
+        var resultItemIdentifier = BuiltInRegistries.ITEM.getKey(recipe.getResultItem(level.registryAccess()).getItem());
         var recipeData = new ArrayList<RecipeIngredientData>(10);
         recipeData.add(new RecipeIngredientData(
-                resultItemResourceLocation.toString(),
+                resultItemIdentifier.toString(),
                 recipe.getResultItem(level.registryAccess()).getItem().getName(recipe.getResultItem(level.registryAccess()).getItem().getDefaultInstance()).getString(),
-                String.format("/img/items/%s.png", resultItemResourceLocation.getPath()),
+                String.format("/img/items/%s.png", resultItemIdentifier.getPath()),
                 recipe.getResultItem(level.registryAccess()).getItem())
         );
         if (recipe instanceof ShapedRecipe || recipe instanceof ShapelessRecipe) {
@@ -400,7 +402,7 @@ public class GenerateSiteData {
         appendRecipeSorted(sb, recipe, recipeIngredientData, group, tooltip, 0);
     }
 
-    private static void appendSimple(StringBuilder sb, String name, ResourceLocation itemResource, String tooltip) {
+    private static void appendSimple(StringBuilder sb, String name, Identifier itemResource, String tooltip) {
         sb.append(String.format(RECIPE_DATA_TEMPLATE,
                 itemResource.toString(),
                 name,
@@ -412,7 +414,7 @@ public class GenerateSiteData {
         ));
     }
 
-    private static void appendSimpleGrouped(StringBuilder sb, String name, ResourceLocation itemResource, String group, String tooltip) {
+    private static void appendSimpleGrouped(StringBuilder sb, String name, Identifier itemResource, String group, String tooltip) {
         sb.append(String.format(RECIPE_DATA_TEMPLATE,
                 itemResource.toString(),
                 name,
@@ -424,7 +426,7 @@ public class GenerateSiteData {
         ));
     }
 
-    private static void appendSimpleGroupedSorted(StringBuilder sb, String name, ResourceLocation itemResource, String group, String tooltip, int sort) {
+    private static void appendSimpleGroupedSorted(StringBuilder sb, String name, Identifier itemResource, String group, String tooltip, int sort) {
         sb.append(String.format(RECIPE_DATA_TEMPLATE,
                 itemResource.toString(),
                 name,
@@ -444,7 +446,7 @@ public class GenerateSiteData {
                     var path = "";
                     if (itemResource.equals(IronsSpellbooks.id("wisewood_bookshelf"))) {
                         // hardcode fix for wisewood bookshelf recipe
-                        itemResource = ResourceLocation.withDefaultNamespace("bookshelf");
+                        itemResource = Identifier.withDefaultNamespace("bookshelf");
                     }
 
                     if (itemResource.toString().contains("irons_spellbooks")) {

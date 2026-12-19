@@ -60,10 +60,12 @@ public class PounceGrappleGoal extends AnimatedActionGoal<IceSpiderEntity> {
         }
         if (abilityTimer >= DAMAGER_START && abilityTimer <= DAMAGER_END) {
             double meleeRange = mob.getAttributeValue(Attributes.ENTITY_INTERACTION_RANGE) * mob.getScale();
-            if (target.distanceToSqr(mob) <= meleeRange * meleeRange && Utils.hasLineOfSight(mob.level, mob, target, true)) {
-                if (this.mob.doHurtTarget(target)) {
+            if (target.distanceToSqr(mob) <= meleeRange * meleeRange && Utils.hasLineOfSight(mob.level(), mob, target, true)) {
+                if (this.mob.doHurtTarget((net.minecraft.server.level.ServerLevel) this.mob.level(), target)) {
                     if (target.isBlocking() && target instanceof Player player) {
-                        player.disableShield();
+                        net.minecraft.world.item.ItemStack activeShield = player.getUseItem();
+                                player.stopUsingItem();
+                                player.getCooldowns().addCooldown(activeShield, 100);
                     } else {
                         mob.startGrapple(target);
                         mob.playSound(SoundRegistry.ICE_SPIDER_GRAPPLE_LATCH.get());

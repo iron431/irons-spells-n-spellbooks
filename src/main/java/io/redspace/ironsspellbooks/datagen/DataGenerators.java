@@ -6,7 +6,7 @@ import io.redspace.ironsspellbooks.datagen.loot.IronEntityLoot;
 import io.redspace.ironsspellbooks.datagen.loot.IronGenericLoot;
 import io.redspace.ironsspellbooks.datagen.loot.IronGlobalLootModifierProvider;
 import io.redspace.ironsspellbooks.datagen.loot.IronLootTableProviders;
-import io.redspace.ironsspellbooks.datagen.tags.DamageTypeTagGenerator;
+import io.redspace.ironsspellbooks.damage.ISSDamageTypeTags;
 import io.redspace.ironsspellbooks.datagen.tags.IronBiomeTagsProvider;
 import io.redspace.ironsspellbooks.datagen.tags.IronBlockTagsProvider;
 import io.redspace.ironsspellbooks.datagen.tags.IronEntityTypeTagsProvider;
@@ -25,19 +25,19 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.metadata.pack.PackMetadataSection;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.data.AdvancementProvider;
 import net.neoforged.neoforge.common.data.DatapackBuiltinEntriesProvider;
 import net.neoforged.neoforge.common.data.ExistingFileHelper;
 import net.neoforged.neoforge.data.event.GatherDataEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 
-@EventBusSubscriber(modid = IronsSpellbooks.MODID)
+@EventBusSubscriber(modid = IronsSpellbooks.MODID, bus = EventBusSubscriber.Bus.MOD)
 public class DataGenerators {
 
     @SubscribeEvent

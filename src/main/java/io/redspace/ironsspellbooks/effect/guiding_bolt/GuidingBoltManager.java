@@ -22,7 +22,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.common.util.INBTSerializable;
+import io.redspace.ironsspellbooks.api.network.INBTSerializable;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
@@ -41,7 +41,7 @@ public class GuidingBoltManager implements INBTSerializable<CompoundTag> {
     private final int tickDelay = 1;
 
     public void startTracking(LivingEntity entity) {
-        if (!entity.level.isClientSide) {
+        if (!entity.level().isClientSide()) {
             if (!trackedEntities.containsKey(entity.getUUID())) {
                 trackedEntities.put(entity.getUUID(), new HashSet<>());
                 IronsDataStorage.INSTANCE.setDirty();
@@ -50,7 +50,7 @@ public class GuidingBoltManager implements INBTSerializable<CompoundTag> {
     }
 
     public void stopTracking(LivingEntity entity) {
-        if (!entity.level.isClientSide) {
+        if (!entity.level().isClientSide()) {
             trackedEntities.remove(entity.getUUID());
             IronsDataStorage.INSTANCE.setDirty();
             PacketDistributor.sendToPlayersTrackingEntity(entity, new GuidingBoltManagerStopTrackingPacket(entity));
@@ -62,7 +62,7 @@ public class GuidingBoltManager implements INBTSerializable<CompoundTag> {
         var tag = new CompoundTag();
         ListTag uuids = new ListTag();
         for (UUID key : trackedEntities.keySet()) {
-            uuids.add(NbtUtils.createUUID(key));
+            uuids.add(io.redspace.ironsspellbooks.util.NbtCompat.createUUID(key));
         }
         tag.put("TrackedEntities", uuids);
         return tag;
@@ -70,10 +70,10 @@ public class GuidingBoltManager implements INBTSerializable<CompoundTag> {
 
     @Override
     public void deserializeNBT(HolderLookup.Provider pRegistries, CompoundTag compoundTag) {
-        ListTag list = compoundTag.getList("TrackedEntities", 11);
+        ListTag list = compoundTag.getList("TrackedEntities").orElseGet(ListTag::new);
         for (Tag uuidTag : list) {
             try {
-                var uuid = NbtUtils.loadUUID(uuidTag);
+                var uuid = io.redspace.ironsspellbooks.util.NbtCompat.loadUUID(uuidTag);
                 trackedEntities.put(uuid, new HashSet<>());
             } catch (Exception ignored) {
                 continue;
@@ -84,7 +84,7 @@ public class GuidingBoltManager implements INBTSerializable<CompoundTag> {
     @SubscribeEvent
     public static void onProjectileShot(EntityJoinLevelEvent event) {
         if (event.getLevel() instanceof ServerLevel serverLevel) {
-            if (!INSTANCE.trackedEntities.isEmpty() && event.getEntity() instanceof Projectile projectile && !projectile.getType().is(ModTags.GUIDING_BOLT_IMMUNE)) {
+            if (!INSTANCE.trackedEntities.isEmpty() && event.getEntity() instanceof Projectile projectile && !projectile.typeHolder().is(ModTags.GUIDING_BOLT_IMMUNE)) {
                 INSTANCE.dirtyProjectiles.computeIfAbsent(serverLevel.dimension(), (key) -> new ArrayList<>()).add(projectile);
             }
         }

@@ -4,7 +4,7 @@
   "coordinate_scale": 1.0,
   "effects": "irons_spellbooks:pocket_dimension",
   "fixed_time": 0,
-  "has_ceiling": true,
+  "has_ceiling": true, "has_ender_dragon_fight": false,
   "has_raids": false,
   "has_skylight": false,
   "height": 32,

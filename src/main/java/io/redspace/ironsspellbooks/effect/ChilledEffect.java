@@ -1,5 +1,6 @@
 package io.redspace.ironsspellbooks.effect;
 
+import net.minecraft.server.level.ServerLevel;
 import io.redspace.ironsspellbooks.api.util.Utils;
 import io.redspace.ironsspellbooks.entity.spells.ice_tomb.IceTombEntity;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
@@ -18,18 +19,18 @@ public class ChilledEffect extends MagicMobEffect {
     }
 
     @Override
-    public boolean applyEffectTick(LivingEntity pLivingEntity, int pAmplifier) {
+    public boolean applyEffectTick(ServerLevel serverLevel, LivingEntity pLivingEntity, int pAmplifier) {
         if (pLivingEntity.getVehicle() instanceof IceTombEntity) {
             return false;
         }
         if (pLivingEntity.isFullyFrozen()) {
             IceTombEntity iceTombEntity = new IceTombEntity(pLivingEntity.level, null);
-            iceTombEntity.moveTo(pLivingEntity.position());
+            iceTombEntity.setPos(pLivingEntity.position());
             iceTombEntity.setDeltaMovement(pLivingEntity.getDeltaMovement());
             iceTombEntity.setEvil();
             iceTombEntity.setLifetime(20 * 5);
             pLivingEntity.level.addFreshEntity(iceTombEntity);
-            pLivingEntity.startRiding(iceTombEntity, true);
+            pLivingEntity.startRiding(iceTombEntity, true, true);
             pLivingEntity.playSound(SoundRegistry.FROSTBITE_FREEZE.get(), 2, Utils.random.nextInt(9, 11) * .1f);
             return false;
         }

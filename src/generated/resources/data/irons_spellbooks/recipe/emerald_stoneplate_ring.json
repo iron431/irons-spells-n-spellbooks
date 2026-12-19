@@ -1,20 +1,16 @@
 {
-  "type": "minecraft:crafting_shaped",
-  "category": "misc",
-  "key": {
-    "M": {
-      "item": "minecraft:experience_bottle"
-    },
-    "X": {
-      "item": "irons_spellbooks:mithril_scrap"
-    }
-  },
-  "pattern": [
-    "M ",
-    " X"
-  ],
-  "result": {
-    "count": 1,
-    "id": "irons_spellbooks:emerald_stoneplate_ring"
-  }
+    "type":  "minecraft:crafting_shaped",
+    "category":  "misc",
+    "key":  {
+                "M":  "minecraft:experience_bottle",
+                "X":  "irons_spellbooks:mithril_scrap"
+            },
+    "pattern":  [
+                    "M ",
+                    " X"
+                ],
+    "result":  {
+                   "count":  1,
+                   "id":  "irons_spellbooks:emerald_stoneplate_ring"
+               }
 }

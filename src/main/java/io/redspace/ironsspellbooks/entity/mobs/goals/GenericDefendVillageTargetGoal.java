@@ -5,7 +5,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.target.TargetGoal;
 import net.minecraft.world.entity.ai.targeting.TargetingConditions;
-import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 
@@ -31,8 +31,9 @@ public class GenericDefendVillageTargetGoal extends TargetGoal {
      */
     public boolean canUse() {
         AABB aabb = this.protector.getBoundingBox().inflate(10.0D, 8.0D, 10.0D);
-        List<Villager> list = this.protector.level.getNearbyEntities(Villager.class, this.attackTargeting, this.protector, aabb);
-        List<Player> list1 = this.protector.level.getNearbyPlayers(this.attackTargeting, this.protector, aabb);
+        if (!(this.protector.level() instanceof net.minecraft.server.level.ServerLevel serverLevel)) return false;
+        List<Villager> list = serverLevel.getEntitiesOfClass(Villager.class, aabb, villager -> this.attackTargeting.test(serverLevel, this.protector, villager));
+        List<Player> list1 = serverLevel.getEntitiesOfClass(Player.class, aabb, player -> this.attackTargeting.test(serverLevel, this.protector, player));
 
         for (Villager villager : list) {
             for (Player player : list1) {

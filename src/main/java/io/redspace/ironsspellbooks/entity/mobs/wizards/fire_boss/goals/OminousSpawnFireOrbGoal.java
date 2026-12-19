@@ -39,7 +39,7 @@ public class OminousSpawnFireOrbGoal extends Goal {
     @Override
     public void start() {
         super.start();
-        if (mob.level.getEntitiesOfClass(OminousFireOrbEntity.class, AABB.ofSize(mob.position(), 32, 32, 32)).size() >= 1) {
+        if (mob.level().getEntitiesOfClass(OminousFireOrbEntity.class, AABB.ofSize(mob.position(), 32, 32, 32)).size() >= 1) {
             // prevent duplicate orbs (lazily)
             cooldown = mob.getRandom().nextIntBetweenInclusive(7, 13) * 20;
             return;
@@ -53,10 +53,10 @@ public class OminousSpawnFireOrbGoal extends Goal {
         if (target != null) {
             mob.playSound(SoundRegistry.FIRE_BOSS_FIREBALL.get(), 3f, Utils.random.nextIntBetweenInclusive(80, 110) * .01f);
             mob.playSound(SoundRegistry.SOULCALLER_TOLL_SUCCESS.get(), 3f, .75f);
-            MagicManager.spawnParticles(mob.level, new BlastwaveParticleOptions(.3f, .4f, 1f, 24), pos.x, pos.y + 1, pos.z, 0, 0, 0, 0, 0, true);
+            MagicManager.spawnParticles(mob.level(), new BlastwaveParticleOptions(.3f, .4f, 1f, 24), pos.x, pos.y + 1, pos.z, 0, 0, 0, 0, 0, true);
 
             float intensity = Mth.lerp(mob.getHealth() / mob.getMaxHealth(), 1, 0.75f);
-            OminousFireOrbEntity fireOrb = new OminousFireOrbEntity(mob.level);
+            OminousFireOrbEntity fireOrb = new OminousFireOrbEntity(mob.level());
             fireOrb.setFuse(FUSE_TICKS);
             fireOrb.setChargeTime(DELAY_TICKS);
             fireOrb.setDamage(160 * intensity);
@@ -64,7 +64,7 @@ public class OminousSpawnFireOrbGoal extends Goal {
             fireOrb.setRadius(50 * intensity);
             fireOrb.setOwner(mob);
             fireOrb.setPos(pos);
-            mob.level.addFreshEntity(fireOrb);
+            mob.level().addFreshEntity(fireOrb);
         }
     }
 }

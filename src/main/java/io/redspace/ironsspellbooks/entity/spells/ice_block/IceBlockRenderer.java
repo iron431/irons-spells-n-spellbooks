@@ -2,9 +2,9 @@ package io.redspace.ironsspellbooks.entity.spells.ice_block;
 
 
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import software.bernie.geckolib.renderer.GeoEntityRenderer;
+import io.redspace.ironsspellbooks.render.SimpleGeoEntityRenderer;
 
-public class IceBlockRenderer extends GeoEntityRenderer<IceBlockProjectile> {
+public class IceBlockRenderer extends SimpleGeoEntityRenderer<IceBlockProjectile> {
 
     public IceBlockRenderer(EntityRendererProvider.Context context) {
         super(context, new IceBlockModel());

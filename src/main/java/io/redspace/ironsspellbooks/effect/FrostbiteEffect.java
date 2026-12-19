@@ -27,11 +27,11 @@ public class FrostbiteEffect extends MagicMobEffect {
         ) {
             var effect = attacker.getEffect(MobEffectRegistry.FROSTBITTEN_STRIKES);
             if (effect != null && entity.isFullyFrozen()) {
-                FrozenHumanoid iceClone = new FrozenHumanoid(entity.level, entity);
+                FrozenHumanoid iceClone = new FrozenHumanoid(entity.level(), entity);
                 iceClone.setSummoner(attacker);
                 iceClone.setShatterDamage(getDamageForAmplifier(effect.getAmplifier(), attacker));
                 iceClone.setDeathTimer(20 * 5);
-                entity.level.addFreshEntity(iceClone);
+                entity.level().addFreshEntity(iceClone);
                 entity.deathTime = 1000;
                 iceClone.playSound(SoundRegistry.FROSTBITE_FREEZE.get(), 2, Utils.random.nextInt(9, 11) * .1f);
             }

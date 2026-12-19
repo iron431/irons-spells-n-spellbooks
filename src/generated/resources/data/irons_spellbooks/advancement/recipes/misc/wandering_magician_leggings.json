@@ -1,32 +1,32 @@
 {
-  "parent": "minecraft:recipes/root",
-  "criteria": {
-    "has_essence": {
-      "conditions": {
-        "items": [
-          {
-            "items": "irons_spellbooks:arcane_essence"
-          }
-        ]
-      },
-      "trigger": "minecraft:inventory_changed"
-    },
-    "has_the_recipe": {
-      "conditions": {
-        "recipe": "irons_spellbooks:wandering_magician_leggings"
-      },
-      "trigger": "minecraft:recipe_unlocked"
-    }
-  },
-  "requirements": [
-    [
-      "has_the_recipe",
-      "has_essence"
-    ]
-  ],
-  "rewards": {
-    "recipes": [
-      "irons_spellbooks:wandering_magician_leggings"
-    ]
-  }
+    "parent":  "minecraft:recipes/root",
+    "criteria":  {
+                     "has_essence":  {
+                                         "conditions":  {
+                                                            "items":  [
+                                                                          {
+                                                                              "items":  "irons_spellbooks:arcane_essence"
+                                                                          }
+                                                                      ]
+                                                        },
+                                         "trigger":  "minecraft:inventory_changed"
+                                     },
+                     "has_the_recipe":  {
+                                            "conditions":  {
+                                                               "recipes":  "irons_spellbooks:wandering_magician_leggings"
+                                                           },
+                                            "trigger":  "minecraft:recipe_unlocked"
+                                        }
+                 },
+    "requirements":  [
+                         [
+                             "has_the_recipe",
+                             "has_essence"
+                         ]
+                     ],
+    "rewards":  {
+                    "recipes":  [
+                                    "irons_spellbooks:wandering_magician_leggings"
+                                ]
+                }
 }

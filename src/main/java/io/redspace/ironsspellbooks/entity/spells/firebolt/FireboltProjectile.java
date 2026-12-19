@@ -110,7 +110,7 @@ public class FireboltProjectile extends AbstractMagicProjectile {
             double y = baseY + axis1.y * c + axis2.y * s;
             double z = baseZ + axis1.z * c + axis2.z * s;
             Vec3 jitter = Utils.getRandomVec3(0.05f);
-            level.addParticle(ParticleHelper.EMBERS, true, x, y, z, jitter.x, jitter.y, jitter.z);
+            level.addParticle(ParticleHelper.EMBERS, true, false, x, y, z, jitter.x, jitter.y, jitter.z);
         }
     }
 }

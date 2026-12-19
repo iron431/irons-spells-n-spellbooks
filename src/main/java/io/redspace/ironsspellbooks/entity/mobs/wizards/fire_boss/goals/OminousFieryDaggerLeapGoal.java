@@ -54,7 +54,7 @@ public class OminousFieryDaggerLeapGoal extends AnimatedActionGoal<FireBossEntit
         if (this.abilityTimer == JUMP_TIMESTAMP) {
             mob.setDeltaMovement(0, 0.75, 0);
             mob.playSound(SoundRegistry.HELLRAZOR_SWING.get(), 3f, 0.5f);
-            MagicManager.spawnParticles(mob.level, new BlastwaveParticleOptions(1, .6f, 0.3f, 8), mob.getX(), mob.getY() + .1, mob.getZ(), 0, 0, 0, 0, 0, true);
+            MagicManager.spawnParticles(mob.level(), new BlastwaveParticleOptions(1, .6f, 0.3f, 8), mob.getX(), mob.getY() + .1, mob.getZ(), 0, 0, 0, 0, 0, true);
             mob.procSpectralDagger(getActionTimestamp() - JUMP_TIMESTAMP);
 
         }
@@ -70,7 +70,7 @@ public class OminousFieryDaggerLeapGoal extends AnimatedActionGoal<FireBossEntit
         var primaryTarget = mob.getTarget();
         if (primaryTarget != null) {
             var type = primaryTarget.getClass();
-            var targets = mob.level.getEntitiesOfClass(type, mob.getBoundingBox().inflate(32));
+            var targets = mob.level().getEntitiesOfClass(type, mob.getBoundingBox().inflate(32));
             Vec3 start = mob.getEyePosition();
             int radius = Math.max(4, 7 - (targets.size() - 1));
             for (Entity target : targets) {
@@ -80,7 +80,7 @@ public class OminousFieryDaggerLeapGoal extends AnimatedActionGoal<FireBossEntit
                 Vec3 deltaAim = targetPos.subtract(start);
                 Vec3 aim = start.add(deltaAim);
 
-                FieryDaggerEntity dagger = new FieryDaggerEntity(mob.level);
+                FieryDaggerEntity dagger = new FieryDaggerEntity(mob.level());
                 dagger.setOwner(mob);
                 dagger.setPos(start);
                 dagger.delay = 0;
@@ -100,7 +100,7 @@ public class OminousFieryDaggerLeapGoal extends AnimatedActionGoal<FireBossEntit
                 double verticalSpeed = (y1 + 0.5 * g * ticks * ticks) / ticks;
                 Vec3 trajectory = horizontal.normalize().scale(horizontalSpeed).add(0, verticalSpeed, 0);
                 dagger.setDeltaMovement(trajectory);
-                mob.level.addFreshEntity(dagger);
+                mob.level().addFreshEntity(dagger);
             }
         }
     }

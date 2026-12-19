@@ -28,7 +28,7 @@ public class CreateFangSwirlGoal extends Goal {
 
     @Override
     public void start() {
-        Level level = mob.level;
+        Level level = mob.level();
         Entity target = mob.getTarget();
         cooldown = 20 * 10;
         if (target == null) {

@@ -1,5 +1,6 @@
 package io.redspace.ironsspellbooks.command;
 
+import net.minecraft.server.permissions.Permissions;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
@@ -22,7 +23,7 @@ public class GenerateModList {
     public static void register(CommandDispatcher<CommandSourceStack> pDispatcher) {
         if (pDispatcher.getRoot().getChild("modlist") == null) {
             pDispatcher.register(Commands.literal("modlist").requires((p_138819_) -> {
-                return p_138819_.hasPermission(2);
+                return p_138819_.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER);
             }).executes((commandContext) -> {
                 return generateModList(commandContext.getSource());
             }));
@@ -73,7 +74,7 @@ public class GenerateModList {
             writer.close();
 
             Component component = Component.literal(file.getName()).withStyle(ChatFormatting.UNDERLINE).withStyle((style) -> {
-                return style.withClickEvent(new ClickEvent(ClickEvent.Action.OPEN_FILE, file.getAbsolutePath()));
+                return style.withClickEvent(new ClickEvent.OpenFile(file));
             });
 
             source.sendSuccess(() -> Component.translatable("commands.irons_spellbooks.generate_mod_list.success", component), true);

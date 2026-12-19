@@ -1,5 +1,7 @@
 package io.redspace.ironsspellbooks.entity.spells;
 
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import io.redspace.ironsspellbooks.api.util.Utils;
 import io.redspace.ironsspellbooks.util.NBT;
 import net.minecraft.core.BlockPos;
@@ -46,7 +48,7 @@ public class FangSwirlEntity extends AoeEntity {
     public void tick() {
         super.tick();
         // swirling line towards destination during delay
-        if (startPos != null && !level.isClientSide && tickCount < getDelay()) {
+        if (startPos != null && !level.isClientSide() && tickCount < getDelay()) {
             float f = tickCount / (float) getDelay();
             Vec3 forward = position().subtract(startPos).multiply(1, 0, 1).normalize();
             Vec3 right = new Vec3(-forward.z, 0, forward.x);
@@ -67,7 +69,7 @@ public class FangSwirlEntity extends AoeEntity {
 
     @Override
     protected void checkHits() {
-        if (level.isClientSide) {
+        if (level.isClientSide()) {
             return;
         }
         float radius = getRadius();
@@ -98,16 +100,14 @@ public class FangSwirlEntity extends AoeEntity {
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag compound) {
+    protected void readAdditionalSaveData(ValueInput compound) {
         super.readAdditionalSaveData(compound);
-        if (compound.contains("startPos", Tag.TAG_COMPOUND)) {
-            this.startPos = NBT.readVec3(compound.getCompound("startPos"));
-        }
+        compound.read("startPos", net.minecraft.nbt.CompoundTag.CODEC).ifPresent(startPosTag -> this.startPos = NBT.readVec3(startPosTag));
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag compound) {
+    protected void addAdditionalSaveData(ValueOutput compound) {
         super.addAdditionalSaveData(compound);
-        compound.put("startPos", NBT.writeVec3Pos(startPos));
+        compound.store("startPos", net.minecraft.nbt.CompoundTag.CODEC, NBT.writeVec3Pos(startPos));
     }
 }

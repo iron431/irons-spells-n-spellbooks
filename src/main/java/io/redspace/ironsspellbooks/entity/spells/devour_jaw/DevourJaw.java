@@ -39,7 +39,7 @@ public class DevourJaw extends AoeEntity {
         if (target == this.target) {
             if (DamageSources.applyDamage(target, getDamage(), SpellRegistry.DEVOUR_SPELL.get().getDamageSource(this, getOwner())) && getOwner() instanceof LivingEntity livingOwner) {
                 target.setDeltaMovement(target.getDeltaMovement().add(0, .5f, 0));
-                target.hurtMarked = true;
+                target.syncVelocity = true;
                 if (target.isDeadOrDying()) {
                     var oldVigor = livingOwner.getEffect(MobEffectRegistry.VIGOR);
                     var addition = 0;
@@ -64,7 +64,7 @@ public class DevourJaw extends AoeEntity {
         } else if (tickCount == waitTime) {
             this.playSound(SoundRegistry.DEVOUR_BITE.get(), 2, 1);
         } else if (tickCount == warmupTime) {
-            if (level.isClientSide) {
+            if (level.isClientSide()) {
                 float y = this.getYRot();
                 int countPerSide = 25;
                 //These particles were not at all what I intended. But they're cooler. no clue how it works

@@ -2,10 +2,10 @@ package io.redspace.ironsspellbooks.api.spells;
 
 import io.redspace.ironsspellbooks.IronsSpellbooks;
 import io.redspace.ironsspellbooks.api.util.AnimationHolder;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 public class SpellAnimations {
-    public static ResourceLocation ANIMATION_RESOURCE = ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "animation");
+    public static Identifier ANIMATION_RESOURCE = Identifier.fromNamespaceAndPath(IronsSpellbooks.MODID, "animation");
 
     public static final AnimationHolder ANIMATION_INSTANT_CAST = new AnimationHolder(IronsSpellbooks.id("instant_projectile"), true);
     public static final AnimationHolder ANIMATION_CONTINUOUS_CAST = new AnimationHolder(IronsSpellbooks.id("continuous_thrust"), false);

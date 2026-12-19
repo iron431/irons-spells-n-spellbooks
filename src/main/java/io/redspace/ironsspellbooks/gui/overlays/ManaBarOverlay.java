@@ -1,5 +1,6 @@
 package io.redspace.ironsspellbooks.gui.overlays;
 
+import net.minecraft.client.renderer.RenderPipelines;
 import io.redspace.ironsspellbooks.IronsSpellbooks;
 import io.redspace.ironsspellbooks.api.spells.ISpellContainer;
 import io.redspace.ironsspellbooks.config.ClientConfigs;
@@ -8,21 +9,20 @@ import io.redspace.ironsspellbooks.player.ClientMagicData;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Gui;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.LayeredDraw;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.neoforged.neoforge.client.gui.GuiLayer;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
 
 import static io.redspace.ironsspellbooks.api.registry.AttributeRegistry.MAX_MANA;
 
-public class ManaBarOverlay implements LayeredDraw.Layer {
+public class ManaBarOverlay implements GuiLayer {
     public static final ManaBarOverlay instance = new ManaBarOverlay();
 
-    public final static ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "textures/gui/icons.png");
+    public final static Identifier TEXTURE = Identifier.fromNamespaceAndPath(IronsSpellbooks.MODID, "textures/gui/icons.png");
 
-    //public final static ResourceLocation EMPTY = ResourceLocation.fromNamespaceAndPath(irons_spellbooks.MODID,"textures/gui/health_empty.png");
-    //public final static ResourceLocation FULL = ResourceLocation.fromNamespaceAndPath(irons_spellbooks.MODID,"textures/gui/health_full.png");
+    //public final static Identifier EMPTY = Identifier.fromNamespaceAndPath(irons_spellbooks.MODID,"textures/gui/health_empty.png");
+    //public final static Identifier FULL = Identifier.fromNamespaceAndPath(irons_spellbooks.MODID,"textures/gui/health_full.png");
     public enum Anchor {
         Hunger,
         XP,
@@ -47,10 +47,11 @@ public class ManaBarOverlay implements LayeredDraw.Layer {
     static final int CHAR_WIDTH = 6;
     static final int HUNGER_BAR_OFFSET = 50;
     static final int SCREEN_BORDER_MARGIN = 20;
-    static final int TEXT_COLOR = ChatFormatting.AQUA.getColor();
+    static final int TEXT_COLOR = 0xFF55FFFF;
 
-    public void render(GuiGraphics guiHelper, DeltaTracker deltaTracker) {
-        if (Minecraft.getInstance().options.hideGui || Minecraft.getInstance().player.isSpectator()) {
+    public void render(GuiGraphicsExtractor guiHelper, DeltaTracker deltaTracker) {
+        if (ScreenEffectsOverlay.inscriptionTableOpen) return;
+        if (Minecraft.getInstance().player == null || Minecraft.getInstance().player.isSpectator()) {
             return;
         }
         var player = Minecraft.getInstance().player;
@@ -69,7 +70,7 @@ public class ManaBarOverlay implements LayeredDraw.Layer {
         if (anchor == Anchor.XP && player.getJumpRidingScale() > 0) //Hide XP Mana bar when actively jumping on a horse
             return;
         barX = getBarX(anchor, screenWidth) + configOffsetX;
-        barY = getBarY(anchor, screenHeight, Minecraft.getInstance().gui) - configOffsetY;
+        barY = getBarY(anchor, screenHeight) - configOffsetY;
 
         //FIXME: while we do not have to set the texture, we do have to set the shader (mainly for transparency)
         //RenderSystem.setShader(GameRenderer::getPositionTexShader);
@@ -79,8 +80,8 @@ public class ManaBarOverlay implements LayeredDraw.Layer {
         int imageWidth = anchor == Anchor.XP ? XP_IMAGE_WIDTH : DEFAULT_IMAGE_WIDTH;
         int spriteX = anchor == Anchor.XP ? 68 : 0;
         int spriteY = anchor == Anchor.XP ? 40 : 0;
-        guiHelper.blit(TEXTURE, barX, barY, spriteX, spriteY, imageWidth, IMAGE_HEIGHT, 256, 256);
-        guiHelper.blit(TEXTURE, barX, barY, spriteX, spriteY + IMAGE_HEIGHT, (int) (imageWidth * Math.min((mana / (double) maxMana), 1)), IMAGE_HEIGHT);
+        guiHelper.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, barX, barY, spriteX, spriteY, imageWidth, IMAGE_HEIGHT, 256, 256);
+        guiHelper.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, barX, barY, spriteX, spriteY + IMAGE_HEIGHT, (int) (imageWidth * Math.min((mana / (double) maxMana), 1)), IMAGE_HEIGHT, 256, 256);
 
         int textX, textY;
         String manaFraction = (mana) + "/" + maxMana;
@@ -89,7 +90,7 @@ public class ManaBarOverlay implements LayeredDraw.Layer {
         textY = ClientConfigs.MANA_TEXT_Y_OFFSET.get() + barY + (anchor == Anchor.XP ? ICON_ROW_HEIGHT / 3 : ICON_ROW_HEIGHT);
 
         if (ClientConfigs.MANA_BAR_TEXT_VISIBLE.get()) {
-            guiHelper.drawString(Minecraft.getInstance().font, manaFraction, textX, textY, TEXT_COLOR);
+            guiHelper.text(Minecraft.getInstance().font, manaFraction, textX, textY, TEXT_COLOR);
             //gui.getFont().draw(poseStack, manaFraction, textX, textY, TEXT_COLOR);
         }
     }
@@ -113,22 +114,17 @@ public class ManaBarOverlay implements LayeredDraw.Layer {
 
     }
 
-    private static int getBarY(Anchor anchor, int screenHeight, Gui gui) {
+    private static int getBarY(Anchor anchor, int screenHeight) {
         if (anchor == Anchor.XP)
             return screenHeight - 32 + 3 - 7; //Vanilla's Pos - 7
         if (anchor == Anchor.Hunger)
-            return screenHeight - (getAndIncrementRightHeight(gui) - 2) - IMAGE_HEIGHT / 2;
+            return screenHeight - 49 - IMAGE_HEIGHT / 2;
         if (anchor == Anchor.Center)
-            return screenHeight - HOTBAR_HEIGHT - (int) (ICON_ROW_HEIGHT * 2.5f) - IMAGE_HEIGHT / 2 - (Math.max(gui.rightHeight, gui.leftHeight) - 49);
+            return screenHeight - HOTBAR_HEIGHT - (int) (ICON_ROW_HEIGHT * 2.5f) - IMAGE_HEIGHT / 2;
         if (anchor == Anchor.TopLeft || anchor == Anchor.TopRight)
             return SCREEN_BORDER_MARGIN;
         return screenHeight - SCREEN_BORDER_MARGIN - IMAGE_HEIGHT;
 
     }
 
-    private static int getAndIncrementRightHeight(Gui gui) {
-        int x = gui.rightHeight;
-        gui.rightHeight += 10;
-        return x;
-    }
 }

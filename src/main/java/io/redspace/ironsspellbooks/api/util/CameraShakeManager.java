@@ -5,8 +5,6 @@ import io.redspace.ironsspellbooks.network.SyncCameraShakePacket;
 import net.minecraft.client.Minecraft;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
@@ -72,15 +70,14 @@ public class CameraShakeManager {
     private static final float fadeoutMultiplier = 1f / fadeoutDuration;
 
     @SubscribeEvent
-    @OnlyIn(Dist.CLIENT)
     public static void handleCameraShake(ViewportEvent.ComputeCameraAngles event) {
         if (clientCameraShakeData.isEmpty()) {
             return;
         }
 
-        var player = event.getCamera().getEntity();
+        var player = Minecraft.getInstance().getCameraEntity();
         List<CameraShakeData> sortedActiveCameraShakes = clientCameraShakeData.stream()
-                .filter(data -> data.dimension.equals(player.level.dimension()))
+                .filter(data -> data.dimension.equals(player.level().dimension()))
                 .sorted(Comparator.comparingDouble(o -> o.origin.distanceToSqr(player.position())))
                 .toList();
         if (sortedActiveCameraShakes.isEmpty()) {
@@ -105,9 +102,8 @@ public class CameraShakeManager {
     }
 
     @SubscribeEvent
-    @OnlyIn(Dist.CLIENT)
     public static void handleCameraShake(ClientTickEvent.Post event) {
-        if (Minecraft.getInstance().isSingleplayer() && Minecraft.getInstance().isPaused()) {
+        if (Minecraft.getInstance().hasSingleplayerServer() && Minecraft.getInstance().isPaused()) {
             return;
         }
         ArrayList<CameraShakeData> toRemove = new ArrayList<>();

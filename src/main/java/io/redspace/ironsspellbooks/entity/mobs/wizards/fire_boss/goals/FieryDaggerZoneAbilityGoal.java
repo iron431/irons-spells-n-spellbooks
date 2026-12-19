@@ -61,7 +61,7 @@ public class FieryDaggerZoneAbilityGoal extends AnimatedActionGoal<FireBossEntit
                 Vec3 aim = start.add(deltaAim.yRot(Mth.PI / 4 * (i - 1)));
                 int delay = Utils.random.nextIntBetweenInclusive(10, 40);
 
-                FieryDaggerEntity dagger = new FieryDaggerEntity(mob.level);
+                FieryDaggerEntity dagger = new FieryDaggerEntity(mob.level());
                 dagger.setOwner(mob);
                 dagger.setPos(start);
                 dagger.delay = delay;
@@ -81,7 +81,7 @@ public class FieryDaggerZoneAbilityGoal extends AnimatedActionGoal<FireBossEntit
                 double verticalSpeed = (y1 + 0.5 * g * ticks * ticks) / ticks;
                 Vec3 trajectory = horizontal.normalize().scale(horizontalSpeed).add(0, verticalSpeed, 0);
                 dagger.setDeltaMovement(trajectory);
-                mob.level.addFreshEntity(dagger);
+                mob.level().addFreshEntity(dagger);
             }
         }
     }

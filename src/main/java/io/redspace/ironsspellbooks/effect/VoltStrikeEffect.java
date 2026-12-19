@@ -1,5 +1,6 @@
 package io.redspace.ironsspellbooks.effect;
 
+import net.minecraft.server.level.ServerLevel;
 import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
 import io.redspace.ironsspellbooks.api.util.Utils;
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
@@ -25,9 +26,9 @@ public class VoltStrikeEffect extends MagicMobEffect implements ISyncedMobEffect
     }
 
     @Override
-    public boolean applyEffectTick(LivingEntity livingEntity, int amplifier) {
-        var level = livingEntity.level;
-        if (level.isClientSide) {
+    public boolean applyEffectTick(ServerLevel serverLevel, LivingEntity livingEntity, int amplifier) {
+        var level = livingEntity.level();
+        if (level.isClientSide()) {
             return true;
         }
         List<Entity> list = level.getEntities(livingEntity, livingEntity.getBoundingBox().inflate(.25, .5, .25));
@@ -37,7 +38,7 @@ public class VoltStrikeEffect extends MagicMobEffect implements ISyncedMobEffect
             for (Entity entity : list) {
                 if (DamageSources.applyDamage(entity, amplifier, SpellRegistry.VOLT_STRIKE_SPELL.get().getDamageSource(livingEntity))) {
                     //Guarantee that the entity receives i-frames, since we are damaging every tick
-                    entity.invulnerableTime = 20;
+                    entity.setInvulnerableTime(20);
                     hit = true;
                     ignore = entity.getUUID();
                 }
@@ -64,7 +65,6 @@ public class VoltStrikeEffect extends MagicMobEffect implements ISyncedMobEffect
                 }
             }
             livingEntity.setDeltaMovement(livingEntity.getDeltaMovement().normalize().scale(-0.5).add(0, 0.5, 0));
-            livingEntity.hurtMarked = true;
 
             var x = livingEntity.getX();
             var y = livingEntity.getY() + 1;
@@ -81,7 +81,7 @@ public class VoltStrikeEffect extends MagicMobEffect implements ISyncedMobEffect
 
     @Override
     public void clientTick(LivingEntity entity, MobEffectInstance instance) {
-        var level = entity.level;
+        var level = entity.level();
         for (int i = 0; i < 2; i++) {
             Vec3 random = Utils.getRandomVec3(.2);
             level.addParticle(ParticleHelper.ELECTRIC_SPARKS, entity.getRandomX(0.75), entity.getY() + Utils.getRandomScaled(0.75), entity.getRandomZ(0.75), random.x, random.y, random.z);

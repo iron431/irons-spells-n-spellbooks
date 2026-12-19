@@ -1,6 +1,5 @@
 package io.redspace.ironsspellbooks.block;
 
-import com.mojang.serialization.MapCodec;
 import io.redspace.ironsspellbooks.IronsSpellbooks;
 import io.redspace.ironsspellbooks.registries.ItemRegistry;
 import net.minecraft.core.BlockPos;
@@ -20,19 +19,12 @@ import javax.annotation.Nullable;
 import java.util.Optional;
 
 public class CinderousVaultBlock extends VaultBlock {
-    public static final MapCodec<CinderousVaultBlock> CODEC = simpleCodec(CinderousVaultBlock::new);
 
     public CinderousVaultBlock(BlockBehaviour.Properties properties) {
         super(properties);
     }
 
-    @SuppressWarnings("unchecked")
-    @Override
-    public @NotNull MapCodec<VaultBlock> codec() {
-        return (MapCodec<VaultBlock>) (Object) CODEC;
-    }
-
-    @Nullable
+@Nullable
     @Override
     public BlockEntity newBlockEntity(@NotNull BlockPos blockPos, @NotNull BlockState blockState) {
         var entity = new VaultBlockEntity(blockPos, blockState);

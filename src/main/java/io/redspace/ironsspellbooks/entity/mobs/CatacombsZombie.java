@@ -6,7 +6,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -15,14 +15,14 @@ import net.minecraft.world.level.Level;
 public class CatacombsZombie extends Zombie {
     //This is a wrapper class that in reality creates a vanilla zombie, but with some cool stuff thrown on top
     public CatacombsZombie(EntityType<? extends Zombie> pEntityType, Level pLevel) {
-        super(EntityType.ZOMBIE, pLevel);
+        super(net.minecraft.world.entity.EntityTypes.ZOMBIE, pLevel);
         if (this.random.nextFloat() < .2f) {
             switch (this.random.nextIntBetweenInclusive(1, 4)) {
 
                 case 1 -> addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, Integer.MAX_VALUE));
-                case 2 -> addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, Integer.MAX_VALUE, 1));
-                case 3 -> addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, Integer.MAX_VALUE, 1));
-                case 4 -> addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, Integer.MAX_VALUE));
+                case 2 -> addEffect(new MobEffectInstance(MobEffects.SPEED, Integer.MAX_VALUE, 1));
+                case 3 -> addEffect(new MobEffectInstance(MobEffects.RESISTANCE, Integer.MAX_VALUE, 1));
+                case 4 -> addEffect(new MobEffectInstance(MobEffects.STRENGTH, Integer.MAX_VALUE));
             }
 
         }
@@ -56,7 +56,7 @@ public class CatacombsZombie extends Zombie {
         setItemSlot(EquipmentSlot.CHEST, equipment[2]);
         setItemSlot(EquipmentSlot.HEAD, equipment[3]);
         if (random.nextFloat() < .01f)
-            setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.CYAN_BANNER));
+            setItemSlot(EquipmentSlot.HEAD, new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.withDefaultNamespace("cyan_banner"))));
 
         setDropChance(EquipmentSlot.FEET, 0.0F);
         setDropChance(EquipmentSlot.LEGS, 0.0F);

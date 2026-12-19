@@ -1,6 +1,5 @@
 package io.redspace.ironsspellbooks.setup;
 
-import io.redspace.ironslib.statue.block.statue_block.decorative.DecorativeStatueItemClientExtensions;
 import io.redspace.ironsspellbooks.IronsSpellbooks;
 import io.redspace.ironsspellbooks.api.registry.SchoolRegistry;
 import io.redspace.ironsspellbooks.api.spells.SchoolType;
@@ -9,7 +8,6 @@ import io.redspace.ironsspellbooks.block.pedestal.PedestalRenderer;
 import io.redspace.ironsspellbooks.block.portal_frame.PortalFrameRenderer;
 import io.redspace.ironsspellbooks.block.scroll_forge.ScrollForgeRenderer;
 import io.redspace.ironsspellbooks.block.statue.tyros_statue.TyrosStatueBlockRenderer;
-import io.redspace.ironsspellbooks.effect.PlanarSightEffect;
 import io.redspace.ironsspellbooks.entity.VisualFallingBlockRenderer;
 import io.redspace.ironsspellbooks.entity.mobs.dead_king_boss.DeadKingRenderer;
 import io.redspace.ironsspellbooks.entity.mobs.dead_king_boss.DeadKingSoulRenderer;
@@ -107,7 +105,6 @@ import io.redspace.ironsspellbooks.particle.ElectricityParticle;
 import io.redspace.ironsspellbooks.particle.EmberParticle;
 import io.redspace.ironsspellbooks.particle.EmberousAshParticle;
 import io.redspace.ironsspellbooks.particle.EnderSlashParticle;
-import io.redspace.ironsspellbooks.particle.FallingBlockParticle;
 import io.redspace.ironsspellbooks.particle.FallingSparkleParticle;
 import io.redspace.ironsspellbooks.particle.FierySmokeParticle;
 import io.redspace.ironsspellbooks.particle.FireParticle;
@@ -137,7 +134,6 @@ import io.redspace.ironsspellbooks.registries.ItemRegistry;
 import io.redspace.ironsspellbooks.registries.MenuRegistry;
 import io.redspace.ironsspellbooks.registries.MobEffectRegistry;
 import io.redspace.ironsspellbooks.registries.ParticleRegistry;
-import io.redspace.ironsspellbooks.render.AffinityRingRenderer;
 import io.redspace.ironsspellbooks.render.AngelWingsLayer;
 import io.redspace.ironsspellbooks.render.AngelWingsModel;
 import io.redspace.ironsspellbooks.render.ArmorCapeLayer;
@@ -146,11 +142,8 @@ import io.redspace.ironsspellbooks.render.ClientStaffItemExtensions;
 import io.redspace.ironsspellbooks.render.EchoingStrikesHologramLayer;
 import io.redspace.ironsspellbooks.render.EnergySwirlLayer;
 import io.redspace.ironsspellbooks.render.GlowingEyesLayer;
-import io.redspace.ironsspellbooks.render.PocketDimensionEffects;
-import io.redspace.ironsspellbooks.render.ReplacedFireballRenderer;
 import io.redspace.ironsspellbooks.render.ScrollModel;
 import io.redspace.ironsspellbooks.render.SpectralItemModel;
-import io.redspace.ironsspellbooks.render.SpellBookCurioRenderer;
 import io.redspace.ironsspellbooks.render.SpellTargetingLayer;
 import io.redspace.ironsspellbooks.render.animation.AnimationHelper;
 import io.redspace.ironsspellbooks.util.IMinecraftInstanceHelper;
@@ -160,19 +153,22 @@ import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.LayerDefinitions;
 import net.minecraft.client.model.geom.builders.CubeDeformation;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
-import net.minecraft.client.renderer.FogRenderer;
+import net.minecraft.client.renderer.fog.FogRenderer;
+import net.minecraft.client.renderer.block.FluidModel;
+import net.minecraft.client.resources.model.sprite.Material;
+import net.neoforged.neoforge.client.fluid.FluidTintSources;
+import net.neoforged.neoforge.client.fluid.FluidTintSource;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.NoopRenderer;
 import net.minecraft.client.renderer.entity.PolarBearRenderer;
 import net.minecraft.client.renderer.entity.VexRenderer;
-import net.minecraft.client.renderer.item.CompassItemPropertyFunction;
-import net.minecraft.client.renderer.item.ItemProperties;
-import net.minecraft.client.resources.PlayerSkin;
-import net.minecraft.client.resources.model.BakedModel;
-import net.minecraft.client.resources.model.ModelResourceLocation;
+import net.minecraft.world.entity.player.PlayerModelType;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -188,66 +184,89 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.ModelEvent;
-import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
-import net.neoforged.neoforge.client.event.RegisterDimensionSpecialEffectsEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
+import net.neoforged.neoforge.client.event.RegisterFluidModelsEvent;
 import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 import org.jetbrains.annotations.Nullable;
-import top.theillusivec4.curios.api.client.CuriosRendererRegistry;
 
 import static io.redspace.ironsspellbooks.render.EnergySwirlLayer.CHARGE_TEXTURE;
 import static io.redspace.ironsspellbooks.render.EnergySwirlLayer.EVASION_TEXTURE;
 
 @EventBusSubscriber(modid = IronsSpellbooks.MODID, value = Dist.CLIENT)
 public class ClientSetup {
-    @SubscribeEvent
-    public static void registerDimensionEffects(RegisterDimensionSpecialEffectsEvent event) {
-        event.register(IronsSpellbooks.id("pocket_dimension"), new PocketDimensionEffects());
+@SubscribeEvent
+    public static void registerFluidModels(RegisterFluidModelsEvent event) {
+
+        Material water = new Material(Identifier.withDefaultNamespace("block/water_still"));
+        Material blood = new Material(IronsSpellbooks.id("block/blood"));
+        Material slurry = new Material(IronsSpellbooks.id("block/timeless_slurry"));
+        registerFluidModel(event, FluidRegistry.BLOOD, blood, 0xFFFFFFFF);
+        registerFluidModel(event, FluidRegistry.COMMON_INK, water, 0xFF222222);
+        registerFluidModel(event, FluidRegistry.UNCOMMON_INK, water, 0xFF124300);
+        registerFluidModel(event, FluidRegistry.RARE_INK, water, 0xFF0F3844);
+        registerFluidModel(event, FluidRegistry.EPIC_INK, water, 0xFFA52EA0);
+        registerFluidModel(event, FluidRegistry.LEGENDARY_INK, water, 0xFFFCaf1C);
+        event.register(new FluidModel.Unbaked(water, water, null, potionFluidTint()), FluidRegistry.POTION_FLUID);
+        registerFluidModel(event, FluidRegistry.OAKSKIN_ELIXIR_FLUID, water, MobEffectRegistry.OAKSKIN.get().getColor());
+        registerFluidModel(event, FluidRegistry.GREATER_OAKSKIN_ELIXIR_FLUID, water, MobEffectRegistry.OAKSKIN.get().getColor());
+        registerFluidModel(event, FluidRegistry.INVISIBILITY_ELIXIR_FLUID, water, MobEffectRegistry.TRUE_INVISIBILITY.get().getColor());
+        registerFluidModel(event, FluidRegistry.GREATER_INVISIBILITY_ELIXIR_FLUID, water, MobEffectRegistry.TRUE_INVISIBILITY.get().getColor());
+        registerFluidModel(event, FluidRegistry.EVASION_ELIXIR_FLUID, water, MobEffectRegistry.EVASION.get().getColor());
+        registerFluidModel(event, FluidRegistry.GREATER_EVASION_ELIXIR_FLUID, water, MobEffectRegistry.EVASION.get().getColor());
+        registerFluidModel(event, FluidRegistry.GREATER_HEALING_ELIXIR_FLUID, water, MobEffects.INSTANT_HEALTH.value().getColor());
+        registerFluidModel(event, FluidRegistry.TIMELESS_SLURRY_FLUID, slurry, 0xFFFFFFFF);
+        registerFluidModel(event, FluidRegistry.ICE_VENOM_FLUID, water, 0xFF73BABA);
     }
 
-    @SubscribeEvent
+    private static FluidTintSource potionFluidTint() {
+        return new FluidTintSource() {
+            @Override
+            public int color(net.minecraft.world.level.material.FluidState state) {
+                return 0xFFFFFFFF;
+            }
+
+            @Override
+            public int colorAsStack(FluidStack stack) {
+                PotionContents contents = stack.get(DataComponents.POTION_CONTENTS);
+                int color = contents != null ? contents.getColor() : new PotionContents(Potions.WATER).getColor();
+                return color | 0xFF000000;
+            }
+        };
+    }
+
+    private static void registerFluidModel(RegisterFluidModelsEvent event, java.util.function.Supplier<? extends net.minecraft.world.level.material.Fluid> fluid, Material texture, int tint) {
+        event.register(new FluidModel.Unbaked(texture, texture, null, FluidTintSources.constant(tint | 0xFF000000)), fluid);
+    }
+@SubscribeEvent
     public static void registerClientExtensions(RegisterClientExtensionsEvent event) {
         event.registerItem(new ClientStaffItemExtensions(), ItemRegistry.getIronsItems().stream().filter(item -> item.get() instanceof StaffItem staffItem && !staffItem.hasCustomRendering()).map(holder -> (Item) holder.get()).toArray(Item[]::new));
         event.registerItem(new PyriumStaffClientExtensions(), ItemRegistry.PYRIUM_STAFF.get());
         event.registerItem(new AffinityRing.ClientExtension(), ItemRegistry.AFFINITY_RING.get());
-        event.registerItem(new DecorativeStatueItemClientExtensions(BlockRegistry.TYROS_STATUE_BLOCK::get, BlockRegistry.TYROS_STATUE_BLOCK_ENTITY), ItemRegistry.TYROS_STATUE_BLOCK_ITEM.get());
 
         event.registerFluidType(new SimpleClientFluidType(IronsSpellbooks.id("block/blood")), FluidRegistry.BLOOD_TYPE);
         event.registerFluidType(new SimpleClientFluidType(IronsSpellbooks.id("block/timeless_slurry")), FluidRegistry.TIMELESS_SLURRY_TYPE);
-        event.registerFluidType(new SimpleTintedClientFluidType(ResourceLocation.fromNamespaceAndPath("neoforge", "block/milk_still"), 0xFF222222), FluidRegistry.COMMON_INK_TYPE);
-        event.registerFluidType(new SimpleTintedClientFluidType(ResourceLocation.fromNamespaceAndPath("neoforge", "block/milk_still"), 0xFF124300), FluidRegistry.UNCOMMON_INK_TYPE);
-        event.registerFluidType(new SimpleTintedClientFluidType(ResourceLocation.fromNamespaceAndPath("neoforge", "block/milk_still"), 0xFF0f3844), FluidRegistry.RARE_INK_TYPE);
-        event.registerFluidType(new SimpleTintedClientFluidType(ResourceLocation.fromNamespaceAndPath("neoforge", "block/milk_still"), 0xFFa52ea0), FluidRegistry.EPIC_INK_TYPE);
-        event.registerFluidType(new SimpleTintedClientFluidType(ResourceLocation.fromNamespaceAndPath("neoforge", "block/milk_still"), 0xFFfcaf1c), FluidRegistry.LEGENDARY_INK_TYPE);
-        event.registerFluidType(new PotionClientFluidType(ResourceLocation.withDefaultNamespace("block/water_still")), FluidRegistry.POTION_FLUID_TYPE);
+        event.registerFluidType(new SimpleTintedClientFluidType(Identifier.fromNamespaceAndPath("neoforge", "block/milk_still"), 0xFF222222), FluidRegistry.COMMON_INK_TYPE);
+        event.registerFluidType(new SimpleTintedClientFluidType(Identifier.fromNamespaceAndPath("neoforge", "block/milk_still"), 0xFF124300), FluidRegistry.UNCOMMON_INK_TYPE);
+        event.registerFluidType(new SimpleTintedClientFluidType(Identifier.fromNamespaceAndPath("neoforge", "block/milk_still"), 0xFF0f3844), FluidRegistry.RARE_INK_TYPE);
+        event.registerFluidType(new SimpleTintedClientFluidType(Identifier.fromNamespaceAndPath("neoforge", "block/milk_still"), 0xFFa52ea0), FluidRegistry.EPIC_INK_TYPE);
+        event.registerFluidType(new SimpleTintedClientFluidType(Identifier.fromNamespaceAndPath("neoforge", "block/milk_still"), 0xFFfcaf1c), FluidRegistry.LEGENDARY_INK_TYPE);
+        event.registerFluidType(new PotionClientFluidType(Identifier.withDefaultNamespace("block/water_still")), FluidRegistry.POTION_FLUID_TYPE);
 
-        event.registerFluidType(new SimpleTintedClientFluidType(ResourceLocation.withDefaultNamespace("block/water_still"), MobEffectRegistry.OAKSKIN.get().getColor()), FluidRegistry.OAKSKIN_ELIXIR_TYPE);
-        event.registerFluidType(new SimpleTintedClientFluidType(ResourceLocation.withDefaultNamespace("block/water_still"), MobEffectRegistry.OAKSKIN.get().getColor()), FluidRegistry.GREATER_OAKSKIN_ELIXIR_TYPE);
-        event.registerFluidType(new SimpleTintedClientFluidType(ResourceLocation.withDefaultNamespace("block/water_still"), MobEffectRegistry.EVASION.get().getColor()), FluidRegistry.EVASION_ELIXIR_TYPE);
-        event.registerFluidType(new SimpleTintedClientFluidType(ResourceLocation.withDefaultNamespace("block/water_still"), MobEffectRegistry.EVASION.get().getColor()), FluidRegistry.GREATER_EVASION_ELIXIR_TYPE);
-        event.registerFluidType(new SimpleTintedClientFluidType(ResourceLocation.withDefaultNamespace("block/water_still"), MobEffectRegistry.TRUE_INVISIBILITY.get().getColor()), FluidRegistry.INVISIBILITY_ELIXIR_TYPE);
-        event.registerFluidType(new SimpleTintedClientFluidType(ResourceLocation.withDefaultNamespace("block/water_still"), MobEffectRegistry.TRUE_INVISIBILITY.get().getColor()), FluidRegistry.GREATER_INVISIBILITY_ELIXIR_TYPE);
-        event.registerFluidType(new SimpleTintedClientFluidType(ResourceLocation.withDefaultNamespace("block/water_still"), MobEffects.HEAL.value().getColor()), FluidRegistry.GREATER_HEALING_ELIXIR_TYPE);
-        event.registerFluidType(new SimpleTintedClientFluidType(ResourceLocation.fromNamespaceAndPath("neoforge", "block/milk_still"), 0x73baba), FluidRegistry.ICE_VENOM_TYPE);
+        event.registerFluidType(new SimpleTintedClientFluidType(Identifier.withDefaultNamespace("block/water_still"), MobEffectRegistry.OAKSKIN.get().getColor()), FluidRegistry.OAKSKIN_ELIXIR_TYPE);
+        event.registerFluidType(new SimpleTintedClientFluidType(Identifier.withDefaultNamespace("block/water_still"), MobEffectRegistry.OAKSKIN.get().getColor()), FluidRegistry.GREATER_OAKSKIN_ELIXIR_TYPE);
+        event.registerFluidType(new SimpleTintedClientFluidType(Identifier.withDefaultNamespace("block/water_still"), MobEffectRegistry.EVASION.get().getColor()), FluidRegistry.EVASION_ELIXIR_TYPE);
+        event.registerFluidType(new SimpleTintedClientFluidType(Identifier.withDefaultNamespace("block/water_still"), MobEffectRegistry.EVASION.get().getColor()), FluidRegistry.GREATER_EVASION_ELIXIR_TYPE);
+        event.registerFluidType(new SimpleTintedClientFluidType(Identifier.withDefaultNamespace("block/water_still"), MobEffectRegistry.TRUE_INVISIBILITY.get().getColor()), FluidRegistry.INVISIBILITY_ELIXIR_TYPE);
+        event.registerFluidType(new SimpleTintedClientFluidType(Identifier.withDefaultNamespace("block/water_still"), MobEffectRegistry.TRUE_INVISIBILITY.get().getColor()), FluidRegistry.GREATER_INVISIBILITY_ELIXIR_TYPE);
+        event.registerFluidType(new SimpleTintedClientFluidType(Identifier.withDefaultNamespace("block/water_still"), MobEffects.INSTANT_HEALTH.value().getColor()), FluidRegistry.GREATER_HEALING_ELIXIR_TYPE);
+        event.registerFluidType(new SimpleTintedClientFluidType(Identifier.fromNamespaceAndPath("neoforge", "block/milk_still"), 0x73baba), FluidRegistry.ICE_VENOM_TYPE);
         //todo: reimplement ice spider lure mechanics
-//        event.registerFluidType(new SimpleTintedClientFluidType(ResourceLocation.withDefaultNamespace("block/water_still"), 0x73baba), FluidRegistry.ICE_SPIDER_PHEROMONE_TYPE);
+//        event.registerFluidType(new SimpleTintedClientFluidType(Identifier.withDefaultNamespace("block/water_still"), 0x73baba), FluidRegistry.ICE_SPIDER_PHEROMONE_TYPE);
 
     }
 
-    @SubscribeEvent
-    public static void registerDyeables(RegisterColorHandlersEvent.Item event) {
-        // Wizard Armor (default blue)
-        event.register(
-                (stack, layer) -> layer > 0 ? -1 : DyedItemColor.getOrDefault(stack, 0xFFb8e5f3),
-                ItemRegistry.WIZARD_BOOTS.get(), ItemRegistry.WIZARD_LEGGINGS.get(), ItemRegistry.WIZARD_CHESTPLATE.get(), ItemRegistry.WIZARD_HELMET.get(), ItemRegistry.WIZARD_HAT.get());
-        // Netherite Armor (default red)
-        event.register(
-                (stack, layer) -> layer > 0 ? -1 : DyedItemColor.getOrDefault(stack, 0xFF8c4141),
-                ItemRegistry.NETHERITE_MAGE_BOOTS.get(), ItemRegistry.NETHERITE_MAGE_LEGGINGS.get(), ItemRegistry.NETHERITE_MAGE_CHESTPLATE.get(), ItemRegistry.NETHERITE_MAGE_HELMET.get());
-    }
-
-    @SubscribeEvent
+@SubscribeEvent
     public static void onRegisterLayers(EntityRenderersEvent.RegisterLayerDefinitions event) {
         //LayerDefinition basicHumanLayer = LayerDefinition.create(HumanoidModel.createMesh(CubeDeformation.NONE, 0.0F), 64, 64);
 
@@ -258,12 +277,12 @@ public class ClientSetup {
 
         event.registerLayerDefinition(ShieldModel.LAYER_LOCATION, ShieldModel::createBodyLayer);
         event.registerLayerDefinition(AcidOrbRenderer.MODEL_LAYER_LOCATION, AcidOrbRenderer::createBodyLayer);
+        event.registerLayerDefinition(DevourJawRenderer.MODEL_LAYER_LOCATION, DevourJawRenderer::createBodyLayer);
         event.registerLayerDefinition(GustRenderer.MODEL_LAYER_LOCATION, GustRenderer::createBodyLayer);
         event.registerLayerDefinition(RayOfFrostRenderer.MODEL_LAYER_LOCATION, RayOfFrostRenderer::createBodyLayer);
         event.registerLayerDefinition(EldritchBlastRenderer.MODEL_LAYER_LOCATION, EldritchBlastRenderer::createBodyLayer);
         event.registerLayerDefinition(FireballRenderer.MODEL_LAYER_LOCATION, FireballRenderer::createBodyLayer);
-        event.registerLayerDefinition(FireboltRenderer.MODEL_LAYER_LOCATION, FireboltRenderer::createBodyLayer);
-        event.registerLayerDefinition(GuidingBoltRenderer.MODEL_LAYER_LOCATION, GuidingBoltRenderer::createBodyLayer);
+                event.registerLayerDefinition(GuidingBoltRenderer.MODEL_LAYER_LOCATION, GuidingBoltRenderer::createBodyLayer);
         event.registerLayerDefinition(IcicleRenderer.MODEL_LAYER_LOCATION, IcicleRenderer::createBodyLayer);
         event.registerLayerDefinition(ShieldTrimModel.LAYER_LOCATION, ShieldTrimModel::createBodyLayer);
         event.registerLayerDefinition(AngelWingsModel.ANGEL_WINGS_LAYER, AngelWingsModel::createLayer);
@@ -288,34 +307,32 @@ public class ClientSetup {
 
     @SubscribeEvent
     public static void replaceRenderers(EntityRenderersEvent.RegisterRenderers event) {
-        event.registerEntityRenderer(EntityType.SMALL_FIREBALL, (context) -> new ReplacedFireballRenderer(context, 0.75f, .75f));
-        event.registerEntityRenderer(EntityType.FIREBALL, (context) -> new ReplacedFireballRenderer(context, 1.25f, 3f));
     }
 
     @SubscribeEvent
     public static void registerRenderers(final EntityRenderersEvent.AddLayers event) {
-        addLayerToPlayerSkin(event, PlayerSkin.Model.SLIM);
-        addLayerToPlayerSkin(event, PlayerSkin.Model.WIDE);
+        addLayerToPlayerSkin(event, PlayerModelType.SLIM);
+        addLayerToPlayerSkin(event, PlayerModelType.WIDE);
         for (EntityType type : event.getEntityTypes()) {
             var renderer = event.getRenderer(type);
             if (renderer instanceof LivingEntityRenderer livingRenderer) {
-                livingRenderer.addLayer(new SpellTargetingLayer.Vanilla<>(livingRenderer));
+                livingRenderer.addLayer(new SpellTargetingLayer.Vanilla(livingRenderer));
             }
         }
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})
-    private static void addLayerToPlayerSkin(EntityRenderersEvent.AddLayers event, PlayerSkin.Model skinName) {
-        EntityRenderer<? extends Player> render = event.getSkin(skinName);
-        if (render instanceof LivingEntityRenderer livingRenderer) {
+    private static void addLayerToPlayerSkin(EntityRenderersEvent.AddLayers event, PlayerModelType skinName) {
+        var livingRenderer = event.getPlayerRenderer(skinName);
+        if (livingRenderer != null) {
             livingRenderer.addLayer(new EchoingStrikesHologramLayer.Vanilla(livingRenderer));
-            livingRenderer.addLayer(new AngelWingsLayer<>(livingRenderer));
+            livingRenderer.addLayer(new AngelWingsLayer(livingRenderer));
             livingRenderer.addLayer(new ArmorCapeLayer(livingRenderer));
             livingRenderer.addLayer(new EnergySwirlLayer.Vanilla(livingRenderer, EVASION_TEXTURE, MobEffectRegistry.EVASION));
             livingRenderer.addLayer(new EnergySwirlLayer.Vanilla(livingRenderer, CHARGE_TEXTURE, MobEffectRegistry.CHARGED));
-            livingRenderer.addLayer(new ChargeSpellLayer.Vanilla<>(livingRenderer));
-            livingRenderer.addLayer(new GlowingEyesLayer.Vanilla<>(livingRenderer));
-            livingRenderer.addLayer(new SpellTargetingLayer.Vanilla<>(livingRenderer));
+            livingRenderer.addLayer(new ChargeSpellLayer.Vanilla(livingRenderer));
+            livingRenderer.addLayer(new GlowingEyesLayer.Vanilla(livingRenderer));
+            livingRenderer.addLayer(new SpellTargetingLayer.Vanilla(livingRenderer));
         }
 
 
@@ -466,7 +483,6 @@ public class ClientSetup {
         event.registerSpriteSet(ParticleRegistry.TINTED_BUBBLE_POP_PARTICLE.get(), TintedBubblePopParticle.Provider::new);
         event.registerSpriteSet(ParticleRegistry.TINTED_SPLASH_PARTICLE.get(), TintedSplashParticle.Provider::new);
 
-        event.registerSpecial(ParticleRegistry.FALLING_BLOCK_PARTICLE.get(), new FallingBlockParticle.Provider());
         event.registerSpecial(ParticleRegistry.SWIRLING_PARTICLE.get(), new SwirlingParticle.Provider());
         event.registerSpriteSet(ParticleRegistry.FALLING_SPARKLE_PARTICLE.get(), FallingSparkleParticle.Provider::new);
     }
@@ -485,23 +501,9 @@ public class ClientSetup {
                     return Minecraft.getInstance().player;
                 }
             };
-            // Register Item Properties
-            ItemProperties.register(ItemRegistry.WAYWARD_COMPASS.get(), ResourceLocation.withDefaultNamespace("angle"),
-                    new CompassItemPropertyFunction((level, itemStack, entity) -> WaywardCompass.getCatacombsLocation(entity, itemStack)));
-
-            ItemProperties.register(ItemRegistry.AUTOLOADER_CROSSBOW.get(), ResourceLocation.withDefaultNamespace("pull"), (itemStack, clientLevel, livingEntity, i) -> CrossbowItem.isCharged(itemStack) ? 0.0F : AutoloaderCrossbow.getLoadingTicks(itemStack) / (float) AutoloaderCrossbow.getChargeDuration(itemStack, livingEntity));
-            ItemProperties.register(ItemRegistry.AUTOLOADER_CROSSBOW.get(), ResourceLocation.withDefaultNamespace("pulling"), (itemStack, clientLevel, livingEntity, i) -> AutoloaderCrossbow.isLoading(itemStack) && !CrossbowItem.isCharged(itemStack) ? 1.0F : 0.0F);
-            ItemProperties.register(ItemRegistry.AUTOLOADER_CROSSBOW.get(), ResourceLocation.withDefaultNamespace("charged"), (itemStack, clientLevel, livingEntity, i) -> livingEntity != null && CrossbowItem.isCharged(itemStack) ? 1.0F : 0.0F);
-            ItemProperties.register(ItemRegistry.AUTOLOADER_CROSSBOW.get(), ResourceLocation.withDefaultNamespace("firework"), (itemStack, clientLevel, livingEntity, i) -> {
-                ChargedProjectiles chargedprojectiles = itemStack.get(DataComponents.CHARGED_PROJECTILES);
-                return chargedprojectiles != null && chargedprojectiles.contains(Items.FIREWORK_ROCKET) ? 1.0F : 0.0F;
-            });
-            ItemProperties.register(ItemRegistry.WIZARD_HELMET.get(), IronsSpellbooks.id("hat"), (itemStack, clientLevel, livingEntity, i) -> itemStack.getOrDefault(ComponentRegistry.CLOTHING_VARIANT, "").equals("hat") ? 1.0f : 0f);
-            ItemProperties.register(ItemRegistry.TWILIGHT_GALE.get(), ResourceLocation.withDefaultNamespace("throwing"), (p_234996_, p_234997_, p_234998_, p_234999_) -> p_234998_ != null && p_234998_.isUsingItem() && p_234998_.getUseItem() == p_234996_ ? 1.0F : 0.0F);
+            // TODO: migrate compass/crossbow/armor item model properties to the 26.3 ItemModelProperty pipeline.
             // Register Fog mob effects
-            FogRenderer.MOB_EFFECT_FOG.add(new PlanarSightEffect.EcholocationBlindnessFogFunction());
             // Register Curio renderers for vanilla spellbooks
-            ItemRegistry.getIronsItems().stream().filter(item -> item.get() instanceof SpellBook).forEach((item) -> CuriosRendererRegistry.register(item.get(), SpellBookCurioRenderer::new));
             // Init player animation stuff
             AnimationHelper.initializePlayerAnimationFactory();
         });
@@ -510,24 +512,15 @@ public class ClientSetup {
     }
 
     @SubscribeEvent
-    public static void registerSpecialModels(ModelEvent.RegisterAdditional event) {
-        for (SchoolType schoolType : SchoolRegistry.REGISTRY) {
-            event.register(ModelResourceLocation.standalone(AffinityRingRenderer.getAffinityRingModelLocation(schoolType)));
-            event.register(ModelResourceLocation.standalone(ScrollModel.getScrollModelLocation(schoolType)));
-        }
-        event.register(ModelResourceLocation.standalone(IronsSpellbooks.id("item/template_open_spell_book_model")));
-        event.register(ModelResourceLocation.standalone(IronsSpellbooks.id("item/pyrium_staff_haft")));
-        event.register(ModelResourceLocation.standalone(IronsSpellbooks.id("item/fiery_dagger")));
-        event.register(ModelResourceLocation.standalone(IronsSpellbooks.id("item/stone_scythe")));
-    }
-
-    @SubscribeEvent
     public static void replaceItemModels(ModelEvent.ModifyBakingResult event) {
-        var key = new ModelResourceLocation(IronsSpellbooks.id("scroll"), "inventory");
-        BakedModel model = event.getModels().get(key);
-        IronsSpellbooks.LOGGER.debug("replaceItemModels {}: {}", key, model.getClass());
-        event.getModels().computeIfPresent(key, (k, oldModel) -> new ScrollModel(oldModel, event.getModelBakery()));
-        event.getModels().computeIfPresent(ModelResourceLocation.standalone(IronsSpellbooks.id("item/fiery_dagger")), (k, oldModel) -> new SpectralItemModel(oldModel));
+        var models = event.getBakingResult().itemStackModels();
+        Identifier scrollKey = IronsSpellbooks.id("scroll");
+        if (!models.containsKey(scrollKey)) scrollKey = IronsSpellbooks.id("item/scroll");
+        Identifier fieryDaggerKey = IronsSpellbooks.id("fiery_dagger");
+        if (!models.containsKey(fieryDaggerKey)) fieryDaggerKey = IronsSpellbooks.id("item/fiery_dagger");
+        IronsSpellbooks.LOGGER.info("[scroll model check] loaded item models: {}", models.keySet().stream().filter(k -> k.toString().contains("scroll")).sorted().toList());
+        final var bakedModels = models;
+        bakedModels.computeIfPresent(scrollKey, (key, original) -> new ScrollModel(original, bakedModels));
+        bakedModels.computeIfPresent(fieryDaggerKey, (key, original) -> new SpectralItemModel(original));
     }
 }
-

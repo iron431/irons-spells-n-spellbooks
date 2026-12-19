@@ -82,7 +82,8 @@ import io.redspace.ironsspellbooks.entity.spells.void_tentacle.VoidTentacle;
 import io.redspace.ironsspellbooks.entity.spells.wall_of_fire.WallOfFireEntity;
 import io.redspace.ironsspellbooks.entity.spells.wisp.WispEntity;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.level.block.Blocks;
@@ -94,6 +95,10 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 public class EntityRegistry {
     private static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(Registries.ENTITY_TYPE, IronsSpellbooks.MODID);
 
+    private static ResourceKey<EntityType<?>> entityKey(String path) {
+        return ResourceKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(IronsSpellbooks.MODID, path));
+    }
+
     public static void register(IEventBus eventBus) {
         ENTITIES.register(eventBus);
     }
@@ -102,359 +107,359 @@ public class EntityRegistry {
             ENTITIES.register("wisp", () -> EntityType.Builder.<WispEntity>of(WispEntity::new, MobCategory.MISC)
                     .sized(.5f, .5f)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "wisp").toString()));
+                    .build(entityKey("wisp")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<SpectralHammer>> SPECTRAL_HAMMER =
             ENTITIES.register("spectral_hammer", () -> EntityType.Builder.<SpectralHammer>of(SpectralHammer::new, MobCategory.MISC)
                     .sized(1f, 1f)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "spectral_hammer").toString()));
+                    .build(entityKey("spectral_hammer")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<MagicMissileProjectile>> MAGIC_MISSILE_PROJECTILE =
             ENTITIES.register("magic_missile", () -> EntityType.Builder.<MagicMissileProjectile>of(MagicMissileProjectile::new, MobCategory.MISC)
                     .sized(.5f, .5f)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "magic_missile").toString()));
+                    .build(entityKey("magic_missile")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<ThrownItemProjectile>> THROWN_ITEM =
             ENTITIES.register("thrown_item", () -> EntityType.Builder.<ThrownItemProjectile>of(ThrownItemProjectile::new, MobCategory.MISC)
                     .sized(.5f, .5f)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "thrown_item").toString()));
+                    .build(entityKey("thrown_item")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<ConeOfColdProjectile>> CONE_OF_COLD_PROJECTILE =
             ENTITIES.register("cone_of_cold", () -> EntityType.Builder.<ConeOfColdProjectile>of(ConeOfColdProjectile::new, MobCategory.MISC)
                     .sized(1f, 1f)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "cone_of_cold").toString()));
+                    .build(entityKey("cone_of_cold")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<BloodSlashProjectile>> BLOOD_SLASH_PROJECTILE =
             ENTITIES.register("blood_slash", () -> EntityType.Builder.<BloodSlashProjectile>of(BloodSlashProjectile::new, MobCategory.MISC)
                     .sized(2f, .5f)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "blood_slash").toString()));
+                    .build(entityKey("blood_slash")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<ElectrocuteProjectile>> ELECTROCUTE_PROJECTILE =
             ENTITIES.register("electrocute", () -> EntityType.Builder.<ElectrocuteProjectile>of(ElectrocuteProjectile::new, MobCategory.MISC)
                     .sized(1f, 1f)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "electrocute").toString()));
+                    .build(entityKey("electrocute")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<FireboltProjectile>> FIREBOLT_PROJECTILE =
             ENTITIES.register("firebolt", () -> EntityType.Builder.<FireboltProjectile>of(FireboltProjectile::new, MobCategory.MISC)
                     .sized(.5f, .5f)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "firebolt").toString()));
+                    .build(entityKey("firebolt")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<IcicleProjectile>> ICICLE_PROJECTILE =
             ENTITIES.register("icicle", () -> EntityType.Builder.<IcicleProjectile>of(IcicleProjectile::new, MobCategory.MISC)
                     .sized(.5f, .5f)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "icicle").toString()));
+                    .build(entityKey("icicle")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<FireBreathProjectile>> FIRE_BREATH_PROJECTILE =
             ENTITIES.register("fire_breath", () -> EntityType.Builder.<FireBreathProjectile>of(FireBreathProjectile::new, MobCategory.MISC)
                     .sized(1f, 1f)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "fire_breath").toString()));
+                    .build(entityKey("fire_breath")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<DragonBreathProjectile>> DRAGON_BREATH_PROJECTILE =
             ENTITIES.register("dragon_breath", () -> EntityType.Builder.<DragonBreathProjectile>of(DragonBreathProjectile::new, MobCategory.MISC)
                     .sized(1f, 1f)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "dragon_breath").toString()));
+                    .build(entityKey("dragon_breath")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<DebugWizard>> DEBUG_WIZARD =
             ENTITIES.register("debug_wizard", () -> EntityType.Builder.<DebugWizard>of(DebugWizard::new, MobCategory.MONSTER)
                     .sized(.6f, 1.8f)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "simple_wizard").toString()));
+                    .build(entityKey("simple_wizard")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<SummonedHorse>> SPECTRAL_STEED =
             ENTITIES.register("spectral_steed", () -> EntityType.Builder.<SummonedHorse>of(SummonedHorse::new, MobCategory.CREATURE)
                     .sized(1.3964844F, 1.6F)
                     .clientTrackingRange(10)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "spectral_steed").toString()));
+                    .build(entityKey("spectral_steed")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<ShieldEntity>> SHIELD_ENTITY =
             ENTITIES.register("shield", () -> EntityType.Builder.<ShieldEntity>of(ShieldEntity::new, MobCategory.MISC)
                     .sized(1f, 1f)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "shield").toString()));
+                    .build(entityKey("shield")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<WallOfFireEntity>> WALL_OF_FIRE_ENTITY =
             ENTITIES.register("wall_of_fire", () -> EntityType.Builder.<WallOfFireEntity>of(WallOfFireEntity::new, MobCategory.MISC)
                     .sized(10f, 1f)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "wall_of_fire").toString()));
+                    .build(entityKey("wall_of_fire")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<SummonedVex>> SUMMONED_VEX =
             ENTITIES.register("summoned_vex", () -> EntityType.Builder.<SummonedVex>of(SummonedVex::new, MobCategory.CREATURE)
                     .sized(0.4F, 0.8F)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "summoned_vex").toString()));
+                    .build(entityKey("summoned_vex")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<PyromancerEntity>> PYROMANCER =
             ENTITIES.register("pyromancer", () -> EntityType.Builder.of(PyromancerEntity::new, MobCategory.MONSTER)
                     .sized(.6f, 1.8f)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "pyromancer").toString()));
+                    .build(entityKey("pyromancer")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<CryomancerEntity>> CRYOMANCER =
             ENTITIES.register("cryomancer", () -> EntityType.Builder.of(CryomancerEntity::new, MobCategory.MONSTER)
                     .sized(.6f, 1.8f)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "cryomancer").toString()));
+                    .build(entityKey("cryomancer")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<LightningLanceProjectile>> LIGHTNING_LANCE_PROJECTILE =
             ENTITIES.register("lightning_lance", () -> EntityType.Builder.<LightningLanceProjectile>of(LightningLanceProjectile::new, MobCategory.MISC)
                     .sized(1.25f, 1.25f)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "lightning_lance").toString()));
+                    .build(entityKey("lightning_lance")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<NecromancerEntity>> NECROMANCER =
             ENTITIES.register("necromancer", () -> EntityType.Builder.of(NecromancerEntity::new, MobCategory.MONSTER)
                     .sized(.6f, 1.8f)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "necromancer").toString()));
+                    .build(entityKey("necromancer")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<SummonedZombie>> SUMMONED_ZOMBIE =
             ENTITIES.register("summoned_zombie", () -> EntityType.Builder.<SummonedZombie>of(SummonedZombie::new, MobCategory.MISC)
                     .sized(.6f, 1.8f)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "summoned_zombie").toString()));
+                    .build(entityKey("summoned_zombie")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<SummonedSkeleton>> SUMMONED_SKELETON =
             ENTITIES.register("summoned_skeleton", () -> EntityType.Builder.<SummonedSkeleton>of(SummonedSkeleton::new, MobCategory.MISC)
                     .sized(.6f, 1.8f)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "summoned_skeleton").toString()));
+                    .build(entityKey("summoned_skeleton")));
 
 
     public static final DeferredHolder<EntityType<?>, EntityType<WitherSkullProjectile>> WITHER_SKULL_PROJECTILE =
             ENTITIES.register("wither_skull", () -> EntityType.Builder.<WitherSkullProjectile>of(WitherSkullProjectile::new, MobCategory.MISC)
                     .sized(.5f, .5f)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "wither_skull").toString()));
+                    .build(entityKey("wither_skull")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<MagicArrowProjectile>> MAGIC_ARROW_PROJECTILE =
             ENTITIES.register("magic_arrow", () -> EntityType.Builder.<MagicArrowProjectile>of(MagicArrowProjectile::new, MobCategory.MISC)
                     .sized(.8f, .8f)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "magic_arrow").toString()));
+                    .build(entityKey("magic_arrow")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<CreeperHeadProjectile>> CREEPER_HEAD_PROJECTILE =
             ENTITIES.register("creeper_head", () -> EntityType.Builder.<CreeperHeadProjectile>of(CreeperHeadProjectile::new, MobCategory.MISC)
                     .sized(.5f, .5f)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "creeper_head").toString()));
+                    .build(entityKey("creeper_head")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<FrozenHumanoid>> FROZEN_HUMANOID =
             ENTITIES.register("frozen_humanoid", () -> EntityType.Builder.<FrozenHumanoid>of(FrozenHumanoid::new, MobCategory.MISC)
                     .sized(0.6F, 1.8F)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "frozen_humanoid").toString()));
+                    .build(entityKey("frozen_humanoid")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<SmallMagicFireball>> SMALL_FIREBALL_PROJECTILE =
             ENTITIES.register("small_fireball", () -> EntityType.Builder.<SmallMagicFireball>of(SmallMagicFireball::new, MobCategory.MISC)
                     .sized(.5f, .5f)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "small_fireball").toString()));
+                    .build(entityKey("small_fireball")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<MagicFireball>> MAGIC_FIREBALL =
             ENTITIES.register("fireball", () -> EntityType.Builder.<MagicFireball>of(MagicFireball::new, MobCategory.MISC)
                     .sized(1f, 1f)
                     .clientTrackingRange(4)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "fireball").toString()));
+                    .build(entityKey("fireball")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<SummonedPolarBear>> SUMMONED_POLAR_BEAR =
             ENTITIES.register("summoned_polar_bear", () -> EntityType.Builder.<SummonedPolarBear>of(SummonedPolarBear::new, MobCategory.CREATURE)
-                    .immuneTo(Blocks.POWDER_SNOW)
+                    .immuneTo(net.minecraft.tags.BlockTags.SNOW)
                     .sized(1.4F, 1.4F)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "summoned_polar_bear").toString()));
+                    .build(entityKey("summoned_polar_bear")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<DeadKingBoss>> DEAD_KING =
             ENTITIES.register("dead_king", () -> EntityType.Builder.<DeadKingBoss>of(DeadKingBoss::new, MobCategory.MONSTER)
                     .sized(.9f, 3.5f)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "dead_king").toString()));
+                    .build(entityKey("dead_king")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<DeadKingCorpseEntity>> DEAD_KING_CORPSE =
             ENTITIES.register("dead_king_corpse", () -> EntityType.Builder.<DeadKingCorpseEntity>of(DeadKingCorpseEntity::new, MobCategory.MISC)
                     .sized(1.5f, .95f)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "dead_king_corpse").toString()));
+                    .build(entityKey("dead_king_corpse")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<DeadKingSoulEntity>> DEAD_KING_SOUL =
             ENTITIES.register("dead_king_soul", () -> EntityType.Builder.<DeadKingSoulEntity>of(DeadKingSoulEntity::new, MobCategory.MISC)
                     .sized(0.5f, 0.5f)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "dead_king_soul").toString()));
+                    .build(entityKey("dead_king_soul")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<CatacombsZombie>> CATACOMBS_ZOMBIE =
             ENTITIES.register("catacombs_zombie", () -> EntityType.Builder.<CatacombsZombie>of(CatacombsZombie::new, MobCategory.MONSTER)
                     .sized(1.5f, .95f)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "catacombs_zombie").toString()));
+                    .build(entityKey("catacombs_zombie")));
 
 //    public static final DeferredHolder<EntityType<?>, EntityType<CatacombsSkeletonHorse>> CATACOMBS_SKELETON_HORSE =
 //            ENTITIES.register("catacombs_skeleton_horse", () -> EntityType.Builder.<CatacombsSkeletonHorse>of(CatacombsSkeletonHorse::new, MobCategory.MONSTER)
 //                    .sized(1.5f, .95f)
 //                    .clientTrackingRange(64)
-//                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "catacombs_skeleton_horse").toString()));
+//                    .build(entityKey("catacombs_skeleton_horse")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<ArchevokerEntity>> ARCHEVOKER =
             ENTITIES.register("archevoker", () -> EntityType.Builder.of(ArchevokerEntity::new, MobCategory.MONSTER)
                     .sized(.6f, 2f)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "archevoker").toString()));
+                    .build(entityKey("archevoker")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<MagehunterVindicator>> MAGEHUNTER_VINDICATOR =
             ENTITIES.register("magehunter_vindicator", () -> EntityType.Builder.<MagehunterVindicator>of(MagehunterVindicator::new, MobCategory.MONSTER)
                     .sized(1.5f, .95f)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "magehunter_vindicator").toString()));
+                    .build(entityKey("magehunter_vindicator")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<KeeperEntity>> KEEPER =
             ENTITIES.register("citadel_keeper", () -> EntityType.Builder.<KeeperEntity>of(KeeperEntity::new, MobCategory.MONSTER)
                     .sized(.85f, 2.3f)
                     .clientTrackingRange(64)
                     .eyeHeight(2.3f)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "citadel_keeper").toString()));
+                    .build(entityKey("citadel_keeper")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<FireBossEntity>> FIRE_BOSS =
             ENTITIES.register("fire_boss", () -> EntityType.Builder.<FireBossEntity>of(FireBossEntity::new, MobCategory.MONSTER)
                     .sized(.85f, 2.1f)
                     .clientTrackingRange(64)
                     .fireImmune()
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "fire_boss").toString()));
+                    .build(entityKey("fire_boss")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<VoidTentacle>> SCULK_TENTACLE =
             ENTITIES.register("sculk_tentacle", () -> EntityType.Builder.<VoidTentacle>of(VoidTentacle::new, MobCategory.MISC)
                     .sized(2.5f, 5.5f)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "sculk_tentacle").toString()));
+                    .build(entityKey("sculk_tentacle")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<IceBlockProjectile>> ICE_BLOCK_PROJECTILE =
             ENTITIES.register("ice_block_projectile", () -> EntityType.Builder.<IceBlockProjectile>of(IceBlockProjectile::new, MobCategory.MISC)
                     .sized(1.25f, 1)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "ice_block_projectile").toString()));
+                    .build(entityKey("ice_block_projectile")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<PoisonCloud>> POISON_CLOUD =
             ENTITIES.register("poison_cloud", () -> EntityType.Builder.<PoisonCloud>of(PoisonCloud::new, MobCategory.MISC)
                     .sized(4f, 1.2f)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "poison_cloud").toString()));
+                    .build(entityKey("poison_cloud")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<SunbeamEntity>> SUNBEAM =
             ENTITIES.register("sunbeam", () -> EntityType.Builder.<SunbeamEntity>of(SunbeamEntity::new, MobCategory.MISC)
                     .sized(1.5f, 14f)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "sunbeam").toString()));
+                    .build(entityKey("sunbeam")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<DragonBreathPool>> DRAGON_BREATH_POOL =
             ENTITIES.register("dragon_breath_pool", () -> EntityType.Builder.<DragonBreathPool>of(DragonBreathPool::new, MobCategory.MISC)
                     .sized(4f, 1.2f)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "dragon_breath_pool").toString()));
+                    .build(entityKey("dragon_breath_pool")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<PoisonBreathProjectile>> POISON_BREATH_PROJECTILE =
             ENTITIES.register("poison_breath", () -> EntityType.Builder.<PoisonBreathProjectile>of(PoisonBreathProjectile::new, MobCategory.MISC)
                     .sized(1f, 1f)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "poison_breath").toString()));
+                    .build(entityKey("poison_breath")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<PoisonArrow>> POISON_ARROW =
             ENTITIES.register("poison_arrow", () -> EntityType.Builder.<PoisonArrow>of(PoisonArrow::new, MobCategory.MISC)
                     .sized(.5f, .5f)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "poison_arrow").toString()));
+                    .build(entityKey("poison_arrow")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<SmallMagicArrow>> SMALL_MAGIC_ARROW =
             ENTITIES.register("small_magic_arrow", () -> EntityType.Builder.<SmallMagicArrow>of(SmallMagicArrow::new, MobCategory.MISC)
                     .sized(.5f, .5f)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "small_magic_arrow").toString()));
+                    .build(entityKey("small_magic_arrow")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<PoisonSplash>> POISON_SPLASH =
             ENTITIES.register("poison_splash", () -> EntityType.Builder.<PoisonSplash>of(PoisonSplash::new, MobCategory.MISC)
                     .sized(3.5f, 4f)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "poison_splash").toString()));
+                    .build(entityKey("poison_splash")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<AcidOrb>> ACID_ORB =
             ENTITIES.register("acid_orb", () -> EntityType.Builder.<AcidOrb>of(AcidOrb::new, MobCategory.MISC)
                     .sized(0.75F, 0.75F)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "acid_orb").toString()));
+                    .build(entityKey("acid_orb")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<RootEntity>> ROOT =
             ENTITIES.register("root", () -> EntityType.Builder.<RootEntity>of(RootEntity::new, MobCategory.MISC)
                     .sized(1, 1)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "root").toString()));
+                    .build(entityKey("root")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<BlackHole>> BLACK_HOLE =
             ENTITIES.register("black_hole", () -> EntityType.Builder.<BlackHole>of(BlackHole::new, MobCategory.MISC)
                     .sized(11, 11)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "black_hole").toString()));
+                    .build(entityKey("black_hole")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<BloodNeedle>> BLOOD_NEEDLE =
             ENTITIES.register("blood_needle", () -> EntityType.Builder.<BloodNeedle>of(BloodNeedle::new, MobCategory.MISC)
                     .sized(.5f, .5f)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "blood_needle").toString()));
+                    .build(entityKey("blood_needle")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<FireField>> FIRE_FIELD =
             ENTITIES.register("fire_field", () -> EntityType.Builder.<FireField>of(FireField::new, MobCategory.MISC)
                     .sized(4f, 1.2f)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "fire_field").toString()));
+                    .build(entityKey("fire_field")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<FireBomb>> FIRE_BOMB =
             ENTITIES.register("magma_ball", () -> EntityType.Builder.<FireBomb>of(FireBomb::new, MobCategory.MISC)
                     .sized(0.75F, 0.75F)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "magma_ball").toString()));
+                    .build(entityKey("magma_ball")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<Comet>> COMET =
             ENTITIES.register("comet", () -> EntityType.Builder.<Comet>of(Comet::new, MobCategory.MISC)
                     .sized(.5f, .5f)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "comet").toString()));
+                    .build(entityKey("comet")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<TargetedAreaEntity>> TARGET_AREA_ENTITY =
             ENTITIES.register("target_area", () -> EntityType.Builder.<TargetedAreaEntity>of(TargetedAreaEntity::new, MobCategory.MISC)
                     .sized(.5f, .5f)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "target_area").toString()));
+                    .build(entityKey("target_area")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<HealingAoe>> HEALING_AOE =
             ENTITIES.register("healing_aoe", () -> EntityType.Builder.<HealingAoe>of(HealingAoe::new, MobCategory.MISC)
                     .sized(4f, .8f)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "healing_aoe").toString()));
+                    .build(entityKey("healing_aoe")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<EarthquakeAoe>> EARTHQUAKE_AOE =
             ENTITIES.register("earthquake_aoe", () -> EntityType.Builder.<EarthquakeAoe>of(EarthquakeAoe::new, MobCategory.MISC)
                     .sized(4f, .8f)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "earthquake_aoe").toString()));
+                    .build(entityKey("earthquake_aoe")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<BlizzardAoe>> BLIZZARD_AOE =
             ENTITIES.register("blizzard_aoe", () -> EntityType.Builder.<BlizzardAoe>of(BlizzardAoe::new, MobCategory.MISC)
                     .sized(4f, BlizzardAoe.HEIGHT)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "blizzard_aoe").toString()));
+                    .build(entityKey("blizzard_aoe")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<PriestEntity>> PRIEST =
             ENTITIES.register("priest", () -> EntityType.Builder.of(PriestEntity::new, MobCategory.CREATURE)
                     .sized(.6f, 2f)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "priest").toString()));
+                    .build(entityKey("priest")));
 
 
     public static final DeferredHolder<EntityType<?>, EntityType<VisualFallingBlockEntity>> FALLING_BLOCK =
@@ -462,228 +467,228 @@ public class EntityRegistry {
                     .sized(0.98F, 0.98F)
                     .clientTrackingRange(10)
                     .updateInterval(20)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "visual_falling_block").toString()));
+                    .build(entityKey("visual_falling_block")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<GuidingBoltProjectile>> GUIDING_BOLT =
             ENTITIES.register("guiding_bolt", () -> EntityType.Builder.<GuidingBoltProjectile>of(GuidingBoltProjectile::new, MobCategory.MISC)
                     .sized(.5f, .5f)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "guiding_bolt").toString()));
+                    .build(entityKey("guiding_bolt")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<GustCollider>> GUST_COLLIDER =
             ENTITIES.register("gust", () -> EntityType.Builder.<GustCollider>of(GustCollider::new, MobCategory.MISC)
                     .sized(1f, 1f)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "gust").toString()));
+                    .build(entityKey("gust")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<ChainLightning>> CHAIN_LIGHTNING =
             ENTITIES.register("chain_lightning", () -> EntityType.Builder.<ChainLightning>of(ChainLightning::new, MobCategory.MISC)
                     .sized(1f, 1f)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "chain_lightning").toString()));
+                    .build(entityKey("chain_lightning")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<RayOfFrostVisualEntity>> RAY_OF_FROST_VISUAL_ENTITY =
             ENTITIES.register("ray_of_frost", () -> EntityType.Builder.<RayOfFrostVisualEntity>of(RayOfFrostVisualEntity::new, MobCategory.MISC)
                     .sized(1f, 1f)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "ray_of_frost").toString()));
+                    .build(entityKey("ray_of_frost")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<EldritchBlastVisualEntity>> ELDRITCH_BLAST_VISUAL_ENTITY =
             ENTITIES.register("eldritch_blast", () -> EntityType.Builder.<EldritchBlastVisualEntity>of(EldritchBlastVisualEntity::new, MobCategory.MISC)
                     .sized(1f, 1f)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "eldritch_blast").toString()));
+                    .build(entityKey("eldritch_blast")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<DevourJaw>> DEVOUR_JAW =
             ENTITIES.register("devour_jaw", () -> EntityType.Builder.<DevourJaw>of(DevourJaw::new, MobCategory.MISC)
                     .sized(2f, 2f)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "devour_jaw").toString()));
+                    .build(entityKey("devour_jaw")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<FireflySwarmProjectile>> FIREFLY_SWARM =
             ENTITIES.register("firefly_swarm", () -> EntityType.Builder.<FireflySwarmProjectile>of(FireflySwarmProjectile::new, MobCategory.MISC)
                     .sized(.9f, .9f)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "firefly_swarm").toString()));
+                    .build(entityKey("firefly_swarm")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<ArrowVolleyEntity>> ARROW_VOLLEY_ENTITY =
             ENTITIES.register("arrow_volley", () -> EntityType.Builder.<ArrowVolleyEntity>of(ArrowVolleyEntity::new, MobCategory.MISC)
                     .sized(1f, 1f)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "arrow_volley").toString()));
+                    .build(entityKey("arrow_volley")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<PortalEntity>> PORTAL =
             ENTITIES.register("portal", () -> EntityType.Builder.<PortalEntity>of(PortalEntity::new, MobCategory.MISC)
                     .sized(.8f, 2f)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "portal").toString()));
+                    .build(entityKey("portal")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<StompAoe>> STOMP_AOE =
             ENTITIES.register("stomp_aoe", () -> EntityType.Builder.<StompAoe>of(StompAoe::new, MobCategory.MISC)
                     .sized(1f, 1f)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "stomp_aoe").toString()));
+                    .build(entityKey("stomp_aoe")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<LightningStrike>> LIGHTNING_STRIKE =
             ENTITIES.register("lightning_strike", () -> EntityType.Builder.<LightningStrike>of(LightningStrike::new, MobCategory.MISC)
                     .sized(1f, 1f)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "lightning_strike").toString()));
+                    .build(entityKey("lightning_strike")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<ApothecaristEntity>> APOTHECARIST =
             ENTITIES.register("apothecarist", () -> EntityType.Builder.of(ApothecaristEntity::new, MobCategory.MONSTER)
                     .sized(.6f, 1.8f)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "apothecarist").toString()));
+                    .build(entityKey("apothecarist")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<EchoingStrikeEntity>> ECHOING_STRIKE =
             ENTITIES.register("echoing_strike", () -> EntityType.Builder.<EchoingStrikeEntity>of(EchoingStrikeEntity::new, MobCategory.MISC)
                     .sized(1f, 1f)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "echoing_strike").toString()));
+                    .build(entityKey("echoing_strike")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<CultistEntity>> CULTIST =
             ENTITIES.register("cultist", () -> EntityType.Builder.of(CultistEntity::new, MobCategory.MONSTER)
                     .sized(.6f, 1.8f)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "cultist").toString()));
+                    .build(entityKey("cultist")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<BallLightning>> BALL_LIGHTNING =
             ENTITIES.register("ball_lightning", () -> EntityType.Builder.<BallLightning>of(BallLightning::new, MobCategory.MISC)
                     .sized(1.1f, 1.1f)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "ball_lightning").toString()));
+                    .build(entityKey("ball_lightning")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<IceSpikeEntity>> ICE_SPIKE =
             ENTITIES.register("ice_spike", () -> EntityType.Builder.<IceSpikeEntity>of(IceSpikeEntity::new, MobCategory.MISC)
                     .sized(1f, 2f)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "ice_spike").toString()));
+                    .build(entityKey("ice_spike")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<FireArrowProjectile>> FIRE_ARROW_PROJECTILE =
             ENTITIES.register("fire_arrow", () -> EntityType.Builder.<FireArrowProjectile>of(FireArrowProjectile::new, MobCategory.MISC)
                     .sized(.8f, .8f)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "fire_arrow").toString()));
+                    .build(entityKey("fire_arrow")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<FireEruptionAoe>> FIRE_ERUPTION_AOE =
             ENTITIES.register("fire_eruption", () -> EntityType.Builder.<FireEruptionAoe>of(FireEruptionAoe::new, MobCategory.MISC)
                     .sized(4f, .8f)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "fire_eruption").toString()));
+                    .build(entityKey("fire_eruption")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<FieryDaggerEntity>> FIERY_DAGGER_PROJECTILE =
             ENTITIES.register("fiery_dagger", () -> EntityType.Builder.<FieryDaggerEntity>of(FieryDaggerEntity::new, MobCategory.MISC)
                     .sized(.5f, .5f)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "fiery_dagger").toString()));
+                    .build(entityKey("fiery_dagger")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<CursedArmorStandEntity>> CURSED_ARMOR_STAND =
             ENTITIES.register("cursed_armor_stand", () -> EntityType.Builder.of(CursedArmorStandEntity::new, MobCategory.MONSTER)
                     .sized(.6f, 1.8f)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "cursed_armor_stand").toString()));
+                    .build(entityKey("cursed_armor_stand")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<ThunderstepProjectile>> THUNDERSTEP_PROJECTILE =
             ENTITIES.register("thunderstep_orb", () -> EntityType.Builder.<ThunderstepProjectile>of(ThunderstepProjectile::new, MobCategory.MISC)
                     .sized(.5f, .5f)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "thunderstep_orb").toString()));
+                    .build(entityKey("thunderstep_orb")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<SummonedSwordEntity>> SUMMONED_SWORD =
             ENTITIES.register("summoned_sword", () -> EntityType.Builder.<SummonedSwordEntity>of(SummonedSwordEntity::new, MobCategory.MISC)
                     .sized(1f, 1f)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "summoned_sword").toString()));
+                    .build(entityKey("summoned_sword")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<SummonedClaymoreEntity>> SUMMONED_CLAYMORE =
             ENTITIES.register("summoned_claymore", () -> EntityType.Builder.<SummonedClaymoreEntity>of(SummonedClaymoreEntity::new, MobCategory.MISC)
                     .sized(1f, 1f)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "summoned_claymore").toString()));
+                    .build(entityKey("summoned_claymore")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<SummonedRapierEntity>> SUMMONED_RAPIER =
             ENTITIES.register("summoned_rapier", () -> EntityType.Builder.<SummonedRapierEntity>of(SummonedRapierEntity::new, MobCategory.MISC)
                     .sized(1f, 1f)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "summoned_rapier").toString()));
+                    .build(entityKey("summoned_rapier")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<IceSpiderEntity>> ICE_SPIDER =
             ENTITIES.register("ice_spider", () -> EntityType.Builder.<IceSpiderEntity>of(IceSpiderEntity::new, MobCategory.MONSTER)
                     .sized(1.75f, 1.9f)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "ice_spider").toString()));
+                    .build(entityKey("ice_spider")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<IceTombEntity>> ICE_TOMB =
             ENTITIES.register("ice_tomb", () -> EntityType.Builder.<IceTombEntity>of(IceTombEntity::new, MobCategory.MISC)
                     .sized(1, 2.2f)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "ice_tomb").toString()));
+                    .build(entityKey("ice_tomb")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<Snowball>> SNOWBALL =
             ENTITIES.register("snowball", () -> EntityType.Builder.<Snowball>of(Snowball::new, MobCategory.MISC)
                     .sized(0.75F, 0.75F)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "snowball").toString()));
+                    .build(entityKey("snowball")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<FrostField>> FROST_FIELD =
             ENTITIES.register("frost_field", () -> EntityType.Builder.<FrostField>of(FrostField::new, MobCategory.MISC)
                     .sized(4f, 1.2f)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "frost_field").toString()));
+                    .build(entityKey("frost_field")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<ThrownSpear>> THROWN_SPEAR =
             ENTITIES.register("spear", () -> EntityType.Builder.<ThrownSpear>of(ThrownSpear::new, MobCategory.MISC)
                     .sized(0.5f, 0.5f)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "spear").toString()));
+                    .build(entityKey("spear")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<OminousFireOrbEntity>> OMINOUS_FIRE_ORB =
             ENTITIES.register("ominous_fire_orb", () -> EntityType.Builder.<OminousFireOrbEntity>of(OminousFireOrbEntity::new, MobCategory.MISC)
                     .sized(1.2f, 2.6f)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "ominous_fire_orb").toString()));
+                    .build(entityKey("ominous_fire_orb")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<UndeadRiftEntity>> UNDEAD_RIFT =
             ENTITIES.register("undead_rift", () -> EntityType.Builder.<UndeadRiftEntity>of(UndeadRiftEntity::new, MobCategory.MISC)
                     .sized(.8f, 2f)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "undead_rift").toString()));
+                    .build(entityKey("undead_rift")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<FangSwirlEntity>> FANG_SWIRL =
             ENTITIES.register("fang_swirl", () -> EntityType.Builder.<FangSwirlEntity>of(FangSwirlEntity::new, MobCategory.MISC)
                     .sized(4f, .8f)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "fang_swirl").toString()));
+                    .build(entityKey("fang_swirl")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<ArcaneShackleProjectile>> ARCANE_SHACKLE =
             ENTITIES.register("arcane_shackle", () -> EntityType.Builder.<ArcaneShackleProjectile>of(ArcaneShackleProjectile::new, MobCategory.MISC)
                     .sized(0.5f, 0.5f)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "arcane_shackle").toString()));
+                    .build(entityKey("arcane_shackle")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<EnderChain>> ENDER_CHAIN =
             ENTITIES.register("ender_chain", () -> EntityType.Builder.<EnderChain>of(EnderChain::new, MobCategory.MISC)
                     .sized(0.5f, 0.5f)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "ender_chain").toString()));
+                    .build(entityKey("ender_chain")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<EchoingSword>> ECHOING_SWORD =
             ENTITIES.register("echoing_sword", () -> EntityType.Builder.<EchoingSword>of(EchoingSword::new, MobCategory.MISC)
                     .sized(0.5f, 0.5f)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "echoing_sword").toString()));
+                    .build(entityKey("echoing_sword")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<EchoingArrowProjectile>> ECHOING_ARROW =
             ENTITIES.register("echoing_arrow", () -> EntityType.Builder.<EchoingArrowProjectile>of(EchoingArrowProjectile::new, MobCategory.MISC)
                     .sized(0.5f, 0.5f)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "echoing_arrow").toString()));
+                    .build(entityKey("echoing_arrow")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<ScapegoatEntity>> SCAPEGOAT =
             ENTITIES.register("scapegoat", () -> EntityType.Builder.<ScapegoatEntity>of(ScapegoatEntity::new, MobCategory.MISC)
                     .sized(0.9F, 1.3F)
                     .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "scapegoat").toString()));
+                    .build(entityKey("scapegoat")));
 }
 

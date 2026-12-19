@@ -8,7 +8,7 @@
           "name": "irons_spellbooks:tincture_of_forgetfulness"
         }
       ],
-      "functions": [
+      "modifier": [
         {
           "count": {
             "type": "minecraft:uniform",
@@ -16,7 +16,7 @@
             "min": 0.0
           },
           "enchantment": "minecraft:looting",
-          "function": "minecraft:enchanted_count_increase",
+          "type": "minecraft:enchanted_count_increase",
           "limit": 2
         }
       ],

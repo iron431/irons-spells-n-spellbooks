@@ -1,5 +1,7 @@
 package io.redspace.ironsspellbooks.entity.spells.ice_spike;
 
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
 import io.redspace.ironsspellbooks.api.util.Utils;
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
@@ -101,7 +103,7 @@ public class IceSpikeEntity extends AoeEntity {
         this.refreshDimensions();
         int waitTime = getWaitTime();
         if (tickCount == waitTime) {
-            if (!level.isClientSide) {
+            if (!level.isClientSide()) {
                 float f = getSpikeSize();
                 if (!this.isSilent()) {
                     level.playSound(null, this.blockPosition(), SoundRegistry.ICE_SPIKE_EMERGE.get(), SoundSource.NEUTRAL, 1.25f * getSpikeSize(), Mth.randomBetweenInclusive(Utils.random, 6, 12) * .1f);
@@ -115,7 +117,7 @@ public class IceSpikeEntity extends AoeEntity {
             for (Entity entity : level.getEntities(this, damager).stream().filter(target -> canHitEntity(target) && !victims.contains(target)).collect(Collectors.toSet())) {
                 if (DamageSources.applyDamage(entity, damage, SpellRegistry.ICE_SPIKES_SPELL.get().getDamageSource(this, getOwner()))) {
                     entity.setDeltaMovement(entity.getDeltaMovement().add(0, this.getSpikeSize() * 0.3, 0));
-                    entity.hurtMarked = true;
+                    entity.syncVelocity = true;
                     entity.setTicksFrozen(entity.getTicksFrozen() + (int) (40 * getSpikeSize()));
                 }
                 victims.add(entity);
@@ -130,15 +132,15 @@ public class IceSpikeEntity extends AoeEntity {
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag pCompound) {
+    protected void addAdditionalSaveData(ValueOutput pCompound) {
         super.addAdditionalSaveData(pCompound);
         pCompound.putInt("waitTime", this.getWaitTime());
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag pCompound) {
+    protected void readAdditionalSaveData(ValueInput pCompound) {
         super.readAdditionalSaveData(pCompound);
-        this.setWaitTime(pCompound.getInt("waitTime"));
+        this.setWaitTime(pCompound.getIntOr("waitTime", 0));
     }
 
     @Override
@@ -147,7 +149,7 @@ public class IceSpikeEntity extends AoeEntity {
     }
 
     @Override
-    public boolean canBeCollidedWith() {
+    public boolean canBeCollidedWith(Entity entity) {
         return true;
     }
 

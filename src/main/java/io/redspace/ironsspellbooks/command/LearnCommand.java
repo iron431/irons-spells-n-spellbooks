@@ -1,5 +1,6 @@
 package io.redspace.ironsspellbooks.command;
 
+import net.minecraft.server.permissions.Permissions;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import io.redspace.ironsspellbooks.IronsSpellbooks;
@@ -13,7 +14,7 @@ public class LearnCommand {
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         LiteralCommandNode<CommandSourceStack> command = dispatcher.register(Commands.literal("learnSpell")
-                .requires((p) -> p.hasPermission(2))
+                .requires((p) -> p.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER))
                 .then(Commands.literal("forget_all")
                         .executes((context) -> forgetAll(context.getSource())))
                 .then(Commands.literal("learn_all")

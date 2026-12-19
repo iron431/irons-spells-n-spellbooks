@@ -13,7 +13,7 @@ import io.redspace.ironsspellbooks.damage.SpellDamageSource;
 import io.redspace.ironsspellbooks.entity.spells.creeper_head.CreeperHeadProjectile;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Entity;
@@ -25,7 +25,7 @@ import java.util.List;
 import java.util.Optional;
 
 public class LobCreeperSpell extends AbstractSpell {
-    private final ResourceLocation spellId = ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "lob_creeper");
+    private final Identifier spellId = Identifier.fromNamespaceAndPath(IronsSpellbooks.MODID, "lob_creeper");
 
     @Override
     public List<MutableComponent> getUniqueInfo(int spellLevel, LivingEntity caster) {
@@ -60,7 +60,7 @@ public class LobCreeperSpell extends AbstractSpell {
     }
 
     @Override
-    public ResourceLocation getSpellResource() {
+    public Identifier getSpellResource() {
         return spellId;
     }
 
@@ -84,7 +84,7 @@ public class LobCreeperSpell extends AbstractSpell {
         CreeperHeadProjectile head = new CreeperHeadProjectile(level, entity);
         head.setDamage(damage);
         head.setDeltaMovement(forward.scale(speed));
-        head.moveTo(spawn.x, spawn.y - head.getBoundingBox().getYsize() / 2, spawn.z, entity.getYRot() + 180, entity.getXRot());
+        head.setPos(spawn.x, spawn.y - head.getBoundingBox().getYsize() / 2, spawn.z); head.setYRot(entity.getYRot() + 180); head.setXRot(entity.getXRot());
         level.addFreshEntity(head);
 
         super.onCast(level, spellLevel, entity, castSource, playerMagicData);

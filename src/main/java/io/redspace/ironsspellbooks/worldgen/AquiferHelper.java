@@ -3,7 +3,7 @@ package io.redspace.ironsspellbooks.worldgen;
 import io.redspace.ironsspellbooks.IronsSpellbooks;
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -14,7 +14,7 @@ import java.util.Set;
 
 @EventBusSubscriber
 public class AquiferHelper {
-    static final Set<ResourceLocation> structuresToTrack;
+    static final Set<Identifier> structuresToTrack;
     private static final Set<Structure> structuresInterruptingAquifers;
     private static volatile boolean cached = false;
 
@@ -24,16 +24,16 @@ public class AquiferHelper {
         structuresToTrack.add(IronsSpellbooks.id("ice_spider_den"));
     }
 
-    public static void registerTrackedStructure(ResourceLocation resourceLocation) {
+    public static void registerTrackedStructure(Identifier resourceLocation) {
         structuresToTrack.add(resourceLocation);
     }
 
     public static Set<Structure> getOrCacheStructures(StructureManager registryAccess) {
         if (!cached) {
             synchronized (structuresInterruptingAquifers) {
-                var registry = registryAccess.registryAccess().registryOrThrow(Registries.STRUCTURE);
-                for (ResourceLocation r : structuresToTrack) {
-                    var str = registry.get(r);
+                var registry = registryAccess.registryAccess().lookupOrThrow(Registries.STRUCTURE);
+                for (Identifier r : structuresToTrack) {
+                    var str = registry.getOptional(r).orElse(null);
                     if (str != null) {
                         structuresInterruptingAquifers.add(str);
                     }

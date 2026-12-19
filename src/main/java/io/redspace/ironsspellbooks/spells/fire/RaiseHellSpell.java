@@ -16,7 +16,7 @@ import io.redspace.ironsspellbooks.registries.SoundRegistry;
 import io.redspace.ironsspellbooks.util.ParticleHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -31,7 +31,7 @@ import java.util.List;
 import java.util.Optional;
 
 public class RaiseHellSpell extends AbstractSpell {
-    private final ResourceLocation spellId = ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "raise_hell");
+    private final Identifier spellId = Identifier.fromNamespaceAndPath(IronsSpellbooks.MODID, "raise_hell");
 
     @Override
     public List<MutableComponent> getUniqueInfo(int spellLevel, LivingEntity caster) {
@@ -85,7 +85,7 @@ public class RaiseHellSpell extends AbstractSpell {
     }
 
     @Override
-    public ResourceLocation getSpellResource() {
+    public Identifier getSpellResource() {
         return spellId;
     }
 
@@ -116,7 +116,7 @@ public class RaiseHellSpell extends AbstractSpell {
         FireEruptionAoe aoe = new FireEruptionAoe(level, radius);
         aoe.setOwner(entity);
         aoe.setDamage(getDamage(spellLevel, entity));
-        aoe.moveTo(hitLocation);
+        aoe.setPos(hitLocation);
         level.addFreshEntity(aoe);
         CameraShakeManager.addCameraShake(new CameraShakeData(level, 20 + (int) radius, hitLocation, radius * 2 + 5));
         super.onCast(level, spellLevel, entity, castSource, playerMagicData);
@@ -158,7 +158,7 @@ public class RaiseHellSpell extends AbstractSpell {
         for (int i = 0; i < 2; i++) {
             Vec3 pos = vec3.add(Utils.getRandomVec3(entity.getBbHeight() * 2));
             Vec3 motion = vec3.subtract(pos).scale(0.10f);
-            entity.level.addParticle(ParticleHelper.EMBERS, pos.x, pos.y, pos.z, motion.x, motion.y, motion.z);
+            entity.level().addParticle(ParticleHelper.EMBERS, pos.x, pos.y, pos.z, motion.x, motion.y, motion.z);
         }
     }
 
@@ -166,6 +166,6 @@ public class RaiseHellSpell extends AbstractSpell {
     public boolean shouldAIStopCasting(int spellLevel, Mob mob, LivingEntity target) {
         float range = getRadius(spellLevel, mob) * 1.1f;
         // stop casting if we are more than 0.5 blocks off the ground, or target is outside spell radius
-        return Utils.raycastForBlock(mob.level, mob.position(), mob.position().subtract(0, 0.5, 0), ClipContext.Fluid.NONE).getType() == HitResult.Type.MISS || target.distanceToSqr(mob) > range * range;
+        return Utils.raycastForBlock(mob.level(), mob.position(), mob.position().subtract(0, 0.5, 0), ClipContext.Fluid.NONE).getType() == HitResult.Type.MISS || target.distanceToSqr(mob) > range * range;
     }
 }

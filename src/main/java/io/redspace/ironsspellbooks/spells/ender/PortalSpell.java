@@ -22,7 +22,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.protocol.game.ClientboundSetActionBarTextPacket;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
@@ -39,7 +39,7 @@ import java.util.List;
 
 public class PortalSpell extends AbstractSpell {
     public static final int PORTAL_RECAST_COUNT = 2;
-    private final ResourceLocation spellId = ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "portal");
+    private final Identifier spellId = Identifier.fromNamespaceAndPath(IronsSpellbooks.MODID, "portal");
 
     private final DefaultConfig defaultConfig = new DefaultConfig()
             .setMinRarity(SpellRarity.UNCOMMON)
@@ -67,7 +67,7 @@ public class PortalSpell extends AbstractSpell {
     }
 
     @Override
-    public ResourceLocation getSpellResource() {
+    public Identifier getSpellResource() {
         return spellId;
     }
 
@@ -113,7 +113,7 @@ public class PortalSpell extends AbstractSpell {
     @Override
     public void onCast(Level level, int spellLevel, LivingEntity entity, CastSource castSource, MagicData playerMagicData) {
         if (Log.SPELL_DEBUG) {
-            IronsSpellbooks.LOGGER.debug("PortalSpell.onCast isClient:{}, entity:{}, pmd:{}", level.isClientSide, entity, playerMagicData);
+            IronsSpellbooks.LOGGER.debug("PortalSpell.onCast isClient:{}, entity:{}, pmd:{}", level.isClientSide(), entity, playerMagicData);
         }
 
         if (entity instanceof Player player && level instanceof ServerLevel serverLevel) {
@@ -137,7 +137,7 @@ public class PortalSpell extends AbstractSpell {
         if (recastInstance != null) {
             var portalData = (PortalData) recastInstance.getCastData();
             if (portalData.globalPos1 != null & portalData.portalEntityId1 != null) {
-                portalData.globalPos2 = PortalPos.of(player.level.dimension(), portalLocation, portalRotation);
+                portalData.globalPos2 = PortalPos.of(player.level().dimension(), portalLocation, portalRotation);
                 portalData.portalEntityId2 = portalFrame.getUUID();
                 PortalManager.INSTANCE.addPortalData(portalData.portalEntityId1, portalData);
                 PortalManager.INSTANCE.addPortalData(portalData.portalEntityId2, portalData);
@@ -146,7 +146,7 @@ public class PortalSpell extends AbstractSpell {
         } else {
             var portalData = new PortalData();
             portalData.isBlock = true;
-            portalData.globalPos1 = PortalPos.of(player.level.dimension(), portalLocation, portalRotation);
+            portalData.globalPos1 = PortalPos.of(player.level().dimension(), portalLocation, portalRotation);
             portalData.portalEntityId1 = portalFrame.getUUID();
             PortalManager.INSTANCE.addPortalData(portalData.portalEntityId1, portalData);
             portalFrame.setChanged();
@@ -162,7 +162,7 @@ public class PortalSpell extends AbstractSpell {
             var portalData = (PortalData) recastInstance.getCastData();
 
             if (portalData.globalPos1 != null & portalData.portalEntityId1 != null) {
-                portalData.globalPos2 = PortalPos.of(player.level.dimension(), portalLocation, portalRotation);
+                portalData.globalPos2 = PortalPos.of(player.level().dimension(), portalLocation, portalRotation);
                 portalData.setPortalDuration(getPortalDuration(spellLevel, player));
                 PortalEntity secondPortalEntity = setupPortalEntity(serverLevel, portalData, player, portalLocation, portalRotation);
                 secondPortalEntity.setPortalConnected();
@@ -183,7 +183,7 @@ public class PortalSpell extends AbstractSpell {
             var portalData = new PortalData();
             portalData.setPortalDuration(getRecastDuration(spellLevel, player) + 10);
             PortalEntity portalEntity = setupPortalEntity(level, portalData, player, portalLocation, portalRotation);
-            portalData.globalPos1 = PortalPos.of(player.level.dimension(), portalLocation, portalRotation);
+            portalData.globalPos1 = PortalPos.of(player.level().dimension(), portalLocation, portalRotation);
             portalData.portalEntityId1 = portalEntity.getUUID();
             playerMagicData.getPlayerRecasts().addRecast(new RecastInstance(getSpellId(), spellLevel, 2, getRecastDuration(spellLevel, player), castSource, portalData), playerMagicData);
         }
@@ -192,7 +192,7 @@ public class PortalSpell extends AbstractSpell {
     private PortalEntity setupPortalEntity(Level level, PortalData portalData, Player owner, Vec3 spawnPos, float rotation) {
         var portalEntity = new PortalEntity(level, portalData);
         portalEntity.setOwnerUUID(owner.getUUID());
-        portalEntity.moveTo(spawnPos);
+        portalEntity.setPos(spawnPos);
         portalEntity.setYRot(rotation);
         level.addFreshEntity(portalEntity);
         return portalEntity;
@@ -203,7 +203,7 @@ public class PortalSpell extends AbstractSpell {
         if (recastResult != RecastResult.USED_ALL_RECASTS) {
             if (castDataSerializable instanceof PortalData portalData && portalData.portalEntityId1 != null) {
                 if (portalData.globalPos1 != null) {
-                    var server = serverPlayer.getServer();
+                    var server = serverPlayer.level().getServer();
                     if (server != null) {
                         var level = server.getLevel(portalData.globalPos1.dimension());
                         //TODO: IPortalHandler interface?

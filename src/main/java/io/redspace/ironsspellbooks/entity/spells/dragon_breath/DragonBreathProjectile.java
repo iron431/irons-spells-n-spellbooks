@@ -23,7 +23,7 @@ public class DragonBreathProjectile extends AbstractConeProjectile {
     @Override
     public void spawnParticles() {
         var owner = getOwner();
-        if (!level().isClientSide || owner == null) {
+        if (!level().isClientSide() || owner == null) {
             return;
         }
         Vec3 rotation = owner.getLookAngle().normalize();
@@ -43,7 +43,7 @@ public class DragonBreathProjectile extends AbstractConeProjectile {
             double angularness = .3;
             Vec3 randomVec = new Vec3(Math.random() * 2 * angularness - angularness, Math.random() * 2 * angularness - angularness, Math.random() * 2 * angularness - angularness).normalize();
             Vec3 result = (rotation.scale(3).add(randomVec)).normalize().scale(speed);
-            level().addParticle(ParticleTypes.DRAGON_BREATH, x + ox, y + oy, z + oz, result.x, result.y, result.z);
+            level().addParticle(net.minecraft.core.particles.PowerParticleOption.create(ParticleTypes.DRAGON_BREATH, (float) speed), x + ox, y + oy, z + oz, result.x, result.y, result.z);
         }
     }
 
@@ -68,11 +68,11 @@ public class DragonBreathProjectile extends AbstractConeProjectile {
 //        areaeffectcloud.setRadius(2.0F);
 //        areaeffectcloud.setDuration(80);
 //        areaeffectcloud.setRadiusPerTick(-.2f * ((7.0F - areaeffectcloud.getRadius()) / (float) areaeffectcloud.getDuration()));
-//        areaeffectcloud.addEffect(new MobEffectInstance(MobEffects.HARM, 1, (int) (damage / 5)));
+//        areaeffectcloud.addEffect(new MobEffectInstance(MobEffects.INSTANT_DAMAGE, 1, (int) (damage / 5)));
         DragonBreathPool pool = new DragonBreathPool(level());
         pool.setOwner(getOwner());
         pool.setDamage(this.damage);
-        pool.moveTo(pos);
+        pool.setPos(pos);
         this.level().addFreshEntity(pool);
 
     }

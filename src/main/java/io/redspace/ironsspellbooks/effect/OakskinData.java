@@ -1,12 +1,12 @@
 package io.redspace.ironsspellbooks.effect;
 
-import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
 import io.redspace.ironsspellbooks.registries.DataAttachmentRegistry;
 import net.minecraft.world.entity.LivingEntity;
 
 public enum OakskinData {
     INSTANCE;
-    public static final Codec<OakskinData> CODEC = Codec.unit(INSTANCE);
+    public static final MapCodec<OakskinData> CODEC = MapCodec.unit(INSTANCE);
 
 
     public static OakskinData setFromElixir(LivingEntity entity) {

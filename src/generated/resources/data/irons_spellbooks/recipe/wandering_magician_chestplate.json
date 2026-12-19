@@ -1,16 +1,12 @@
 {
-  "type": "minecraft:crafting_shapeless",
-  "category": "misc",
-  "ingredients": [
-    {
-      "item": "minecraft:leather_chestplate"
-    },
-    {
-      "item": "irons_spellbooks:arcane_essence"
-    }
-  ],
-  "result": {
-    "count": 1,
-    "id": "irons_spellbooks:wandering_magician_chestplate"
-  }
+    "type":  "minecraft:crafting_shapeless",
+    "category":  "misc",
+    "ingredients":  [
+                        "minecraft:leather_chestplate",
+                        "irons_spellbooks:arcane_essence"
+                    ],
+    "result":  {
+                   "count":  1,
+                   "id":  "irons_spellbooks:wandering_magician_chestplate"
+               }
 }

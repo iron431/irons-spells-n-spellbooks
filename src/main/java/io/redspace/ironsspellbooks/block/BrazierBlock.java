@@ -16,6 +16,10 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.ScheduledTickAccess;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.InsideBlockEffectApplier;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.RotatedPillarBlock;
@@ -43,7 +47,7 @@ public class BrazierBlock extends Block implements SimpleWaterloggedBlock {
     private final boolean soul;
 
     public BrazierBlock(boolean soul) {
-        super(Properties.ofFullCopy(Blocks.CHAIN).lightLevel((blockState) -> blockState.getValue(LIT) ? 15 : 0));
+        super(io.redspace.ironsspellbooks.util.BlockRegistrationProperties.withId(soul ? "brazier_soul" : "brazier", Properties.ofFullCopy(Blocks.IRON_CHAIN).lightLevel((blockState) -> blockState.getValue(LIT) ? 15 : 0)));
         this.registerDefaultState(this.defaultBlockState().setValue(WATERLOGGED, false).setValue(LIT, true).setValue(HANGING, false));
         this.soul = soul;
     }
@@ -67,7 +71,7 @@ public class BrazierBlock extends Block implements SimpleWaterloggedBlock {
     }
 
     @Override
-    protected void entityInside(BlockState pState, Level pLevel, BlockPos blockpos, Entity entity) {
+    protected void entityInside(BlockState pState, Level pLevel, BlockPos blockpos, Entity entity, InsideBlockEffectApplier effectApplier, boolean canApplyEffects) {
         if (pState.getValue(LIT) && entity instanceof LivingEntity) {
             float margin = 0.0625f; // one pixel
             var bb = entity.getBoundingBox();
@@ -77,21 +81,21 @@ public class BrazierBlock extends Block implements SimpleWaterloggedBlock {
                     bb.minX < blockpos.getX() + 1 - margin &&
                     bb.minZ < blockpos.getZ() + 1 - margin
             ) {
-                entity.hurt(pLevel.damageSources().campfire(), 1);
+                if (pLevel instanceof ServerLevel serverLevel) entity.hurtServer(serverLevel, pLevel.damageSources().campfire(), 1);
             }
         }
 
-        super.entityInside(pState, pLevel, blockpos, entity);
+        super.entityInside(pState, pLevel, blockpos, entity, effectApplier, canApplyEffects);
     }
 
     @Override
-    protected BlockState updateShape(BlockState pState, Direction pDirection, BlockState pNeighborState, LevelAccessor pLevel, BlockPos pPos, BlockPos pNeighborPos) {
-        var newState = super.updateShape(pState, pDirection, pNeighborState, pLevel, pPos, pNeighborPos);
+    protected BlockState updateShape(BlockState pState, LevelReader pLevel, ScheduledTickAccess tickAccess, BlockPos pPos, Direction pDirection, BlockPos pNeighborPos, BlockState pNeighborState, RandomSource random) {
+        var newState = super.updateShape(pState, pLevel, tickAccess, pPos, pDirection, pNeighborPos, pNeighborState, random);
         if (pState.getValue(WATERLOGGED)) {
-            pLevel.scheduleTick(pPos, Fluids.WATER, Fluids.WATER.getTickDelay(pLevel));
+            tickAccess.scheduleTick(pPos, Fluids.WATER, Fluids.WATER.getTickDelay(pLevel));
         }
         if (pDirection == Direction.UP) {
-            boolean chain = pNeighborState.is(Blocks.CHAIN) && pNeighborState.getValue(RotatedPillarBlock.AXIS).isVertical();
+            boolean chain = pNeighborState.is(Blocks.IRON_CHAIN) && pNeighborState.getValue(RotatedPillarBlock.AXIS).isVertical();
             if (chain != pState.getValue(HANGING)) {
                 newState = newState.setValue(HANGING, chain);
             }
@@ -138,7 +142,7 @@ public class BrazierBlock extends Block implements SimpleWaterloggedBlock {
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext pContext) {
         boolean water = pContext.getLevel().getFluidState(pContext.getClickedPos()).getType() == Fluids.WATER;
-        boolean hanging = pContext.getLevel().getBlockState(pContext.getClickedPos().above()).is(Blocks.CHAIN);
+        boolean hanging = pContext.getLevel().getBlockState(pContext.getClickedPos().above()).is(Blocks.IRON_CHAIN);
         return this.defaultBlockState().setValue(WATERLOGGED, water).setValue(LIT, !water).setValue(HANGING, hanging);
     }
 
@@ -170,6 +174,6 @@ public class BrazierBlock extends Block implements SimpleWaterloggedBlock {
 
     @Override
     public @Nullable PathType getAdjacentBlockPathType(@NotNull BlockState state, @NotNull BlockGetter level, @NotNull BlockPos pos, @Nullable Mob mob, @NotNull PathType originalType) {
-        return PathType.DANGER_FIRE;
+        return PathType.FIRE;
     }
 }

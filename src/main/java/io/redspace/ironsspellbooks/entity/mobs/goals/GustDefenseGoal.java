@@ -43,20 +43,20 @@ public class GustDefenseGoal extends Goal {
             return false;
         //IronsSpellbooks.LOGGER.debug("shouldAreaAttack: in range");
 
-        if (livingEntity.getType() == EntityType.VINDICATOR) {
+        if (livingEntity.getType() == net.minecraft.world.entity.EntityTypes.VINDICATOR) {
             //IronsSpellbooks.LOGGER.debug("VINDICATOR!");
             start();
             return false;
         }
 
         //anti-rush
-        if (this.mob.getHealth() / this.mob.getMaxHealth() < .25f && mob.level.getEntities(mob, mob.getBoundingBox().inflate(3f), (entity -> entity instanceof Enemy)).size() > 1) {
+        if (this.mob.getHealth() / this.mob.getMaxHealth() < .25f && mob.level().getEntities(mob, mob.getBoundingBox().inflate(3f), (entity -> entity instanceof Enemy)).size() > 1) {
             start();
             return false;
         }
 
         //swarm control
-        int mobCount = livingEntity.level.getEntities(livingEntity, livingEntity.getBoundingBox().inflate(6f), (entity -> entity instanceof Enemy)).size();
+        int mobCount = livingEntity.level().getEntities(livingEntity, livingEntity.getBoundingBox().inflate(6f), (entity -> entity instanceof Enemy)).size();
         if (mobCount >= 2)
             start();
         return false;

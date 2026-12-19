@@ -7,6 +7,7 @@ import io.redspace.ironsspellbooks.api.spells.ISpellContainer;
 import io.redspace.ironsspellbooks.item.InkItem;
 import io.redspace.ironsspellbooks.registries.ComponentRegistry;
 import io.redspace.ironsspellbooks.registries.ItemRegistry;
+import io.redspace.ironsspellbooks.registries.UpgradeOrbTypeRegistry;
 import io.redspace.ironsspellbooks.util.UpgradeUtils;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -17,6 +18,7 @@ import org.jetbrains.annotations.NotNull;
 import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.IntStream;
 
 public class ArcaneAnvilJeiRecipe {
@@ -86,9 +88,22 @@ public class ArcaneAnvilJeiRecipe {
                 tuple.a.add(new ItemStack(leftItem));
                 var upgradeStack = new ItemStack(rightItem);
                 var result = new ItemStack(leftItem);
-                UpgradeData.set(result, UpgradeData.NONE.addUpgrade(result, Minecraft.getInstance().level.registryAccess().holderOrThrow(
-                        upgradeStack.get(ComponentRegistry.UPGRADE_ORB_TYPE)
-                ), UpgradeUtils.getRelevantEquipmentSlot(result)));
+                var client = Minecraft.getInstance();
+                var integratedServer = client.getSingleplayerServer();
+                var upgradeTypeKey = upgradeStack.get(ComponentRegistry.UPGRADE_ORB_TYPE);
+                var upgradeRegistry = client.level.registryAccess()
+                        .lookup(UpgradeOrbTypeRegistry.UPGRADE_ORB_REGISTRY_KEY);
+                var upgradeType = upgradeRegistry
+                        .flatMap(registry -> registry.get(upgradeTypeKey))
+                        .or(() -> integratedServer == null
+                                ? Optional.empty()
+                                : integratedServer.reloadableRegistries().lookup()
+                                        .lookup(UpgradeOrbTypeRegistry.UPGRADE_ORB_REGISTRY_KEY)
+                                        .flatMap(registry -> registry.get(upgradeTypeKey)))
+                        .orElseThrow(() -> new IllegalStateException(
+                                "Missing upgrade orb type in synced datapack registry: " + upgradeTypeKey.identifier()));
+                UpgradeData.set(result, UpgradeData.NONE.addUpgrade(result, upgradeType,
+                        UpgradeUtils.getRelevantEquipmentSlot(result)));
                 tuple.b.add(upgradeStack);
                 tuple.c.add(result);
                 yield tuple;

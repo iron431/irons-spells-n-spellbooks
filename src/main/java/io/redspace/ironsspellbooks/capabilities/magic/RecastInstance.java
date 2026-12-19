@@ -7,7 +7,7 @@ import io.redspace.ironsspellbooks.api.spells.ICastDataSerializable;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
-import net.neoforged.neoforge.common.util.INBTSerializable;
+import io.redspace.ironsspellbooks.api.network.INBTSerializable;
 import org.jetbrains.annotations.Nullable;
 
 
@@ -122,13 +122,13 @@ public class RecastInstance implements ISerializable, INBTSerializable<CompoundT
 
     @Override
     public void deserializeNBT(HolderLookup.Provider provider, CompoundTag compoundTag) {
-        spellId = compoundTag.getString("spellId");
-        spellLevel = compoundTag.getInt("spellLevel");
-        remainingRecasts = compoundTag.getInt("remainingRecasts");
-        totalRecasts = compoundTag.getInt("totalRecasts");
-        ticksToLive = compoundTag.getInt("ticksToLive");
-        remainingTicks = compoundTag.getInt("ticksRemaining");
-        castSource = CastSource.valueOf(compoundTag.getString("castSource"));
+        spellId = compoundTag.getStringOr("spellId", "");
+        spellLevel = compoundTag.getIntOr("spellLevel", 0);
+        remainingRecasts = compoundTag.getIntOr("remainingRecasts", 0);
+        totalRecasts = compoundTag.getIntOr("totalRecasts", 0);
+        ticksToLive = compoundTag.getIntOr("ticksToLive", 0);
+        remainingTicks = compoundTag.getIntOr("ticksRemaining", 0);
+        castSource = CastSource.valueOf(compoundTag.getStringOr("castSource", ""));
 
         if (compoundTag.contains("cd")) {
             castData = SpellRegistry.getSpell(spellId).getEmptyCastData();

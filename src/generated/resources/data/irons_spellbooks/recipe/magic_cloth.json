@@ -1,21 +1,17 @@
 {
-  "type": "minecraft:crafting_shaped",
-  "category": "misc",
-  "key": {
-    "D": {
-      "item": "irons_spellbooks:arcane_essence"
-    },
-    "W": {
-      "tag": "minecraft:wool"
-    }
-  },
-  "pattern": [
-    "DDD",
-    "DWD",
-    "DDD"
-  ],
-  "result": {
-    "count": 1,
-    "id": "irons_spellbooks:magic_cloth"
-  }
+    "type":  "minecraft:crafting_shaped",
+    "category":  "misc",
+    "key":  {
+                "D":  "irons_spellbooks:arcane_essence",
+                "W":  "#minecraft:wool"
+            },
+    "pattern":  [
+                    "DDD",
+                    "DWD",
+                    "DDD"
+                ],
+    "result":  {
+                   "count":  1,
+                   "id":  "irons_spellbooks:magic_cloth"
+               }
 }

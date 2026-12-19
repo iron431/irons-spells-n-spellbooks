@@ -2,73 +2,30 @@ package io.redspace.ironsspellbooks.capabilities.magic;
 
 import io.redspace.ironsspellbooks.api.magic.MagicData;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.neoforged.neoforge.attachment.IAttachmentHolder;
 import net.neoforged.neoforge.attachment.IAttachmentSerializer;
-import org.jetbrains.annotations.Nullable;
 
-public class PlayerMagicProvider implements IAttachmentSerializer<CompoundTag, MagicData> {
+public class PlayerMagicProvider implements IAttachmentSerializer<MagicData> {
     @Override
-    public MagicData read(IAttachmentHolder holder, CompoundTag tag, HolderLookup.Provider provider) {
-        //Entities implement IIAttachmentHolder
-        var magicData = holder instanceof ServerPlayer serverPlayer ? new MagicData(serverPlayer) : new MagicData(true);
-        magicData.loadNBTData(tag, provider);
+    public MagicData read(IAttachmentHolder holder, ValueInput input) {
+        MagicData magicData = holder instanceof ServerPlayer player ? new MagicData(player) : new MagicData(true);
+        HolderLookup.Provider registries = holder instanceof Entity entity ? entity.level().registryAccess() : RegistryAccess.EMPTY;
+        magicData.setRegistryAccess(registries);
+        input.read("magic_data", CompoundTag.CODEC).ifPresent(tag -> magicData.loadNBTData(tag, registries));
         return magicData;
     }
 
     @Override
-    public @Nullable CompoundTag write(MagicData attachment, HolderLookup.Provider provider) {
-        var tag = new CompoundTag();
-        attachment.saveNBTData(tag, provider);
-        return tag;
+    public boolean write(MagicData attachment, ValueOutput output) {
+        CompoundTag tag = new CompoundTag();
+        attachment.saveNBTData(tag, attachment.getRegistryAccess());
+        output.store("magic_data", CompoundTag.CODEC, tag);
+        return true;
     }
 }
-//public class PlayerMagicProvider implements ICapabilityProvider, INBTSerializable<CompoundTag> {
-//
-//    public static Capability<MagicData> PLAYER_MAGIC = CapabilityManager.get(new CapabilityToken<>() {
-//    });
-//
-//    private MagicData playerMagicData = null;
-//    private final LazyOptional<MagicData> opt = LazyOptional.of(this::createPlayerMagicData);
-//    private ServerPlayer serverPlayer;
-//
-//    public PlayerMagicProvider(ServerPlayer serverPlayer) {
-//        this.serverPlayer = serverPlayer;
-//    }
-//
-//    @Nonnull
-//    private MagicData createPlayerMagicData() {
-//        if (playerMagicData == null) {
-//            playerMagicData = new MagicData(serverPlayer);
-//        }
-//        return playerMagicData;
-//    }
-//
-//    @Nonnull
-//    @Override
-//    public <T> LazyOptional<T> getCapability(@Nonnull Capability<T> cap) {
-//        if (cap == PLAYER_MAGIC) {
-//            return opt.cast();
-//        }
-//        return LazyOptional.empty();
-//    }
-//
-//    @Nonnull
-//    @Override
-//    public <T> LazyOptional<T> getCapability(@Nonnull Capability<T> cap, @Nullable Direction side) {
-//        return getCapability(cap);
-//    }
-//
-//    @Override
-//    public CompoundTag serializeNBT() {
-//        CompoundTag nbt = new CompoundTag();
-//        createPlayerMagicData().saveNBTData(nbt);
-//        return nbt;
-//    }
-//
-//    @Override
-//    public void deserializeNBT(CompoundTag nbt) {
-//        createPlayerMagicData().loadNBTData(nbt);
-//    }
-//}

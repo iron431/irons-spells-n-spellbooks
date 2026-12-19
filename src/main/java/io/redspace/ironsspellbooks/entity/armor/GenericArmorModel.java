@@ -3,31 +3,34 @@ package io.redspace.ironsspellbooks.entity.armor;
 import io.redspace.ironsspellbooks.IronsSpellbooks;
 import io.redspace.ironsspellbooks.item.armor.ExtendedArmorItem;
 import io.redspace.ironsspellbooks.registries.ComponentRegistry;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.Nullable;
-import software.bernie.geckolib.cache.GeckoLibCache;
-import software.bernie.geckolib.model.DefaultedItemGeoModel;
-import software.bernie.geckolib.renderer.GeoArmorRenderer;
-import software.bernie.geckolib.renderer.GeoRenderer;
+import com.geckolib.cache.GeckoLibResources;
+import com.geckolib.constant.dataticket.DataTicket;
+import com.geckolib.renderer.base.GeoRenderState;
+import net.minecraft.world.item.ItemStack;
+import com.geckolib.model.DefaultedItemGeoModel;
+import com.geckolib.renderer.GeoArmorRenderer;
 
 import java.util.HashMap;
 import java.util.Map;
 
 public class GenericArmorModel<T extends ExtendedArmorItem> extends DefaultedItemGeoModel<T> {
-    record ModelVariantResult(ResourceLocation location, boolean validated) {
+    record ModelVariantResult(Identifier location, boolean validated) {
     }
 
-    private final ResourceLocation model; //(IronsSpellbooks.MODID, "geo/shadowwalker_armor.geo.json");
+    private final Identifier model; //(IronsSpellbooks.MODID, "geo/shadowwalker_armor");
 
-    private final ResourceLocation texture; //(IronsSpellbooks.MODID, "textures/models/armor/shadowwalker.png");
+    private final Identifier texture; //(IronsSpellbooks.MODID, "textures/models/armor/shadowwalker.png");
 
-    private static final ResourceLocation ANIMATION = ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "animations/wizard_armor_animation.json");
+    private static final DataTicket<ItemStack> ITEM_STACK = DataTicket.create("irons_spellbooks:armor_item_stack", ItemStack.class);
+    private static final Identifier ANIMATION = Identifier.fromNamespaceAndPath(IronsSpellbooks.MODID, "wizard_armor_animation");
     private final Map<String, ModelVariantResult> modelVariants;
 
     public GenericArmorModel(String modid, String name) {
-        super(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, ""));
-        this.model = ResourceLocation.fromNamespaceAndPath(modid, String.format("geo/%s_armor.geo.json", name));
-        this.texture = ResourceLocation.fromNamespaceAndPath(modid, String.format("textures/models/armor/%s.png", name));
+        super(Identifier.fromNamespaceAndPath(IronsSpellbooks.MODID, ""));
+        this.model = Identifier.fromNamespaceAndPath(modid, String.format("geo/%s_armor", name));
+        this.texture = Identifier.fromNamespaceAndPath(modid, String.format("textures/models/armor/%s.png", name));
         this.modelVariants = new HashMap<>();
     }
 
@@ -35,15 +38,23 @@ public class GenericArmorModel<T extends ExtendedArmorItem> extends DefaultedIte
         this(IronsSpellbooks.MODID, name);
     }
 
-    public GenericArmorModel<T> variants(Map<String, ResourceLocation> modelVariants) {
+    public GenericArmorModel<T> variants(Map<String, Identifier> modelVariants) {
         modelVariants.forEach((string, location) -> this.modelVariants.put(string, new ModelVariantResult(location, false)));
         return this;
     }
 
     @Override
-    public ResourceLocation getModelResource(T animatable, @Nullable GeoRenderer<T> renderer) {
-        if (renderer instanceof GeoArmorRenderer<?> armorRenderer && armorRenderer.getCurrentStack() != null) {
-            String transmogVariant = armorRenderer.getCurrentStack().get(ComponentRegistry.CLOTHING_VARIANT);
+    public void addAdditionalStateData(T animatable, Object instance, GeoRenderState renderState) {
+        if (instance instanceof GeoArmorRenderer.RenderData data) {
+            renderState.addGeckolibData(ITEM_STACK, data.itemStack());
+        }
+    }
+
+    @Override
+    public Identifier getModelResource(GeoRenderState state) {
+        ItemStack stack = state.getOrDefaultGeckolibData(ITEM_STACK, ItemStack.EMPTY);
+        if (!stack.isEmpty()) {
+            String transmogVariant = stack.get(ComponentRegistry.CLOTHING_VARIANT);
             if (transmogVariant != null) {
                 var result = modelVariants.get(transmogVariant);
                 if (result != null) {
@@ -60,7 +71,7 @@ public class GenericArmorModel<T extends ExtendedArmorItem> extends DefaultedIte
         if (result.validated) {
             return true;
         } else {
-            if (GeckoLibCache.getBakedModels().get(result.location) != null) {
+            if (GeckoLibResources.getBakedModels().cache().containsKey(result.location)) {
                 modelVariants.put(transmogVariant, new ModelVariantResult(result.location, true));
                 return true;
             } else {
@@ -72,12 +83,12 @@ public class GenericArmorModel<T extends ExtendedArmorItem> extends DefaultedIte
     }
 
     @Override
-    public ResourceLocation getTextureResource(T animatable) {
+    public Identifier getTextureResource(GeoRenderState state) {
         return texture;
     }
 
     @Override
-    public ResourceLocation getAnimationResource(T animatable) {
+    public Identifier getAnimationResource(T animatable) {
         return ANIMATION;
     }
 }

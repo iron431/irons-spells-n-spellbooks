@@ -1,5 +1,6 @@
 package io.redspace.ironsspellbooks.entity.spells.summoned_weapons;
 
+import net.minecraft.server.level.ServerLevel;
 import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
 import io.redspace.ironsspellbooks.entity.mobs.goals.melee.AttackAnimationData;
@@ -73,8 +74,8 @@ public class SummonedClaymoreEntity extends SummonedWeaponEntity {
     }
 
     @Override
-    protected void customServerAiStep() {
-        super.customServerAiStep();
+    protected void customServerAiStep(ServerLevel serverLevel) {
+        super.customServerAiStep(serverLevel);
         if (isTaunting()) {
             zza = 0;
             xxa = 0;
@@ -102,11 +103,11 @@ public class SummonedClaymoreEntity extends SummonedWeaponEntity {
     }
 
     @Override
-    public boolean hurt(DamageSource pSource, float pAmount) {
+    public boolean hurtServer(net.minecraft.server.level.ServerLevel level, DamageSource pSource, float pAmount) {
         if (isTaunting()) {
             pAmount *= .2f;
         }
-        return super.hurt(pSource, pAmount);
+        return super.hurtServer(level, pSource, pAmount);
     }
 
     public static class ClaymoreTauntGoal extends AnimatedActionGoal<SummonedClaymoreEntity> {
@@ -123,7 +124,7 @@ public class SummonedClaymoreEntity extends SummonedWeaponEntity {
             if (target == null) {
                 return false;
             }
-            var entities = mob.level.getEntities(mob, mob.getBoundingBox().inflate(12, 6, 12), entity -> entity.getClass().isAssignableFrom(target.getClass()) || entity.isAlliedTo(target));
+            var entities = mob.level().getEntities(mob, mob.getBoundingBox().inflate(12, 6, 12), entity -> entity.getClass().isAssignableFrom(target.getClass()) || entity.isAlliedTo(target));
             if (entities.size() > 2) {
                 targets = entities;
                 return true;
@@ -161,11 +162,11 @@ public class SummonedClaymoreEntity extends SummonedWeaponEntity {
         protected void doAction() {
             mob.setTaunting(true);
             mob.playSound(SoundRegistry.ECHOING_STRIKE.get(), 2, 1);
-            MagicManager.spawnParticles(mob.level, new BlastwaveParticleOptions(SpellRegistry.ECHOING_STRIKES_SPELL.get().getSchoolType().getTargetingColor(), 3), mob.getX(), mob.getY(), mob.getZ(), 1, 0, 0, 0, 0, true);
+            MagicManager.spawnParticles(mob.level(), new BlastwaveParticleOptions(SpellRegistry.ECHOING_STRIKES_SPELL.get().getSchoolType().getTargetingColor(), 3), mob.getX(), mob.getY(), mob.getZ(), 1, 0, 0, 0, 0, true);
             if (targets != null) {
                 targets.forEach(entity -> {
                     if (entity instanceof Mob tauntmob) {
-                        MagicManager.spawnParticles(mob.level, ParticleTypes.ANGRY_VILLAGER, tauntmob.getX(), tauntmob.getEyeY() + (tauntmob.getBoundingBox().maxY - tauntmob.getEyeY()) * 2, tauntmob.getZ(), 5, 0.3, 0.3, 0.3, 0, false);
+                        MagicManager.spawnParticles(mob.level(), ParticleTypes.ANGRY_VILLAGER, tauntmob.getX(), tauntmob.getEyeY() + (tauntmob.getBoundingBox().maxY - tauntmob.getEyeY()) * 2, tauntmob.getZ(), 5, 0.3, 0.3, 0.3, 0, false);
                         tauntmob.setTarget(this.mob);
                     }
                 });

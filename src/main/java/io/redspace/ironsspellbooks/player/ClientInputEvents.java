@@ -1,6 +1,5 @@
 package io.redspace.ironsspellbooks.player;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import io.redspace.ironsspellbooks.IronsSpellbooks;
 import io.redspace.ironsspellbooks.api.magic.SpellSelectionManager;
 import io.redspace.ironsspellbooks.config.ClientConfigs;
@@ -19,14 +18,13 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
-import org.lwjgl.glfw.GLFW;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 import java.util.List;
 
 import static io.redspace.ironsspellbooks.player.KeyMappings.*;
 
-@EventBusSubscriber(modid = IronsSpellbooks.MODID, bus = EventBusSubscriber.Bus.GAME, value = Dist.CLIENT)
+@EventBusSubscriber(modid = IronsSpellbooks.MODID, value = Dist.CLIENT)
 public final class ClientInputEvents {
     public static boolean hasReleasedSinceCasting;
     private static boolean showExpandedTooltip;
@@ -93,7 +91,7 @@ public final class ClientInputEvents {
     /// Similar to [Minecraft#handleKeybinds()] but for the mod's keybinds.
     private static void handleKeybinds() {
         while (SPELLBOOK_CAST_ACTIVE_KEYMAP.consume()) {
-            PacketDistributor.sendToServer(new CastPacket());
+            ClientPacketDistributor.sendToServer(new CastPacket());
         }
         while (SPELL_WHEEL_KEYMAP.consume()) {
             // force user to let go of key before allowing hold keybind to trigger again
@@ -114,7 +112,7 @@ public final class ClientInputEvents {
 
         for (int i = 0; i < QUICK_CAST_MAPPINGS.size(); i++) {
             if (QUICK_CAST_MAPPINGS.get(i).consume()) {
-                PacketDistributor.sendToServer(new QuickCastPacket(i));
+                ClientPacketDistributor.sendToServer(new QuickCastPacket(i));
                 break;
             }
         }
@@ -148,7 +146,7 @@ public final class ClientInputEvents {
     private static void updateShowExpandedTooltip() {
         /// Uses [KeyMapping#getDefaultKey()] instead of [KeyMapping#getKey()] to always use "Left Shift"
         /// without respecting the current bound input to "Sneak"
-        showExpandedTooltip = isKeyboardMouseInputDown(Minecraft.getInstance().options.keyShift.getDefaultKey());
+        showExpandedTooltip = Minecraft.getInstance().options.keyShift.isDown();
     }
 
     /// Tracks the previous [KeyMapping#isDown()] state for [net.minecraft.client.Options#keyUse].
@@ -175,28 +173,8 @@ public final class ClientInputEvents {
     }
 
     public static boolean isUseKeyDown() {
-        return isKeyboardMouseInputDown(Minecraft.getInstance().options.keyUse.getKey());
+        return Minecraft.getInstance().options.keyUse.isDown();
     }
 
-    /// Returns whether the provided key or mouse button is physically down, regardless of Minecraft internals,
-    /// so this may report `true` when down even when a screen is open, unlike [KeyMapping#isDown()].
-    ///
-    /// **Important:** Consumers should always consider using [KeyMapping#isDown()] over this API, as it does not
-    /// work with other input systems, and is not a vanilla supported API.
-    /// This is only needed in the case of GUI,
-    /// since [KeyMapping#isDown()] will always report `false` when any screen is open.
-    ///
-    /// @param key example [InputConstants#KEY_LEFT] or [InputConstants#]
-    /// @see InputConstants
-    private static boolean isKeyboardMouseInputDown(InputConstants.Key key) {
-        final int keyValue = key.getValue();
-        final long windowPointer = Minecraft.getInstance().getWindow().getWindow();
 
-        if (key.getType() == InputConstants.Type.KEYSYM) {
-            return GLFW.glfwGetKey(windowPointer, keyValue) > 0;
-        } else if (key.getType() == InputConstants.Type.MOUSE) {
-            return GLFW.glfwGetMouseButton(windowPointer, keyValue) > 0;
-        }
-        return false;
-    }
 }

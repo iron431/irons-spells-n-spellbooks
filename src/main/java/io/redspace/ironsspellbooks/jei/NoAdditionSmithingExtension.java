@@ -3,7 +3,7 @@ package io.redspace.ironsspellbooks.jei;
 import io.redspace.ironsspellbooks.recipe_types.NoAdditionSmithingTransformRecipe;
 import mezz.jei.api.gui.builder.IIngredientAcceptor;
 import mezz.jei.api.recipe.category.extensions.vanilla.smithing.ISmithingCategoryExtension;
-import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.ItemStack;
 
 public class NoAdditionSmithingExtension implements ISmithingCategoryExtension<NoAdditionSmithingTransformRecipe> {
     @Override
@@ -19,7 +19,7 @@ public class NoAdditionSmithingExtension implements ISmithingCategoryExtension<N
 
     @Override
     public <T extends IIngredientAcceptor<T>> void setAddition(NoAdditionSmithingTransformRecipe recipe, T ingredientAcceptor) {
-        ingredientAcceptor.addIngredients(Ingredient.EMPTY);
+        ingredientAcceptor.add(ItemStack.EMPTY);
     }
 
     @Override

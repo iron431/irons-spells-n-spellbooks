@@ -1,21 +1,17 @@
 {
-  "type": "minecraft:crafting_shaped",
-  "category": "misc",
-  "key": {
-    "F": {
-      "tag": "irons_spellbooks:holy_focus"
-    },
-    "R": {
-      "item": "irons_spellbooks:blank_rune"
-    }
-  },
-  "pattern": [
-    "FFF",
-    "FRF",
-    "FFF"
-  ],
-  "result": {
-    "count": 1,
-    "id": "irons_spellbooks:holy_rune"
-  }
+    "type":  "minecraft:crafting_shaped",
+    "category":  "misc",
+    "key":  {
+                "F":  "#irons_spellbooks:holy_focus",
+                "R":  "irons_spellbooks:blank_rune"
+            },
+    "pattern":  [
+                    "FFF",
+                    "FRF",
+                    "FFF"
+                ],
+    "result":  {
+                   "count":  1,
+                   "id":  "irons_spellbooks:holy_rune"
+               }
 }

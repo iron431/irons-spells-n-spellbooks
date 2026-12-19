@@ -79,13 +79,13 @@ public class Snowball extends AbstractMagicProjectile {
     }
 
     public void createFrostField(Vec3 location) {
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             FrostField fire = new FrostField(level);
             fire.setOwner(getOwner());
             fire.setDuration((int) getDamage());
             fire.setRadius(getExplosionRadius());
             fire.setCircular();
-            fire.moveTo(location);
+            fire.setPos(location);
             level.addFreshEntity(fire);
         }
     }

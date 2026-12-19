@@ -1,27 +1,29 @@
 package io.redspace.ironsspellbooks.entity.spells.root;
 
-
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.geckolib.constant.dataticket.DataTicket;
+import com.geckolib.renderer.base.RenderPassInfo;
+import io.redspace.ironsspellbooks.entity.mobs.BasicGeoRenderState;
 import io.redspace.ironsspellbooks.render.GeoLivingEntityRenderer;
-import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import org.jetbrains.annotations.Nullable;
-import software.bernie.geckolib.cache.object.BakedGeoModel;
 
 public class RootRenderer extends GeoLivingEntityRenderer<RootEntity> {
+    private static final DataTicket<Float> ROOT_SCALE = DataTicket.create("irons_spellbooks:root_scale", Float.class);
+
     public RootRenderer(EntityRendererProvider.Context context) {
         super(context, new RootModel());
     }
 
     @Override
-    public void preRender(PoseStack poseStack, RootEntity animatable, BakedGeoModel model, @Nullable MultiBufferSource bufferSource, @Nullable VertexConsumer buffer, boolean isReRender, float partialTick, int packedLight, int packedOverlay, int colour) {
-        var rooted = animatable.getFirstPassenger();
+    public void addRenderData(RootEntity entity, Void instance, BasicGeoRenderState state, float partialTick) {
+        super.addRenderData(entity, instance, state, partialTick);
+        var rooted = entity.getFirstPassenger();
+        state.addGeckolibData(ROOT_SCALE, rooted == null ? 1f : rooted.getBbWidth() / 0.6f);
+    }
 
-        if (rooted != null) {
-            float scale = rooted.getBbWidth() / 0.6f; //.6 is the default player bb width
-            poseStack.scale(scale, scale, scale);
-        }
-        super.preRender(poseStack, animatable, model, bufferSource, buffer, isReRender, partialTick, packedLight, packedOverlay, colour);
+    @Override
+    public void preRenderPass(RenderPassInfo<BasicGeoRenderState> info, SubmitNodeCollector collector) {
+        info.poseStack().scale(info.getGeckolibData(ROOT_SCALE), info.getGeckolibData(ROOT_SCALE), info.getGeckolibData(ROOT_SCALE));
+        super.preRenderPass(info, collector);
     }
 }

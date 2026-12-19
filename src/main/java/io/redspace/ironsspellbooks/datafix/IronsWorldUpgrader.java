@@ -8,7 +8,7 @@
 //import io.redspace.ironsspellbooks.IronsSpellbooks;
 //import io.redspace.ironsspellbooks.data.DataFixerStorage;
 //import io.redspace.ironsspellbooks.util.ByteHelper;
-//import net.minecraft.Util;
+//import net.minecraft.util.Util;
 //import net.minecraft.core.LayeredRegistryAccess;
 //import net.minecraft.core.registries.Registries;
 //import net.minecraft.nbt.CompoundTag;
@@ -212,7 +212,7 @@
 //                            if (!preScan || preScanChunkUpdateNeeded(chunkstorage, chunkpos)) {
 //                                CompoundTag chunkDataTag = chunkstorage.read(chunkpos).join().orElse(null);
 //
-//                                if (chunkDataTag != null && (!checkInhabitedTime || chunkDataTag.getInt("InhabitedTime") != 0)) {
+//                                if (chunkDataTag != null && (!checkInhabitedTime || chunkDataTag.getIntOr("InhabitedTime", 0) != 0)) {
 //                                    ListTag blockEntitiesTag;
 //
 //                                    if (filterTag != null) {

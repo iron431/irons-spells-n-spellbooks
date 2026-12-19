@@ -15,7 +15,7 @@ import io.redspace.ironsspellbooks.entity.spells.poison_cloud.PoisonSplash;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.LivingEntity;
@@ -28,7 +28,7 @@ import java.util.List;
 import java.util.Optional;
 
 public class PoisonSplashSpell extends AbstractSpell {
-    private final ResourceLocation spellId = ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "poison_splash");
+    private final Identifier spellId = Identifier.fromNamespaceAndPath(IronsSpellbooks.MODID, "poison_splash");
 
     @Override
     public List<MutableComponent> getUniqueInfo(int spellLevel, LivingEntity caster) {
@@ -64,7 +64,7 @@ public class PoisonSplashSpell extends AbstractSpell {
     }
 
     @Override
-    public ResourceLocation getSpellResource() {
+    public Identifier getSpellResource() {
         return spellId;
     }
 
@@ -105,7 +105,7 @@ public class PoisonSplashSpell extends AbstractSpell {
 
         PoisonSplash poisonSplash = new PoisonSplash(level);
         poisonSplash.setOwner(entity);
-        poisonSplash.moveTo(spawn);
+        poisonSplash.setPos(spawn);
         poisonSplash.setDamage(getDamage(spellLevel, entity));
         poisonSplash.setEffectDuration(getDuration(spellLevel, entity));
         level.addFreshEntity(poisonSplash);

@@ -12,7 +12,7 @@ import io.redspace.ironsspellbooks.api.util.Utils;
 import io.redspace.ironsspellbooks.entity.spells.WitherSkullProjectile;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.LivingEntity;
@@ -23,7 +23,7 @@ import java.util.List;
 import java.util.Optional;
 
 public class WitherSkullSpell extends AbstractSpell {
-    private final ResourceLocation spellId = ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "wither_skull");
+    private final Identifier spellId = Identifier.fromNamespaceAndPath(IronsSpellbooks.MODID, "wither_skull");
     private final DefaultConfig defaultConfig = new DefaultConfig()
             .setMinRarity(SpellRarity.UNCOMMON)
             .setSchoolResource(SchoolRegistry.BLOOD_RESOURCE)
@@ -55,7 +55,7 @@ public class WitherSkullSpell extends AbstractSpell {
     }
 
     @Override
-    public ResourceLocation getSpellResource() {
+    public Identifier getSpellResource() {
         return spellId;
     }
 
@@ -78,7 +78,7 @@ public class WitherSkullSpell extends AbstractSpell {
         WitherSkullProjectile skullProjectile = new WitherSkullProjectile(level, entity);
         skullProjectile.setDamage(damage);
         skullProjectile.speed = speed;
-        skullProjectile.moveTo(spawn.x, spawn.y - skullProjectile.getBoundingBox().getYsize() / 2, spawn.z, entity.getYRot() + 180, entity.getXRot());
+        skullProjectile.setPos(spawn.x, spawn.y - skullProjectile.getBoundingBox().getYsize() / 2, spawn.z); skullProjectile.setYRot(entity.getYRot() + 180); skullProjectile.setXRot(entity.getXRot());
         skullProjectile.shoot(entity.getForward());
         level.addFreshEntity(skullProjectile);
 

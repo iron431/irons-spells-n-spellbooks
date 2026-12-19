@@ -1,5 +1,6 @@
 package io.redspace.ironsspellbooks.command;
 
+import net.minecraft.server.permissions.Permissions;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import io.redspace.ironsspellbooks.api.magic.MagicData;
@@ -17,7 +18,7 @@ import java.util.Collection;
 public class ClearRecastsCommand {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         LiteralCommandNode<CommandSourceStack> command = dispatcher.register(Commands.literal("clearRecasts")
-                .requires((p) -> p.hasPermission(2))
+                .requires((p) -> p.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER))
                 .then(Commands.literal("all")
                         .executes((context) -> clearRecast(context.getSource(), null)))
                 .then(Commands.literal("player")

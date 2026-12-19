@@ -8,14 +8,14 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 import java.util.Map;
 
 public class SyncRecastsPacket implements CustomPacketPayload {
     private final Map<String, RecastInstance> recastLookup;
-    public static final CustomPacketPayload.Type<SyncRecastsPacket> TYPE = new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "sync_recasts"));
+    public static final CustomPacketPayload.Type<SyncRecastsPacket> TYPE = new CustomPacketPayload.Type<>(Identifier.fromNamespaceAndPath(IronsSpellbooks.MODID, "sync_recasts"));
     public static final StreamCodec<RegistryFriendlyByteBuf, SyncRecastsPacket> STREAM_CODEC = CustomPacketPayload.codec(SyncRecastsPacket::write, SyncRecastsPacket::new);
 
     public SyncRecastsPacket(Map<String, RecastInstance> recastLookup) {
@@ -23,7 +23,7 @@ public class SyncRecastsPacket implements CustomPacketPayload {
     }
 
     public SyncRecastsPacket(FriendlyByteBuf buf) {
-        this.recastLookup = buf.readMap(SyncRecastsPacket::readSpellID, SyncRecastsPacket::readRecastInstance);
+        this.recastLookup = buf.readMap(SyncRecastsPacket::readSpellID, (buffer, key) -> SyncRecastsPacket.readRecastInstance(buffer));
     }
 
     public static String readSpellID(FriendlyByteBuf buffer) {
@@ -45,7 +45,7 @@ public class SyncRecastsPacket implements CustomPacketPayload {
     }
 
     public void write(FriendlyByteBuf buf) {
-        buf.writeMap(recastLookup, SyncRecastsPacket::writeSpellId, SyncRecastsPacket::writeRecastInstance);
+        buf.writeMap(recastLookup, SyncRecastsPacket::writeSpellId, (buffer, key, value) -> SyncRecastsPacket.writeRecastInstance(buffer, value));
     }
 
     public static void handle(SyncRecastsPacket packet, IPayloadContext context) {

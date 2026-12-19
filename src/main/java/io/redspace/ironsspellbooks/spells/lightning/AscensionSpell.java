@@ -12,10 +12,10 @@ import io.redspace.ironsspellbooks.registries.MobEffectRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Creeper;
@@ -26,7 +26,7 @@ import net.minecraft.world.phys.Vec3;
 import java.util.List;
 
 public class AscensionSpell extends AbstractSpell {
-    private final ResourceLocation spellId = ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "ascension");
+    private final Identifier spellId = Identifier.fromNamespaceAndPath(IronsSpellbooks.MODID, "ascension");
 
     @Override
     public List<MutableComponent> getUniqueInfo(int spellLevel, LivingEntity caster) {
@@ -60,7 +60,7 @@ public class AscensionSpell extends AbstractSpell {
     }
 
     @Override
-    public ResourceLocation getSpellResource() {
+    public Identifier getSpellResource() {
         return spellId;
     }
 
@@ -72,7 +72,7 @@ public class AscensionSpell extends AbstractSpell {
     @Override
     public void onClientCast(Level level, int spellLevel, LivingEntity entity, ICastData castData) {
         if (castData instanceof ImpulseCastData data) {
-            entity.hasImpulse = data.hasImpulse;
+            entity.syncVelocity = data.hasImpulse;
             double y = Math.max(entity.getDeltaMovement().y, data.y);
             entity.setDeltaMovement(data.x, y, data.z);
         }
@@ -92,7 +92,7 @@ public class AscensionSpell extends AbstractSpell {
         }
         Vec3 strikePos = vec;
 
-        LightningBolt lightningBolt = EntityType.LIGHTNING_BOLT.create(level);
+        LightningBolt lightningBolt = EntityTypes.LIGHTNING_BOLT.create(level, net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
         lightningBolt.setVisualOnly(true);
         lightningBolt.setDamage(0);
         lightningBolt.setPos(strikePos);
@@ -109,7 +109,7 @@ public class AscensionSpell extends AbstractSpell {
                     creeper.thunderHit((ServerLevel) level, lightningBolt);
                 }
                 if (target instanceof LivingEntity livingEntity) {
-                    livingEntity.knockback(0.25f + finalDamage / 10f, entity.getX() - livingEntity.getX(), entity.getZ() - livingEntity.getZ());
+                    livingEntity.knockback(0.25f + finalDamage / 10f, entity.getX() - livingEntity.getX(), entity.getZ() - livingEntity.getZ(), getDamageSource(lightningBolt, entity), finalDamage);
                 }
             }
         });
@@ -117,7 +117,7 @@ public class AscensionSpell extends AbstractSpell {
         Vec3 motion = entity.getLookAngle().multiply(1, 0, 1).normalize().add(0, 5, 0).scale(.125);
         playerMagicData.setAdditionalCastData(new ImpulseCastData((float) motion.x, (float) motion.y, (float) motion.z, true));
         entity.setDeltaMovement(entity.getDeltaMovement().add(motion));
-        entity.hasImpulse = true;
+        entity.syncVelocity = true;
 
 
         super.onCast(level, spellLevel, entity, castSource, playerMagicData);

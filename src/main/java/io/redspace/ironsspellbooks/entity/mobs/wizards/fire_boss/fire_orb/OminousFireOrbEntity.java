@@ -16,6 +16,9 @@ import io.redspace.ironsspellbooks.registries.SoundRegistry;
 import io.redspace.ironsspellbooks.util.ModTags;
 import io.redspace.ironsspellbooks.util.ParticleHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import io.redspace.ironsspellbooks.util.NbtCompat;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -151,7 +154,7 @@ public class OminousFireOrbEntity extends Entity implements AntiMagicSusceptible
     public void tick() {
         super.tick();
         travel();
-        if (level.isClientSide) {
+        if (level.isClientSide()) {
             Vec3 motion = Utils.getRandomVec3(0.08);
             Vec3 movement = getDeltaMovement();
             level.addParticle(ParticleHelper.SOUL_FIRE, getX() - movement.x, getY() + 2 - movement.y, getZ() - movement.z, motion.x, motion.y, motion.z);
@@ -166,7 +169,7 @@ public class OminousFireOrbEntity extends Entity implements AntiMagicSusceptible
             if (fuseProgress == fuse - 20) {
                 this.playSound(SoundRegistry.HEAT_SURGE_PREPARE.get(), 4, 1);
             }
-            if (!level.isClientSide && fuseProgress >= fuse) {
+            if (!level.isClientSide() && fuseProgress >= fuse) {
                 doExplosion();
             }
         }
@@ -174,7 +177,7 @@ public class OminousFireOrbEntity extends Entity implements AntiMagicSusceptible
 
     private void doExplosion() {
         Entity owner = getOwner();
-        var source = new DamageSource(level.damageSources().damageTypes.getHolderOrThrow(ISSDamageTypes.FIRE_MAGIC), owner);
+        var source = new DamageSource(DamageSources.getHolderFromResource(this, ISSDamageTypes.FIRE_MAGIC), owner);
         var explosionRadiusSqr = radius * radius;
         var entities = level.getEntities(this, this.getBoundingBox().inflate(radius));
         Vec3 losPoint = Utils.raycastForBlock(level, this.position(), this.position().add(0, 1, 0), ClipContext.Fluid.NONE).getLocation();
@@ -184,14 +187,14 @@ public class OminousFireOrbEntity extends Entity implements AntiMagicSusceptible
             if (!(entity instanceof OminousFireOrbEntity) && distanceSqr < explosionRadiusSqr && entity.canBeHitByProjectile() && !DamageSources.isFriendlyFireBetween(owner, entity) && Utils.hasLineOfSight(level, losPoint, entity.getBoundingBox().getCenter(), true)) {
                 double p = (1 - distanceSqr / explosionRadiusSqr);
                 float damage = (float) (baseDamage * p);
-                if (entity.hurt(source, damage) && entity instanceof LivingEntity livingVictim) {
+                if (DamageSources.applyDamage(entity, damage, source) && entity instanceof LivingEntity livingVictim) {
                     ImmolateEffect.addImmolateStack(livingVictim, owner);
                 }
             }
         }
         PacketDistributor.sendToPlayersTrackingEntity(this, new FieryExplosionParticlesPacket(this.getBoundingBox().getCenter(), radius));
         CameraShakeManager.addCameraShake(new CameraShakeData(level,20 + (int) radius / 3, this.position(), this.radius + 15));
-        level.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.GENERIC_EXPLODE.value(), this.getSoundSource(), 4.0F, (1.0F + (level.random.nextFloat() - level.random.nextFloat()) * 0.2F) * 0.7F);
+        level.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.GENERIC_EXPLODE.value(), this.getSoundSource(), 4.0F, (1.0F + (this.getRandom().nextFloat() - this.getRandom().nextFloat()) * 0.2F) * 0.7F);
         discard();
     }
 
@@ -216,14 +219,11 @@ public class OminousFireOrbEntity extends Entity implements AntiMagicSusceptible
         return 0.05;
     }
 
-    @Override
-    public boolean isAlliedTo(Entity entity) {
-        return super.isAlliedTo(entity) || entity.getType().is(ModTags.INFERNAL_ALLIES);
-    }
+
 
     @Override
-    public boolean hurt(DamageSource source, float amount) {
-        if (level.isClientSide || getFuseProgressTicks() == 0 || this.isInvulnerableTo(source) || DamageSources.isFriendlyFireBetween(source.getEntity(), this)) {
+    public boolean hurtServer(ServerLevel serverLevel, DamageSource source, float amount) {
+        if (level().isClientSide() || getFuseProgressTicks() == 0 || DamageSources.isFriendlyFireBetween(source.getEntity(), this)) {
             return false;
         } else {
             this.markHurt();
@@ -240,37 +240,32 @@ public class OminousFireOrbEntity extends Entity implements AntiMagicSusceptible
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag compound) {
-        this.health = compound.getFloat("Health");
-        this.damage = compound.getFloat("Damage");
-        this.radius = compound.getFloat("Radius");
-        this.tickCount = compound.getInt("Age");
-        if (compound.contains("Fuse")) {
-            setFuse(compound.getInt("Fuse"));
-        }
-        if (compound.contains("ChargeTime")) {
-            setChargeTime(compound.getInt("ChargeTime"));
-        }
-        if (compound.hasUUID("Owner")) {
-            this.ownerUUID = compound.getUUID("Owner");
-            this.cachedOwner = null;
-        }
+    protected void readAdditionalSaveData(ValueInput input) {
+        this.health = input.getFloatOr("Health", 0f);
+        this.damage = input.getFloatOr("Damage", 0f);
+        this.radius = input.getFloatOr("Radius", 0f);
+        this.tickCount = input.getIntOr("Age", 0);
+        int fuse = input.getIntOr("Fuse", -1);
+        if (fuse >= 0) setFuse(fuse);
+        setChargeTime(input.getIntOr("ChargeTime", 0));
+        this.ownerUUID = NbtCompat.getUUID(input, "Owner");
+        this.cachedOwner = null;
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag compound) {
-        compound.putFloat("Health", this.health);
-        compound.putFloat("Damage", this.damage);
-        compound.putFloat("Radius", this.radius);
-        compound.putInt("Age", this.tickCount);
+    protected void addAdditionalSaveData(ValueOutput output) {
+        output.putFloat("Health", this.health);
+        output.putFloat("Damage", this.damage);
+        output.putFloat("Radius", this.radius);
+        output.putInt("Age", this.tickCount);
         if (getFuse() >= 0) {
-            compound.putInt("Fuse", getFuse());
+            output.putInt("Fuse", getFuse());
         }
         if (getChargeTime() > 0) {
-            compound.putInt("ChargeTime", getChargeTime());
+            output.putInt("ChargeTime", getChargeTime());
         }
         if (this.ownerUUID != null) {
-            compound.putUUID("Owner", this.ownerUUID);
+            NbtCompat.putUUID(output, "Owner", this.ownerUUID);
         }
     }
 

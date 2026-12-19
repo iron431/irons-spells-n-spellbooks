@@ -24,7 +24,7 @@ public class SacrificialMarkEffect extends MagicMobEffect implements ISyncedMobE
     @SubscribeEvent
     public static void onLivingDeath(LivingDeathEvent event) {
         LivingEntity entity = event.getEntity();
-        if (entity.level.isClientSide() || !entity.hasEffect(MobEffectRegistry.SACRIFICIAL_MARK)) {
+        if (entity.level().isClientSide() || !entity.hasEffect(MobEffectRegistry.SACRIFICIAL_MARK)) {
             return;
         }
         var mark = entity.getEffect(MobEffectRegistry.SACRIFICIAL_MARK);
@@ -58,7 +58,7 @@ public class SacrificialMarkEffect extends MagicMobEffect implements ISyncedMobE
                     random.nextFloat() * 2 - 1
             );
             motion = motion.scale(.04f).add(livingEntity.getDeltaMovement().scale(1)).add(0, 0.04, 0);
-            livingEntity.level.addParticle(particle, livingEntity.getRandomX(.75f), livingEntity.getRandomY(), livingEntity.getRandomZ(.75f), motion.x, motion.y + 0.1, motion.z);
+            livingEntity.level().addParticle(particle, livingEntity.getRandomX(.75f), livingEntity.getRandomY(), livingEntity.getRandomZ(.75f), motion.x, motion.y + 0.1, motion.z);
         }
     }
 }

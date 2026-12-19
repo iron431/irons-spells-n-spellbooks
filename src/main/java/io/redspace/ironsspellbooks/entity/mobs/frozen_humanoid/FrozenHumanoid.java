@@ -8,12 +8,14 @@ import io.redspace.ironsspellbooks.entity.spells.icicle.IcicleProjectile;
 import io.redspace.ironsspellbooks.registries.EntityRegistry;
 import io.redspace.ironsspellbooks.util.ParticleHelper;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.core.Holder;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -22,7 +24,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -42,7 +44,7 @@ public class FrozenHumanoid extends LivingEntity implements IEntityWithComplexSp
             buffer.writeBoolean(false);
         } else {
             buffer.writeBoolean(true);
-            buffer.writeResourceLocation(BuiltInRegistries.ENTITY_TYPE.getKey(this.entityToCopy));
+            buffer.writeIdentifier(BuiltInRegistries.ENTITY_TYPE.getKey(this.entityToCopy));
         }
     }
 
@@ -53,7 +55,7 @@ public class FrozenHumanoid extends LivingEntity implements IEntityWithComplexSp
             this.setSummoner(livingEntity);
         }
         if (additionalData.readBoolean()) {
-            setEntityTypeToCopy(BuiltInRegistries.ENTITY_TYPE.get(additionalData.readResourceLocation()));
+            setEntityTypeToCopy(BuiltInRegistries.ENTITY_TYPE.get(additionalData.readIdentifier()).map(Holder.Reference::value).orElse(null));
         }
     }
 
@@ -111,7 +113,9 @@ public class FrozenHumanoid extends LivingEntity implements IEntityWithComplexSp
     private HumanoidArm mainArm = HumanoidArm.RIGHT;
 
     protected static void copyEntityVisualProperties(LivingEntity baseEntity, LivingEntity entityToCopy) {
-        baseEntity.moveTo(entityToCopy.getX(), entityToCopy.getY(), entityToCopy.getZ(), entityToCopy.getYRot(), entityToCopy.getXRot());
+        baseEntity.setPos(entityToCopy.getX(), entityToCopy.getY(), entityToCopy.getZ());
+        baseEntity.setYRot(entityToCopy.getYRot());
+        baseEntity.setXRot(entityToCopy.getXRot());
 
         baseEntity.setYBodyRot(entityToCopy.yBodyRot);
         baseEntity.yBodyRotO = baseEntity.yBodyRot;
@@ -121,14 +125,12 @@ public class FrozenHumanoid extends LivingEntity implements IEntityWithComplexSp
         baseEntity.setPose(entityToCopy.getPose());
         if (baseEntity instanceof FrozenHumanoid frozenHumanoid) {
             frozenHumanoid.mainArm = entityToCopy.getMainArm();
-            frozenHumanoid.getEntityData().set(DATA_ATTACK_TIME, entityToCopy.attackAnim);
+            frozenHumanoid.getEntityData().set(DATA_ATTACK_TIME, 0f);
             if (entityToCopy.isBaby()) {
                 frozenHumanoid.getEntityData().set(DATA_IS_BABY, true);
             }
-        } else if (baseEntity.level.isClientSide) {
+        } else if (baseEntity.level.isClientSide()) {
             baseEntity.walkAnimation = entityToCopy.walkAnimation;
-            baseEntity.attackAnim = entityToCopy.attackAnim;
-            baseEntity.oAttackAnim = entityToCopy.attackAnim;
             if (entityToCopy.isBaby()) {
                 if (baseEntity instanceof AgeableMob ageableMob) {
                     ageableMob.setAge(-10);
@@ -167,7 +169,7 @@ public class FrozenHumanoid extends LivingEntity implements IEntityWithComplexSp
         if (!(entityToCopy instanceof Player)) {
             setEntityTypeToCopy(entityToCopy.getType());
         }
-        this.invulnerableTime = 1;
+        this.setInvulnerableTime(1);
         setSummoner(entityToCopy);
     }
 
@@ -211,7 +213,7 @@ public class FrozenHumanoid extends LivingEntity implements IEntityWithComplexSp
     @Override
     public void tick() {
         if (firstTick) {
-            if (level.isClientSide) {
+            if (level.isClientSide()) {
                 if (cachedSummoner != null) {
                     this.walkAnimSpeed = cachedSummoner.walkAnimation.speed();
                     this.walkAnimPos = cachedSummoner.walkAnimation.position();
@@ -241,7 +243,7 @@ public class FrozenHumanoid extends LivingEntity implements IEntityWithComplexSp
     }
 
     @Override
-    public boolean canBeCollidedWith() {
+    public boolean canBeCollidedWith(Entity entity) {
         return true;
     }
 
@@ -263,10 +265,10 @@ public class FrozenHumanoid extends LivingEntity implements IEntityWithComplexSp
     }
 
     @Override
-    public boolean hurt(DamageSource pSource, float pAmount) {
-        if (level().isClientSide || this.isInvulnerableTo(pSource) || invulnerableTime > 0)
+    public boolean hurtServer(ServerLevel serverLevel, DamageSource pSource, float pAmount) {
+        if (this.isInvulnerableTo(serverLevel, pSource) || this.getInvulnerableTime() > 0)
             return false;
-        invulnerableTime = 10;
+        this.setInvulnerableTime(10);
         doPuffDamage();
         spawnIcicleShards(this.getEyePosition(), this.shatterProjectileDamage);
         this.playHurtSound(pSource);
@@ -308,7 +310,9 @@ public class FrozenHumanoid extends LivingEntity implements IEntityWithComplexSp
             Vec3 spawn = origin.add(motion.multiply(1, 0, 1).normalize().scale(.5f));
             var angle = Utils.rotationFromDirection(motion);
 
-            shard.moveTo(spawn.x, spawn.y - shard.getBoundingBox().getYsize() / 2, spawn.z, angle.y, angle.x);
+            shard.setPos(spawn.x, spawn.y - shard.getBoundingBox().getYsize() / 2, spawn.z);
+            shard.setYRot(angle.y);
+            shard.setXRot(angle.x);
             level().addFreshEntity(shard);
         }
     }
@@ -317,11 +321,7 @@ public class FrozenHumanoid extends LivingEntity implements IEntityWithComplexSp
         this.shatterProjectileDamage = damage;
     }
 
-    @Override
-    public Iterable<ItemStack> getArmorSlots() {
-        return Collections.singleton(ItemStack.EMPTY);
-    }
-
+    public Iterable<ItemStack> getArmorSlots() { return Collections.singleton(ItemStack.EMPTY); }
     @Override
     public ItemStack getItemBySlot(EquipmentSlot pSlot) {
         return ItemStack.EMPTY;
@@ -333,30 +333,22 @@ public class FrozenHumanoid extends LivingEntity implements IEntityWithComplexSp
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag compoundTag) {
-        super.readAdditionalSaveData(compoundTag);
-        if (compoundTag.hasUUID("Summoner")) {
-            this.summonerUUID = compoundTag.getUUID("Summoner");
+    protected void readAdditionalSaveData(ValueInput input) {
+        super.readAdditionalSaveData(input);
+        if (!input.getStringOr("Summoner", "").isEmpty()) this.summonerUUID = UUID.fromString(input.getStringOr("Summoner", ""));
+        if (!input.getStringOr("entityToCopy", "").isEmpty()) {
+            String value = input.getStringOr("entityToCopy", "");
+            try { setEntityTypeToCopy(BuiltInRegistries.ENTITY_TYPE.get(Identifier.parse(value)).map(Holder.Reference::value).orElse(null)); } catch (Exception ignored) {}
         }
-        if (compoundTag.contains("entityToCopy")) {
-            try {
-                setEntityTypeToCopy(BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.parse(compoundTag.getString("entityToCopy"))));
-            } catch (Exception ignore) {
-            }
-        }
-        this.deathTimer = compoundTag.getInt("deathTimer");
+        this.deathTimer = input.getIntOr("deathTimer", -1);
     }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag compoundTag) {
-        super.addAdditionalSaveData(compoundTag);
-        if (this.summonerUUID != null) {
-            compoundTag.putUUID("Summoner", this.summonerUUID);
-        }
-        if (this.entityToCopy != null) {
-            compoundTag.putString("entityToCopy", BuiltInRegistries.ENTITY_TYPE.getKey(entityToCopy).toString());
-        }
-        compoundTag.putInt("deathTimer", deathTimer);
+    protected void addAdditionalSaveData(ValueOutput output) {
+        super.addAdditionalSaveData(output);
+        if (this.summonerUUID != null) output.putString("Summoner", this.summonerUUID.toString());
+        if (this.entityToCopy != null) output.putString("entityToCopy", BuiltInRegistries.ENTITY_TYPE.getKey(entityToCopy).toString());
+        output.putInt("deathTimer", deathTimer);
     }
 
     @Override

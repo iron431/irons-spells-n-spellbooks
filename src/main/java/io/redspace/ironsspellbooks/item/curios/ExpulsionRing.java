@@ -6,6 +6,7 @@ import io.redspace.ironsspellbooks.registries.ItemRegistry;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.Level;
@@ -35,28 +36,23 @@ public class ExpulsionRing extends PassiveAbilityCurio {
             if (event.getSource().getEntity() != null && RING.isEquippedBy(serverPlayer) && RING.tryProcCooldown(serverPlayer)) {
                 var vec = serverPlayer.getBoundingBox().getCenter();
                 //Visual Explosion
-                serverPlayer.level.explode(
-                        null,
-                        null,
-                        null,
-                        vec.x,
-                        vec.y,
-                        vec.z,
-                        0,
-                        false,
-                        Level.ExplosionInteraction.NONE,
-                        ParticleTypes.GUST_EMITTER_SMALL,
-                        ParticleTypes.GUST_EMITTER_LARGE,
-                        SoundEvents.WIND_CHARGE_BURST
+                ((net.minecraft.server.level.ServerLevel) serverPlayer.level()).sendParticles(
+                        ParticleTypes.GUST_EMITTER_SMALL, vec.x, vec.y, vec.z, 1, 0, 0, 0, 0
+                );
+                ((net.minecraft.server.level.ServerLevel) serverPlayer.level()).sendParticles(
+                        ParticleTypes.GUST_EMITTER_LARGE, vec.x, vec.y, vec.z, 1, 0, 0, 0, 0
+                );
+                serverPlayer.level().playSound(
+                        null, vec.x, vec.y, vec.z, SoundEvents.WIND_CHARGE_BURST.value(), SoundSource.PLAYERS, 1.0f, 1.0f
                 );
                 //Knockback effect
-                serverPlayer.level.getEntities(serverPlayer, serverPlayer.getBoundingBox().inflate(3)).forEach(entity -> {
+                serverPlayer.level().getEntities(serverPlayer, serverPlayer.getBoundingBox().inflate(3)).forEach(entity -> {
                     var d = Math.max(entity.distanceToSqr(serverPlayer), .2);
                     if (d < RADIUS_SQR && !DamageSources.isFriendlyFireBetween(serverPlayer, entity)) {
                         var f = 1 - d / (RADIUS_SQR) + .6f * (entity instanceof LivingEntity living ? 1 - living.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE) : 1);
                         var impulse = entity.getBoundingBox().getCenter().subtract(serverPlayer.getBoundingBox().getCenter()).normalize().add(0, 0.1, 0).scale(f);
                         entity.setDeltaMovement(entity.getDeltaMovement().add(impulse));
-                        entity.hurtMarked = true;
+                        entity.syncVelocity = true;
                     }
                 });
             }

@@ -1,5 +1,6 @@
 package io.redspace.ironsspellbooks.command;
 
+import net.minecraft.server.permissions.Permissions;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
@@ -20,7 +21,7 @@ public class LocateBlock {
 
     public static void register(CommandDispatcher<CommandSourceStack> pDispatcher, CommandBuildContext pContext) {
         pDispatcher.register(Commands.literal("locateBlock").requires((p_138819_) -> {
-            return p_138819_.hasPermission(2);
+            return p_138819_.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER);
         }).then(Commands.argument("block", BlockPredicateArgument.blockPredicate(pContext)).executes((commandContext) -> {
             return locateBlock(commandContext.getSource(), BlockPredicateArgument.getBlockPredicate(commandContext, "block"));
         })));

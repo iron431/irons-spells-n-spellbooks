@@ -1,16 +1,19 @@
 package io.redspace.ironsspellbooks.particle;
 
+import io.redspace.ironsspellbooks.compat.particle.TextureSheetParticle;
+import io.redspace.ironsspellbooks.compat.particle.ParticleRenderType;
+
+
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import io.redspace.ironsspellbooks.api.util.Utils;
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.*;
+import net.minecraft.util.RandomSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import org.jetbrains.annotations.NotNull;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -82,8 +85,7 @@ public class FogParticle extends TextureSheetParticle {
         return f;
     }
 
-    @Override
-    public void render(VertexConsumer buffer, Camera camera, float partialticks) {
+        public void render(VertexConsumer buffer, Camera camera, float partialticks) {
         this.alpha = 1.0F - Mth.clamp(((float) this.age + partialticks - 20) / (float) this.lifetime, 0.2F, .7F);
 
 //        this.renderBillboard(buffer, camera, partialticks);
@@ -127,7 +129,7 @@ public class FogParticle extends TextureSheetParticle {
 //        float f8 = this.getU1();
 //        float f5 = this.getV0();
 //        float f6 = this.getV1();
-//        int j = this.getLightColor(pPartialTicks);
+//        int j = this.getLightCoords(pPartialTicks);
 //        float scuff = f4 * .775f;
 //        pBuffer.vertex((double) avector3f[0].x(), (double) avector3f[0].y() + scuff, (double) avector3f[0].z()).setUv(f8, f6).setColor(this.rCol, this.gCol, this.bCol, this.alpha).setLight(j);
 //        pBuffer.vertex((double) avector3f[1].x(), (double) avector3f[1].y() - scuff, (double) avector3f[1].z()).setUv(f8, f5).setColor(this.rCol, this.gCol, this.bCol, this.alpha).setLight(j);
@@ -136,8 +138,8 @@ public class FogParticle extends TextureSheetParticle {
 //    }
 
     private void renderRotatedParticle(VertexConsumer pConsumer, Camera camera, float partialTick, Consumer<Quaternionf> pQuaternion) {
-        Vec3 vec3 = camera.getPosition();
-//        Vec3 zFightHack = camera.getPosition().subtract(this.x, this.y, this.z);
+        Vec3 vec3 = camera.position();
+//        Vec3 zFightHack = camera.position().subtract(this.x, this.y, this.z);
 //        zFightHack = zFightHack.multiply(1f, 0.75f, 1f);
 //        vec3 = zFightHack.add(this.x, this.y, this.z);
         float f = (float) (Mth.lerp(partialTick, this.xo, this.x) - vec3.x());
@@ -158,7 +160,7 @@ public class FogParticle extends TextureSheetParticle {
             vector3f.add(f, f1, f2);
         }
 
-        int j = this.getLightColor(partialTick);
+        int j = this.getLightCoords(partialTick);
         this.makeCornerVertex(pConsumer, avector3f[0], this.getU1(), this.getV1(), j);
         this.makeCornerVertex(pConsumer, avector3f[1], this.getU1(), this.getV0(), j);
         this.makeCornerVertex(pConsumer, avector3f[2], this.getU0(), this.getV0(), j);
@@ -171,12 +173,9 @@ public class FogParticle extends TextureSheetParticle {
     }
 
     @NotNull
-    @Override
     public ParticleRenderType getRenderType() {
         return ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT;
     }
-
-    @OnlyIn(Dist.CLIENT)
     public static class Provider implements ParticleProvider<FogParticleOptions> {
         private final SpriteSet sprite;
 
@@ -184,7 +183,7 @@ public class FogParticle extends TextureSheetParticle {
             this.sprite = pSprite;
         }
 
-        public Particle createParticle(@NotNull FogParticleOptions options, @NotNull ClientLevel pLevel, double pX, double pY, double pZ, double pXSpeed, double pYSpeed, double pZSpeed) {
+        public Particle createParticle(@NotNull FogParticleOptions options, @NotNull ClientLevel pLevel, double pX, double pY, double pZ, double pXSpeed, double pYSpeed, double pZSpeed, RandomSource random) {
             FogParticle shriekparticle = new FogParticle(pLevel, pX, pY, pZ, pXSpeed, pYSpeed, pZSpeed, options);
             shriekparticle.pickSprite(this.sprite);
             shriekparticle.setAlpha(1.0F);

@@ -1,32 +1,28 @@
 {
-  "type": "minecraft:crafting_shaped",
-  "category": "misc",
-  "key": {
-    "C": {
-      "tag": "c:ingots/copper"
-    },
-    "P": {
-      "item": "minecraft:paper"
-    },
-    "S": {
-      "item": "minecraft:string"
-    }
-  },
-  "pattern": [
-    "CPP",
-    "SPP",
-    "CPP"
-  ],
-  "result": {
-    "components": {
-      "irons_spellbooks:spell_container": {
-        "data": [],
-        "maxSpells": 5,
-        "mustEquip": true,
-        "spellWheel": true
-      }
-    },
-    "count": 1,
-    "id": "irons_spellbooks:copper_spell_book"
-  }
+    "type":  "minecraft:crafting_shaped",
+    "category":  "misc",
+    "key":  {
+                "C":  "#c:ingots/copper",
+                "P":  "minecraft:paper",
+                "S":  "minecraft:string"
+            },
+    "pattern":  [
+                    "CPP",
+                    "SPP",
+                    "CPP"
+                ],
+    "result":  {
+                   "components":  {
+                                      "irons_spellbooks:spell_container":  {
+                                                                               "data":  [
+
+                                                                                        ],
+                                                                               "maxSpells":  5,
+                                                                               "mustEquip":  true,
+                                                                               "spellWheel":  true
+                                                                           }
+                                  },
+                   "count":  1,
+                   "id":  "irons_spellbooks:copper_spell_book"
+               }
 }

@@ -25,7 +25,7 @@
 //                if (affixTag.get("gems") instanceof ListTag gemList) {
 //                    for (Tag gem : gemList) {
 //                        var itemTag = ((CompoundTag) gem).getCompound("tag");
-//                        if (itemTag.getString("gem").equals("irons_spellbooks:poison")) {
+//                        if (itemTag.getStringOr("gem", "").equals("irons_spellbooks:poison")) {
 //                            itemTag.putString("gem", "irons_spellbooks:nature");
 //                            return true;
 //                        }

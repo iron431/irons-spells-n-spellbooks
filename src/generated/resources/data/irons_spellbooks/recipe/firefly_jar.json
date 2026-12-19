@@ -1,24 +1,18 @@
 {
-  "type": "minecraft:crafting_shaped",
-  "category": "misc",
-  "key": {
-    "E": {
-      "item": "irons_spellbooks:arcane_essence"
-    },
-    "G": {
-      "tag": "c:glass_blocks"
-    },
-    "L": {
-      "item": "minecraft:lantern"
-    }
-  },
-  "pattern": [
-    " E ",
-    "GLG",
-    " G "
-  ],
-  "result": {
-    "count": 1,
-    "id": "irons_spellbooks:firefly_jar"
-  }
+    "type":  "minecraft:crafting_shaped",
+    "category":  "misc",
+    "key":  {
+                "E":  "irons_spellbooks:arcane_essence",
+                "G":  "#c:glass_blocks",
+                "L":  "minecraft:lantern"
+            },
+    "pattern":  [
+                    " E ",
+                    "GLG",
+                    " G "
+                ],
+    "result":  {
+                   "count":  1,
+                   "id":  "irons_spellbooks:firefly_jar"
+               }
 }

@@ -1,20 +1,16 @@
 {
-  "type": "minecraft:crafting_shaped",
-  "category": "misc",
-  "key": {
-    "C": {
-      "item": "irons_spellbooks:magic_cloth"
-    },
-    "H": {
-      "item": "minecraft:hay_block"
-    }
-  },
-  "pattern": [
-    "H H",
-    "C C"
-  ],
-  "result": {
-    "count": 1,
-    "id": "irons_spellbooks:pumpkin_boots"
-  }
+    "type":  "minecraft:crafting_shaped",
+    "category":  "misc",
+    "key":  {
+                "C":  "irons_spellbooks:magic_cloth",
+                "H":  "minecraft:hay_block"
+            },
+    "pattern":  [
+                    "H H",
+                    "C C"
+                ],
+    "result":  {
+                   "count":  1,
+                   "id":  "irons_spellbooks:pumpkin_boots"
+               }
 }

@@ -6,12 +6,19 @@ import io.redspace.ironsspellbooks.registries.BlockRegistry;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.ScheduledTickAccess;
+import net.minecraft.util.RandomSource;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSetActionBarTextPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.InsideBlockEffectApplier;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.DyeItem;
@@ -28,8 +35,10 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.level.storage.loot.LootParams;
+import java.util.List;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.phys.BlockHitResult;
@@ -40,7 +49,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
 public class PortalFrameBlock extends BaseEntityBlock {
-    public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
+    public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final EnumProperty<DoubleBlockHalf> HALF = BlockStateProperties.DOUBLE_BLOCK_HALF;
     protected static final VoxelShape SOUTH_AABB = Block.box(0.0, 0.0, 0.0, 16.0, 16.0, 3.0);
     protected static final VoxelShape NORTH_AABB = Block.box(0.0, 0.0, 13.0, 16.0, 16.0, 16.0);
@@ -59,7 +68,7 @@ public class PortalFrameBlock extends BaseEntityBlock {
 
 
     public PortalFrameBlock() {
-        this(Properties.of().noOcclusion().isSuffocating((x, y, z) -> false).sound(SoundType.COPPER_GRATE).isViewBlocking((x, y, z) -> false).strength(10, 6));
+        this(io.redspace.ironsspellbooks.util.BlockRegistrationProperties.withId("portal_frame", Properties.of().noOcclusion().isSuffocating((state, level, pos) -> false).isViewBlocking((state, level, pos, box) -> false).pushReaction(PushReaction.IGNORE_ENTITY).sound(SoundType.COPPER_GRATE).strength(10, 6)));
     }
 
     public PortalFrameBlock(BlockBehaviour.Properties properties) {
@@ -73,22 +82,16 @@ public class PortalFrameBlock extends BaseEntityBlock {
 
     @javax.annotation.Nullable
     protected static <T extends BlockEntity> BlockEntityTicker<T> createTicker(Level pLevel, BlockEntityType<T> pServerType, BlockEntityType<? extends PortalFrameBlockEntity> pClientType) {
-        return pLevel.isClientSide ? null : createTickerHelper(pServerType, pClientType, PortalFrameBlockEntity::serverTick);
+        return pLevel.isClientSide() ? null : createTickerHelper(pServerType, pClientType, PortalFrameBlockEntity::serverTick);
     }
 
 
-    public BlockState updateShape(BlockState myState, Direction pFacing, BlockState pFacingState, LevelAccessor pLevel, BlockPos myPos, BlockPos pFacingPos) {
-        var half = myState.getValue(HALF);
-        BlockPos requiredNeighborPos = myPos.relative(half.getDirectionToOther());
-        BlockState neighborState = pLevel.getBlockState(requiredNeighborPos);
-        if (!neighborState.is(this)) {
-            var air = Blocks.AIR.defaultBlockState();
-            //manually set to prevent block from dropping
-            pLevel.setBlock(myPos, air, 35);
-            pLevel.levelEvent(null, 2001, myPos, Block.getId(air));
-            return air;
-        }
-        return super.updateShape(myState, pFacing, pFacingState, pLevel, myPos, pFacingPos);
+    @Override
+    protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos, Direction direction, BlockPos neighborPos, BlockState neighborState, RandomSource random) {
+        var half = state.getValue(HALF);
+        BlockPos requiredNeighborPos = pos.relative(half.getDirectionToOther());
+        if (!level.getBlockState(requiredNeighborPos).is(this)) return Blocks.AIR.defaultBlockState();
+        return super.updateShape(state, level, ticks, pos, direction, neighborPos, neighborState, random);
     }
 
     @Override
@@ -107,12 +110,12 @@ public class PortalFrameBlock extends BaseEntityBlock {
 
     public void setPlacedBy(Level pLevel, BlockPos pPos, BlockState pState, @javax.annotation.Nullable LivingEntity pPlacer, ItemStack pStack) {
         super.setPlacedBy(pLevel, pPos, pState, pPlacer, pStack);
-        if (!pLevel.isClientSide) {
+        if (!pLevel.isClientSide()) {
             var half = pState.getValue(HALF);
             var facing = pState.getValue(FACING);
             BlockPos blockpos = pPos.relative(half.getDirectionToOther());
             pLevel.setBlock(blockpos, pState.setValue(HALF, half.getOtherHalf()).setValue(FACING, facing), 3);
-            pLevel.blockUpdated(pPos, Blocks.AIR);
+            pLevel.sendBlockUpdated(pPos, pState, pState, Block.UPDATE_ALL);
             pState.updateNeighbourShapes(pLevel, pPos, 3);
             if (pPlacer != null && pLevel.getBlockEntity(pPos) instanceof PortalFrameBlockEntity portalFrameBlockEntity) {
                 portalFrameBlockEntity.setOwnerUUID(pPlacer.getUUID());
@@ -146,8 +149,8 @@ public class PortalFrameBlock extends BaseEntityBlock {
 
 
     @Override
-    protected void entityInside(BlockState pState, Level pLevel, BlockPos pPos, Entity pEntity) {
-        if (!pEntity.level.isClientSide) {
+    protected void entityInside(BlockState pState, Level pLevel, BlockPos pPos, Entity pEntity, InsideBlockEffectApplier effectApplier, boolean isPrecise) {
+        if (!pEntity.level().isClientSide()) {
             VoxelShape voxelshape = pState.getShape(pLevel, pPos, CollisionContext.of(pEntity));
             VoxelShape voxelshape1 = voxelshape.move((double) pPos.getX(), (double) pPos.getY(), (double) pPos.getZ());
             if (pEntity.getBoundingBox().intersects(voxelshape1.bounds())) {
@@ -161,19 +164,21 @@ public class PortalFrameBlock extends BaseEntityBlock {
     }
 
     @Override
-    public ItemInteractionResult useItemOn(ItemStack pStack, BlockState state, Level pLevel, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+    public InteractionResult useItemOn(ItemStack pStack, BlockState state, Level pLevel, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (pStack.getItem() instanceof DyeItem dyeItem) {
             var portal = pLevel.getBlockEntity(pos, BlockRegistry.PORTAL_FRAME_BLOCK_ENTITY.get());
             if (portal.isPresent()) {
                 PortalFrameBlockEntity tile = portal.get();
-                int color = dyeItem.getDyeColor().getTextureDiffuseColor();
+                DyeColor dyeColor = pStack.get(DataComponents.DYE);
+                if (dyeColor == null) return InteractionResult.PASS;
+                int color = dyeColor.getTextureDiffuseColor();
                 if (tile.isPortalConnected() && tile.getColor() != color) {
                     if (!ServerConfigs.PORTAL_FRAME_RESTRICT_DYE.get() || tile.getOwnerUUID() == null || player.getUUID().equals(tile.getOwnerUUID())) {
                         if (!player.getAbilities().instabuild) {
                             pStack.shrink(1);
                         }
                         tile.setColor(color);
-                        return ItemInteractionResult.SUCCESS;
+                        return InteractionResult.SUCCESS;
                     } else {
                         if (player instanceof ServerPlayer serverPlayer) {
                             serverPlayer.connection.send(new ClientboundSetActionBarTextPacket(Component.translatable("ui.irons_spellbooks.portal_dye_failure").withStyle(ChatFormatting.RED)));
@@ -185,31 +190,35 @@ public class PortalFrameBlock extends BaseEntityBlock {
         return super.useItemOn(pStack, state, pLevel, pos, player, hand, hit);
     }
 
-    public static final MapCodec<PortalFrameBlock> CODEC = simpleCodec((t) -> new PortalFrameBlock());
-
-    @Override
-    protected MapCodec<? extends BaseEntityBlock> codec() {
-        return CODEC;
-    }
-
     @Nullable
     @Override
     public BlockEntity newBlockEntity(BlockPos pPos, BlockState pState) {
         return new PortalFrameBlockEntity(pPos, pState);
     }
 
+    // Suppress the default loot path so the Portal Frame is emitted exactly once
+    // by playerDestroy, and never when broken in Creative mode.
     @Override
-    protected void onRemove(BlockState pState, Level pLevel, BlockPos pPos, BlockState pNewState, boolean pMovedByPiston) {
-        if (pLevel.getBlockEntity(pPos) instanceof PortalFrameBlockEntity portalFrame) {
-            portalFrame.breakPortalConnection();
-        }
-        super.onRemove(pState, pLevel, pPos, pNewState, pMovedByPiston);
+    public List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
+        return List.of();
     }
 
     @Override
-    public @Nullable PushReaction getPistonPushReaction(BlockState state) {
-        return PushReaction.IGNORE;
+    public void playerDestroy(ServerLevel level, ServerPlayer player, BlockPos pos, BlockState state,
+                              @Nullable BlockEntity blockEntity, ItemStack destroyedWith) {
+        super.playerDestroy(level, player, pos, state, blockEntity, destroyedWith);
+        if (!player.getAbilities().instabuild) {
+            Block.popResource(level, pos, new ItemStack(this));
+        }
     }
+
+    @Override
+    protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean movedByPiston) {
+        if (level.getBlockEntity(pos) instanceof PortalFrameBlockEntity portalFrame) portalFrame.breakPortalConnection();
+        super.affectNeighborsAfterRemoval(state, level, pos, movedByPiston);
+    }
+
+
 
     @Override
     public RenderShape getRenderShape(BlockState blockState) {

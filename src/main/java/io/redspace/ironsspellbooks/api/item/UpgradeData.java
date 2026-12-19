@@ -15,7 +15,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 
@@ -65,7 +65,7 @@ public record UpgradeData(Map<Holder<UpgradeOrbType>, Integer> upgrades, String 
     @Deprecated(forRemoval = true)
     private static <T> DataResult<T> deprecatedEncodeWrapper(final UpgradeData input, final DynamicOps<T> ops, final T prefix) {
         var legacyUpgrades = input.upgrades().entrySet().stream()
-                .map(entry -> new ObjectObjectImmutablePair<>(entry.getKey().getKey().location().toString(), entry.getValue()))
+                .map(entry -> new ObjectObjectImmutablePair<>(entry.getKey().getKey().identifier().toString(), entry.getValue()))
                 .toList();
         return DEPRECATED_CODEC.encode(new LegacyUpgradeData(input.getUpgradedSlot(), legacyUpgrades), ops, prefix);
     }
@@ -84,7 +84,7 @@ public record UpgradeData(Map<Holder<UpgradeOrbType>, Integer> upgrades, String 
             var reg = ops.getter(UpgradeOrbTypeRegistry.UPGRADE_ORB_REGISTRY_KEY).get();
             ImmutableMap.Builder<Holder<UpgradeOrbType>, Integer> map = ImmutableMap.builder();
             for (Pair<String, Integer> pair : data) {
-                var upgradeKey = ResourceLocation.parse(pair.left());
+                var upgradeKey = Identifier.parse(pair.left());
                 reg.get(ResourceKey.create(UpgradeOrbTypeRegistry.UPGRADE_ORB_REGISTRY_KEY, upgradeKey)).ifPresent((upgrade) -> map.put(upgrade, pair.right()));
             }
             return map.build();
@@ -99,7 +99,7 @@ public record UpgradeData(Map<Holder<UpgradeOrbType>, Integer> upgrades, String 
                 buf.writeInt(entries.size());
                 for (Map.Entry<Holder<UpgradeOrbType>, Integer> entry : entries) {
                     if (entry.getKey().getKey() != null) {
-                        buf.writeResourceLocation(entry.getKey().getKey().location());
+                        buf.writeIdentifier(entry.getKey().getKey().identifier());
                         buf.writeInt(entry.getValue());
                     }
                 }
@@ -110,9 +110,9 @@ public record UpgradeData(Map<Holder<UpgradeOrbType>, Integer> upgrades, String 
                 int i = buf.readInt();
                 ImmutableMap.Builder<Holder<UpgradeOrbType>, Integer> upgrades = ImmutableMap.builder();
                 for (int j = 0; j < i; j++) {
-                    var upgradeKey = buf.readResourceLocation();
+                    var upgradeKey = buf.readIdentifier();
                     int c = buf.readInt();
-                    Optional.ofNullable(registry.get(upgradeKey)).ifPresent((upgrade) -> upgrades.put(registry.wrapAsHolder(upgrade), c));
+                    registry.get(upgradeKey).ifPresent((upgrade) -> upgrades.put(upgrade, c));
                 }
                 return new UpgradeData(upgrades.build(), slot);
             }

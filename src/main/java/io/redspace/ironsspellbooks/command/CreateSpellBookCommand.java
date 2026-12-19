@@ -1,5 +1,6 @@
 package io.redspace.ironsspellbooks.command;
 
+import net.minecraft.server.permissions.Permissions;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -19,7 +20,7 @@ public class CreateSpellBookCommand {
 
     public static void register(CommandDispatcher<CommandSourceStack> pDispatcher) {
         pDispatcher.register(
-                Commands.literal("createSpellBook").requires((p_138819_) -> p_138819_.hasPermission(2))
+                Commands.literal("createSpellBook").requires((p_138819_) -> p_138819_.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER))
                         .then(Commands.argument("slots", IntegerArgumentType.integer(1, 20))
                                 .executes((commandContext) -> crateSpellBook(commandContext.getSource(), IntegerArgumentType.getInteger(commandContext, "slots")))
                                 .then(Commands.literal("randomize")
@@ -49,8 +50,8 @@ public class CreateSpellBookCommand {
             for (int i = 0; i < slots; i++) {
                 AbstractSpell spell;
                 do {
-                    spell = new SpellFilter().getRandomSpell(source.getLevel().random);
-                } while (!spellContainer.addSpell(spell, source.getLevel().random.nextIntBetweenInclusive(1, spell.getMaxLevel()), false));
+                    spell = new SpellFilter().getRandomSpell(source.getLevel().getRandom());
+                } while (!spellContainer.addSpell(spell, source.getLevel().getRandom().nextIntBetweenInclusive(1, spell.getMaxLevel()), false));
             }
             ISpellContainer.set(itemstack, spellContainer.toImmutable());
             if (serverPlayer.getInventory().add(itemstack)) {

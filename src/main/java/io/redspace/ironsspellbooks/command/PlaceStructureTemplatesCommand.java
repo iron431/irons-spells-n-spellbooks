@@ -7,13 +7,13 @@ import com.mojang.brigadier.suggestion.SuggestionProvider;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
-import net.minecraft.commands.arguments.ResourceLocationArgument;
+import net.minecraft.commands.arguments.IdentifierArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Clearable;
 import net.minecraft.world.level.block.Block;
@@ -39,7 +39,7 @@ public class PlaceStructureTemplatesCommand {
 
     private static final SuggestionProvider<CommandSourceStack> DIRECTORY_SUGGESTIONS = (context, builder) -> {
         Set<String> directories = new TreeSet<>();
-        context.getSource().getServer().getStructureManager().listTemplates().forEach(id -> {
+        context.getSource().getLevel().getStructureTemplateManager().listTemplates().forEach(id -> {
             String path = id.getPath();
             for (int slash = path.indexOf('/'); slash >= 0; slash = path.indexOf('/', slash + 1)) {
                 directories.add(id.getNamespace() + ":" + path.substring(0, slash + 1));
@@ -50,7 +50,7 @@ public class PlaceStructureTemplatesCommand {
 
     public static LiteralArgumentBuilder<CommandSourceStack> command() {
         return Commands.literal("placeStructures")
-                .then(Commands.argument("directory", ResourceLocationArgument.id())
+                .then(Commands.argument("directory", IdentifierArgument.id())
                         .suggests(DIRECTORY_SUGGESTIONS)
                         .executes(context -> place(context, DEFAULT_SPACING, 0))
                         .then(Commands.argument("spacing", IntegerArgumentType.integer(0))
@@ -62,11 +62,11 @@ public class PlaceStructureTemplatesCommand {
     private static int place(CommandContext<CommandSourceStack> context, int spacing, int columns) {
         CommandSourceStack source = context.getSource();
         ServerLevel level = source.getLevel();
-        StructureTemplateManager manager = source.getServer().getStructureManager();
-        ResourceLocation directory = ResourceLocationArgument.getId(context, "directory");
+        StructureTemplateManager manager = source.getLevel().getStructureTemplateManager();
+        Identifier directory = IdentifierArgument.getId(context, "directory");
         String prefix = templatePathPrefix(directory.getPath());
 
-        List<ResourceLocation> ids = manager.listTemplates()
+        List<Identifier> ids = manager.listTemplates()
                 .filter(id -> id.getNamespace().equals(directory.getNamespace()) && id.getPath().startsWith(prefix))
                 .sorted()
                 .toList();
@@ -90,7 +90,7 @@ public class PlaceStructureTemplatesCommand {
                 z += rowDepth + spacing;
                 rowDepth = 0;
             }
-            ResourceLocation id = ids.get(i);
+            Identifier id = ids.get(i);
             StructureTemplate template = manager.get(id).orElse(null);
             if (template == null) {
                 source.sendFailure(Component.literal("Could not load " + id));
@@ -130,22 +130,26 @@ public class PlaceStructureTemplatesCommand {
         // Templates omit void cells, so prefill keeps them void on re-save
         BlockState structureVoid = Blocks.STRUCTURE_VOID.defaultBlockState();
         for (BlockPos pos : BlockPos.betweenClosed(corner, corner.offset(template.getSize()).offset(-1, -1, -1))) {
-            Clearable.tryClear(level.getBlockEntity(pos));
+            if (level.getBlockEntity(pos) instanceof Clearable clearable) {
+            clearable.clearContent();
+        }
             level.setBlock(pos, structureVoid, PLACE_FLAGS);
         }
         StructurePlaceSettings settings = new StructurePlaceSettings().setKnownShape(true);
         template.placeInWorld(level, corner, corner, settings, level.getRandom(), PLACE_FLAGS);
     }
 
-    private static void placeStructureBlock(ServerLevel level, ResourceLocation id, StructureTemplate template, BlockPos corner) {
+    private static void placeStructureBlock(ServerLevel level, Identifier id, StructureTemplate template, BlockPos corner) {
         BlockPos pos = corner.below();
-        Clearable.tryClear(level.getBlockEntity(pos));
+        if (level.getBlockEntity(pos) instanceof Clearable clearable) {
+            clearable.clearContent();
+        }
         level.setBlock(pos, Blocks.STRUCTURE_BLOCK.defaultBlockState().setValue(StructureBlock.MODE, StructureMode.SAVE), Block.UPDATE_ALL);
         if (!(level.getBlockEntity(pos) instanceof StructureBlockEntity structureBlock)) {
             return;
         }
         Vec3i size = template.getSize();
-        boolean hasEntities = !template.save(new CompoundTag()).getList("entities", Tag.TAG_COMPOUND).isEmpty();
+        boolean hasEntities = !template.save(new CompoundTag()).getList("entities").isEmpty();
 
         CompoundTag tag = new CompoundTag();
         tag.putString("name", id.toString());
@@ -163,7 +167,7 @@ public class PlaceStructureTemplatesCommand {
         tag.putBoolean("ignoreEntities", !hasEntities);
         tag.putBoolean("showboundingbox", true);
         tag.putFloat("integrity", 1.0F);
-        structureBlock.loadCustomOnly(tag, level.registryAccess());
+        structureBlock.loadCustomOnly(net.minecraft.world.level.storage.TagValueInput.create(net.minecraft.util.ProblemReporter.DISCARDING, level.registryAccess(), tag));
         structureBlock.setChanged();
         level.sendBlockUpdated(pos, structureBlock.getBlockState(), structureBlock.getBlockState(), Block.UPDATE_CLIENTS);
     }

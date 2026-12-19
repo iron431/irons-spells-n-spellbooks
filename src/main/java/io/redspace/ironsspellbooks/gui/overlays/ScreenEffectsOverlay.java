@@ -1,75 +1,59 @@
 package io.redspace.ironsspellbooks.gui.overlays;
 
-import com.mojang.blaze3d.platform.GlStateManager;
-import com.mojang.blaze3d.systems.RenderSystem;
+
+import net.minecraft.client.renderer.RenderPipelines;
 import io.redspace.ironsspellbooks.IronsSpellbooks;
 import io.redspace.ironsspellbooks.registries.EntityRegistry;
 import io.redspace.ironsspellbooks.registries.MobEffectRegistry;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.LayeredDraw;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.neoforged.neoforge.client.gui.GuiLayer;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
 
 
-public class ScreenEffectsOverlay implements LayeredDraw.Layer {
+public class ScreenEffectsOverlay implements GuiLayer {
     public static final ScreenEffectsOverlay instance = new ScreenEffectsOverlay();
+    public static boolean inscriptionTableOpen = false;
 
-    public final static ResourceLocation MAGIC_AURA_TEXTURE = ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "textures/gui/overlays/enchanted_ward_vignette.png");
-    public final static ResourceLocation HEARTSTOP_TEXTURE = ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "textures/gui/overlays/heartstop.png");
-    public final static ResourceLocation ICE_BLOCK_TEXTURE = ResourceLocation.withDefaultNamespace("textures/block/ice.png");
+    public final static Identifier MAGIC_AURA_TEXTURE = Identifier.fromNamespaceAndPath(IronsSpellbooks.MODID, "textures/gui/overlays/enchanted_ward_vignette.png");
+    public final static Identifier HEARTSTOP_TEXTURE = Identifier.fromNamespaceAndPath(IronsSpellbooks.MODID, "textures/gui/overlays/heartstop.png");
+    public final static Identifier ICE_BLOCK_TEXTURE = Identifier.withDefaultNamespace("textures/block/ice.png");
 
-    public void render(GuiGraphics guiHelper, DeltaTracker deltaTracker) {
-        if (Minecraft.getInstance().options.hideGui || Minecraft.getInstance().player.isSpectator()) {
+    public void render(GuiGraphicsExtractor guiHelper, DeltaTracker deltaTracker) {
+        if (inscriptionTableOpen) return;
+        Player player = Minecraft.getInstance().player;
+        if (player == null || player.isSpectator()) {
             return;
         }
         var screenWidth = guiHelper.guiWidth();
         var screenHeight = guiHelper.guiHeight();
 
 //        if(!FMLLoader.isProduction()){
-//            guiHelper.drawString(Minecraft.getInstance().font, String.format("ice:   %s", Minecraft.getInstance().player.getAttributeValue(AttributeRegistry.ICE_SPELL_POWER)), 10, 10, 0xFFFFFF);
-//            guiHelper.drawString(Minecraft.getInstance().font, String.format("blood: %s", Minecraft.getInstance().player.getAttributeValue(AttributeRegistry.BLOOD_SPELL_POWER)), 10, 20, 0xFFFFFF);
+//            guiHelper.text(Minecraft.getInstance().font, String.format("ice:   %s", Minecraft.getInstance().player.getAttributeValue(AttributeRegistry.ICE_SPELL_POWER)), 10, 10, 0xFFFFFF);
+//            guiHelper.text(Minecraft.getInstance().font, String.format("blood: %s", Minecraft.getInstance().player.getAttributeValue(AttributeRegistry.BLOOD_SPELL_POWER)), 10, 20, 0xFFFFFF);
 //        }
 
-        Player player = Minecraft.getInstance().player;
-        if (player == null) {
-            return;
-        }
-        if (player.hasEffect(MobEffectRegistry.HEARTSTOP)) {
-            renderOverlayAdditive(guiHelper, HEARTSTOP_TEXTURE, 0.25f, 0, 0, .25f, screenWidth, screenHeight);
+
+        if (player.hasEffect(MobEffectRegistry.HEARTSTOP) && Minecraft.getInstance().gui.screen() == null) {
+            renderOverlayAdditive(guiHelper, HEARTSTOP_TEXTURE, 0.25f, 0, 0, .25f, screenWidth, screenHeight, 256, 256);
         }
         if (Minecraft.getInstance().options.getCameraType().isFirstPerson() && player.getRootVehicle().getType().equals(EntityRegistry.ICE_TOMB.get())) {
-            renderOverlay(guiHelper, ICE_BLOCK_TEXTURE, 1f, 1f, 1f, .5f, screenWidth, screenHeight);
+            renderOverlay(guiHelper, ICE_BLOCK_TEXTURE, 1f, 1f, 1f, .5f, screenWidth, screenHeight, 16, 16);
         }
     }
 
-    private static void renderOverlayAdditive(GuiGraphics gui, ResourceLocation texture, float r, float g, float b, float a, int screenWidth, int screenHeight) {
-        RenderSystem.disableDepthTest();
-        RenderSystem.depthMask(false);
-        RenderSystem.enableBlend();
-        RenderSystem.blendFuncSeparate(
-                GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE, GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE
-        );
-        gui.setColor(r, g, b, a);
-        gui.blit(texture, 0, 0, -90, 0.0F, 0.0F, screenWidth, screenHeight, screenWidth, screenHeight);
-        gui.setColor(1.0F, 1.0F, 1.0F, 1.0F);
-        RenderSystem.defaultBlendFunc();
-        RenderSystem.disableBlend();
-        RenderSystem.depthMask(true);
-        RenderSystem.enableDepthTest();
+    private static int toArgb(float r, float g, float b, float a) {
+        return (Math.round(a * 255) << 24) | (Math.round(r * 255) << 16) | (Math.round(g * 255) << 8) | Math.round(b * 255);
     }
 
-    private static void renderOverlay(GuiGraphics gui, ResourceLocation texture, float r, float g, float b, float a, int screenWidth, int screenHeight) {
-        RenderSystem.disableDepthTest();
-        RenderSystem.depthMask(false);
-        RenderSystem.enableBlend();
-        gui.setColor(r, g, b, a);
-        gui.blit(texture, 0, 0, -90, 0.0F, 0.0F, screenWidth, screenHeight, screenWidth, screenHeight);
-        RenderSystem.disableBlend();
-        RenderSystem.depthMask(true);
-        RenderSystem.enableDepthTest();
-        gui.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+    private static void renderOverlayAdditive(GuiGraphicsExtractor gui, Identifier texture, float r, float g, float b, float a, int screenWidth, int screenHeight, int textureWidth, int textureHeight) {
+        gui.blit(RenderPipelines.GUI_TEXTURED, texture, 0, 0, 0.0F, 0.0F, screenWidth, screenHeight, textureWidth, textureHeight, toArgb(r, g, b, a));
+    }
+
+    private static void renderOverlay(GuiGraphicsExtractor gui, Identifier texture, float r, float g, float b, float a, int screenWidth, int screenHeight, int textureWidth, int textureHeight) {
+        gui.blit(RenderPipelines.GUI_TEXTURED, texture, 0, 0, 0.0F, 0.0F, screenWidth, screenHeight, textureWidth, textureHeight, toArgb(r, g, b, a));
     }
 
 

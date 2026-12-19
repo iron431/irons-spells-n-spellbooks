@@ -1,5 +1,7 @@
 package io.redspace.ironsspellbooks.entity.spells;
 
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import io.redspace.ironsspellbooks.api.magic.MagicData;
 import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
 import io.redspace.ironsspellbooks.api.util.CameraShakeData;
@@ -45,10 +47,10 @@ public class EarthquakeAoe extends AoeEntity implements AntiMagicSusceptible {
     public void applyEffect(LivingEntity target) {
         var damageSource = SpellRegistry.EARTHQUAKE_SPELL.get().getDamageSource(this, getOwner());
         DamageSources.ignoreNextKnockback(target);
-        if (target.hurt(damageSource, getDamage())) {
-            target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 120, slownessAmplifier));
+        if (target.hurtServer((net.minecraft.server.level.ServerLevel) target.level(), damageSource, getDamage())) {
+            target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 120, slownessAmplifier));
             target.setDeltaMovement(target.getDeltaMovement().add(0, .5, 0));
-            target.hurtMarked = true;
+            target.syncVelocity = true;
         }
     }
 
@@ -89,7 +91,7 @@ public class EarthquakeAoe extends AoeEntity implements AntiMagicSusceptible {
             waveAnim = 0;
             this.playSound(SoundRegistry.EARTHQUAKE_IMPACT.get(), 1.5f, .9f + random.nextFloat() * .2f);
         }
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             var radius = this.getRadius();
             var level = this.level;
             int intensity = Math.min((int) (radius * radius * .09f), 15);
@@ -134,7 +136,7 @@ public class EarthquakeAoe extends AoeEntity implements AntiMagicSusceptible {
 
 
     protected void createScreenShake() {
-        if (!this.level.isClientSide && !this.isRemoved()) {
+        if (!this.level.isClientSide() && !this.isRemoved()) {
             this.cameraShakeData = new CameraShakeData(level, this.duration - this.tickCount, this.position(), 15);
             CameraShakeManager.addCameraShake(cameraShakeData);
         }
@@ -153,7 +155,7 @@ public class EarthquakeAoe extends AoeEntity implements AntiMagicSusceptible {
     @Override
     public void remove(RemovalReason pReason) {
         super.remove(pReason);
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             CameraShakeManager.removeCameraShake(this.cameraShakeData);
         }
     }
@@ -174,15 +176,15 @@ public class EarthquakeAoe extends AoeEntity implements AntiMagicSusceptible {
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag pCompound) {
+    protected void addAdditionalSaveData(ValueOutput pCompound) {
         super.addAdditionalSaveData(pCompound);
         pCompound.putInt("Slowness", slownessAmplifier);
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag pCompound) {
+    protected void readAdditionalSaveData(ValueInput pCompound) {
         super.readAdditionalSaveData(pCompound);
-        this.slownessAmplifier = pCompound.getInt("Slowness");
+        this.slownessAmplifier = pCompound.getIntOr("Slowness", 0);
         //IronsSpellbooks.LOGGER.debug("EarthquakeAoe readAdditionalSaveData");
         createScreenShake();
     }

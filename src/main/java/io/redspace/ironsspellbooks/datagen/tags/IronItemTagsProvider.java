@@ -7,7 +7,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.data.PackOutput;
 import net.minecraft.data.tags.ItemTagsProvider;
 import net.minecraft.data.tags.TagsProvider;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
@@ -93,14 +93,14 @@ public class IronItemTagsProvider extends ItemTagsProvider {
             .remove(Items.BLAZE_ROD);
 
         tag(ModTags.MITHRIL_MATERIAL)
-            .addOptional(ResourceLocation.fromNamespaceAndPath("irons_spellbooks", "mithril_ingot"))
-            .addOptional(ResourceLocation.fromNamespaceAndPath("irons_spellbooks", "arcane_salvage"));
+            .addOptional(Identifier.fromNamespaceAndPath("irons_spellbooks", "mithril_ingot"))
+            .addOptional(Identifier.fromNamespaceAndPath("irons_spellbooks", "arcane_salvage"));
 
         tag(ModTags.NATURE_FOCUS)
             .add(Items.POISONOUS_POTATO);
 
         tag(ModTags.PATCHOULI_DROP)
-            .addOptional(ResourceLocation.fromNamespaceAndPath("patchouli", "guide_book"));
+            .addOptional(Identifier.fromNamespaceAndPath("patchouli", "guide_book"));
 
         tag(ModTags.SCHOOL_FOCUS)
             .addTag(ModTags.FIRE_FOCUS)
@@ -125,7 +125,7 @@ public class IronItemTagsProvider extends ItemTagsProvider {
 
         tag(ModTags.TWILIGHT_GALE_CRYSTAL)
             .add(Items.QUARTZ)
-            .addOptional(ResourceLocation.fromNamespaceAndPath("irons_jewelry", "moonstone"));
+            .addOptional(Identifier.fromNamespaceAndPath("irons_jewelry", "moonstone"));
 
         tag(ModTags.BASE_WIZARD_BOOTS)
             .add(ItemRegistry.WIZARD_BOOTS.get());
@@ -328,7 +328,7 @@ public class IronItemTagsProvider extends ItemTagsProvider {
                 ItemRegistry.AMETHYST_RESONANCE_NECKLACE.get(),
                 ItemRegistry.TELEPORTATION_AMULET.get()
             )
-            .addOptional(ResourceLocation.fromNamespaceAndPath("irons_spellbooks", "enchanted_ward_amulet"));
+            .addOptional(Identifier.fromNamespaceAndPath("irons_spellbooks", "enchanted_ward_amulet"));
 
         tag(ModTags.CURIO_RING)
             .add(

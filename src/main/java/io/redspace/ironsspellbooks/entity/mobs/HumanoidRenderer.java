@@ -1,38 +1,42 @@
 package io.redspace.ironsspellbooks.entity.mobs;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.math.Axis;
+import com.geckolib.animatable.GeoAnimatable;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.AnimationProcessor;
+import com.geckolib.cache.model.GeoBone;
+import com.geckolib.constant.DataTickets;
+import com.geckolib.constant.dataticket.DataTicket;
+import com.geckolib.model.GeoModel;
+import com.geckolib.renderer.GeoEntityRenderer;
+import com.geckolib.renderer.base.RenderPassInfo;
+import com.geckolib.renderer.layer.builtin.BlockAndItemGeoLayer;
+import com.geckolib.renderer.layer.builtin.ItemArmorGeoLayer;
 import io.redspace.ironsspellbooks.entity.mobs.abstract_spell_casting_mob.AbstractSpellCastingMob;
 import io.redspace.ironsspellbooks.entity.mobs.abstract_spell_casting_mob.AbstractSpellCastingMobRenderer;
-import io.redspace.ironsspellbooks.render.ArmorCapeLayer;
 import io.redspace.ironsspellbooks.util.DefaultBipedBoneIdents;
-import net.minecraft.client.model.HumanoidModel;
-import net.minecraft.client.model.geom.ModelPart;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.entity.layers.RenderLayer;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.Mth;
+
+import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ShieldItem;
-import net.minecraft.world.item.SwordItem;
-import software.bernie.geckolib.animatable.GeoAnimatable;
-import software.bernie.geckolib.cache.object.GeoBone;
-import software.bernie.geckolib.model.GeoModel;
-import software.bernie.geckolib.renderer.GeoEntityRenderer;
-import software.bernie.geckolib.renderer.layer.BlockAndItemGeoLayer;
-import software.bernie.geckolib.renderer.layer.ItemArmorGeoLayer;
-import software.bernie.geckolib.util.ClientUtil;
-import software.bernie.geckolib.util.RenderUtil;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 
-import javax.annotation.Nonnull;
-import javax.annotation.Nullable;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
-public class HumanoidRenderer<T extends Mob & GeoAnimatable> extends GeoEntityRenderer<T> {
+public class HumanoidRenderer<T extends Mob & GeoAnimatable> extends GeoEntityRenderer<T, HumanoidGeoRenderState> {
     private static final String LEFT_HAND = DefaultBipedBoneIdents.LEFT_HAND_BONE_IDENT;
     private static final String RIGHT_HAND = DefaultBipedBoneIdents.RIGHT_HAND_BONE_IDENT;
     private static final String LEFT_BOOT = DefaultBipedBoneIdents.LEFT_FOOT_ARMOR_BONE_IDENT;
@@ -48,137 +52,128 @@ public class HumanoidRenderer<T extends Mob & GeoAnimatable> extends GeoEntityRe
     private static final String LEFT_SLEEVE = DefaultBipedBoneIdents.LEFT_ARM_ARMOR_BONE_IDENT;
     private static final String HELMET = DefaultBipedBoneIdents.HEAD_ARMOR_BONE_IDENT;
 
-    private final RenderLayer hardCodedCapeLayer;
+    private record HeldItemData(ItemStack stack, boolean offhand) {}
+    private static final DataTicket<Map> HELD_ITEMS = DataTicket.create("irons_spellbooks:held_items", Map.class);
+    private static final DataTicket<Mob> ANIMATABLE = DataTicket.create("irons_spellbooks:humanoid_entity", Mob.class);
+    private static final DataTicket<Float> PARTIAL_TICK = DataTicket.create("irons_spellbooks:partial_tick", Float.class);
 
-    public HumanoidRenderer(EntityRendererProvider.Context renderManager, GeoModel<T> model) {
-        super(renderManager, model);
-        this.hardCodedCapeLayer = new ArmorCapeLayer(null, (poseStack) -> {
-        });
-        addRenderLayer(new ItemArmorGeoLayer<>(this) {
-            @Nullable
+    @Override
+    public HumanoidGeoRenderState createRenderState(T animatable, Void instance) { return new HumanoidGeoRenderState(); }
+
+    // GeckoLib's generic default uses hashCode(), but entity caches use Entity#getId().
+    @Override
+    public long getInstanceId(T animatable, Void instance) {
+        return animatable.getId();
+    }
+
+    public HumanoidRenderer(EntityRendererProvider.Context context, GeoModel<T> model) {
+        this(context, model, true);
+    }
+
+    protected HumanoidRenderer(EntityRendererProvider.Context context, GeoModel<T> model, boolean renderArmorLayer) {
+        super(context, model);
+
+        if (renderArmorLayer) {
+            getRenderLayers().add(new ItemArmorGeoLayer<T, Void, HumanoidGeoRenderState>(this, context) {
             @Override
-            protected ItemStack getArmorItemForBone(GeoBone bone, T animatable) {
-                // Return the items relevant to the bones being rendered for additional rendering
-                return switch (bone.getName()) {
-                    case LEFT_BOOT, RIGHT_BOOT, LEFT_BOOT_2, RIGHT_BOOT_2 -> this.bootsStack;
-                    case LEFT_ARMOR_LEG, RIGHT_ARMOR_LEG, LEFT_ARMOR_LEG_2, RIGHT_ARMOR_LEG_2 -> this.leggingsStack;
-                    case CHESTPLATE, RIGHT_SLEEVE, LEFT_SLEEVE -> this.chestplateStack;
-                    case HELMET -> this.helmetStack;
-                    default -> null;
-                };
+            protected List<RenderData> getRelevantBones(RenderPassInfo<HumanoidGeoRenderState> info) {
+                return List.of(
+                        RenderData.head(HELMET),
+                        RenderData.body(CHESTPLATE),
+                        RenderData.leftArm(LEFT_SLEEVE),
+                        RenderData.rightArm(RIGHT_SLEEVE),
+                        RenderData.leftLeg(LEFT_ARMOR_LEG),
+                        RenderData.rightLeg(RIGHT_ARMOR_LEG),
+                        RenderData.leftFoot(LEFT_BOOT),
+                        RenderData.rightFoot(RIGHT_BOOT),
+                        RenderData.leftFoot(LEFT_BOOT_2),
+                        RenderData.rightFoot(RIGHT_BOOT_2),
+                        RenderData.leftLeg(LEFT_ARMOR_LEG_2),
+                        RenderData.rightLeg(RIGHT_ARMOR_LEG_2)
+                );
+            }
+            });
+        }
+
+        getRenderLayers().add(new BlockAndItemGeoLayer<T, Void, HumanoidGeoRenderState>(context, this) {
+            @Override
+            protected List<RenderData> getRelevantBones(T animatable, Void instance, HumanoidGeoRenderState state, float partialTick) {
+                List<RenderData> result = new ArrayList<>();
+                Map<String, HeldItemData> heldItems = new HashMap<>();
+                addHeldItem(animatable, state, result, heldItems, LEFT_HAND, animatable.isLeftHanded() ? animatable.getMainHandItem() : animatable.getOffhandItem(), ItemDisplayContext.THIRD_PERSON_LEFT_HAND, !animatable.isLeftHanded());
+                addHeldItem(animatable, state, result, heldItems, RIGHT_HAND, animatable.isLeftHanded() ? animatable.getOffhandItem() : animatable.getMainHandItem(), ItemDisplayContext.THIRD_PERSON_RIGHT_HAND, animatable.isLeftHanded());
+
+                if (animatable instanceof AbstractSpellCastingMob castingMob && shouldWeaponBeSheathed(castingMob)
+                        && animatable.getMainHandItem().has(DataComponents.WEAPON)) {
+                    addHeldItem(animatable, state, result, heldItems, "torso", animatable.getMainHandItem(),
+                            ItemDisplayContext.THIRD_PERSON_RIGHT_HAND, false);
+                }
+                state.addGeckolibData(HELD_ITEMS, heldItems);
+                state.addGeckolibData(ANIMATABLE, animatable);
+                state.addGeckolibData(PARTIAL_TICK, partialTick);
+                return result;
             }
 
-            // Return the equipment slot relevant to the bone we're using
-            @Nonnull
-            @Override
-            protected EquipmentSlot getEquipmentSlotForBone(GeoBone bone, ItemStack stack, T animatable) {
-                return switch (bone.getName()) {
-                    case LEFT_BOOT, RIGHT_BOOT, LEFT_BOOT_2, RIGHT_BOOT_2 -> EquipmentSlot.FEET;
-                    case LEFT_ARMOR_LEG, RIGHT_ARMOR_LEG, LEFT_ARMOR_LEG_2, RIGHT_ARMOR_LEG_2 -> EquipmentSlot.LEGS;
-                    case RIGHT_SLEEVE -> !animatable.isLeftHanded() ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND;
-                    case LEFT_SLEEVE -> animatable.isLeftHanded() ? EquipmentSlot.OFFHAND : EquipmentSlot.MAINHAND;
-                    case CHESTPLATE -> EquipmentSlot.CHEST;
-                    case HELMET -> EquipmentSlot.HEAD;
-                    default -> super.getEquipmentSlotForBone(bone, stack, animatable);
-                };
-            }
-
-            // Return the ModelPart responsible for the armor pieces we want to render
-            @Nonnull
-            @Override
-            protected ModelPart getModelPartForBone(GeoBone bone, EquipmentSlot slot, ItemStack stack, T animatable, HumanoidModel<?> baseModel) {
-                return switch (bone.getName()) {
-                    case LEFT_BOOT, LEFT_BOOT_2, LEFT_ARMOR_LEG, LEFT_ARMOR_LEG_2 -> baseModel.leftLeg;
-                    case RIGHT_BOOT, RIGHT_BOOT_2, RIGHT_ARMOR_LEG, RIGHT_ARMOR_LEG_2 -> baseModel.rightLeg;
-                    case RIGHT_SLEEVE -> baseModel.rightArm;
-                    case LEFT_SLEEVE -> baseModel.leftArm;
-                    case CHESTPLATE -> baseModel.body;
-                    case HELMET -> baseModel.head;
-                    default -> super.getModelPartForBone(bone, slot, stack, animatable, baseModel);
-                };
-            }
-
-        });
-
-        // Add some held item rendering
-        addRenderLayer(new BlockAndItemGeoLayer<>(this) {
-            @Nullable
-            @Override
-            protected ItemStack getStackForBone(GeoBone bone, T animatable) {
-                if (animatable instanceof AbstractSpellCastingMob castingMob) {
-                    var boneName = bone.getName();
-                    if (isBoneMainHand(castingMob, boneName)) {
-                        if (castingMob.isDrinkingPotion()) {
-                            return AbstractSpellCastingMobRenderer.makePotion(castingMob);
-                        }
-                        if (shouldWeaponBeSheathed(castingMob) && castingMob.getItemBySlot(EquipmentSlot.MAINHAND).getItem() instanceof SwordItem) {
-                            return ItemStack.EMPTY;
-                        }
-                    }
-                    if (boneName.equals("torso")) {
-                        if (shouldWeaponBeSheathed(castingMob) && castingMob.getItemBySlot(EquipmentSlot.MAINHAND).getItem() instanceof SwordItem) {
-                            return castingMob.getItemBySlot(EquipmentSlot.MAINHAND);
-                        }
+            private void addHeldItem(T animatable, HumanoidGeoRenderState state, List<RenderData> result,
+                                     Map<String, HeldItemData> heldItems, String boneName, ItemStack original,
+                                     ItemDisplayContext context, boolean offhand) {
+                ItemStack stack = original;
+                if (animatable instanceof AbstractSpellCastingMob castingMob && isBoneMainHand(castingMob, boneName)) {
+                    if (castingMob.isDrinkingPotion()) {
+                        stack = AbstractSpellCastingMobRenderer.makePotion(castingMob);
+                    } else if (shouldWeaponBeSheathed(castingMob) && castingMob.getMainHandItem().has(DataComponents.WEAPON)) {
+                        stack = ItemStack.EMPTY;
                     }
                 }
-                // Retrieve the items in the entity's hands for the relevant bone
-                return switch (bone.getName()) {
-                    case LEFT_HAND -> animatable.isLeftHanded() ?
-                            animatable.getMainHandItem() : animatable.getOffhandItem();
-                    case RIGHT_HAND -> animatable.isLeftHanded() ?
-                            animatable.getOffhandItem() : animatable.getMainHandItem();
-                    default -> null;
-                };
+                if (stack.isEmpty()) return;
+                ItemStackRenderState itemState = new ItemStackRenderState();
+                itemModelResolver.updateForTopItem(itemState, stack, context, animatable.level(), null, animatable.getId());
+                result.add(RenderData.item(boneName, context, itemState));
+                heldItems.put(boneName, new HeldItemData(stack, offhand));
             }
 
             @Override
-            protected ItemDisplayContext getTransformTypeForStack(GeoBone bone, ItemStack stack, T animatable) {
-                // Apply the camera transform for the given hand
-                return switch (bone.getName()) {
-                    case RIGHT_HAND, "torso" -> ItemDisplayContext.THIRD_PERSON_RIGHT_HAND;
-                    case LEFT_HAND -> ItemDisplayContext.THIRD_PERSON_LEFT_HAND;
-                    default -> ItemDisplayContext.NONE;
-                };
+            public void addRenderData(T animatable, Void instance, HumanoidGeoRenderState state, float partialTick) {
+                state.addGeckolibData(CONTENTS, getRelevantBones(animatable, instance, state, partialTick));
             }
 
-            // Do some quick render modifications depending on what the item is
             @Override
-            protected void renderStackForBone(PoseStack poseStack, GeoBone bone, ItemStack stack, T animatable,
-                                              MultiBufferSource bufferSource, float partialTick, int packedLight, int packedOverlay) {
+            protected void submitItemStackRender(PoseStack poseStack, GeoBone bone, ItemStackRenderState item,
+                                                 ItemDisplayContext displayContext, HumanoidGeoRenderState state,
+                                                 SubmitNodeCollector collector, int packedLight) {
+                String boneName = bone.name();
+                Map<String, HeldItemData> heldItems = state.getOrDefaultGeckolibData(HELD_ITEMS, Map.of());
+                HeldItemData data = heldItems.get(boneName);
+                Mob mob = state.getGeckolibData(ANIMATABLE);
+                float partialTick = state.getOrDefaultGeckolibData(PARTIAL_TICK, 0f);
                 poseStack.translate(0, 0, -0.0625);
                 poseStack.translate(0, -0.0625, 0);
-                boolean offhand = stack == animatable.getOffhandItem();
-
-                if (!offhand) {
-                    poseStack.mulPose(Axis.XP.rotationDegrees(-90f));
-
-                    if (stack.getItem() instanceof ShieldItem)
-                        poseStack.translate(0, 0.125, -0.25);
-                } else {
-                    poseStack.mulPose(Axis.XP.rotationDegrees(-90f));
-
-                    if (stack.getItem() instanceof ShieldItem) {
+                boolean offhand = data != null && data.offhand();
+                poseStack.rotateDegrees(Axis.XP, -90f);
+                if (data != null && data.stack().getItem() instanceof ShieldItem) {
+                    if (offhand) {
                         poseStack.translate(0, 0.125, 0.25);
-                        poseStack.mulPose(Axis.YP.rotationDegrees(180));
+                        poseStack.rotateDegrees(Axis.YP, 180);
+                    } else {
+                        poseStack.translate(0, 0.125, -0.25);
                     }
                 }
-                if (animatable instanceof AbstractSpellCastingMob mob && bone.getName().equals("torso")) {
-                    if (shouldWeaponBeSheathed(mob)) {
-                        float hipOffset = animatable.getItemBySlot(EquipmentSlot.CHEST).isEmpty() ? .25f : .325f;
-                        poseStack.translate(animatable.isLeftHanded() ? hipOffset : -hipOffset, 0, -.4);
-
-                        poseStack.mulPose(Axis.XP.rotationDegrees(215f));
-                        poseStack.scale(.85f, .85f, .85f);
-                    }
+                if (mob instanceof AbstractSpellCastingMob castingMob && boneName.equals("torso") && data != null) {
+                    float hipOffset = castingMob.getItemBySlot(EquipmentSlot.CHEST).isEmpty() ? .25f : .325f;
+                    poseStack.translate(castingMob.isLeftHanded() ? hipOffset : -hipOffset, 0, -.4);
+                    poseStack.rotateDegrees(Axis.XP, 215f);
+                    poseStack.scale(.85f, .85f, .85f);
                 }
-                adjustHandItemRendering(poseStack, stack, animatable, partialTick, offhand);
-                super.renderStackForBone(poseStack, bone, stack, animatable, bufferSource, partialTick, packedLight, packedOverlay);
+                if (mob != null && data != null) {
+                    adjustHandItemRendering(poseStack, data.stack(), (T) mob, partialTick, offhand);
+                }
+                super.submitItemStackRender(poseStack, bone, item, displayContext, state, collector, packedLight);
             }
         });
     }
 
     protected boolean isBoneMainHand(AbstractSpellCastingMob entity, String boneName) {
-        return entity.isLeftHanded() && boneName.equals(DefaultBipedBoneIdents.LEFT_HAND_BONE_IDENT) || !entity.isLeftHanded() && boneName.equals(DefaultBipedBoneIdents.RIGHT_HAND_BONE_IDENT);
+        return entity.isLeftHanded() && boneName.equals(LEFT_HAND) || !entity.isLeftHanded() && boneName.equals(RIGHT_HAND);
     }
 
     protected boolean shouldWeaponBeSheathed(AbstractSpellCastingMob entity) {
@@ -186,33 +181,38 @@ public class HumanoidRenderer<T extends Mob & GeoAnimatable> extends GeoEntityRe
     }
 
     protected void adjustHandItemRendering(PoseStack poseStack, ItemStack stack, T animatable, float partialTick, boolean offhand) {
-
     }
 
     @Override
-    public void render(T entity, float entityYaw, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight) {
-        if (entity.isInvisible() && entity.isInvisibleTo(ClientUtil.getClientPlayer())) {
-            return;
+    public void addRenderData(T animatable, Void instance, HumanoidGeoRenderState state, float partialTick) {
+        super.addRenderData(animatable, instance, state, partialTick);
+
+        // 26.3 can leave walkAnimation.speed() at zero while AI navigation is moving the mob.
+        // Preserve GeckoLib's default signal, but fall back to the actual horizontal velocity.
+        boolean moving = animatable.walkAnimation.speed() > 0.015f
+                || animatable.getDeltaMovement().horizontalDistanceSqr() > 1.0E-4;
+        state.addGeckolibData(DataTickets.IS_MOVING, moving);
+
+        // Resolve the controller manager from the actual entity before GeckoLib extracts controller states.
+        AnimatableManager<?> entityManager = animatable.getAnimatableInstanceCache().getManagerForId(animatable.getId());
+        state.addGeckolibData(DataTickets.ANIMATABLE_MANAGER, entityManager);
+    }
+    @Override
+    public void submit(HumanoidGeoRenderState state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera) {
+        Mob diagnosticMob = state.getGeckolibData(ANIMATABLE);
+        if (diagnosticMob instanceof AbstractSpellCastingMob castingMob) {
+            // Rebind the final MC 26.3 submitted state to the entity's actual GeckoLib manager.
+            long entityInstanceId = castingMob.getId();
+            AnimatableManager<?> entityManager = castingMob.getAnimatableInstanceCache().getManagerForId(entityInstanceId);
+            state.addGeckolibData(DataTickets.ANIMATABLE_INSTANCE_ID, entityInstanceId);
+            state.addGeckolibData(DataTickets.ANIMATABLE_MANAGER, entityManager);
+            AnimationProcessor.extractControllerStates(castingMob, state, (GeoModel) getGeoModel());
         }
-        super.render(entity, entityYaw, partialTick, poseStack, bufferSource, packedLight);
-        poseStack.pushPose();
-        float f = Mth.rotLerp(partialTick, entity.yBodyRotO, entity.yBodyRot);
-        poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - f));
-        if (entity.deathTime > 0) {
-            float deathRotation = (entity.deathTime + partialTick - 1f) / 20f * 1.6f;
-            poseStack.mulPose(Axis.ZP.rotationDegrees(Math.min(Mth.sqrt(deathRotation), 1) * getDeathMaxRotation(entity)));
-        }
-        model.getBone("torso").ifPresent(bone -> {
-            RenderUtil.prepMatrixForBone(poseStack, bone);
-        });
-        poseStack.scale(-1.0F, -1.0F, 1.0F);
-        poseStack.translate(0.0F, -1.501F, 0.0F);
-        this.hardCodedCapeLayer.render(poseStack, bufferSource, packedLight, entity, 0, 0, partialTick, 0, 0, 0);
-        poseStack.popPose();
+        super.submit(state, poseStack, collector, camera);
     }
 
     @Override
-    public @org.jetbrains.annotations.Nullable RenderType getRenderType(T animatable, ResourceLocation texture, @org.jetbrains.annotations.Nullable MultiBufferSource bufferSource, float partialTick) {
-        return animatable.isInvisible() ? RenderType.itemEntityTranslucentCull(texture) : RenderType.entityCutoutNoCull(texture, false);
+    public RenderType getRenderType(HumanoidGeoRenderState state, Identifier texture) {
+        return state.isInvisible ? RenderTypes.entityTranslucent(texture) : RenderTypes.entityCutout(texture);
     }
 }

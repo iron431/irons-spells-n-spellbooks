@@ -24,6 +24,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -32,20 +33,23 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.List;
+import java.util.Collection;
 import java.util.Map;
 
 @Mixin(LivingEntity.class)
 public abstract class LivingEntityMixin {
 
-    @Inject(method = "onEffectRemoved", at = @At(value = "HEAD"))
-    public void irons_spellbooks$onEffectRemoved(MobEffectInstance effectInstance, CallbackInfo ci) {
+    @Inject(method = "onEffectsRemoved", at = @At(value = "HEAD"))
+    public void irons_spellbooks$onEffectsRemoved(Collection<MobEffectInstance> effectInstances, CallbackInfo ci) {
         LivingEntity self = (LivingEntity) (Object) this;
-        if (!self.level.isClientSide) {
-            if (effectInstance.getEffect().value() instanceof IMobEffectEndCallback mobEffect) {
-                mobEffect.onEffectRemoved(self, effectInstance.getAmplifier());
-            }
-            if (effectInstance.getEffect().value() instanceof ISyncedMobEffect && self.level.getChunkSource() instanceof ServerChunkCache serverChunk) {
-                serverChunk.broadcast(self, new ClientboundRemoveMobEffectPacket(self.getId(), effectInstance.getEffect()));
+        if (!self.level.isClientSide()) {
+            for (MobEffectInstance effectInstance : effectInstances) {
+                if (effectInstance.getEffect().value() instanceof IMobEffectEndCallback mobEffect) {
+                    mobEffect.onEffectRemoved(self, effectInstance.getAmplifier());
+                }
+                if (effectInstance.getEffect().value() instanceof ISyncedMobEffect && self.level.getChunkSource() instanceof ServerChunkCache serverChunk) {
+                    serverChunk.sendToTrackingPlayersAndSelf(self, new ClientboundRemoveMobEffectPacket(self.getId(), effectInstance.getEffect()));
+                }
             }
         }
     }
@@ -53,9 +57,9 @@ public abstract class LivingEntityMixin {
     @Inject(method = "onEffectUpdated", at = @At(value = "HEAD"))
     public void irons_spellbooks$onEffectUpdated(MobEffectInstance effectInstance, boolean forced, Entity entity, CallbackInfo ci) {
         LivingEntity self = (LivingEntity) (Object) this;
-        if (!self.level.isClientSide) {
+        if (!self.level.isClientSide()) {
             if (effectInstance.getEffect().value() instanceof ISyncedMobEffect && self.level.getChunkSource() instanceof ServerChunkCache serverChunk) {
-                serverChunk.broadcast(self, new ClientboundUpdateMobEffectPacket(self.getId(), effectInstance, false));
+                serverChunk.sendToTrackingPlayersAndSelf(self, new ClientboundUpdateMobEffectPacket(self.getId(), effectInstance, false));
             }
         }
     }
@@ -63,9 +67,9 @@ public abstract class LivingEntityMixin {
     @Inject(method = "onEffectAdded", at = @At(value = "HEAD"))
     public void irons_spellbooks$onEffectAdded(MobEffectInstance effectInstance, Entity entity, CallbackInfo ci) {
         LivingEntity self = (LivingEntity) (Object) this;
-        if (!self.level.isClientSide) {
+        if (!self.level.isClientSide()) {
             if (effectInstance.getEffect().value() instanceof ISyncedMobEffect && self.level.getChunkSource() instanceof ServerChunkCache serverChunk) {
-                serverChunk.broadcast(self, new ClientboundUpdateMobEffectPacket(self.getId(), effectInstance, false));
+                serverChunk.sendToTrackingPlayersAndSelf(self, new ClientboundUpdateMobEffectPacket(self.getId(), effectInstance, false));
             }
         }
     }
@@ -85,23 +89,23 @@ public abstract class LivingEntityMixin {
         }
     }
 
-    @Inject(method = "hurt", at = @At("RETURN"))
-    public void irons_spellbooks$changeSummonHurtCredit(DamageSource damageSource, float amount, CallbackInfoReturnable<Boolean> cir) {
+    @Inject(method = "hurtServer", at = @At("RETURN"))
+    public void irons_spellbooks$changeSummonHurtCredit(net.minecraft.server.level.ServerLevel level, DamageSource damageSource, float amount, CallbackInfoReturnable<Boolean> cir) {
         IMagicSummon fromSummon = damageSource.getDirectEntity() instanceof IMagicSummon summon ? summon : damageSource.getEntity() instanceof IMagicSummon summon ? summon : null;
-        if (fromSummon instanceof LivingEntity livingSummon) {
-            ((LivingEntity) (Object) this).setLastHurtByMob(livingSummon);
+        LivingEntity self = (LivingEntity) (Object) this;
+        if (cir.getReturnValue() && fromSummon instanceof LivingEntity livingSummon) {
+            self.setLastHurtByMob(livingSummon);
         }
     }
 
-    @Shadow
-    abstract ItemStack getLastHandItem(EquipmentSlot pSlot);
+    @Shadow @Final private Map<EquipmentSlot, ItemStack> lastEquipmentItems;
 
     @Unique
     private static final List<EquipmentSlot> handSlots = List.of(EquipmentSlot.OFFHAND, EquipmentSlot.MAINHAND);
 
     // The equipment change event fires 5 lines too early for this to have been able to be done via events
     @Inject(method = "collectEquipmentChanges", at = @At(value = "RETURN"))
-    public void handleEquipmentChanges(CallbackInfoReturnable<Map<EquipmentSlot, ItemStack>> cir) {
+    public void handleEquipmentChanges(Map<EquipmentSlot, ItemStack> equipmentChanges, CallbackInfoReturnable<Map<EquipmentSlot, ItemStack>> cir) {
         // Last hand items are accurate at this point
         // Mainhand assigning/removing is handled by minecraft. All we are doing is fudging offhand handling
         // The return of this function is a map of equipmentslots to itemstacks, of itemstacks who have been changed
@@ -115,7 +119,7 @@ public abstract class LivingEntityMixin {
             // If this stack was not changed, continue
             return;
         }
-        ItemStack fromStack = getLastHandItem(EquipmentSlot.MAINHAND);
+        ItemStack fromStack = lastEquipmentItems.get(EquipmentSlot.MAINHAND);
         ItemStack offhandStack = self.getOffhandItem();
         //offhand swap
         if (fromStack == offhandStack) {

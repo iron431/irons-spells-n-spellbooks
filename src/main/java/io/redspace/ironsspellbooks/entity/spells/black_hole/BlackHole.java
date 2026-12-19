@@ -1,5 +1,7 @@
 package io.redspace.ironsspellbooks.entity.spells.black_hole;
 
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import io.redspace.ironsspellbooks.api.magic.MagicData;
 import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
 import io.redspace.ironsspellbooks.api.util.Utils;
@@ -100,7 +102,7 @@ public class BlackHole extends Projectile implements AntiMagicSusceptible {
     }
 
     public void setRadius(float pRadius) {
-        if (!this.level().isClientSide) {
+        if (!this.level().isClientSide()) {
             this.getEntityData().set(DATA_RADIUS, Math.min(pRadius, 48));
         }
     }
@@ -109,7 +111,7 @@ public class BlackHole extends Projectile implements AntiMagicSusceptible {
         return this.getEntityData().get(DATA_RADIUS);
     }
 
-    protected void addAdditionalSaveData(CompoundTag pCompound) {
+    protected void addAdditionalSaveData(ValueOutput pCompound) {
         pCompound.putFloat("Radius", this.getRadius());
         pCompound.putInt("Age", this.tickCount);
         pCompound.putFloat("Damage", this.getDamage());
@@ -118,18 +120,17 @@ public class BlackHole extends Projectile implements AntiMagicSusceptible {
         super.addAdditionalSaveData(pCompound);
     }
 
-    protected void readAdditionalSaveData(CompoundTag pCompound) {
-        this.tickCount = pCompound.getInt("Age");
-        this.damage = pCompound.getFloat("Damage");
-        this.duration = pCompound.getInt("Duration");
-        if (pCompound.getInt("Radius") > 0)
-            this.setRadius(pCompound.getFloat("Radius"));
+    protected void readAdditionalSaveData(ValueInput pCompound) {
+        this.tickCount = pCompound.getIntOr("Age", 0);
+        this.damage = pCompound.getFloatOr("Damage", 0f);
+        this.duration = pCompound.getIntOr("Duration", 0);
+        if (pCompound.getIntOr("Radius", 0) > 0)
+            this.setRadius(pCompound.getFloatOr("Radius", 0f));
 
         super.readAdditionalSaveData(pCompound);
 
     }
 
-    @Override
     protected boolean updateInWaterStateAndDoFluidPushing() {
         // the fluid scan reads every block in the hitbox each tick; cut for performance (we aren't pushed by fluids anyways)
         return false;
@@ -166,7 +167,7 @@ public class BlackHole extends Projectile implements AntiMagicSusceptible {
                 float f = 1 - distance / radius;
                 float scale = f * f * f * f * .25f;
                 float resistance = Utils.clampedKnockbackResistanceFactor(entity, .3f, 1f);
-                float bossResistance = entity.getType().is(Tags.EntityTypes.BOSSES) ? 0.5f : 1f;
+                float bossResistance = entity.typeHolder().is(Tags.EntityTypes.BOSSES) ? 0.5f : 1f;
                 Vec3 diff = center.subtract(entity.position()).scale(scale * resistance * bossResistance);
                 entity.push(diff.x, diff.y, diff.z);
                 double dmgRadius = Math.min(2.0, radius / 5.0);
@@ -179,7 +180,7 @@ public class BlackHole extends Projectile implements AntiMagicSusceptible {
     }
 
     private void handleSpellGriefing(float radius, Vec3 center) {
-        if (!level.isClientSide && ServerConfigs.SPELL_GREIFING.get()) {
+        if (!level.isClientSide() && ServerConfigs.SPELL_GREIFING.get()) {
             int tries = 0;
             BlockHitResult blockHit;
             do {
@@ -191,7 +192,7 @@ public class BlackHole extends Projectile implements AntiMagicSusceptible {
                     if (level.getBlockEntity(blockpos) == null) {
                         BlockState state = level.getBlockState(blockpos);
                         level.setBlockAndUpdate(blockpos, Blocks.AIR.defaultBlockState());
-                        Vec3 spawn = blockpos.getCenter().subtract(dir.scale(1.5));
+                        Vec3 spawn = Vec3.atCenterOf(blockpos).subtract(dir.scale(1.5));
                         FallingBlockEntity fallingBlockEntity = new FallingBlockEntity(level, spawn.x, spawn.y, spawn.z, state);
                         fallingBlockEntity.setDeltaMovement(dir.scale(-.1));
                         level.addFreshEntity(fallingBlockEntity);
@@ -203,7 +204,7 @@ public class BlackHole extends Projectile implements AntiMagicSusceptible {
     }
 
     private void handleClientEffects(Vec3 center) {
-        if (!level().isClientSide) {
+        if (!level().isClientSide()) {
             if (tickCount > duration) {
                 this.discard();
                 this.playSound(SoundRegistry.BLACK_HOLE_CAST.get(), getRadius() / 2f, 1);
@@ -211,7 +212,7 @@ public class BlackHole extends Projectile implements AntiMagicSusceptible {
                 for (Entity entity : trackingEntities) {
                     if (entity.distanceToSqr(center) < 9) {
                         entity.setDeltaMovement(entity.getDeltaMovement().add(entity.position().subtract(center).normalize().scale(0.5f)));
-                        entity.hurtMarked = true;
+                        entity.syncVelocity = true;
                     }
                 }
             } else if ((tickCount - 1) % loopSoundDurationInTicks == 0 && (duration < loopSoundDurationInTicks || tickCount + loopSoundDurationInTicks < duration)) {
@@ -226,7 +227,6 @@ public class BlackHole extends Projectile implements AntiMagicSusceptible {
 
     private static final int loopSoundDurationInTicks = 40;
 
-    @Override
     public boolean displayFireAnimation() {
         return false;
     }

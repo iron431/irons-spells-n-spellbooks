@@ -11,6 +11,8 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
@@ -30,9 +32,12 @@ public class EnergizedCoreItem extends Item {
     public InteractionResult useOn(UseOnContext pContext) {
         var level = pContext.getLevel();
         var blockPos = pContext.getClickedPos();
-        if (pContext.getPlayer() != null && level.getBlockState(blockPos).is(Blocks.LIGHTNING_ROD)) {
+        var blockState = level.getBlockState(blockPos);
+        var rods = Blocks.LIGHTNING_ROD;
+        boolean isLightningRod = blockState.is(rods.weathering().unaffected()) || blockState.is(rods.weathering().exposed()) || blockState.is(rods.weathering().weathered()) || blockState.is(rods.weathering().oxidized()) || blockState.is(rods.waxed().unaffected()) || blockState.is(rods.waxed().exposed()) || blockState.is(rods.waxed().weathered()) || blockState.is(rods.waxed().oxidized());
+        if (pContext.getPlayer() != null && isLightningRod) {
             if (level.isThundering()) {
-                if (!level.isClientSide) {
+                if (!level.isClientSide()) {
                     if (level.setBlockAndUpdate(blockPos, Blocks.AIR.defaultBlockState())) {
                         //consume core
                         var itemstack = pContext.getItemInHand();
@@ -57,17 +62,17 @@ public class EnergizedCoreItem extends Item {
                     }
                 }
             } else {
-                if (level.isClientSide) {
-                    pContext.getPlayer().displayClientMessage(Component.translatable("item.irons_spellbooks.energized_core.failure").withStyle(ChatFormatting.AQUA), true);
+                if (level.isClientSide()) {
+                    pContext.getPlayer().sendSystemMessage(Component.translatable("item.irons_spellbooks.energized_core.failure").withStyle(ChatFormatting.AQUA));
                 }
             }
-            return InteractionResult.sidedSuccess(level.isClientSide);
+            return (level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.CONSUME);
         }
         return super.useOn(pContext);
     }
 
     private void doLightningBolt(Level level, Vec3 pos) {
-        LightningBolt lightningBolt = EntityType.LIGHTNING_BOLT.create(level);
+        LightningBolt lightningBolt = EntityTypes.LIGHTNING_BOLT.create(level, EntitySpawnReason.TRIGGERED);
         lightningBolt.setVisualOnly(true);
         lightningBolt.setDamage(0);
         lightningBolt.setPos(pos);

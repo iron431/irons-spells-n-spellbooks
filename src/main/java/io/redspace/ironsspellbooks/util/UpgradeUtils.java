@@ -7,12 +7,10 @@ import net.minecraft.core.Holder;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
-import net.minecraft.world.item.ArmorItem;
-import net.minecraft.world.item.Item;
+
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
-import top.theillusivec4.curios.api.CuriosApi;
-import top.theillusivec4.curios.api.type.capability.ICurioItem;
 
 import java.util.List;
 import java.util.Map;
@@ -41,14 +39,8 @@ public class UpgradeUtils {
     );
 
     public static String getRelevantEquipmentSlot(ItemStack itemStack) {
-        if (itemStack.getItem() instanceof ICurioItem curioItem) {
-            var tags = CuriosApi.getCuriosHelper().getCurioTags((Item) curioItem);
-            var slot = tags.stream().findFirst();
-            if (slot.isPresent()) {
-                return slot.get();
-            }
-        } else if (itemStack.getItem() instanceof ArmorItem armorItem) {
-            return armorItem.getEquipmentSlot().getName();
+        if (itemStack.has(DataComponents.EQUIPPABLE)) {
+            return itemStack.get(DataComponents.EQUIPPABLE).slot().getName();
         }
         return EquipmentSlot.MAINHAND.getName();
     }
@@ -75,7 +67,7 @@ public class UpgradeUtils {
             }
             int count = entry.getValue();
             double baseAmount = UpgradeUtils.collectAndRemovePreexistingAttribute(modifiers, upgradeType.attribute(), upgradeType.operation(), removeCallback);
-            addCallback.accept(upgradeType.attribute(), new AttributeModifier(IronsSpellbooks.id(String.format("%s_upgrade_%s", slotId, holder.getKey().location().getPath())), baseAmount + upgradeType.amount() * count, upgradeType.operation()));
+            addCallback.accept(upgradeType.attribute(), new AttributeModifier(IronsSpellbooks.id(String.format("%s_upgrade_%s", slotId, holder.getKey().identifier().getPath())), baseAmount + upgradeType.amount() * count, upgradeType.operation()));
         }
     }
 

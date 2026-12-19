@@ -13,8 +13,6 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.List;
@@ -36,8 +34,6 @@ public class PlayerRecasts {
         this.recastLookup = Maps.newHashMap();
         this.serverPlayer = serverPlayer;
     }
-
-    @OnlyIn(Dist.CLIENT)
     public PlayerRecasts(Map<String, RecastInstance> recastLookup) {
         this.recastLookup = recastLookup;
         this.serverPlayer = null;
@@ -59,8 +55,6 @@ public class PlayerRecasts {
     public boolean isRecastActive(RecastInstance recastInstance) {
         return recastInstance != null && recastInstance.remainingRecasts > 0 && recastInstance.remainingTicks > 0;
     }
-
-    @OnlyIn(Dist.CLIENT)
     public void removeRecast(String spellId) {
         recastLookup.remove(spellId);
     }
@@ -68,8 +62,6 @@ public class PlayerRecasts {
     public void forceAddRecast(RecastInstance recastInstance) {
         recastLookup.put(recastInstance.spellId, recastInstance);
     }
-
-    @OnlyIn(Dist.CLIENT)
     public void tickRecasts() {
         if (!recastLookup.isEmpty()) {
             recastLookup.values().stream().toList().forEach(x -> x.remainingTicks--);
@@ -201,7 +193,7 @@ public class PlayerRecasts {
     }
 
     public void tick(int actualTicks) {
-        if (serverPlayer != null && serverPlayer.level.getGameTime() % actualTicks == 0) {
+        if (serverPlayer != null && serverPlayer.level().getGameTime() % actualTicks == 0) {
             recastLookup.values()
                     .stream()
                     .filter(r -> {

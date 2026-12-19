@@ -7,6 +7,8 @@ import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.component.ItemLore;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -26,8 +28,9 @@ public class FurledMapCraftableItem extends FurledMapItem {
     }
 
     @Override
-    public String getDescriptionId() {
-        return ancient ? ItemRegistry.ANCIENT_FURLED_MAP.get().getDescriptionId() : ItemRegistry.FURLED_MAP.get().getDescriptionId();
+    public Component getName(ItemStack stack) {
+        String descriptionId = ancient ? ItemRegistry.ANCIENT_FURLED_MAP.get().getDescriptionId() : ItemRegistry.FURLED_MAP.get().getDescriptionId();
+        return Component.translatable(descriptionId);
     }
 
 
@@ -37,8 +40,8 @@ public class FurledMapCraftableItem extends FurledMapItem {
         // todo: rework constructors on api break
         for (Item item : BuiltInRegistries.ITEM) {
             if (item instanceof FurledMapCraftableItem map) {
-                map.modifyDefaultComponentsFrom(DataComponentPatch.builder().set(ComponentRegistry.FURLED_MAP_COMPONENT.get(), map.mapData).build());
-                map.mapData.descriptionOverride().ifPresent(desc -> map.modifyDefaultComponentsFrom(DataComponentPatch.builder().set(DataComponents.LORE, new ItemLore(List.of(desc))).build()));
+                event.modify(map, (builder, registries, targetItem) -> builder.set(ComponentRegistry.FURLED_MAP_COMPONENT.get(), map.mapData));
+                map.mapData.descriptionOverride().ifPresent(desc -> event.modify(map, (builder, registries, targetItem) -> builder.set(DataComponents.LORE, new ItemLore(List.of(desc)))));
             }
         }
     }

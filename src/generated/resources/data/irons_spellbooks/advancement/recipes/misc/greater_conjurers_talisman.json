@@ -1,32 +1,32 @@
 {
-  "parent": "minecraft:recipes/root",
-  "criteria": {
-    "has_talisman": {
-      "conditions": {
-        "items": [
-          {
-            "items": "irons_spellbooks:conjurers_talisman"
-          }
-        ]
-      },
-      "trigger": "minecraft:inventory_changed"
-    },
-    "has_the_recipe": {
-      "conditions": {
-        "recipe": "irons_spellbooks:greater_conjurers_talisman"
-      },
-      "trigger": "minecraft:recipe_unlocked"
-    }
-  },
-  "requirements": [
-    [
-      "has_the_recipe",
-      "has_talisman"
-    ]
-  ],
-  "rewards": {
-    "recipes": [
-      "irons_spellbooks:greater_conjurers_talisman"
-    ]
-  }
+    "parent":  "minecraft:recipes/root",
+    "criteria":  {
+                     "has_talisman":  {
+                                          "conditions":  {
+                                                             "items":  [
+                                                                           {
+                                                                               "items":  "irons_spellbooks:conjurers_talisman"
+                                                                           }
+                                                                       ]
+                                                         },
+                                          "trigger":  "minecraft:inventory_changed"
+                                      },
+                     "has_the_recipe":  {
+                                            "conditions":  {
+                                                               "recipes":  "irons_spellbooks:greater_conjurers_talisman"
+                                                           },
+                                            "trigger":  "minecraft:recipe_unlocked"
+                                        }
+                 },
+    "requirements":  [
+                         [
+                             "has_the_recipe",
+                             "has_talisman"
+                         ]
+                     ],
+    "rewards":  {
+                    "recipes":  [
+                                    "irons_spellbooks:greater_conjurers_talisman"
+                                ]
+                }
 }

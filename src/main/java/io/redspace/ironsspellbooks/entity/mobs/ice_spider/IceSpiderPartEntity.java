@@ -1,10 +1,14 @@
 package io.redspace.ironsspellbooks.entity.mobs.ice_spider;
 
+import net.minecraft.server.level.ServerLevel;
+
 import io.redspace.ironsspellbooks.api.util.Utils;
-import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.item.ItemStack;
@@ -40,7 +44,7 @@ public class IceSpiderPartEntity extends PartEntity<IceSpiderEntity> implements 
     }
 
     @Override
-    public boolean canBeCollidedWith() {
+    public boolean canBeCollidedWith(Entity entity) {
         return collision;
     }
 //
@@ -67,7 +71,7 @@ public class IceSpiderPartEntity extends PartEntity<IceSpiderEntity> implements 
     }
 
     @Override
-    public boolean hurt(DamageSource pSource, float pAmount) {
+    public boolean hurtServer(ServerLevel serverLevel, DamageSource pSource, float pAmount) {
         return parentMob.hurt(this, pSource, pAmount);
     }
 
@@ -75,16 +79,21 @@ public class IceSpiderPartEntity extends PartEntity<IceSpiderEntity> implements 
      * (abstract) Protected helper method to read subclass entity data from NBT.
      */
     @Override
-    protected void readAdditionalSaveData(CompoundTag pCompound) {
+    protected void readAdditionalSaveData(ValueInput input) {
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag pCompound) {
+    protected void addAdditionalSaveData(ValueOutput output) {
     }
 
     @Override
     public boolean isPickable() {
         return true;
+    }
+
+    @Override
+    public float getPickRadius() {
+        return 0.25f;
     }
 
     @Override

@@ -21,6 +21,8 @@ import io.redspace.ironsspellbooks.registries.SoundRegistry;
 import it.unimi.dsi.fastutil.ints.IntList;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.RandomSource;
@@ -35,7 +37,7 @@ import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.ResetUniversalAngerTargetGoal;
-import net.minecraft.world.entity.npc.VillagerTrades;
+
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -78,13 +80,13 @@ public class PyromancerEntity extends NeutralWizard implements IMerchantWizard {
         //this.goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 8.0F));
         //this.goalSelector.addGoal(6, new RandomLookAroundGoal(this));
         this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
-        this.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false, this::isHostileTowards));
+        this.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false, (target, serverLevel) -> this.isAngryAt(target, serverLevel)));
         this.targetSelector.addGoal(5, new ResetUniversalAngerTargetGoal<>(this, false));
 
     }
 
     @Override
-    public SpawnGroupData finalizeSpawn(ServerLevelAccessor pLevel, DifficultyInstance pDifficulty, MobSpawnType pReason, @Nullable SpawnGroupData pSpawnData) {
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor pLevel, DifficultyInstance pDifficulty, EntitySpawnReason pReason, @Nullable SpawnGroupData pSpawnData) {
         RandomSource randomsource = Utils.random;
         this.populateDefaultEquipmentSlots(randomsource, pDifficulty);
         return super.finalizeSpawn(pLevel, pDifficulty, pReason, pSpawnData);
@@ -134,15 +136,15 @@ public class PyromancerEntity extends NeutralWizard implements IMerchantWizard {
 
     @Override
     protected InteractionResult mobInteract(Player pPlayer, InteractionHand pHand) {
-        boolean preventTrade = isTrading() || isAggressive() || (!this.level.isClientSide && this.getOffers().isEmpty());
+        boolean preventTrade = isTrading() || isAggressive() || (!this.level.isClientSide() && this.getOffers().isEmpty());
         if (!preventTrade) {
-            if (!this.level.isClientSide && !this.getOffers().isEmpty()) {
+            if (!this.level.isClientSide() && !this.getOffers().isEmpty()) {
                 if (shouldRestock()) {
                     restock();
                 }
                 this.startTrading(pPlayer);
             }
-            return InteractionResult.sidedSuccess(level.isClientSide);
+            return (level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.CONSUME);
         }
         return super.mobInteract(pPlayer, pHand);
     }
@@ -182,12 +184,7 @@ public class PyromancerEntity extends NeutralWizard implements IMerchantWizard {
         this.lastRestockCheckDayTime = time;
     }
 
-    @Override
-    public Level level() {
-        return this.level;
-    }
-
-    @Override
+@Override
     public void setTradingPlayer(@org.jetbrains.annotations.Nullable Player pTradingPlayer) {
         this.tradingPlayer = pTradingPlayer;
     }
@@ -246,29 +243,10 @@ public class PyromancerEntity extends NeutralWizard implements IMerchantWizard {
         }
         return this.offers;
     }
+private Collection<MerchantOffer> createRandomOffers(int min, int max) { return List.of(); }
 
-    private static final List<VillagerTrades.ItemListing> fillerOffers = List.of(
-            new AdditionalWanderingTrades.SimpleBuy(16, new ItemCost(Items.CANDLE, 4), 1, 1),
-            new AdditionalWanderingTrades.SimpleSell(8, new ItemStack(Items.CANDLE, 4), 10, 14),
-            new AdditionalWanderingTrades.SimpleSell(8, new ItemStack(Items.FIRE_CHARGE, 3), 9, 13),
-            new AdditionalWanderingTrades.SimpleSell(12, new ItemStack(Items.LANTERN, 3), 6, 10),
-            new AdditionalWanderingTrades.SimpleBuy(16, new ItemCost(Items.HONEY_BOTTLE, 2), 3, 5),
-            new AdditionalWanderingTrades.SimpleBuy(16, new ItemCost(Items.BLAZE_ROD, 3), 4, 6),
-            new AdditionalWanderingTrades.SimpleSell(5, createFireworkStack(), 3, 4)
-    );
-
-    private Collection<MerchantOffer> createRandomOffers(int min, int max) {
-        Set<Integer> set = Sets.newHashSet();
-        int fillerTrades = random.nextIntBetweenInclusive(min, max);
-        for (int i = 0; i < 10 && set.size() < fillerTrades; i++) {
-            set.add(random.nextInt(fillerOffers.size()));
-        }
-        Collection<MerchantOffer> offers = new ArrayList<>();
-        for (Integer integer : set) {
-            offers.add(fillerOffers.get(integer).getOffer(this, this.random));
-        }
-        return offers;
-    }
+    @Override
+    public boolean stillValid(Player player) { return this.isAlive() && player.distanceToSqr(this) <= 64.0; }
 
     @Override
     public void overrideOffers(MerchantOffers pOffers) {
@@ -284,7 +262,7 @@ public class PyromancerEntity extends NeutralWizard implements IMerchantWizard {
 
     @Override
     public void notifyTradeUpdated(ItemStack pStack) {
-        if (!this.level.isClientSide && this.ambientSoundTime > -this.getAmbientSoundInterval() + 20) {
+        if (!this.level.isClientSide() && this.ambientSoundTime > -this.getAmbientSoundInterval() + 20) {
             this.ambientSoundTime = -this.getAmbientSoundInterval();
             this.playSound(this.getTradeUpdatedSound(!pStack.isEmpty()), this.getSoundVolume(), this.getVoicePitch());
         }
@@ -306,14 +284,18 @@ public class PyromancerEntity extends NeutralWizard implements IMerchantWizard {
     }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag pCompound) {
-        super.addAdditionalSaveData(pCompound);
-        serializeMerchant(pCompound, this.offers, this.lastRestockGameTime, this.numberOfRestocksToday);
+    protected void addAdditionalSaveData(ValueOutput output) {
+        super.addAdditionalSaveData(output);
+        output.putLong("LastRestockGameTime", this.lastRestockGameTime);
+        output.putInt("NumberOfRestocksToday", this.numberOfRestocksToday);
+        if (this.offers != null) output.store("Offers", MerchantOffers.CODEC, this.offers);
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag pCompound) {
-        super.readAdditionalSaveData(pCompound);
-        deserializeMerchant(pCompound, c -> this.offers = c);
+    protected void readAdditionalSaveData(ValueInput input) {
+        super.readAdditionalSaveData(input);
+        this.lastRestockGameTime = input.getLongOr("LastRestockGameTime", 0L);
+        this.numberOfRestocksToday = input.getIntOr("NumberOfRestocksToday", 0);
+        this.offers = input.read("Offers", MerchantOffers.CODEC).orElse(null);
     }
 }

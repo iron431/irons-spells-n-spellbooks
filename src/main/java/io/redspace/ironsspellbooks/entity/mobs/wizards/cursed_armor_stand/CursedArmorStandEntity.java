@@ -10,6 +10,9 @@ import io.redspace.ironsspellbooks.registries.ItemRegistry;
 import io.redspace.ironsspellbooks.util.NBT;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.entity.EntityReference;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -34,14 +37,17 @@ import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.ResetUniversalAngerTargetGoal;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ArmorItem;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.Tags;
-import software.bernie.geckolib.animation.*;
-import software.bernie.geckolib.animation.AnimationState;
+import com.geckolib.animation.*;
+import com.geckolib.animation.state.AnimationTest;
+import com.geckolib.animation.object.PlayState;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.state.AnimationTest;
 
 import javax.annotation.Nullable;
 import java.util.List;
@@ -113,15 +119,15 @@ public class CursedArmorStandEntity extends AbstractSpellCastingMob implements I
             this.setYHeadRot(originalYRot);
             this.setYBodyRot(originalYRot);
             this.setYRot(originalYRot);
-        } else if (wasFrozen && !level.isClientSide) {
+        } else if (wasFrozen && !level.isClientSide()) {
             MagicManager.spawnParticles(level, ParticleTypes.ANGRY_VILLAGER, getX(), getY() + 1.25, getZ(), 15, .3, .2, .3, 0, false);
         }
     }
 
     @Override
-    public InteractionResult interactAt(Player pPlayer, Vec3 pVector, InteractionHand pHand) {
+    public InteractionResult interact(Player pPlayer, InteractionHand pHand, Vec3 pVector) {
         if (isArmorStandFrozen()) {
-            if (pPlayer.level.isClientSide) {
+            if (pPlayer.level().isClientSide()) {
                 handleInteraction(pVector, slot -> {
                     switch (slot) {
                         case HEAD -> helmetJiggle = JIGGLE_TIME;
@@ -134,13 +140,13 @@ public class CursedArmorStandEntity extends AbstractSpellCastingMob implements I
                 AtomicReference<SoundEvent> sound = new AtomicReference<>(SoundEvents.ARMOR_STAND_HIT);
 
                 handleInteraction(pVector, slot -> {
-                    if (hasItemInSlot(slot) && getItemBySlot(slot).getItem() instanceof ArmorItem armorItem) {
-                        sound.set(armorItem.getMaterial().value().equipSound().value());
+                    if (hasItemInSlot(slot) && getItemBySlot(slot).has(DataComponents.EQUIPPABLE)) {
+                        sound.set(getItemBySlot(slot).get(DataComponents.EQUIPPABLE).equipSound().value());
                     }
                     if (pPlayer.isCreative() && pPlayer.isCrouching()) {
                         ItemStack equipped = getItemBySlot(slot);
                         ItemStack playerHeld = pPlayer.getItemInHand(pHand);
-                        if ((equipped.isEmpty() || equipped.getItem() instanceof ArmorItem) && (playerHeld.isEmpty() || (playerHeld.getItem() instanceof ArmorItem armorItem && armorItem.getEquipmentSlot().equals(slot)))) {
+                        if ((equipped.isEmpty() || equipped.has(DataComponents.EQUIPPABLE)) && (playerHeld.isEmpty() || (playerHeld.has(DataComponents.EQUIPPABLE) && playerHeld.get(DataComponents.EQUIPPABLE).slot().equals(slot)))) {
                             pPlayer.setItemInHand(pHand, equipped);
                             this.setItemSlot(slot, playerHeld);
                         }
@@ -153,7 +159,7 @@ public class CursedArmorStandEntity extends AbstractSpellCastingMob implements I
             }
             return InteractionResult.SUCCESS;
         }
-        return super.interactAt(pPlayer, pVector, pHand);
+        return super.interact(pPlayer, pHand, pVector);
     }
 
     private void handleInteraction(Vec3 interactionVector, Consumer<EquipmentSlot> onInteract) {
@@ -185,11 +191,10 @@ public class CursedArmorStandEntity extends AbstractSpellCastingMob implements I
         return new LookControl(this) {
             //This allows us to more rapidly turn towards our target. Helps to make sure his targets are aligned with his swing animations
             @Override
-            protected float rotateTowards(float pFrom, float pTo, float pMaxDelta) {
+            public float rotateTowards(float pFrom, float pTo, float pMaxDelta) {
                 return super.rotateTowards(pFrom, pTo, pMaxDelta * 2.5f);
             }
 
-            @Override
             protected boolean resetXRotOnTick() {
                 return getTarget() == null;
             }
@@ -201,7 +206,7 @@ public class CursedArmorStandEntity extends AbstractSpellCastingMob implements I
             //This fixes a bug where a mob tries to path into the block it's already standing, and spins around trying to look "forward"
             //We nullify our rotation calculation if we are close to block we are trying to get to
             @Override
-            protected float rotlerp(float pSourceAngle, float pTargetAngle, float pMaximumChange) {
+            public float rotlerp(float pSourceAngle, float pTargetAngle, float pMaximumChange) {
                 double d0 = this.wantedX - this.mob.getX();
                 double d1 = this.wantedZ - this.mob.getZ();
                 if (d0 * d0 + d1 * d1 < .5f) {
@@ -216,7 +221,7 @@ public class CursedArmorStandEntity extends AbstractSpellCastingMob implements I
     @Override
     public void tick() {
         super.tick();
-        if (level.isClientSide) {
+        if (level.isClientSide()) {
             if (helmetJiggle > 0) {
                 helmetJiggle--;
             }
@@ -235,8 +240,8 @@ public class CursedArmorStandEntity extends AbstractSpellCastingMob implements I
     @Override
     protected void playHurtSound(DamageSource pSource) {
         var chestplate = this.getItemBySlot(EquipmentSlot.CHEST);
-        if (!chestplate.isEmpty() && chestplate.getItem() instanceof ArmorItem armorItem) {
-            this.playSound(armorItem.getMaterial().value().equipSound().value(), this.getSoundVolume(), this.getVoicePitch());
+        if (!chestplate.isEmpty() && chestplate.has(DataComponents.EQUIPPABLE)) {
+            this.playSound(chestplate.get(DataComponents.EQUIPPABLE).equipSound().value(), this.getSoundVolume(), this.getVoicePitch());
         }
         super.playHurtSound(pSource);
     }
@@ -248,44 +253,40 @@ public class CursedArmorStandEntity extends AbstractSpellCastingMob implements I
     }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag pCompound) {
-        super.addAdditionalSaveData(pCompound);
-        pCompound.putFloat("originalYRot", originalYRot);
-        pCompound.putBoolean("armorStandFrozen", isArmorStandFrozen());
+    protected void addAdditionalSaveData(ValueOutput output) {
+        super.addAdditionalSaveData(output);
+        output.putFloat("originalYRot", originalYRot);
+        output.putBoolean("armorStandFrozen", isArmorStandFrozen());
         if (spawn != null) {
-            pCompound.put("spawnPos", NBT.writeVec3Pos(spawn));
+            output.store("spawnPos", CompoundTag.CODEC, NBT.writeVec3Pos(spawn));
         }
-        pCompound.putString("armorStandPose", getArmorstandPose().name());
-        this.addPersistentAngerSaveData(pCompound);
+        output.putString("armorStandPose", getArmorstandPose().name());
+        this.addPersistentAngerSaveData(output);
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag pCompound) {
-        super.readAdditionalSaveData(pCompound);
-        this.originalYRot = pCompound.getFloat("originalYRot");
-        if (pCompound.contains("spawnPos", 10)) {
-            this.spawn = NBT.readVec3(pCompound.getCompound("spawnPos"));
-        }
-        this.setArmorStandFrozen(pCompound.getBoolean("armorStandFrozen"));
-        String pose = pCompound.getString("armorStandPose");
+    protected void readAdditionalSaveData(ValueInput input) {
+        super.readAdditionalSaveData(input);
+        this.originalYRot = input.getFloatOr("originalYRot", 0f);
+        this.spawn = input.read("spawnPos", CompoundTag.CODEC).map(NBT::readVec3).orElse(null);
+        this.setArmorStandFrozen(input.getBooleanOr("armorStandFrozen", false));
+        String pose = input.getStringOr("armorStandPose", "");
         try {
             this.setArmorstandPose(Pose.valueOf(pose));
         } catch (Exception ignored) {
             IronsSpellbooks.LOGGER.warn("Entity {} attempting to load invalid pose: {}", this, pose);
             this.setArmorstandPose(Pose.DEFAULT);
         }
-        this.readPersistentAngerSaveData(this.level, pCompound);
+        this.readPersistentAngerSaveData(this.level(), input);
     }
 
     @Override
-    protected void customServerAiStep() {
-        super.customServerAiStep();
+    protected void customServerAiStep(ServerLevel serverLevel) {
+        super.customServerAiStep(serverLevel);
         if (this.spawn == null) {
             this.spawn = this.position();
         }
-        if (this.level instanceof ServerLevel serverLevel) {
-            updatePersistentAnger(serverLevel, true);
-        }
+        updatePersistentAnger(serverLevel, true);
         if (interactionAnger > 0 && tickCount % 30 == 0) {
             interactionAnger--;
         }
@@ -314,11 +315,10 @@ public class CursedArmorStandEntity extends AbstractSpellCastingMob implements I
         this.goalSelector.addGoal(5, new ArmorStandReturnToHomeGoal(this, 1));
 
         this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
-        this.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false, this::isAngryAt));
+        this.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false, (target, serverLevel) -> this.isAngryAt(target, serverLevel)));
         this.targetSelector.addGoal(5, new ResetUniversalAngerTargetGoal<>(this, false));
     }
 
-    @Override
     public boolean isPushable() {
         return false;
     }
@@ -342,17 +342,15 @@ public class CursedArmorStandEntity extends AbstractSpellCastingMob implements I
     }
 
     @Override
-    public boolean hurt(DamageSource pSource, float pAmount) {
-        if (pSource.getEntity() != null && pSource.getEntity().getType().is(Tags.EntityTypes.BOSSES)) {
-            return false;
-        }
+    public boolean hurtServer(ServerLevel serverLevel, DamageSource pSource, float pAmount) {
+        if (pSource.getEntity() != null && pSource.getEntity().getType().builtInRegistryHolder().is(Tags.EntityTypes.BOSSES)) return false;
         setArmorStandFrozen(false);
-        return super.hurt(pSource, pAmount);
+        return super.hurtServer(serverLevel, pSource, pAmount);
     }
 
     @Override
-    public SpawnGroupData finalizeSpawn(ServerLevelAccessor pLevel, DifficultyInstance pDifficulty, MobSpawnType pReason, @Nullable SpawnGroupData pSpawnData) {
-        if (pReason.equals(MobSpawnType.STRUCTURE)) {
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor pLevel, DifficultyInstance pDifficulty, EntitySpawnReason pReason, @Nullable SpawnGroupData pSpawnData) {
+        if (pReason.equals(EntitySpawnReason.STRUCTURE)) {
             this.originalYRot = getYRot();
             this.spawn = null;
             this.setPersistenceRequired();
@@ -378,7 +376,7 @@ public class CursedArmorStandEntity extends AbstractSpellCastingMob implements I
     }
 
     RawAnimation animationToPlay = null;
-    private final AnimationController<CursedArmorStandEntity> meleeController = new AnimationController<>(this, "keeper_animations", 0, this::predicate);
+    private final AnimationController<CursedArmorStandEntity> meleeController = new AnimationController<>("keeper_animations", 0, this::predicate);
 
     @Override
     public void playAnimation(String animationId) {
@@ -389,11 +387,11 @@ public class CursedArmorStandEntity extends AbstractSpellCastingMob implements I
         }
     }
 
-    private PlayState predicate(AnimationState<CursedArmorStandEntity> animationEvent) {
-        var controller = animationEvent.getController();
+    private PlayState predicate(AnimationTest<CursedArmorStandEntity> animationEvent) {
+        var controller = animationEvent.controller();
 
         if (this.animationToPlay != null) {
-            controller.forceAnimationReset();
+            controller.reset();
             controller.setAnimation(animationToPlay);
             animationToPlay = null;
         }
@@ -408,7 +406,7 @@ public class CursedArmorStandEntity extends AbstractSpellCastingMob implements I
 
     @Override
     public boolean isAnimating() {
-        return meleeController.getAnimationState() != AnimationController.State.STOPPED || super.isAnimating();
+        return !io.redspace.ironsspellbooks.util.GeckoCompat.isStopped(meleeController) || super.isAnimating();
     }
 
 
@@ -422,33 +420,29 @@ public class CursedArmorStandEntity extends AbstractSpellCastingMob implements I
     Neutral mob impl
      */
     private static final UniformInt PERSISTENT_ANGER_TIME = TimeUtil.rangeOfSeconds(20, 39);
-    private int remainingPersistentAngerTime;
+    private long persistentAngerEndTime = NeutralMob.NO_ANGER_END_TIME;
     @Nullable
-    private UUID persistentAngerTarget;
+    private EntityReference<LivingEntity> persistentAngerTarget;
 
-    @Override
-    public int getRemainingPersistentAngerTime() {
-        return remainingPersistentAngerTime;
-    }
+    public int getRemainingPersistentAngerTime() { return (int)Math.max(0L, persistentAngerEndTime - this.level().getGameTime()); }
 
-    @Override
-    public void setRemainingPersistentAngerTime(int pRemainingPersistentAngerTime) {
-        remainingPersistentAngerTime = pRemainingPersistentAngerTime;
-    }
+    public void setRemainingPersistentAngerTime(int time) { this.setTimeToRemainAngry(time); }
 
     @org.jetbrains.annotations.Nullable
     @Override
-    public UUID getPersistentAngerTarget() {
+    public EntityReference<LivingEntity> getPersistentAngerTarget() {
         return persistentAngerTarget;
     }
 
     @Override
-    public void setPersistentAngerTarget(@org.jetbrains.annotations.Nullable UUID pPersistentAngerTarget) {
+    public void setPersistentAngerTarget(@org.jetbrains.annotations.Nullable EntityReference<LivingEntity> pPersistentAngerTarget) {
         persistentAngerTarget = pPersistentAngerTarget;
     }
 
     @Override
-    public void startPersistentAngerTimer() {
-        this.setRemainingPersistentAngerTime(PERSISTENT_ANGER_TIME.sample(this.random));
-    }
+    public long getPersistentAngerEndTime() { return persistentAngerEndTime; }
+    @Override
+    public void setPersistentAngerEndTime(long endTime) { persistentAngerEndTime = endTime; }
+    @Override
+    public void startPersistentAngerTimer() { this.setTimeToRemainAngry(PERSISTENT_ANGER_TIME.sample(this.getRandom())); }
 }

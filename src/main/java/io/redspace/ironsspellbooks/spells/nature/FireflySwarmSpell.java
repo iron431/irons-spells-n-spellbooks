@@ -15,7 +15,7 @@ import io.redspace.ironsspellbooks.entity.spells.firefly_swarm.FireflySwarmProje
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.Entity;
@@ -29,7 +29,7 @@ import java.util.List;
 import java.util.Optional;
 
 public class FireflySwarmSpell extends AbstractSpell {
-    private final ResourceLocation spellId = ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "firefly_swarm");
+    private final Identifier spellId = Identifier.fromNamespaceAndPath(IronsSpellbooks.MODID, "firefly_swarm");
 
     @Override
     public List<MutableComponent> getUniqueInfo(int spellLevel, LivingEntity caster) {
@@ -65,7 +65,7 @@ public class FireflySwarmSpell extends AbstractSpell {
     }
 
     @Override
-    public ResourceLocation getSpellResource() {
+    public Identifier getSpellResource() {
         return spellId;
     }
 
@@ -102,7 +102,7 @@ public class FireflySwarmSpell extends AbstractSpell {
         }
 
         FireflySwarmProjectile fireflies = new FireflySwarmProjectile(level, entity, target, getDamage(spellLevel, entity));
-        fireflies.moveTo(spawn.add(0, .5, 0));
+        fireflies.setPos(spawn.add(0, .5, 0));
         level.addFreshEntity(fireflies);
 
         super.onCast(level, spellLevel, entity, castSource, playerMagicData);

@@ -1,5 +1,7 @@
 package io.redspace.ironsspellbooks.entity.spells.wall_of_fire;
 
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
 import io.redspace.ironsspellbooks.api.util.Utils;
 import io.redspace.ironsspellbooks.damage.DamageSources;
@@ -47,6 +49,11 @@ public class WallOfFireEntity extends AbstractShieldEntity implements IEntityWit
     }
 
     @Override
+    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+        return false;
+    }
+
+    @Override
     public void takeDamage(DamageSource source, float amount, @Nullable Vec3 location) {
 
     }
@@ -76,7 +83,7 @@ public class WallOfFireEntity extends AbstractShieldEntity implements IEntityWit
             subEntity.xOld = pos.x;
             subEntity.yOld = pos.y;
             subEntity.zOld = pos.z;
-            if (level.isClientSide && i < subEntitiesLength - 1) {
+            if (level.isClientSide() && i < subEntitiesLength - 1) {
                 int count = this.random.nextIntBetweenInclusive(1, 2);
                 for (int j = 0; j < count; j++) {
                     Vec3 offset = partPositions.get(i + 1).subtract(pos).scale(Utils.random.nextFloat()).add(Utils.getRandomVec3(.1));
@@ -90,7 +97,7 @@ public class WallOfFireEntity extends AbstractShieldEntity implements IEntityWit
                 }
             }
         }
-        if (!level.isClientSide && --lifetime < 0) {
+        if (!level.isClientSide() && --lifetime < 0) {
             discard();
         }
     }
@@ -155,44 +162,23 @@ public class WallOfFireEntity extends AbstractShieldEntity implements IEntityWit
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag compoundTag) {
+    protected void addAdditionalSaveData(ValueOutput compoundTag) {
         if (this.ownerUUID != null) {
-            compoundTag.putUUID("Owner", this.ownerUUID);
+            compoundTag.store("Owner", net.minecraft.core.UUIDUtil.CODEC, this.ownerUUID);
         }
         compoundTag.putInt("lifetime", lifetime);
 
         //TODO: use castData
-        ListTag anchors = new ListTag();
-        for (Vec3 vec : anchorPoints) {
-            CompoundTag anchor = new CompoundTag();
-            anchor.putFloat("x", (float) vec.x);
-            anchor.putFloat("y", (float) vec.y);
-            anchor.putFloat("z", (float) vec.z);
-            anchors.add(anchor);
-        }
-        compoundTag.put("Anchors", anchors);
+        compoundTag.store("Anchors", Vec3.CODEC.listOf(), anchorPoints);
         super.addAdditionalSaveData(compoundTag);
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag compoundTag) {
-        if (compoundTag.hasUUID("Owner")) {
-            this.ownerUUID = compoundTag.getUUID("Owner");
-        }
-        if (compoundTag.contains("lifetime"))
-            this.lifetime = compoundTag.getInt("lifetime");
+    protected void readAdditionalSaveData(ValueInput compoundTag) {
+        this.ownerUUID = compoundTag.read("Owner", net.minecraft.core.UUIDUtil.CODEC).orElse(null);
+        this.lifetime = compoundTag.getIntOr("lifetime", this.lifetime);
 
-        //9 is list tag id
-        //TODO: use castData
-        anchorPoints = new ArrayList<>();
-        if (compoundTag.contains("Anchors", 9)) {
-            ListTag anchors = (ListTag) compoundTag.get("Anchors");
-            for (Tag tag : anchors) {
-                if (tag instanceof CompoundTag anchor) {
-                    anchorPoints.add(new Vec3(anchor.getDouble("x"), anchor.getDouble("y"), anchor.getDouble("z")));
-                }
-            }
-        }
+        this.anchorPoints = compoundTag.read("Anchors", Vec3.CODEC.listOf()).orElseGet(ArrayList::new);
         super.readAdditionalSaveData(compoundTag);
 
     }

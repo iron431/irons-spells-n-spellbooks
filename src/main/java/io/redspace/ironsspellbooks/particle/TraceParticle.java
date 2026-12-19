@@ -1,14 +1,17 @@
 package io.redspace.ironsspellbooks.particle;
 
+import io.redspace.ironsspellbooks.compat.particle.TextureSheetParticle;
+import io.redspace.ironsspellbooks.compat.particle.ParticleRenderType;
+
+
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.*;
-import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.util.RandomSource;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import org.jetbrains.annotations.NotNull;
 import org.joml.Vector3f;
 
@@ -23,11 +26,11 @@ public class TraceParticle extends TextureSheetParticle {
         super(pLevel, pX, pY, pZ, 0, 0, 0);
 
 
-        this.lifetime = 4 + level.random.nextInt(5);
+        this.lifetime = 4 + level.getRandom().nextInt(5);
         this.gravity = 0;
         sprites = spriteSet;
 
-        this.quadSize = 0.75f + level.random.nextFloat() * .25f;
+        this.quadSize = 0.75f + level.getRandom().nextFloat() * .25f;
         this.destination = new Vec3(options.destination.x, options.destination.y, options.destination.z);
         this.forward = destination.subtract(new Vec3(pX, pY, pZ)).normalize();
         this.speed = new Vec3(xd, yd, zd).length();
@@ -62,9 +65,8 @@ public class TraceParticle extends TextureSheetParticle {
         return Mth.lerp(f, quadSize, quadSize * .5f);
     }
 
-    @Override
-    public void render(VertexConsumer buffer, Camera camera, float partialTick) {
-        Vec3 vec3 = camera.getPosition();
+        public void render(VertexConsumer buffer, Camera camera, float partialTick) {
+        Vec3 vec3 = camera.position();
         float f = (float) (Mth.lerp(partialTick, this.xo, this.x) - vec3.x());
         float f1 = (float) (Mth.lerp(partialTick, this.yo, this.y) - vec3.y());
         float f2 = (float) (Mth.lerp(partialTick, this.zo, this.z) - vec3.z());
@@ -106,12 +108,9 @@ public class TraceParticle extends TextureSheetParticle {
         return ParticleRenderType.PARTICLE_SHEET_OPAQUE;
     }
 
-    @Override
-    protected int getLightColor(float pPartialTick) {
-        return LightTexture.FULL_BRIGHT;
+        protected int getLightColor(float pPartialTick) {
+        return LightCoordsUtil.FULL_BRIGHT;
     }
-
-    @OnlyIn(Dist.CLIENT)
     public static class Provider implements ParticleProvider<TraceParticleOptions> {
         private final SpriteSet sprite;
 
@@ -119,7 +118,7 @@ public class TraceParticle extends TextureSheetParticle {
             this.sprite = pSprite;
         }
 
-        public Particle createParticle(@NotNull TraceParticleOptions options, @NotNull ClientLevel pLevel, double pX, double pY, double pZ, double pXSpeed, double pYSpeed, double pZSpeed) {
+        public Particle createParticle(@NotNull TraceParticleOptions options, @NotNull ClientLevel pLevel, double pX, double pY, double pZ, double pXSpeed, double pYSpeed, double pZSpeed, RandomSource random) {
             TraceParticle shriekparticle = new TraceParticle(pLevel, pX, pY, pZ, sprite, pXSpeed, pYSpeed, pZSpeed, options);
             shriekparticle.setSpriteFromAge(this.sprite);
             shriekparticle.setAlpha(1.0F);

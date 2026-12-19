@@ -22,13 +22,13 @@ public class TrueInvisibilityEffect extends MagicMobEffect implements ISyncedMob
     public void onEffectAdded(LivingEntity livingEntity, int pAmplifier) {
         super.onEffectAdded(livingEntity, pAmplifier);
 
-        var targetingCondition = TargetingConditions.forCombat().ignoreLineOfSight().selector(e -> {
+        var targetingCondition = TargetingConditions.forCombat().ignoreLineOfSight().selector((e, serverLevel) -> {
             //IronsSpellbooks.LOGGER.debug("InvisibilitySpell TargetingConditions:{}", e);
             return (((Mob) e).getTarget() == livingEntity);
         });
 
         //remove aggro from anything targeting us
-        livingEntity.level.getNearbyEntities(Mob.class, targetingCondition, livingEntity, livingEntity.getBoundingBox().inflate(40D))
+        ((net.minecraft.server.level.ServerLevel) livingEntity.level()).getEntitiesOfClass(Mob.class, livingEntity.getBoundingBox().inflate(40D), mob -> targetingCondition.test((net.minecraft.server.level.ServerLevel) livingEntity.level(), livingEntity, mob))
                 .forEach(entityTargetingCaster -> {
                     //IronsSpellbooks.LOGGER.debug("InvisibilitySpell Clear Target From:{}", entityTargetingCaster);
                     entityTargetingCaster.setTarget(null);

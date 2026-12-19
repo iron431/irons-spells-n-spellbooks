@@ -16,11 +16,12 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
-import net.minecraft.world.entity.monster.Skeleton;
+import net.minecraft.world.entity.monster.skeleton.Skeleton;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -28,13 +29,13 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.state.BlockState;
-import software.bernie.geckolib.animatable.GeoAnimatable;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.AnimatableManager;
-import software.bernie.geckolib.animation.AnimationController;
-import software.bernie.geckolib.animation.PlayState;
-import software.bernie.geckolib.animation.RawAnimation;
-import software.bernie.geckolib.util.GeckoLibUtil;
+import com.geckolib.animatable.GeoAnimatable;
+import com.geckolib.animatable.instance.AnimatableInstanceCache;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.AnimationController;
+import com.geckolib.animation.object.PlayState;
+import com.geckolib.animation.RawAnimation;
+import com.geckolib.util.GeckoLibUtil;
 
 import javax.annotation.Nullable;
 
@@ -82,12 +83,7 @@ public class SummonedSkeleton extends Skeleton implements IMagicSummon, GeoAnima
 
     }
 
-    @Override
-    public boolean isPreventingPlayerRest(Player pPlayer) {
-        return !this.isAlliedTo(pPlayer);
-    }
-
-    /**
+/**
      * Setting owner should now be directly done via {@link io.redspace.ironsspellbooks.capabilities.magic.SummonManager#setOwner(Entity, Entity)}
      * <br>This methods simply forwards the call there
      */
@@ -109,23 +105,18 @@ public class SummonedSkeleton extends Skeleton implements IMagicSummon, GeoAnima
         super.onRemovedFromLevel();
     }
 
-    @Override
-    public boolean isAlliedTo(Entity pEntity) {
-        return super.isAlliedTo(pEntity) || this.isAlliedHelper(pEntity);
-    }
-
-    @Override
-    public boolean hurt(DamageSource pSource, float pAmount) {
+@Override
+    public boolean hurtServer(ServerLevel serverLevel, DamageSource pSource, float pAmount) {
         if (!pSource.is(DamageTypeTags.BYPASSES_INVULNERABILITY) && (isAnimatingRise() || shouldIgnoreDamage(pSource))) {
             return false;
         }
-        return super.hurt(pSource, pAmount);
+        return super.hurtServer(serverLevel, pSource, pAmount);
     }
 
     @Override
     public void tick() {
         if (isAnimatingRise()) {
-            if (level().isClientSide)
+            if (level().isClientSide())
                 clientDiggingParticles(this);
             if (--riseAnimTime < 0) {
                 entityData.set(DATA_IS_ANIMATING_RISE, false);
@@ -140,19 +131,15 @@ public class SummonedSkeleton extends Skeleton implements IMagicSummon, GeoAnima
 
     @Override
     public void onUnSummon() {
-        if (!level().isClientSide) {
+        if (!level().isClientSide()) {
             MagicManager.spawnParticles(level(), ParticleTypes.POOF, getX(), getY(), getZ(), 25, .4, .8, .4, .03, false);
             setRemoved(RemovalReason.DISCARDED);
         }
     }
 
-    @Override
-    protected boolean isSunBurnTick() {
-        return false;
-    }
 
     @Override
-    public SpawnGroupData finalizeSpawn(ServerLevelAccessor pLevel, DifficultyInstance pDifficulty, MobSpawnType pReason, @Nullable SpawnGroupData pSpawnData) {
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor pLevel, DifficultyInstance pDifficulty, EntitySpawnReason pReason, @Nullable SpawnGroupData pSpawnData) {
         RandomSource randomsource = Utils.random;
         this.populateDefaultEquipmentSlots(randomsource, pDifficulty);
         if (randomsource.nextDouble() < .3)
@@ -164,16 +151,11 @@ public class SummonedSkeleton extends Skeleton implements IMagicSummon, GeoAnima
     }
 
     @Override
-    public boolean doHurtTarget(Entity pEntity) {
+    public boolean doHurtTarget(ServerLevel serverLevel, Entity pEntity) {
         return Utils.doMeleeAttack(this, pEntity, SpellRegistry.RAISE_DEAD_SPELL.get().getDamageSource(this, getSummoner()));
     }
 
-    @Override
-    protected boolean shouldDespawnInPeaceful() {
-        return false;
-    }
-
-    //
+//
     //  Rise Animation Stuff
     //
     //
@@ -219,9 +201,15 @@ public class SummonedSkeleton extends Skeleton implements IMagicSummon, GeoAnima
     Geckolib
      */
 
+    private static final RawAnimation WALK_ANIMATION = RawAnimation.begin().thenLoop("walk");
+
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllerRegistrar) {
-        controllerRegistrar.add(new AnimationController(this, "rise", 0, this::risePredicate));
+        controllerRegistrar.add(new AnimationController<>("walking", 0, event -> {
+            if (!isAnimatingRise() && !isInWater() && event.isMoving()) return event.setAndContinue(WALK_ANIMATION);
+            return PlayState.STOP;
+        }));
+        controllerRegistrar.add(new AnimationController<>("rise", this::risePredicate));
     }
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
@@ -231,17 +219,12 @@ public class SummonedSkeleton extends Skeleton implements IMagicSummon, GeoAnima
         return this.cache;
     }
 
-    @Override
-    public double getTick(Object o) {
-        return this.tickCount;
-    }
-
-    private PlayState risePredicate(software.bernie.geckolib.animation.AnimationState event) {
+private PlayState risePredicate(com.geckolib.animation.state.AnimationTest event) {
         if (!isAnimatingRise())
             return PlayState.STOP;
-        if (event.getController().getAnimationState() == AnimationController.State.STOPPED) {
+        if (io.redspace.ironsspellbooks.util.GeckoCompat.isStopped(event.controller())) {
             String animation = new String[]{"rise_from_ground_01", "rise_from_ground_02", "rise_from_ground_03", "rise_from_ground_04"}[random.nextIntBetweenInclusive(0, 3)];
-            event.getController().setAnimation(RawAnimation.begin().thenPlay(animation));
+            event.controller().setAnimation(RawAnimation.begin().thenPlay(animation));
         }
         return PlayState.CONTINUE;
     }

@@ -12,7 +12,8 @@ import io.redspace.ironsspellbooks.util.ModTags;
 import io.redspace.ironsspellbooks.util.ParticleHelper;
 import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
-import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -20,22 +21,22 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.portal.DimensionTransition;
+import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 
 import java.util.Objects;
-import java.util.Optional;
 import java.util.UUID;
 
 public class PortalEntity extends Entity implements AntiMagicSusceptible {
 
-    private static final EntityDataAccessor<Optional<UUID>> DATA_ID_OWNER_UUID = SynchedEntityData.defineId(PortalEntity.class, EntityDataSerializers.OPTIONAL_UUID);
     private static final EntityDataAccessor<Boolean> DATA_PORTAL_CONNECTED = SynchedEntityData.defineId(PortalEntity.class, EntityDataSerializers.BOOLEAN);
 
     //Loop tracking
@@ -45,6 +46,7 @@ public class PortalEntity extends Entity implements AntiMagicSusceptible {
 
     private long ticksToLive = 0;
     private boolean isPortalConnected = false;
+    private @Nullable UUID ownerUUID;
 
     public PortalEntity(Level level, PortalData portalData) {
         this(EntityRegistry.PORTAL.get(), level);
@@ -57,8 +59,11 @@ public class PortalEntity extends Entity implements AntiMagicSusceptible {
     }
 
     @Override
+    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) { return false; }
+
+    @Override
     public void onAntiMagic(MagicData magicData) {
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             discard();
         }
     }
@@ -69,7 +74,7 @@ public class PortalEntity extends Entity implements AntiMagicSusceptible {
 
     @Override
     public void onRemovedFromLevel() {
-        if (!level.isClientSide && clearPortalOnDeath()) {
+        if (!level.isClientSide() && clearPortalOnDeath()) {
             var removalReason = getRemovalReason();
             if (removalReason != null && removalReason.shouldDestroy()) {
                 PortalManager.INSTANCE.killPortal(uuid, getOwnerUUID());
@@ -106,8 +111,8 @@ public class PortalEntity extends Entity implements AntiMagicSusceptible {
     }
 
     public void checkForEntitiesToTeleport() {
-        if (this.level.isClientSide) return;
-        level.getEntities((Entity) null, this.getBoundingBox(), (entity -> !entity.getType().is(ModTags.CANT_USE_PORTAL) && (entity.isPickable() || entity instanceof Projectile) && !entity.isVehicle() && !entity.isSpectator())).forEach(entity -> {
+        if (this.level.isClientSide()) return;
+        level.getEntities((Entity) null, this.getBoundingBox(), (entity -> !entity.getType().builtInRegistryHolder().is(ModTags.CANT_USE_PORTAL) && (entity.isPickable() || entity instanceof Projectile) && !entity.isVehicle() && !entity.isSpectator())).forEach(entity -> {
             //IronsSpellbooks.LOGGER.debug("PortalEntity: entity near portal:{}, portal:{}", entity, uuid);
 
             PortalManager.INSTANCE.processDelayCooldown(uuid, entity.getUUID(), 1);
@@ -135,7 +140,7 @@ public class PortalEntity extends Entity implements AntiMagicSusceptible {
                         if (server != null) {
                             var dim = server.getLevel(portalPos.dimension());
                             if (dim != null) {
-                                entity.changeDimension(new DimensionTransition(dim, destination, Vec3.ZERO, entity.getYRot(), entity.getXRot(), DimensionTransition.DO_NOTHING));
+                                entity.teleport(new TeleportTransition(dim, destination, Vec3.ZERO, entity.getYRot(), entity.getXRot(), TeleportTransition.DO_NOTHING));
                             }
                         }
                     }
@@ -156,7 +161,7 @@ public class PortalEntity extends Entity implements AntiMagicSusceptible {
 
     @Override
     public void tick() {
-        if (level.isClientSide) {
+        if (level.isClientSide()) {
             Vec3 center = this.getBoundingBox().getCenter();
             for (int i = 0; i < 2; i++) {
                 level.addParticle(ParticleHelper.PORTAL_FRAME, center.x, center.y, center.z, 1f, 2.1f, this.getYRot());
@@ -173,15 +178,11 @@ public class PortalEntity extends Entity implements AntiMagicSusceptible {
     }
 
     public void setOwnerUUID(@Nullable UUID uuid) {
-        this.entityData.set(DATA_ID_OWNER_UUID, Optional.ofNullable(uuid));
+        this.ownerUUID = uuid;
     }
 
     @Nullable
-    public UUID getOwnerUUID() {
-        return this.entityData
-                .get(DATA_ID_OWNER_UUID)
-                .orElseGet(() -> this.entityData.get(DATA_ID_OWNER_UUID).orElse(null));
-    }
+    public UUID getOwnerUUID() { return ownerUUID; }
 
     public void setPortalConnected() {
         this.entityData.set(DATA_PORTAL_CONNECTED, true);
@@ -193,7 +194,6 @@ public class PortalEntity extends Entity implements AntiMagicSusceptible {
 
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder pBuilder) {
-        pBuilder.define(DATA_ID_OWNER_UUID, Optional.empty());
         pBuilder.define(DATA_PORTAL_CONNECTED, false);
     }
 
@@ -201,7 +201,7 @@ public class PortalEntity extends Entity implements AntiMagicSusceptible {
     public void onSyncedDataUpdated(EntityDataAccessor<?> pKey) {
         super.onSyncedDataUpdated(pKey);
 
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             return;
         }
 
@@ -211,32 +211,18 @@ public class PortalEntity extends Entity implements AntiMagicSusceptible {
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag compoundTag) {
-        if (compoundTag.contains("ownerUUID")) {
-            setOwnerUUID(compoundTag.getUUID("ownerUUID"));
-        }
-
-        if (compoundTag.contains("ticksToLive")) {
-            ticksToLive = compoundTag.getLong("ticksToLive");
-        }
-
+    protected void readAdditionalSaveData(ValueInput input) {
+        if (!input.getStringOr("ownerUUID", "").isEmpty()) setOwnerUUID(UUID.fromString(input.getStringOr("ownerUUID", "")));
+        ticksToLive = input.getLongOr("ticksToLive", 0L);
         var portalData = PortalManager.INSTANCE.getPortalData(this);
-
-        if (portalData == null) {
-            ticksToLive = 0;
-        } else {
-            if (portalData.portalEntityId1 != null && portalData.portalEntityId2 != null) {
-                setPortalConnected();
-            }
-        }
+        if (portalData == null) ticksToLive = 0;
+        else if (portalData.portalEntityId1 != null && portalData.portalEntityId2 != null) setPortalConnected();
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag compoundTag) {
-        compoundTag.putLong("ticksToLive", ticksToLive);
-        if (getOwnerUUID() != null) {
-            compoundTag.putUUID("ownerUUID", getOwnerUUID());
-        }
+    protected void addAdditionalSaveData(ValueOutput output) {
+        output.putLong("ticksToLive", ticksToLive);
+        if (getOwnerUUID() != null) output.putString("ownerUUID", getOwnerUUID().toString());
     }
 
     public class LoopTrackerData {

@@ -4,6 +4,7 @@ import io.redspace.ironsspellbooks.api.entity.IMagicEntity;
 import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.component.SwingAnimation;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 
 import java.util.List;
@@ -101,7 +102,7 @@ public class WarlockAttackGoal extends WizardAttackGoal {
         if (!wantsToMelee || distanceSquared > meleeRange * meleeRange || spellCastingMob.isCasting()) {
             super.handleAttackLogic(distanceSquared);
         } else if (--this.meleeAttackDelay <= 0) {
-            this.mob.swing(InteractionHand.MAIN_HAND);
+            this.mob.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT);
             doMeleeAction();
         }
 
@@ -109,7 +110,7 @@ public class WarlockAttackGoal extends WizardAttackGoal {
 
     protected void doMeleeAction() {
         double distanceSquared = this.mob.distanceToSqr(this.target.getX(), this.target.getY(), this.target.getZ());
-        this.mob.doHurtTarget(target);
+        this.mob.doHurtTarget((net.minecraft.server.level.ServerLevel) this.mob.level(), target);
         resetMeleeAttackInterval(distanceSquared);
     }
 

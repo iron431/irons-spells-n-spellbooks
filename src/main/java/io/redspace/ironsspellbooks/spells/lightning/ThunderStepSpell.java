@@ -15,7 +15,7 @@ import io.redspace.ironsspellbooks.particle.ZapParticleOption;
 import io.redspace.ironsspellbooks.spells.ender.TeleportSpell;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -28,7 +28,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 
 public class ThunderStepSpell extends AbstractSpell {
-    private final ResourceLocation spellId = ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "thunder_step");
+    private final Identifier spellId = Identifier.fromNamespaceAndPath(IronsSpellbooks.MODID, "thunder_step");
 
     @Override
     public List<MutableComponent> getUniqueInfo(int spellLevel, LivingEntity caster) {
@@ -61,7 +61,7 @@ public class ThunderStepSpell extends AbstractSpell {
     }
 
     @Override
-    public ResourceLocation getSpellResource() {
+    public Identifier getSpellResource() {
         return spellId;
     }
 
@@ -83,7 +83,7 @@ public class ThunderStepSpell extends AbstractSpell {
              */
             ThunderstepProjectile orb = new ThunderstepProjectile(level, entity);
             orb.shoot(entity.getLookAngle());
-            orb.moveTo(entity.getEyePosition());
+            orb.setPos(entity.getEyePosition());
             level.addFreshEntity(orb);
             var recast = new RecastInstance(getSpellId(), spellLevel, 2, 100, castSource, new MultiTargetEntityCastData(orb));
             playerMagicData.getPlayerRecasts().addRecast(recast, playerMagicData);
@@ -97,7 +97,7 @@ public class ThunderStepSpell extends AbstractSpell {
     @Override
     public void onRecastFinished(ServerPlayer entity, RecastInstance recastInstance, RecastResult recastResult, ICastDataSerializable castDataSerializable) {
         super.onRecastFinished(entity, recastInstance, recastResult, castDataSerializable);
-        var serverlevel = entity.serverLevel();
+        var serverlevel = entity.level();
         if (castDataSerializable instanceof MultiTargetEntityCastData targetData && !targetData.getTargets().isEmpty()) {
             Entity orb = serverlevel.getEntity(targetData.getTargets().getFirst());
             if (orb == null) {
@@ -114,8 +114,8 @@ public class ThunderStepSpell extends AbstractSpell {
                         Vec3 random2 = Utils.getRandomVec3(0.8f).multiply(entity.getBbWidth(), entity.getBbHeight(), entity.getBbWidth());
                         float yOffset = i / 7f * entity.getBbHeight();
                         Vec3 midpoint = entity.position().add(travel.scale(0.5f)).add(random2);
-                        serverlevel.sendParticles(new ZapParticleOption(random1.add(entity.getX(), entity.getY() + yOffset, entity.getZ())), midpoint.x, midpoint.y, midpoint.z, 1, 0, 0, 0, 0);
-                        serverlevel.sendParticles(new ZapParticleOption(random1.scale(-1f).add(dest.x, dest.y + yOffset, dest.z)), midpoint.x, midpoint.y, midpoint.z, 1, 0, 0, 0, 0);
+                        serverlevel.sendParticles(new ZapParticleOption(random1.add(entity.getX(), entity.getY() + yOffset, entity.getZ())), false, false, midpoint.x, midpoint.y, midpoint.z, 1, 0, 0, 0, 0);
+                        serverlevel.sendParticles(new ZapParticleOption(random1.scale(-1f).add(dest.x, dest.y + yOffset, dest.z)), false, false, midpoint.x, midpoint.y, midpoint.z, 1, 0, 0, 0, 0);
                     }
                 }
 
@@ -134,7 +134,7 @@ public class ThunderStepSpell extends AbstractSpell {
         Vec3 start = caster.getEyePosition();
         Vec3 end = blockEnd.add(0, caster.getEyeHeight(), 0);
         AABB range = caster.getBoundingBox().expandTowards(end.subtract(start));
-        List<? extends Entity> entities = caster.level.getEntities(caster, range);
+        List<? extends Entity> entities = caster.level().getEntities(caster, range);
         for (Entity target : entities) {
             Vec3 height = new Vec3(0, caster.getEyeHeight(), 0);
             //Raycast from eyes and from feet. Rectangular zone of zapping.

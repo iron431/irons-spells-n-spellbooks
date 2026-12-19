@@ -10,7 +10,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.world.entity.Entity;
-import net.neoforged.neoforge.common.util.INBTSerializable;
+import io.redspace.ironsspellbooks.api.network.INBTSerializable;
 import net.neoforged.neoforge.entity.PartEntity;
 import org.jetbrains.annotations.Nullable;
 
@@ -178,7 +178,7 @@ public class PortalManager implements INBTSerializable<CompoundTag> {
         if (!portalLookup.isEmpty()) {
             portalLookupTag.addAll(portalLookup.entrySet().stream().map(entry -> {
                 CompoundTag itemTag = new CompoundTag();
-                itemTag.putUUID("key", entry.getKey());
+                itemTag.putString("key", entry.getKey().toString());
                 itemTag.put("value", entry.getValue().serializeNBT(pRegistries));
                 return itemTag;
             }).toList());
@@ -191,13 +191,13 @@ public class PortalManager implements INBTSerializable<CompoundTag> {
     @Override
     public void deserializeNBT(HolderLookup.Provider pRegistries, CompoundTag compoundTag) {
         if (compoundTag.contains("portalLookup")) {
-            var portalLookupTag = (ListTag) compoundTag.get("portalLookup");
+            var portalLookupTag = compoundTag.getList("portalLookup").orElseGet(ListTag::new);
             if (portalLookupTag != null) {
                 portalLookupTag.forEach(tag -> {
                     var portalLookupItem = (CompoundTag) tag;
                     var portalData = new PortalData();
-                    portalData.deserializeNBT(pRegistries, portalLookupItem.getCompound("value"));
-                    portalLookup.put(portalLookupItem.getUUID("key"), portalData);
+                    portalData.deserializeNBT(pRegistries, portalLookupItem.getCompoundOrEmpty("value"));
+                    portalLookup.put(UUID.fromString(portalLookupItem.getStringOr("key", "")), portalData);
                 });
             }
         }

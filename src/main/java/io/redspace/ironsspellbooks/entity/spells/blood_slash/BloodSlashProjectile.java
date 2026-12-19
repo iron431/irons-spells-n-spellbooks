@@ -81,7 +81,7 @@ public class BloodSlashProjectile extends AbstractMagicProjectile {
             double dx = Math.random() * speed * 2 - speed;
             double dy = Math.random() * speed * 2 - speed;
             double dz = Math.random() * speed * 2 - speed;
-            level.addParticle(ParticleHelper.BLOOD, false, x + rotX + dx, y + dy, z + rotZ + dz, dx, dy, dz);
+            level.addParticle(ParticleHelper.BLOOD, false, false, x + rotX + dx, y + dy, z + rotZ + dz, dx, dy, dz);
         }
     }
 
@@ -112,7 +112,7 @@ public class BloodSlashProjectile extends AbstractMagicProjectile {
         if (hitresult.getType() == HitResult.Type.BLOCK) {
             onHitBlock((BlockHitResult) hitresult);
         }
-        if(!level.isClientSide) {
+        if(!level.isClientSide()) {
             var entities = level.getEntities(this, this.getBoundingBox()).stream().filter(target -> canHitEntity(target) && !victims.contains(target)).collect(Collectors.toSet());
             if (!entities.isEmpty()) {
                 Entity last = null;
@@ -138,7 +138,7 @@ public class BloodSlashProjectile extends AbstractMagicProjectile {
     }
 
     public void setRadius(float newRadius) {
-        if (newRadius <= maxRadius && !this.level.isClientSide) {
+        if (newRadius <= maxRadius && !this.level.isClientSide()) {
             this.getEntityData().set(DATA_RADIUS, Mth.clamp(newRadius, 0.0F, maxRadius));
         }
     }

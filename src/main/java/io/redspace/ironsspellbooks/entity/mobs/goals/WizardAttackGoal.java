@@ -175,7 +175,7 @@ public class WizardAttackGoal extends Goal {
 
 //        //search for projectiles around the mob
 //        if (mob.tickCount % 3 == 0) {
-//            projectileCount = mob.level.getEntitiesOfClass(Projectile.class, mob.getBoundingBox().inflate(24), (projectile) -> projectile.getOwner() != mob && !projectile.isOnGround()).size();
+//            projectileCount = mob.level().getEntitiesOfClass(Projectile.class, mob.getBoundingBox().inflate(24), (projectile) -> projectile.getOwner() != mob && !projectile.isOnGround()).size();
 //        }
 
         //default mage movement
@@ -274,14 +274,14 @@ public class WizardAttackGoal extends Goal {
         //IronsSpellbooks.LOGGER.debug("{}", nextBlock);
 
         BlockPos blockpos = BlockPos.containing(mob.position().add(nextBlock));
-        BlockState blockstate = this.mob.level.getBlockState(blockpos);
-        VoxelShape voxelshape = blockstate.getCollisionShape(this.mob.level, blockpos);
+        BlockState blockstate = this.mob.level().getBlockState(blockpos);
+        VoxelShape voxelshape = blockstate.getCollisionShape(this.mob.level(), blockpos);
         //IronsSpellbooks.LOGGER.debug("{}", mob.getDeltaMovement());
         //IronsSpellbooks.LOGGER.debug("{}", blockstate.getBlock().getName().getString());
         if (!voxelshape.isEmpty() && !blockstate.is(BlockTags.DOORS) && !blockstate.is(BlockTags.FENCES)) {
             BlockPos blockposAbove = blockpos.above();
-            BlockState blockstateAbove = this.mob.level.getBlockState(blockposAbove);
-            VoxelShape voxelshapeAbove = blockstateAbove.getCollisionShape(this.mob.level, blockposAbove);
+            BlockState blockstateAbove = this.mob.level().getBlockState(blockposAbove);
+            VoxelShape voxelshapeAbove = blockstateAbove.getCollisionShape(this.mob.level(), blockposAbove);
             if (voxelshapeAbove.isEmpty()) {
                 this.mob.getJumpControl().jump();
                 //boost to get over the edge

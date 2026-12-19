@@ -1,24 +1,18 @@
 {
-  "type": "minecraft:crafting_shaped",
-  "category": "misc",
-  "key": {
-    "E": {
-      "item": "minecraft:ender_pearl"
-    },
-    "I": {
-      "item": "irons_spellbooks:arcane_ingot"
-    },
-    "M": {
-      "tag": "c:ingots/mithril"
-    }
-  },
-  "pattern": [
-    "MEM",
-    "I I",
-    "I I"
-  ],
-  "result": {
-    "count": 2,
-    "id": "irons_spellbooks:portal_frame"
-  }
+    "type":  "minecraft:crafting_shaped",
+    "category":  "misc",
+    "key":  {
+                "E":  "minecraft:ender_pearl",
+                "I":  "irons_spellbooks:arcane_ingot",
+                "M":  "#c:ingots/mithril"
+            },
+    "pattern":  [
+                    "MEM",
+                    "I I",
+                    "I I"
+                ],
+    "result":  {
+                   "count":  2,
+                   "id":  "irons_spellbooks:portal_frame"
+               }
 }

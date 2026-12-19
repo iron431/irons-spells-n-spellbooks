@@ -79,7 +79,7 @@ public class FireBossAttackGoal extends GenericAnimatedWarlockAttackGoal<FireBos
                 Vec3 forward = mob.getForward();
                 float reach = 2 * mob.getScale();
                 Vec3 hitLocation = mob.getBoundingBox().getCenter().add(mob.getForward().multiply(reach, 0.5, reach));
-                MagicManager.spawnParticles(mob.level,
+                MagicManager.spawnParticles(mob.level(),
                         new FlameStrikeParticleOptions((float) forward.x, (float) forward.y, (float) forward.z, mirrored, vertical, mob.getScale()), hitLocation.x, hitLocation.y, hitLocation.z, 1, 0, 0, 0, 0, true);
             }
         }

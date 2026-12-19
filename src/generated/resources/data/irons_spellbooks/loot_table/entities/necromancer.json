@@ -6,7 +6,7 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "functions": [
+          "modifier": [
             {
               "add": false,
               "count": {
@@ -14,7 +14,7 @@
                 "max": 4.0,
                 "min": 0.0
               },
-              "function": "minecraft:set_count"
+              "type": "minecraft:set_count"
             },
             {
               "count": {
@@ -23,7 +23,7 @@
                 "min": 0.0
               },
               "enchantment": "minecraft:looting",
-              "function": "minecraft:enchanted_count_increase"
+              "type": "minecraft:enchanted_count_increase"
             }
           ],
           "name": "irons_spellbooks:arcane_essence"
@@ -36,24 +36,27 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "conditions": [
-            {
-              "condition": "minecraft:random_chance_with_enchanted_bonus",
-              "enchanted_chance": {
-                "type": "minecraft:linear",
-                "base": 0.3,
-                "per_level_above_first": 0.05
+          "condition": {
+            "type": "minecraft:all_of",
+            "terms": [
+              {
+                "type": "minecraft:random_chance_with_enchanted_bonus",
+                "enchanted_chance": {
+                  "type": "minecraft:linear",
+                  "base": 0.3,
+                  "per_level_above_first": 0.05
+                },
+                "enchantment": "minecraft:looting",
+                "unenchanted_chance": 0.25
               },
-              "enchantment": "minecraft:looting",
-              "unenchanted_chance": 0.25
-            },
+              {
+                "type": "minecraft:killed_by_player"
+              }
+            ]
+          },
+          "modifier": [
             {
-              "condition": "minecraft:killed_by_player"
-            }
-          ],
-          "functions": [
-            {
-              "function": "irons_spellbooks:randomize_spell",
+              "type": "irons_spellbooks:randomize_spell",
               "quality": {
                 "type": "minecraft:uniform",
                 "max": 0.3,

@@ -15,7 +15,7 @@ import io.redspace.ironsspellbooks.registries.SoundRegistry;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Entity;
@@ -29,7 +29,7 @@ import java.util.List;
 import java.util.Optional;
 
 public class SonicBoomSpell extends AbstractSpell {
-    private final ResourceLocation spellId = ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "sonic_boom");
+    private final Identifier spellId = Identifier.fromNamespaceAndPath(IronsSpellbooks.MODID, "sonic_boom");
     private final DefaultConfig defaultConfig = new DefaultConfig()
             .setMinRarity(SpellRarity.LEGENDARY)
             .setSchoolResource(SchoolRegistry.ELDRITCH_RESOURCE)
@@ -64,7 +64,7 @@ public class SonicBoomSpell extends AbstractSpell {
     }
 
     @Override
-    public ResourceLocation getSpellResource() {
+    public Identifier getSpellResource() {
         return spellId;
     }
 
@@ -105,7 +105,7 @@ public class SonicBoomSpell extends AbstractSpell {
     @Override
     public void playSound(Optional<SoundEvent> sound, Entity entity) {
         if (sound == getCastFinishSound()) {
-            entity.playSound(sound.get(), 3.5f, .9f + entity.level.random.nextFloat() * .2f);
+            entity.playSound(sound.get(), 3.5f, .9f + entity.level().getRandom().nextFloat() * .2f);
         } else {
             super.playSound(sound, entity);
         }

@@ -1,79 +1,72 @@
 package io.redspace.ironsspellbooks.entity.mobs.frozen_humanoid;
 
-
-import com.mojang.blaze3d.vertex.PoseStack;
 import io.redspace.ironsspellbooks.IronsSpellbooks;
 import io.redspace.ironsspellbooks.render.IExtendedSimpleTexture;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelLayers;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 import net.minecraft.client.renderer.texture.SimpleTexture;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.LivingEntity;
+import org.jspecify.annotations.Nullable;
 
-public class FrozenHumanoidRenderer extends LivingEntityRenderer<LivingEntity, EntityModel<LivingEntity>> {
+public class FrozenHumanoidRenderer extends LivingEntityRenderer<LivingEntity, FrozenHumanoidRenderer.State, HumanoidModel<FrozenHumanoidRenderer.State>> {
+    private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(IronsSpellbooks.MODID, "textures/entity/frozen_humanoid.png");
+    private static final Identifier TEXTURE_ALT = Identifier.fromNamespaceAndPath(IronsSpellbooks.MODID, "textures/entity/frozen_humanoid_alt.png");
 
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "textures/entity/frozen_humanoid.png");
-    private static final ResourceLocation TEXTURE_ALT = ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "textures/entity/frozen_humanoid_alt.png");
-    final EntityModel<LivingEntity> originalModel;
+    public static class State extends HumanoidRenderState {
+        public boolean rectangular;
+        public @Nullable Identifier copiedTexture;
+    }
 
     public FrozenHumanoidRenderer(EntityRendererProvider.Context context) {
         super(context, new HumanoidModel<>(context.bakeLayer(ModelLayers.PLAYER)), 0.36f);
-        this.originalModel = new HumanoidModel<>(context.bakeLayer(ModelLayers.PLAYER));
     }
 
-    boolean rectangular = false;
+    @Override
+    public State createRenderState() { return new State(); }
 
     @Override
-    public void render(LivingEntity entity, float entityYaw, float partialTicks, PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
-        LivingEntity entityToRender = entity;
-        this.rectangular = false;
-        if (entity instanceof FrozenHumanoid frozenHumanoid && frozenHumanoid.entityToCopy != null) {
-            EntityRenderer<?> entityRenderer = Minecraft.getInstance().getEntityRenderDispatcher().renderers.get(frozenHumanoid.entityToCopy);
-            var fakeEntity = frozenHumanoid.entityToCopy.create(Minecraft.getInstance().level);
-            if (fakeEntity instanceof LivingEntity livingFakeEntity) {
-                FrozenHumanoid.copyEntityVisualProperties(livingFakeEntity, entity);
-                entityToRender = livingFakeEntity;
-            }
-            if (entityRenderer instanceof LivingEntityRenderer<?, ?> renderer) {
-                this.model = (EntityModel<LivingEntity>) renderer.getModel();
-                var texturelocation = ((LivingEntityRenderer) renderer).getTextureLocation(fakeEntity);
-                var texture = Minecraft.getInstance().getTextureManager().getTexture(texturelocation);
-                if (texture instanceof SimpleTexture) {
-                    this.rectangular = ((IExtendedSimpleTexture) texture).irons_spellbooks$isRectangular();
+    public void extractRenderState(LivingEntity entity, State state, float partialTicks) {
+        super.extractRenderState(entity, state, partialTicks);
+        state.rectangular = false;
+        state.copiedTexture = null;
+        if (entity instanceof FrozenHumanoid frozen && frozen.entityToCopy != null) {
+            EntityRenderer<?, ?> renderer = Minecraft.getInstance().getEntityRenderDispatcher().renderers.get(frozen.entityToCopy);
+            Entity fakeEntity = frozen.entityToCopy.create(Minecraft.getInstance().level, EntitySpawnReason.COMMAND);
+            if (renderer instanceof LivingEntityRenderer<?, ?, ?> livingRenderer && fakeEntity instanceof LivingEntity fakeLiving) {
+                try {
+                    EntityRenderState copiedState = renderer.createRenderState();
+                    ((EntityRenderer) renderer).extractRenderState(fakeLiving, copiedState, partialTicks);
+                    Identifier texture = ((LivingEntityRenderer) livingRenderer).getTextureLocation((net.minecraft.client.renderer.entity.state.LivingEntityRenderState) copiedState);
+                    state.copiedTexture = texture;
+                    var loadedTexture = Minecraft.getInstance().getTextureManager().getTexture(texture);
+                    if (loadedTexture instanceof SimpleTexture simpleTexture) {
+                        state.rectangular = ((IExtendedSimpleTexture) simpleTexture).irons_spellbooks$isRectangular();
+                    }
+                } catch (Exception exception) {
+                    IronsSpellbooks.LOGGER.warn("Could not extract copied frozen entity appearance: {}", exception.getMessage());
                 }
             }
         }
-        try {
-            super.render(entityToRender, entityYaw, partialTicks, poseStack, buffer, packedLight);
-        } catch (Exception e) {
-            IronsSpellbooks.LOGGER.error("Failed to render Ice Shadow of {}: {}", ((FrozenHumanoid) entity).entityToCopy, e.getMessage());
-            ((FrozenHumanoid) entity).entityToCopy = null;
-        }
-        this.rectangular = false;
-        this.model = originalModel;
     }
 
     @Override
-    protected boolean shouldShowName(LivingEntity entity) {
-        double d0 = this.entityRenderDispatcher.distanceToSqr(entity);
-        float f = entity.isCrouching() ? 32.0F : 64.0F;
-        return d0 >= (double) (f * f) ? false : entity.isCustomNameVisible();
+    public Identifier getTextureLocation(State state) {
+        if (state.copiedTexture != null) return state.rectangular ? TEXTURE_ALT : state.copiedTexture;
+        return state.rectangular ? TEXTURE_ALT : TEXTURE;
     }
 
     @Override
-    public ResourceLocation getTextureLocation(LivingEntity pEntity) {
-        return rectangular ? TEXTURE_ALT : TEXTURE;
+    protected boolean shouldShowName(LivingEntity entity, double distanceToCameraSq) {
+        double maxDistance = entity.isCrouching() ? 32.0 : 64.0;
+        return distanceToCameraSq < maxDistance * maxDistance && entity.isCustomNameVisible();
     }
-
-    @Override
-    protected float getBob(LivingEntity pLivingBase, float pPartialTick) {
-        return 0;
-    }
-
 }

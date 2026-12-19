@@ -4,9 +4,9 @@ import io.redspace.ironsspellbooks.api.magic.MagicData;
 import io.redspace.ironsspellbooks.api.spells.ICastDataSerializable;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.IntArrayTag;
+
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.NbtUtils;
+import net.minecraft.nbt.StringTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -71,7 +71,7 @@ public class SummonedEntitiesCastData implements ICastDataSerializable {
     public CompoundTag serializeNBT(HolderLookup.Provider provider) {
         CompoundTag tag = new CompoundTag();
         ListTag list = new ListTag();
-        summons.forEach(uuid -> list.add(NbtUtils.createUUID(uuid)));
+        summons.forEach(uuid -> list.add(StringTag.valueOf(uuid.toString())));
         tag.put("summons", list);
         tag.putFloat("maxHealthPool", maxHealthPool);
         return tag;
@@ -79,8 +79,8 @@ public class SummonedEntitiesCastData implements ICastDataSerializable {
 
     @Override
     public void deserializeNBT(HolderLookup.Provider provider, CompoundTag nbt) {
-        ListTag list = nbt.getList("summons", IntArrayTag.TAG_INT_ARRAY);
-        list.forEach(tag -> summons.add(NbtUtils.loadUUID(tag)));
-        this.maxHealthPool = nbt.getFloat("maxHealthPool");
+        ListTag list = nbt.getList("summons").orElseGet(ListTag::new);
+        list.forEach(tag -> summons.add(UUID.fromString(((StringTag) tag).value())));
+        this.maxHealthPool = nbt.getFloatOr("maxHealthPool", 0f);
     }
 }

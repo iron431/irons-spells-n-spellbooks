@@ -53,9 +53,9 @@
         },
         {
           "type": "minecraft:item",
-          "functions": [
+          "modifier": [
             {
-              "function": "irons_spellbooks:randomize_ring_enhancement"
+              "type": "irons_spellbooks:randomize_ring_enhancement"
             }
           ],
           "name": "irons_spellbooks:affinity_ring"

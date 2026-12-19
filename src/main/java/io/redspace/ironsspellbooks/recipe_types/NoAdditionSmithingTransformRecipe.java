@@ -14,6 +14,8 @@ import net.minecraft.world.item.crafting.SmithingRecipeInput;
 import net.minecraft.world.level.Level;
 
 import java.util.stream.Stream;
+import java.util.Optional;
+import java.util.List;
 
 public class NoAdditionSmithingTransformRecipe implements SmithingRecipe {
     final Ingredient template;
@@ -32,12 +34,33 @@ public class NoAdditionSmithingTransformRecipe implements SmithingRecipe {
         return this.template.test(input.template()) && this.base.test(input.base()) && input.addition().isEmpty();
     }
 
-    public ItemStack assemble(SmithingRecipeInput input, HolderLookup.Provider registries) {
+    public ItemStack assemble(SmithingRecipeInput input) {
         ItemStack itemstack = input.base().transmuteCopy(this.result.getItem(), this.result.getCount());
         itemstack.applyComponents(this.result.getComponentsPatch());
         return itemstack;
     }
 
+    @Override
+    public Optional<Ingredient> templateIngredient() {
+        return Optional.of(this.template);
+    }
+
+    @Override
+    public Ingredient baseIngredient() {
+        return this.base;
+    }
+
+    @Override
+    public Optional<Ingredient> additionIngredient() {
+        return Optional.empty();
+    }
+
+    @Override
+    public net.minecraft.world.item.crafting.PlacementInfo placementInfo() {
+        return net.minecraft.world.item.crafting.PlacementInfo.createFromOptionals(
+                List.of(Optional.of(this.template), Optional.of(this.base), Optional.empty())
+        );
+    }
     public Ingredient getTemplate() {
         return template;
     }
@@ -47,45 +70,50 @@ public class NoAdditionSmithingTransformRecipe implements SmithingRecipe {
     }
 
     public Ingredient getResult() {
-        return Ingredient.of(this.result);
+        return Ingredient.of(this.result.getItem());
     }
 
-    @Override
     public ItemStack getResultItem(HolderLookup.Provider registries) {
         return this.result;
     }
 
-    @Override
     public boolean isTemplateIngredient(ItemStack stack) {
         return this.template.test(stack);
     }
 
-    @Override
     public boolean isBaseIngredient(ItemStack stack) {
         return this.base.test(stack);
     }
 
-    @Override
     public boolean isAdditionIngredient(ItemStack stack) {
         return false;
     }
 
     @Override
-    public RecipeSerializer<?> getSerializer() {
-        return RecipeRegistry.SMITHING_TRANSFORM_NO_ADDITION_SERIALIZER.get();
+    public String group() {
+        return "";
     }
 
     @Override
-    public boolean isIncomplete() {
-        return Stream.of(this.template, this.base).anyMatch(Ingredient::hasNoItems);
+    public boolean showNotification() {
+        return false;
     }
 
-    public static class Serializer implements RecipeSerializer<NoAdditionSmithingTransformRecipe> {
+    @Override
+    public RecipeSerializer<? extends SmithingRecipe> getSerializer() {
+        return RecipeRegistry.SMITHING_TRANSFORM_NO_ADDITION_SERIALIZER.get();
+    }
+
+    public boolean isIncomplete() {
+        return Stream.of(this.template, this.base).anyMatch(Ingredient::isEmpty);
+    }
+
+    public static class Serializer {
         private static final MapCodec<NoAdditionSmithingTransformRecipe> CODEC = RecordCodecBuilder.mapCodec(
                 p_340782_ -> p_340782_.group(
                                 Ingredient.CODEC.fieldOf("template").forGetter(p_301310_ -> p_301310_.template),
                                 Ingredient.CODEC.fieldOf("base").forGetter(p_300938_ -> p_300938_.base),
-                                ItemStack.STRICT_CODEC.fieldOf("result").forGetter(p_300935_ -> p_300935_.result)
+                                ItemStack.CODEC.fieldOf("result").forGetter(p_300935_ -> p_300935_.result)
                         )
                         .apply(p_340782_, NoAdditionSmithingTransformRecipe::new)
         );
@@ -93,12 +121,10 @@ public class NoAdditionSmithingTransformRecipe implements SmithingRecipe {
                 NoAdditionSmithingTransformRecipe.Serializer::toNetwork, NoAdditionSmithingTransformRecipe.Serializer::fromNetwork
         );
 
-        @Override
         public MapCodec<NoAdditionSmithingTransformRecipe> codec() {
             return CODEC;
         }
 
-        @Override
         public StreamCodec<RegistryFriendlyByteBuf, NoAdditionSmithingTransformRecipe> streamCodec() {
             return STREAM_CODEC;
         }

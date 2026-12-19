@@ -55,7 +55,7 @@ public class SyncedSpellData {
         buffer.writeInt(data.castingSpellLevel);
         buffer.writeFloat(data.heartStopAccumulatedDamage);
         buffer.writeInt(data.evasionHitsRemaining);
-        buffer.writeResourceLocation(data.spinAttackType.textureId());
+        buffer.writeIdentifier(data.spinAttackType.textureId());
         buffer.writeBoolean(data.spinAttackType.fullbright());
         buffer.writeUtf(data.castingEquipmentSlot);
         data.learnedSpellData.writeToBuffer(buffer);
@@ -69,7 +69,7 @@ public class SyncedSpellData {
         data.castingSpellLevel = buffer.readInt();
         data.heartStopAccumulatedDamage = buffer.readFloat();
         data.evasionHitsRemaining = buffer.readInt();
-        data.spinAttackType = new SpinAttackType(buffer.readResourceLocation(), buffer.readBoolean());
+        data.spinAttackType = new SpinAttackType(buffer.readIdentifier(), buffer.readBoolean());
         data.castingEquipmentSlot = buffer.readUtf();
         data.learnedSpellData.readFromBuffer(buffer);
         data.spellSelection.readFromBuffer(buffer);
@@ -78,7 +78,9 @@ public class SyncedSpellData {
 
     //Use this on the server
     public SyncedSpellData(LivingEntity livingEntity) {
-        this(livingEntity == null ? -1 : livingEntity.getId());
+        // Non-player entities are synchronized by their entity ID in SyncEntityDataPacket.
+        // Their network ID is not assigned during construction on 26.3.
+        this(livingEntity instanceof ServerPlayer ? livingEntity.getId() : -1);
         this.livingEntity = livingEntity;
     }
 
@@ -128,15 +130,15 @@ public class SyncedSpellData {
     }
 
     public void loadNBTData(CompoundTag compound, HolderLookup.Provider provider) {
-        this.isCasting = compound.getBoolean("isCasting");
-        this.castingSpellId = compound.getString("castingSpellId");
-        this.castingEquipmentSlot = compound.getString("castingEquipmentSlot");
-        this.castingSpellLevel = compound.getInt("castingSpellLevel");
-        this.heartStopAccumulatedDamage = compound.getFloat("heartStopAccumulatedDamage");
-        this.evasionHitsRemaining = compound.getInt("evasionHitsRemaining");
+        this.isCasting = compound.getBooleanOr("isCasting", false);
+        this.castingSpellId = compound.getStringOr("castingSpellId", "");
+        this.castingEquipmentSlot = compound.getStringOr("castingEquipmentSlot", "");
+        this.castingSpellLevel = compound.getIntOr("castingSpellLevel", 0);
+        this.heartStopAccumulatedDamage = compound.getFloatOr("heartStopAccumulatedDamage", 0f);
+        this.evasionHitsRemaining = compound.getIntOr("evasionHitsRemaining", 0);
         //TODO: refactor learned spell data to use INBTSerializable instead of this custom deal
         this.learnedSpellData.loadFromNBT(compound);
-        this.spellSelection.deserializeNBT(provider, compound.getCompound("spellSelection"));
+        this.spellSelection.deserializeNBT(provider, compound.getCompoundOrEmpty("spellSelection"));
         //SpinAttack not saved
 
     }

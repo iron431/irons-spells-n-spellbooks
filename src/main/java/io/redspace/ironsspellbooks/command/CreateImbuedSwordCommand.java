@@ -16,9 +16,10 @@ import net.minecraft.commands.arguments.item.ItemArgument;
 import net.minecraft.commands.arguments.item.ItemInput;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.SwordItem;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.server.permissions.Permissions;
 
 import java.util.stream.Collectors;
 
@@ -36,8 +37,8 @@ public class CreateImbuedSwordCommand {
 
     private static final SuggestionProvider<CommandSourceStack> SWORD_SUGGESTIONS = (context, builder) -> {
         var resources = BuiltInRegistries.ITEM.entrySet().stream()
-                .filter(e -> e.getValue() instanceof SwordItem)
-                .map(e -> e.getKey().location())
+                .filter(e -> e.getValue().getDefaultInstance().has(DataComponents.WEAPON))
+                .map(e -> e.getKey().identifier())
                 .collect(Collectors.toSet());
         return SharedSuggestionProvider.suggestResource(resources, builder);
     };
@@ -46,7 +47,7 @@ public class CreateImbuedSwordCommand {
     public static void register(CommandDispatcher<CommandSourceStack> pDispatcher, CommandBuildContext context) {
 
         pDispatcher.register(Commands.literal("createImbuedSword").requires((commandSourceStack) -> {
-            return commandSourceStack.hasPermission(2);
+            return commandSourceStack.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER);
         }).then(Commands.argument("item", ItemArgument.item(context)).suggests(SWORD_SUGGESTIONS)
                 .then(Commands.argument("spell", SpellArgument.spellArgument())
                         .then(Commands.argument("level", IntegerArgumentType.integer(1)).executes((ctx) -> {
@@ -59,7 +60,7 @@ public class CreateImbuedSwordCommand {
             spell = IronsSpellbooks.MODID + ":" + spell;
         }
 
-        var abstractSpell = SpellRegistry.REGISTRY.get(ResourceLocation.parse(spell));
+        var abstractSpell = SpellRegistry.getSpell(Identifier.parse(spell));
 
         if (spellLevel > abstractSpell.getMaxLevel()) {
             throw new SimpleCommandExceptionType(Component.translatable("commands.irons_spellbooks.create_spell.failed_max_level", abstractSpell.getSpellName(), abstractSpell.getMaxLevel())).create();
@@ -67,8 +68,8 @@ public class CreateImbuedSwordCommand {
 
         var serverPlayer = source.getPlayer();
         if (serverPlayer != null) {
-            ItemStack itemstack = new ItemStack(itemInput.getItem());
-            if (itemstack.getItem() instanceof SwordItem swordItem) {
+            ItemStack itemstack = itemInput.createItemStack(1);
+            if (itemstack.has(DataComponents.WEAPON)) {
                 var spellContainer = ISpellContainer.create(1, true, false).mutableCopy();
                 spellContainer.addSpell(abstractSpell, spellLevel, false);
                 ISpellContainer.set(itemstack, spellContainer.toImmutable());

@@ -23,11 +23,11 @@ import mezz.jei.api.registration.*;
 import mezz.jei.api.runtime.IIngredientManager;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.item.ArmorItem;
+import net.minecraft.resources.Identifier;
+
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.TieredItem;
+import net.minecraft.core.component.DataComponents;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -37,15 +37,15 @@ import java.util.stream.IntStream;
 
 @mezz.jei.api.JeiPlugin
 public class JeiPlugin implements IModPlugin {
-    public static final ResourceLocation RECIPE_GUI_VANILLA = ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "textures/gui/gui_vanilla.png");
-    public static final ResourceLocation ALCHEMIST_CAULDRON_GUI = ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "textures/gui/jei_alchemist_cauldron.png");
-    public static final ResourceLocation SCROLL_FORGE_GUI = ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "textures/gui/scroll_forge.png");
+    public static final Identifier RECIPE_GUI_VANILLA = Identifier.fromNamespaceAndPath(IronsSpellbooks.MODID, "textures/gui/gui_vanilla.png");
+    public static final Identifier ALCHEMIST_CAULDRON_GUI = Identifier.fromNamespaceAndPath(IronsSpellbooks.MODID, "textures/gui/jei_alchemist_cauldron.png");
+    public static final Identifier SCROLL_FORGE_GUI = Identifier.fromNamespaceAndPath(IronsSpellbooks.MODID, "textures/gui/scroll_forge.png");
 
     private final ArcaneAnvilImbueHandler arcaneAnvilImbueHandler = new ArcaneAnvilImbueHandler();
 
     @Override
-    public ResourceLocation getPluginUid() {
-        return ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "jei_plugin");
+    public Identifier getPluginUid() {
+        return Identifier.fromNamespaceAndPath(IronsSpellbooks.MODID, "jei_plugin");
     }
 
     @Override
@@ -67,8 +67,8 @@ public class JeiPlugin implements IModPlugin {
 
     static class ItemFinder {
         Collection<ItemStack> allItemStacks; // hold on to result because jei does work to discover it
-        Set<ArmorItem> ironsArmorItems;
-        Set<TieredItem> ironsTieredItems;
+        Set<Item> ironsArmorItems;
+        Set<Item> ironsTieredItems;
         Set<InkItem> inkItems;
         Set<Item> imbueable;
         Set<Item> upgradeable;
@@ -83,10 +83,10 @@ public class JeiPlugin implements IModPlugin {
             allItemStacks.forEach(stack -> {
                 var item = stack.getItem();
                 if (BuiltInRegistries.ITEM.getKey(item).getNamespace().equals(IronsSpellbooks.MODID)) {
-                    if (item instanceof ArmorItem armorItem) {
-                        ironsArmorItems.add(armorItem);
-                    } else if (item instanceof TieredItem tieredItem) {
-                        ironsTieredItems.add(tieredItem);
+                    if (item.components().has(DataComponents.EQUIPPABLE) && item.components().has(DataComponents.REPAIRABLE)) {
+                        ironsArmorItems.add(item);
+                    } else if (item.components().has(DataComponents.REPAIRABLE) && item.components().has(DataComponents.MAX_DAMAGE)) {
+                        ironsTieredItems.add(item);
                     }
                 }
                 if (item instanceof InkItem inkItem) {

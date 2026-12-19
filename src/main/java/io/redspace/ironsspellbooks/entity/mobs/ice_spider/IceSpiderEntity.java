@@ -17,6 +17,8 @@ import io.redspace.ironsspellbooks.registries.SoundRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -39,9 +41,9 @@ import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.animal.Animal;
-import net.minecraft.world.entity.animal.IronGolem;
+import net.minecraft.world.entity.animal.golem.IronGolem;
 import net.minecraft.world.entity.monster.Enemy;
-import net.minecraft.world.entity.npc.AbstractVillager;
+import net.minecraft.world.entity.npc.villager.AbstractVillager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.raid.Raider;
 import net.minecraft.world.level.Level;
@@ -53,8 +55,11 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.entity.PartEntity;
 import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 import org.joml.Vector3f;
-import software.bernie.geckolib.animation.*;
-import software.bernie.geckolib.animation.AnimationState;
+import com.geckolib.animation.*;
+import com.geckolib.animation.state.AnimationTest;
+import com.geckolib.animation.object.PlayState;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.state.AnimationTest;
 
 import javax.annotation.Nullable;
 import java.util.List;
@@ -77,9 +82,7 @@ public class IceSpiderEntity extends AbstractSpellCastingMob implements Enemy, I
 
     protected static final EntityDataAccessor<Boolean> DATA_IS_CLIMBING = SynchedEntityData.defineId(IceSpiderEntity.class, EntityDataSerializers.BOOLEAN);
     protected static final EntityDataAccessor<Boolean> DATA_IS_CROUCHING = SynchedEntityData.defineId(IceSpiderEntity.class, EntityDataSerializers.BOOLEAN);
-    protected static final EntityDataAccessor<Optional<UUID>> DATA_GRAPPLE_UUID = SynchedEntityData.defineId(
-            IceSpiderEntity.class, EntityDataSerializers.OPTIONAL_UUID
-    );
+    protected static final EntityDataAccessor<String> DATA_GRAPPLE_UUID = SynchedEntityData.defineId(IceSpiderEntity.class, EntityDataSerializers.STRING);
 
     protected static final AttributeModifier CROUCH_SPEED_MODIFIER = new AttributeModifier(IronsSpellbooks.id("crouching"), -0.30, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
     public static final Vec3 TORSO_OFFSET = new Vec3(0, 18, 0);
@@ -107,7 +110,6 @@ public class IceSpiderEntity extends AbstractSpellCastingMob implements Enemy, I
 
     public IceSpiderEntity(EntityType<? extends PathfinderMob> pEntityType, Level pLevel) {
         super(pEntityType, pLevel);
-        this.noCulling = true;
         subEntities = new IceSpiderPartEntity[]{
                 //head
                 new IceSpiderPartEntity(this, TORSO_OFFSET.add(0, 0, 16), 1.2f, .8f),
@@ -116,7 +118,6 @@ public class IceSpiderEntity extends AbstractSpellCastingMob implements Enemy, I
                 //abdomen
                 new IceSpiderPartEntity(this, TORSO_OFFSET.add(0, 0, -20), 1.75f, 1.5f)
         };
-        this.setId(ENTITY_COUNTER.getAndAdd(this.subEntities.length + 1) + 1); // Copy of forge fix to sub entity id's
         this.moveControl = createMoveControl();
         setSatiation(0);
     }
@@ -168,7 +169,7 @@ public class IceSpiderEntity extends AbstractSpellCastingMob implements Enemy, I
         }
         if (emergeTick > 0) {
             emergeTick--;
-            if (!level.isClientSide) {
+            if (!level.isClientSide()) {
                 if (emergeTick == 0) {
                     this.setPose(Pose.STANDING);
                 }
@@ -179,8 +180,8 @@ public class IceSpiderEntity extends AbstractSpellCastingMob implements Enemy, I
     }
 
     @Override
-    protected void customServerAiStep() {
-        super.customServerAiStep();
+    protected void customServerAiStep(ServerLevel serverLevel) {
+        super.customServerAiStep(serverLevel);
         tickGrapple();
         tickSatiationRegen();
         tickSatiationDecay();
@@ -253,7 +254,7 @@ public class IceSpiderEntity extends AbstractSpellCastingMob implements Enemy, I
     }
 
     private void handleCrouchStatus() {
-        if (level.isClientSide) {
+        if (level.isClientSide()) {
             return;
         }
         if (isCrouching()) {
@@ -273,7 +274,7 @@ public class IceSpiderEntity extends AbstractSpellCastingMob implements Enemy, I
     }
 
     private void handleClimbingStatus() {
-        if (level.isClientSide || isCrouching()) {
+        if (level.isClientSide() || isCrouching()) {
             return;
         }
         if (verticalCollision && !verticalCollisionBelow) {
@@ -299,7 +300,7 @@ public class IceSpiderEntity extends AbstractSpellCastingMob implements Enemy, I
     }
 
     public void setEmergeFromGround() {
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             this.setPose(Pose.EMERGING);
             emergeTick = EMERGE_TIME;
         }
@@ -376,7 +377,7 @@ public class IceSpiderEntity extends AbstractSpellCastingMob implements Enemy, I
         super.defineSynchedData(pBuilder);
         pBuilder.define(DATA_IS_CLIMBING, false);
         pBuilder.define(DATA_IS_CROUCHING, false);
-        pBuilder.define(DATA_GRAPPLE_UUID, Optional.empty());
+        pBuilder.define(DATA_GRAPPLE_UUID, "");
     }
 
     protected MoveControl createMoveControl() {
@@ -426,10 +427,10 @@ public class IceSpiderEntity extends AbstractSpellCastingMob implements Enemy, I
         this.goalSelector.addGoal(8, new RandomLookAroundGoal(this));
 
         this.targetSelector.addGoal(1, new MomentHurtByTargetGoal(this, IceSpiderEntity.class));
-        this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, LivingEntity.class, true, livingEntity ->
+        this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, LivingEntity.class, true, (livingEntity, serverLevel) ->
                 livingEntity instanceof Player
                         || livingEntity instanceof IronGolem));
-        this.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, LivingEntity.class, true, livingEntity -> {
+        this.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, LivingEntity.class, true, (livingEntity, serverLevel) -> {
             if (livingEntity instanceof Animal) {
                 return this.canHuntAnimals();
             }
@@ -464,11 +465,7 @@ public class IceSpiderEntity extends AbstractSpellCastingMob implements Enemy, I
         return new BodyRotationControl(this) {
             @Override
             public void rotateHeadTowardsFront() {
-                float rot = mob.yBodyRot;
                 super.rotateHeadTowardsFront();
-                if (rot != mob.yBodyRot) {
-                    IceSpiderEntity.this.updateWalkAnimation(1);
-                }
             }
         };
     }
@@ -510,17 +507,17 @@ public class IceSpiderEntity extends AbstractSpellCastingMob implements Enemy, I
     }
 
     @Override
-    public boolean isInvulnerableTo(DamageSource source) {
-        return super.isInvulnerableTo(source) || getPose().equals(Pose.EMERGING);
+    public boolean isInvulnerableTo(ServerLevel serverLevel, DamageSource source) {
+        return super.isInvulnerableTo(serverLevel, source) || getPose().equals(Pose.EMERGING);
     }
 
     public boolean hurt(IceSpiderPartEntity bodypart, DamageSource source, float amount) {
         //todo: can do cool damage manipulations based on bodypart (ie headshots)
-        return hurt(source, amount);
+        return level() instanceof ServerLevel serverLevel && hurtServer(serverLevel, source, amount);
     }
 
     @Override
-    protected void actuallyHurt(DamageSource damageSource, float damageAmount) {
+    protected void actuallyHurt(ServerLevel serverLevel, DamageSource damageSource, float damageAmount) {
         // give ourselves resistance against our own grappled target
         if (damageSource.getEntity() != null && damageSource.getEntity().getUUID().equals(getGrappleTargetUUID())) {
             damageAmount *= .20f;
@@ -536,7 +533,7 @@ public class IceSpiderEntity extends AbstractSpellCastingMob implements Enemy, I
                 wantsToLeapBack = true;
             }
         }
-        super.actuallyHurt(damageSource, damageAmount);
+        super.actuallyHurt(serverLevel, damageSource, damageAmount);
     }
 
     /**
@@ -568,7 +565,15 @@ public class IceSpiderEntity extends AbstractSpellCastingMob implements Enemy, I
 
     @Override
     public boolean isPickable() {
-        return false;
+        // Keep the main body selectable in addition to the multipart head,
+        // torso and abdomen hitboxes. The rendered legs are much wider than
+        // the individual body parts and otherwise make the spider hard to hit.
+        return true;
+    }
+
+    @Override
+    public float getPickRadius() {
+        return 0.35f;
     }
 
     @Override
@@ -604,7 +609,8 @@ public class IceSpiderEntity extends AbstractSpellCastingMob implements Enemy, I
 
     @Nullable
     public UUID getGrappleTargetUUID() {
-        return this.entityData.get(DATA_GRAPPLE_UUID).orElse(null);
+        String uuid = this.entityData.get(DATA_GRAPPLE_UUID);
+        return uuid.isEmpty() ? null : UUID.fromString(uuid);
     }
 
     public boolean isGrappling() {
@@ -612,7 +618,7 @@ public class IceSpiderEntity extends AbstractSpellCastingMob implements Enemy, I
     }
 
     public void setGrappleTargetUUID(@Nullable UUID uuid) {
-        this.entityData.set(DATA_GRAPPLE_UUID, Optional.ofNullable(uuid));
+        this.entityData.set(DATA_GRAPPLE_UUID, uuid == null ? "" : uuid.toString());
         if (uuid == null) {
             cachedGrappleTarget = null;
         }
@@ -628,12 +634,10 @@ public class IceSpiderEntity extends AbstractSpellCastingMob implements Enemy, I
         }
     }
 
-    @Override
     public boolean shouldRiderFaceForward(Player player) {
         return false;
     }
 
-    @Override
     public boolean canFreeze() {
         return false;
     }
@@ -708,12 +712,12 @@ public class IceSpiderEntity extends AbstractSpellCastingMob implements Enemy, I
 
     public IceTombEntity entomb(Entity entity) {
         IceTombEntity iceTombEntity = new IceTombEntity(level, this);
-        iceTombEntity.moveTo(entity.position());
+        iceTombEntity.setPos(entity.position());
         iceTombEntity.setDeltaMovement(entity.getDeltaMovement().add(this.getForward().add(0, 1, 0).scale(0.5)));
         iceTombEntity.setEvil();
         iceTombEntity.setLifetime(20 * 5);
         level.addFreshEntity(iceTombEntity);
-        entity.startRiding(iceTombEntity, true);
+        entity.startRiding(iceTombEntity);
         playSound(SoundRegistry.ICE_SPIDER_GRAPPLE_SPIT.get());
         return iceTombEntity;
     }
@@ -773,11 +777,11 @@ public class IceSpiderEntity extends AbstractSpellCastingMob implements Enemy, I
     }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag pCompound) {
+    protected void addAdditionalSaveData(ValueOutput pCompound) {
         super.addAdditionalSaveData(pCompound);
         if (getGrappleTargetUUID() != null) {
             pCompound.putInt("grappleTime", grappleTime);
-            pCompound.putUUID("grappleTarget", getGrappleTargetUUID());
+            io.redspace.ironsspellbooks.util.NbtCompat.putUUID(pCompound, "grappleTarget", getGrappleTargetUUID());
         }
         pCompound.putBoolean("crouching", isCrouching());
         pCompound.putInt("satiation", satiation);
@@ -785,46 +789,62 @@ public class IceSpiderEntity extends AbstractSpellCastingMob implements Enemy, I
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag pCompound) {
+    protected void readAdditionalSaveData(ValueInput pCompound) {
         super.readAdditionalSaveData(pCompound);
-        if (pCompound.hasUUID("grappleTarget")) {
-            setGrappleTargetUUID(pCompound.getUUID("grappleTarget"));
-            grappleTime = pCompound.getInt("grappleTime");
+        if (pCompound.getString("grappleTarget").isPresent()) {
+            setGrappleTargetUUID(io.redspace.ironsspellbooks.util.NbtCompat.getUUID(pCompound, "grappleTarget"));
+            grappleTime = pCompound.getIntOr("grappleTime", 0);
         }
-        if (pCompound.getBoolean("crouching")) {
+        if (pCompound.getBooleanOr("crouching", false)) {
             startCrouching();
         }
-        isHungry = pCompound.getBoolean("is_hungry");
-        setSatiation(pCompound.getInt("satiation"));
+        isHungry = pCompound.getBooleanOr("is_hungry", false);
+        setSatiation(pCompound.getIntOr("satiation", 0));
     }
 
+    private static final RawAnimation WALK_ANIMATION = RawAnimation.begin().thenLoop("walk");
+    private final AnimationController<IceSpiderEntity> walkController = new AnimationController<>("walking", 0, this::walkPredicate);
     RawAnimation animationToPlay = null;
-    private final AnimationController<IceSpiderEntity> meleeController = new AnimationController<>(this, "melee_animations", 0, this::predicate);
+    private final AnimationController<IceSpiderEntity> meleeController = new AnimationController<>("melee_animations", 0, this::predicate);
 
     @Override
     public void playAnimation(String animationId) {
         animationToPlay = RawAnimation.begin().thenPlay(animationId);
     }
 
-    private PlayState predicate(AnimationState<IceSpiderEntity> animationEvent) {
-        var controller = animationEvent.getController();
+    private PlayState predicate(AnimationTest<IceSpiderEntity> animationEvent) {
+        var controller = animationEvent.controller();
 
         if (this.animationToPlay != null) {
-            controller.forceAnimationReset();
+            controller.reset();
             controller.setAnimation(animationToPlay);
             animationToPlay = null;
         }
         return PlayState.CONTINUE;
     }
 
+    private PlayState walkPredicate(AnimationTest<IceSpiderEntity> event) {
+        // Use real per-tick horizontal displacement. GeckoLib's moving flag can
+        // remain true from residual velocity after this spider has stopped.
+        double dx = getX() - xo;
+        double dz = getZ() - zo;
+        boolean moving = dx * dx + dz * dz > 2.5E-5;
+        if (!isInWater() && moving && !isAnimating()) {
+            return event.setAndContinue(WALK_ANIMATION);
+        }
+        event.controller().reset();
+        return PlayState.STOP;
+    }
+
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllerRegistrar) {
+        controllerRegistrar.add(walkController);
         controllerRegistrar.add(meleeController);
     }
 
     @Override
     public boolean isAnimating() {
-        return meleeController.getAnimationState() == AnimationController.State.RUNNING;
+        return io.redspace.ironsspellbooks.util.GeckoCompat.isRunning(meleeController);
     }
 
 }

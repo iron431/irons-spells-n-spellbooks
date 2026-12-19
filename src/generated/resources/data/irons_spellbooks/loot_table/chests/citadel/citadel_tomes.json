@@ -6,16 +6,16 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "functions": [
+          "modifier": [
             {
-              "function": "minecraft:set_name",
+              "type": "minecraft:set_name",
               "name": {
                 "italic": false,
                 "translate": "lore.citadel_book.title"
               }
             },
             {
-              "function": "minecraft:set_written_book_pages",
+              "type": "minecraft:set_written_book_pages",
               "mode": "insert",
               "pages": [
                 {
@@ -32,16 +32,16 @@
         },
         {
           "type": "minecraft:item",
-          "functions": [
+          "modifier": [
             {
-              "function": "minecraft:set_name",
+              "type": "minecraft:set_name",
               "name": {
                 "italic": false,
                 "translate": "lore.citadel_book.title"
               }
             },
             {
-              "function": "minecraft:set_written_book_pages",
+              "type": "minecraft:set_written_book_pages",
               "mode": "insert",
               "pages": [
                 {
@@ -58,16 +58,16 @@
         },
         {
           "type": "minecraft:item",
-          "functions": [
+          "modifier": [
             {
-              "function": "minecraft:set_name",
+              "type": "minecraft:set_name",
               "name": {
                 "italic": false,
                 "translate": "lore.citadel_book.title"
               }
             },
             {
-              "function": "minecraft:set_written_book_pages",
+              "type": "minecraft:set_written_book_pages",
               "mode": "insert",
               "pages": [
                 {
@@ -84,16 +84,16 @@
         },
         {
           "type": "minecraft:item",
-          "functions": [
+          "modifier": [
             {
-              "function": "minecraft:set_name",
+              "type": "minecraft:set_name",
               "name": {
                 "italic": false,
                 "translate": "lore.citadel_book.title"
               }
             },
             {
-              "function": "minecraft:set_written_book_pages",
+              "type": "minecraft:set_written_book_pages",
               "mode": "insert",
               "pages": [
                 {
@@ -110,16 +110,16 @@
         },
         {
           "type": "minecraft:item",
-          "functions": [
+          "modifier": [
             {
-              "function": "minecraft:set_name",
+              "type": "minecraft:set_name",
               "name": {
                 "italic": false,
                 "translate": "lore.citadel_book.title"
               }
             },
             {
-              "function": "minecraft:set_written_book_pages",
+              "type": "minecraft:set_written_book_pages",
               "mode": "insert",
               "pages": [
                 {
@@ -136,16 +136,16 @@
         },
         {
           "type": "minecraft:item",
-          "functions": [
+          "modifier": [
             {
-              "function": "minecraft:set_name",
+              "type": "minecraft:set_name",
               "name": {
                 "italic": false,
                 "translate": "lore.citadel_book.title"
               }
             },
             {
-              "function": "minecraft:set_written_book_pages",
+              "type": "minecraft:set_written_book_pages",
               "mode": "insert",
               "pages": [
                 {
@@ -162,16 +162,16 @@
         },
         {
           "type": "minecraft:item",
-          "functions": [
+          "modifier": [
             {
-              "function": "minecraft:set_name",
+              "type": "minecraft:set_name",
               "name": {
                 "italic": false,
                 "translate": "lore.citadel_book.title"
               }
             },
             {
-              "function": "minecraft:set_written_book_pages",
+              "type": "minecraft:set_written_book_pages",
               "mode": "insert",
               "pages": [
                 {
@@ -188,16 +188,16 @@
         },
         {
           "type": "minecraft:item",
-          "functions": [
+          "modifier": [
             {
-              "function": "minecraft:set_name",
+              "type": "minecraft:set_name",
               "name": {
                 "italic": false,
                 "translate": "lore.citadel_book.title"
               }
             },
             {
-              "function": "minecraft:set_written_book_pages",
+              "type": "minecraft:set_written_book_pages",
               "mode": "insert",
               "pages": [
                 {
@@ -214,16 +214,16 @@
         },
         {
           "type": "minecraft:item",
-          "functions": [
+          "modifier": [
             {
-              "function": "minecraft:set_name",
+              "type": "minecraft:set_name",
               "name": {
                 "italic": false,
                 "translate": "lore.citadel_book.title"
               }
             },
             {
-              "function": "minecraft:set_written_book_pages",
+              "type": "minecraft:set_written_book_pages",
               "mode": "insert",
               "pages": [
                 {
@@ -240,16 +240,16 @@
         },
         {
           "type": "minecraft:item",
-          "functions": [
+          "modifier": [
             {
-              "function": "minecraft:set_name",
+              "type": "minecraft:set_name",
               "name": {
                 "italic": false,
                 "translate": "lore.citadel_book.title"
               }
             },
             {
-              "function": "minecraft:set_written_book_pages",
+              "type": "minecraft:set_written_book_pages",
               "mode": "insert",
               "pages": [
                 {
@@ -266,16 +266,16 @@
         },
         {
           "type": "minecraft:item",
-          "functions": [
+          "modifier": [
             {
-              "function": "minecraft:set_name",
+              "type": "minecraft:set_name",
               "name": {
                 "italic": false,
                 "translate": "lore.citadel_book.title"
               }
             },
             {
-              "function": "minecraft:set_written_book_pages",
+              "type": "minecraft:set_written_book_pages",
               "mode": "insert",
               "pages": [
                 {
@@ -292,16 +292,16 @@
         },
         {
           "type": "minecraft:item",
-          "functions": [
+          "modifier": [
             {
-              "function": "minecraft:set_name",
+              "type": "minecraft:set_name",
               "name": {
                 "italic": false,
                 "translate": "lore.citadel_book.title"
               }
             },
             {
-              "function": "minecraft:set_written_book_pages",
+              "type": "minecraft:set_written_book_pages",
               "mode": "insert",
               "pages": [
                 {

@@ -1,16 +1,11 @@
 package io.redspace.ironsspellbooks.render;
 
-import com.mojang.blaze3d.platform.GlStateManager;
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.blaze3d.vertex.VertexFormat;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
-import net.minecraft.Util;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.RenderStateShard;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Util;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec2;
 import org.jetbrains.annotations.NotNull;
@@ -174,80 +169,59 @@ public class RenderHelper {
             }
         }
 
-        public void build(GuiGraphics graphics, RenderType renderType) {
-            build(graphics.bufferSource().getBuffer(renderType));
-            graphics.flush();
-        }
-
-        public void build(GuiGraphics graphics) {
-            build(graphics, RenderType.gui());
+        /**
+         * Draw the four-corner quad through Minecraft 26.3's retained GUI extraction API.
+         * The research-screen quads are parallelograms, represented as transformed
+         * gradient rectangles so they are queued rather than emitted immediately.
+         */
+        public void build(GuiGraphicsExtractor graphics) {
+            if (verticies.size() < 4) return;
+            Vector3f a = verticies.get(0);
+            Vector3f b = verticies.get(1);
+            Vector3f d = verticies.get(3);
+            float dx = b.x - a.x;
+            float dy = b.y - a.y;
+            float length = (float)Math.sqrt(dx * dx + dy * dy);
+            float wx = d.x - a.x;
+            float wy = d.y - a.y;
+            float width = (float)Math.sqrt(wx * wx + wy * wy);
+            if (length <= 0 || width <= 0) return;
+            float angle = (float)Math.atan2(dy, dx) - (float)(Math.PI * .5);
+            int startColor = colors.isEmpty() ? 0xFFFFFFFF : colors.get(0);
+            int endColor = colors.size() > 1 ? colors.get(1) : startColor;
+            graphics.pose().pushMatrix();
+            graphics.pose().translate(a.x, a.y);
+            graphics.pose().rotate(angle);
+            graphics.fillGradient((int)-Math.ceil(width * .5f), 0, (int)Math.ceil(width * .5f), (int)Math.ceil(length), startColor, endColor);
+            graphics.pose().popMatrix();
         }
     }
 
-    public static class CustomerRenderType extends RenderType {
-        public CustomerRenderType(String pName, VertexFormat pFormat, VertexFormat.Mode pMode, int pBufferSize, boolean pAffectsCrumbling, boolean pSortOnUpload, Runnable pSetupState, Runnable pClearState) {
-            super(pName, pFormat, pMode, pBufferSize, pAffectsCrumbling, pSortOnUpload, pSetupState, pClearState);
+    /**
+     * Minecraft 26.3 owns the render pipeline definitions. These compatibility
+     * factories map the mod's former custom states onto the closest supported
+     * emissive/swirl render types without depending on removed RenderStateShard APIs.
+     */
+    public static final class CustomerRenderType {
+        private CustomerRenderType() {}
+
+        public static final Function<Identifier, RenderType> PYRIUM_STAFF_ORB =
+                Util.memoize(texture -> net.minecraft.client.renderer.rendertype.RenderTypes.energySwirl(texture, 0, 0));
+
+        public static RenderType darkGlow(Identifier texture) {
+            return net.minecraft.client.renderer.rendertype.RenderTypes.energySwirl(texture, 0, 0);
         }
 
-        public static @NotNull RenderType darkGlow(@NotNull ResourceLocation pLocation) {
-            return DARK_PORTAL_GLOW.apply(pLocation);
+        public static RenderType magic(Identifier texture) {
+            return net.minecraft.client.renderer.rendertype.RenderTypes.energySwirl(texture, 0, 0);
         }
 
-        protected static final RenderStateShard.TransparencyStateShard ONE_MINUS = new RenderStateShard.TransparencyStateShard("one_minus", () -> {
-            RenderSystem.enableBlend();
-            RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.DestFactor.SRC_COLOR, GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
-        }, () -> {
-            RenderSystem.disableBlend();
-            RenderSystem.defaultBlendFunc();
-        });
-
-        private static final Function<ResourceLocation, RenderType> DARK_PORTAL_GLOW = Util.memoize(
-                pLocation -> {
-                    return create("dark_portal", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 256, false, true, RenderType.CompositeState.builder().setShaderState(RENDERTYPE_ENERGY_SWIRL_SHADER).setTextureState(new RenderStateShard.TextureStateShard(pLocation, false, false)).setTransparencyState(ONE_MINUS).setCullState(NO_CULL).setLightmapState(LIGHTMAP).setOverlayState(OVERLAY).createCompositeState(false));
-                }
-        );
-        private static final Function<ResourceLocation, RenderType> MAGIC = Util.memoize(
-                pLocation -> {
-                    return create("magic_glow", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 256, false, true, RenderType.CompositeState.builder().setShaderState(RENDERTYPE_ENERGY_SWIRL_SHADER).setTextureState(new RenderStateShard.TextureStateShard(pLocation, false, false)).setTransparencyState(ADDITIVE_TRANSPARENCY).setCullState(CULL).setLightmapState(LIGHTMAP).setOverlayState(OVERLAY).createCompositeState(false));
-                }
-        );
-        private static final Function<ResourceLocation, RenderType> MAGIC_NO_CULL = Util.memoize(
-                pLocation -> {
-                    return create("magic_glow_no_cull", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 256, false, true, RenderType.CompositeState.builder().setShaderState(RENDERTYPE_ENERGY_SWIRL_SHADER).setTextureState(new RenderStateShard.TextureStateShard(pLocation, false, false)).setTransparencyState(ADDITIVE_TRANSPARENCY).setCullState(NO_CULL).setLightmapState(LIGHTMAP).setOverlayState(OVERLAY).createCompositeState(false));
-                }
-        );
-
-        public static final Function<ResourceLocation, RenderType> PYRIUM_STAFF_ORB = Util.memoize(
-                pLocation -> {
-                    return create("dark_portal_cull",
-                            DefaultVertexFormat.NEW_ENTITY,
-                            VertexFormat.Mode.QUADS,
-                            256,
-                            false,
-                            true,
-                            RenderType.CompositeState.builder().setShaderState(RENDERTYPE_ENERGY_SWIRL_SHADER)
-                                    .setTextureState(new RenderStateShard.TextureStateShard(pLocation, false, false))
-                                    .setTransparencyState(NO_TRANSPARENCY)
-                                    .setCullState(CULL)
-                                    .setLightmapState(LIGHTMAP)
-                                    .setOverlayState(OVERLAY)
-                                    .createCompositeState(false));
-
-                }
-        );
-
-        public static RenderType magic(ResourceLocation pLocation) {
-            return MAGIC.apply(pLocation);
+        public static RenderType magicNoCull(Identifier texture) {
+            return net.minecraft.client.renderer.rendertype.RenderTypes.energySwirl(texture, 0, 0);
         }
 
-        public static RenderType magicNoCull(ResourceLocation pLocation) {
-            return MAGIC_NO_CULL.apply(pLocation);
+        public static RenderType magicSwirl(Identifier texture, float u, float v) {
+            return net.minecraft.client.renderer.rendertype.RenderTypes.energySwirl(texture, u, v);
         }
-
-        public static RenderType magicSwirl(ResourceLocation pLocation, float pU, float pV) {
-            return create("magic_glow_swirl", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 256, false, true, RenderType.CompositeState.builder().setShaderState(RENDERTYPE_ENERGY_SWIRL_SHADER).setTextureState(new RenderStateShard.TextureStateShard(pLocation, false, false)).setTexturingState(new RenderStateShard.OffsetTexturingStateShard(pU, pV)).setTransparencyState(ADDITIVE_TRANSPARENCY).setCullState(CULL).setLightmapState(LIGHTMAP).setOverlayState(OVERLAY).createCompositeState(false));
-        }
-
-
     }
 }

@@ -10,20 +10,17 @@
       "spawns": [
         {
           "type": "irons_spellbooks:catacombs_zombie",
-          "maxCount": 1,
-          "minCount": 1,
+          "count": 1,
           "weight": 10
         },
         {
           "type": "minecraft:skeleton",
-          "maxCount": 1,
-          "minCount": 1,
+          "count": 1,
           "weight": 5
         },
         {
           "type": "irons_spellbooks:necromancer",
-          "maxCount": 1,
-          "minCount": 1,
+          "count": 1,
           "weight": 2
         }
       ]

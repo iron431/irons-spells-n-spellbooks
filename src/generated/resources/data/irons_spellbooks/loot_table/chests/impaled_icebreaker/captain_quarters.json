@@ -3,12 +3,15 @@
   "pools": [
     {
       "bonus_rolls": 0.0,
-      "conditions": [
-        {
-          "chance": 0.25,
-          "condition": "minecraft:random_chance"
-        }
-      ],
+      "condition": {
+        "type": "minecraft:all_of",
+        "terms": [
+          {
+            "chance": 0.25,
+            "type": "minecraft:random_chance"
+          }
+        ]
+      },
       "entries": [
         {
           "type": "minecraft:loot_table",
@@ -22,13 +25,13 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "functions": [
+          "modifier": [
             {
               "component": "minecraft:bundle_contents",
               "entries": [
                 {
                   "type": "minecraft:item",
-                  "functions": [
+                  "modifier": [
                     {
                       "add": false,
                       "count": {
@@ -36,13 +39,13 @@
                         "max": 56.0,
                         "min": 42.0
                       },
-                      "function": "minecraft:set_count"
+                      "type": "minecraft:set_count"
                     }
                   ],
                   "name": "minecraft:emerald"
                 }
               ],
-              "function": "minecraft:set_contents"
+              "type": "minecraft:set_contents"
             }
           ],
           "name": "minecraft:bundle"
@@ -85,9 +88,9 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "functions": [
+          "modifier": [
             {
-              "function": "minecraft:set_instrument",
+              "type": "minecraft:set_instrument",
               "options": "#irons_spellbooks:fog_horn"
             }
           ],
@@ -101,7 +104,7 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "functions": [
+          "modifier": [
             {
               "add": false,
               "count": {
@@ -109,7 +112,7 @@
                 "max": 35.0,
                 "min": 27.0
               },
-              "function": "minecraft:set_count"
+              "type": "minecraft:set_count"
             }
           ],
           "name": "minecraft:paper"

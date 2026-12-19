@@ -8,9 +8,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleProvider;
-import net.minecraft.client.particle.ParticleRenderType;
-import net.minecraft.client.particle.TextureSheetParticle;
-import net.minecraft.client.renderer.LightTexture;
+import io.redspace.ironsspellbooks.compat.particle.ParticleRenderType;
+import io.redspace.ironsspellbooks.compat.particle.TextureSheetParticle;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -21,7 +21,6 @@ import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
@@ -121,10 +120,9 @@ public class FallingBlockParticle extends TextureSheetParticle {
         }
     }
 
-    @Override
-    public void render(VertexConsumer buffer, Camera camera, float partialTick) {
+        public void render(VertexConsumer buffer, Camera camera, float partialTick) {
         if (blockState.getRenderShape() == RenderShape.MODEL) {
-            Vec3 vec3 = camera.getPosition();
+            Vec3 vec3 = camera.position();
             float f = (float) (Mth.lerp(partialTick, this.xo, this.x) - vec3.x());
             float f1 = (float) (Mth.lerp(partialTick, this.yo, this.y) - vec3.y());
             float f2 = (float) (Mth.lerp(partialTick, this.zo, this.z) - vec3.z());
@@ -138,18 +136,15 @@ public class FallingBlockParticle extends TextureSheetParticle {
         return ParticleRenderType.TERRAIN_SHEET;
     }
 
-    @Override
-    protected int getLightColor(float pPartialTick) {
-        return LightTexture.FULL_BRIGHT;
+        protected int getLightColor(float pPartialTick) {
+        return LightCoordsUtil.FULL_BRIGHT;
     }
-
-    @OnlyIn(Dist.CLIENT)
     public static class Provider implements ParticleProvider<FallingBlockParticleOption> {
 
         public Provider() {
         }
 
-        public Particle createParticle(@NotNull FallingBlockParticleOption options, @NotNull ClientLevel pLevel, double pX, double pY, double pZ, double pXSpeed, double pYSpeed, double pZSpeed) {
+        public Particle createParticle(@NotNull FallingBlockParticleOption options, @NotNull ClientLevel pLevel, double pX, double pY, double pZ, double pXSpeed, double pYSpeed, double pZSpeed, RandomSource random) {
             return new FallingBlockParticle(pLevel, pX, pY, pZ, pXSpeed, pYSpeed, pZSpeed, options);
         }
     }

@@ -1,4 +1,5 @@
 package io.redspace.ironsspellbooks.entity.spells.spectral_hammer;
+import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
 
 import io.redspace.ironsspellbooks.api.util.Utils;
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
@@ -26,13 +27,13 @@ import net.minecraft.world.phys.HitResult;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.event.level.BlockEvent;
-import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.AnimatableManager;
-import software.bernie.geckolib.animation.AnimationController;
-import software.bernie.geckolib.animation.PlayState;
-import software.bernie.geckolib.animation.RawAnimation;
-import software.bernie.geckolib.util.GeckoLibUtil;
+import com.geckolib.animatable.GeoEntity;
+import com.geckolib.animatable.instance.AnimatableInstanceCache;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.AnimationController;
+import com.geckolib.animation.object.PlayState;
+import com.geckolib.animation.RawAnimation;
+import com.geckolib.util.GeckoLibUtil;
 
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -57,7 +58,6 @@ public class SpectralHammer extends LivingEntity implements GeoEntity {
     public SpectralHammer(EntityType<? extends SpectralHammer> entityType, Level level) {
         super(entityType, level);
         this.setNoGravity(true);
-        this.setInvulnerable(true);
     }
 
     public SpectralHammer(Level levelIn, LivingEntity owner, BlockHitResult blockHitResult, int depth, int radius) {
@@ -86,7 +86,7 @@ public class SpectralHammer extends LivingEntity implements GeoEntity {
     }
 
     @Override
-    public boolean hurt(DamageSource pSource, float pAmount) {
+    public boolean hurtServer(ServerLevel serverLevel, DamageSource pSource, float pAmount) {
         return false;
     }
 
@@ -135,13 +135,13 @@ public class SpectralHammer extends LivingEntity implements GeoEntity {
                                 // protection checks need a player
                                 breaker = FakePlayerFactory.getMinecraft(serverLevel);
                             }
-                            BlockEvent.BreakEvent event = new BlockEvent.BreakEvent(level, pos, blockstate, breaker);
+                            BreakBlockEvent event = new BreakBlockEvent(level, pos, blockstate, breaker);
                             NeoForge.EVENT_BUS.post(event);
 
                             // Handle if the event is canceled
                             if (!event.isCanceled()) {
                                 boolean spawnFallingBlock = missChance < pct;
-                                if (spawnFallingBlock && !level.isClientSide) {
+                                if (spawnFallingBlock && !level.isClientSide()) {
                                     MagicManager.spawnParticles(level, new FallingBlockParticleOption(blockstate), pos.getX(), pos.getY(), pos.getZ(), 1, 0, 0, 0, 0, true);
                                 }
                                 if (count.incrementAndGet() % 5 == 0 && !spawnFallingBlock) {
@@ -302,12 +302,7 @@ public class SpectralHammer extends LivingEntity implements GeoEntity {
         return LivingEntity.createLivingAttributes();
     }
 
-    @Override
-    public Iterable<ItemStack> getArmorSlots() {
-        return Collections.singleton(ItemStack.EMPTY);
-    }
-
-    @Override
+@Override
     public ItemStack getItemBySlot(EquipmentSlot pSlot) {
         return ItemStack.EMPTY;
     }
@@ -324,13 +319,13 @@ public class SpectralHammer extends LivingEntity implements GeoEntity {
 
 
     private final RawAnimation animationBuilder = RawAnimation.begin().thenPlay("hammer_swing");
-    private final AnimationController animationController = new AnimationController(this, "controller", 0, this::predicate);
+    private final AnimationController animationController = new AnimationController("controller", 0, this::predicate);
 
-    private PlayState predicate(software.bernie.geckolib.animation.AnimationState event) {
+    private PlayState predicate(com.geckolib.animation.state.AnimationTest event) {
 
-        if (event.getController().getAnimationState() == AnimationController.State.STOPPED) {
+        if (io.redspace.ironsspellbooks.util.GeckoCompat.isStopped(event.controller())) {
             if (playSwingAnimation) {
-                event.getController().setAnimation(animationBuilder);
+                event.controller().setAnimation(animationBuilder);
                 playSwingAnimation = false;
             }
         }

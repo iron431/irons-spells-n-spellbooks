@@ -1,21 +1,17 @@
 {
-  "type": "minecraft:crafting_shaped",
-  "category": "misc",
-  "key": {
-    "A": {
-      "tag": "c:gems/amethyst"
-    },
-    "L": {
-      "tag": "c:leathers"
-    }
-  },
-  "pattern": [
-    " L ",
-    "L L",
-    "AL "
-  ],
-  "result": {
-    "count": 1,
-    "id": "irons_spellbooks:amethyst_resonance_charm"
-  }
+    "type":  "minecraft:crafting_shaped",
+    "category":  "misc",
+    "key":  {
+                "A":  "#c:gems/amethyst",
+                "L":  "#c:leathers"
+            },
+    "pattern":  [
+                    " L ",
+                    "L L",
+                    "AL "
+                ],
+    "result":  {
+                   "count":  1,
+                   "id":  "irons_spellbooks:amethyst_resonance_charm"
+               }
 }
