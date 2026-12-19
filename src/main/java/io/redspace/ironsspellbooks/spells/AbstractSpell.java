@@ -115,7 +115,11 @@ public abstract class AbstractSpell extends AbstractSkill {
     @Override
     public MutableComponent getDisplayName(@Nullable Player player) {
         boolean obfuscateName = player != null && this.obfuscateStats(player);
-        return Component.translatable(getDescriptionId()).withStyle(obfuscateName ? ELDRITCH_OBFUSCATED_STYLE : Style.EMPTY);
+        return Component.translatable(getDescriptionId()).withStyle(obfuscateName ? getObfuscatedStyle() : Style.EMPTY);
+    }
+
+    public Style getObfuscatedStyle() {
+        return ELDRITCH_OBFUSCATED_STYLE;
     }
 
     public boolean isLearned(@Nullable IAttachmentHolder attachmentHolder) {

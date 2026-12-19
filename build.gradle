@@ -260,6 +260,7 @@ https://iron.wiki/changelog
         requires("geckolib")
         requires("curios")
         requires("playeranimator")
+        requires("irons-lib")
     }
 
 }

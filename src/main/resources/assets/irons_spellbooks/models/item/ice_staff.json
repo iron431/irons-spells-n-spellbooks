@@ -448,9 +448,14 @@
       ]
     },
     "ground": {
-      "translation": [
+      "rotation": [
         0,
-        9.5,
+        0,
+        -45
+      ],
+      "translation": [
+        1,
+        6.25,
         0
       ],
       "scale": [
