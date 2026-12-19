@@ -117,7 +117,11 @@ public abstract class AbstractSpell {
 
     public MutableComponent getDisplayName(Player player) {
         boolean obfuscateName = player != null && this.obfuscateStats(player);
-        return Component.translatable(getComponentId()).withStyle(obfuscateName ? ELDRITCH_OBFUSCATED_STYLE : Style.EMPTY);
+        return Component.translatable(getComponentId()).withStyle(obfuscateName ? getObfuscatedStyle() : Style.EMPTY);
+    }
+
+    public Style getObfuscatedStyle() {
+        return ELDRITCH_OBFUSCATED_STYLE;
     }
 
     public String getComponentId() {

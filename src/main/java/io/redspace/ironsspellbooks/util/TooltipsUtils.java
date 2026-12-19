@@ -156,7 +156,6 @@ public class TooltipsUtils {
     }
 
     private static final Style INFO_STYLE = Style.EMPTY.withColor(ChatFormatting.DARK_GREEN);
-    private static final Style OBFUSCATED_STYLE = AbstractSpell.ELDRITCH_OBFUSCATED_STYLE.applyTo(INFO_STYLE);
 
     public static MutableComponent getLevelComponenet(SpellData spellData, LivingEntity caster) {
         int levelTotal = spellData.getSpell().getLevelFor(spellData.getLevel(), caster);
@@ -211,7 +210,7 @@ public class TooltipsUtils {
     }
 
     public static Style getStyleFor(Player player, AbstractSpell spell) {
-        return spell.obfuscateStats(player) ? OBFUSCATED_STYLE : INFO_STYLE;
+        return spell.obfuscateStats(player) ? spell.getObfuscatedStyle().applyTo(INFO_STYLE) : INFO_STYLE;
     }
 
 //    private static void obfuscateStat(MutableComponent component) {

@@ -22,7 +22,6 @@ import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.Style;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.item.Item;
@@ -150,7 +149,7 @@ public class SpellBook extends CurioBaseItem implements ISpellbook, IPresetSpell
                 var desc = Component.translatable(slot.getSpell().getComponentId() + ".guide").withStyle(ChatFormatting.BLACK);
                 var page = Component.literal("").append(title).append("\n\n").append(desc);
                 if (hideStats) {
-                    page = page.withStyle(page.getStyle().applyTo(Style.EMPTY.withFont(ResourceLocation.withDefaultNamespace("alt"))));
+                    page = page.withStyle(page.getStyle().applyTo(Style.EMPTY.withFont(slot.getSpell().getObfuscatedStyle().getFont())));
                 }
                 return (Component) page;
             }).toList();
