@@ -1,39 +1,46 @@
 package io.redspace.ironsspellbooks.spells.fire;
 
-import io.redspace.ironsspellbooks.IronsSpellbooks;
-import io.redspace.ironsspellbooks.api.config.DefaultConfig;
-import io.redspace.ironsspellbooks.api.magic.MagicData;
-import io.redspace.ironsspellbooks.api.registry.SchoolRegistry;
-import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
-import io.redspace.ironsspellbooks.api.spells.CastSource;
-import io.redspace.ironsspellbooks.api.spells.CastType;
-import io.redspace.ironsspellbooks.api.spells.SpellRarity;
-import io.redspace.ironsspellbooks.api.util.Utils;
-import io.redspace.ironsspellbooks.damage.SpellDamageSource;
-import io.redspace.ironsspellbooks.entity.spells.AbstractConeProjectile;
-import io.redspace.ironsspellbooks.entity.spells.fire_breath.FireBreathProjectile;
+import io.redspace.ironsspellbooks.config.spell_config.DefaultConfig;
+import io.redspace.ironsspellbooks.registries.SchoolRegistry;
+import io.redspace.ironsspellbooks.spells.AbstractSpell;
+import io.redspace.ironsspellbooks.spells.SpellRarity;
+import io.redspace.ironsspellbooks.util.Utils;
+import io.redspace.ironsspellbooks.config.ServerConfigs;
+import io.redspace.ironsspellbooks.damage.DamageSources;
+import io.redspace.ironsspellbooks.entity.spells.AbstractShieldEntity;
+import io.redspace.ironsspellbooks.entity.spells.ShieldPart;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
-import io.redspace.ironsspellbooks.spells.EntityCastData;
+import io.redspace.ironsspellbooks.util.ParticleHelper;
+import io.redspace.skillcasting.data.cast.PositionAnchor;
+import io.redspace.skillcasting.data.CastContext;
+import io.redspace.skillcasting.data.cast.CasterRef;
+import io.redspace.skillcasting.data.cast.CastType;
+import io.redspace.skillcasting.client.render.ClientSkillTicker;
+import io.redspace.skillcasting.data.PlayableSound;
+import io.redspace.skillcasting.data.cast.ActiveCast;
+import io.redspace.skillcasting.data.SkillcastingData;
+import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
+import io.redspace.skillcasting.relation.Allyship;
+import io.redspace.skillcasting.util.RaycastBuilder;
+import io.redspace.skillcasting.util.SkillcastingUtils;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.sounds.SoundEvent;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.Level;
-import org.jetbrains.annotations.Nullable;
+import net.minecraft.world.level.block.BaseFireBlock;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 public class FireBreathSpell extends AbstractSpell {
-    private final ResourceLocation spellId = ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "fire_breath");
-
-    @Override
-    public List<MutableComponent> getUniqueInfo(int spellLevel, LivingEntity caster) {
-        return List.of(Component.translatable("ui.irons_spellbooks.damage", Utils.stringTruncation(getDamage(spellLevel, caster), 2)));
-    }
 
     private final DefaultConfig defaultConfig = new DefaultConfig()
             .setMinRarity(SpellRarity.COMMON)
@@ -51,6 +58,16 @@ public class FireBreathSpell extends AbstractSpell {
     }
 
     @Override
+    public List<MutableComponent> getUniqueInfo(CastContext castContext) {
+        return List.of(
+                Component.translatable("ui.irons_spellbooks.damage",
+                        Utils.stringTruncation(castContext.getOrDefault(SkillcastingComponentTypes.DAMAGE, 0f), 2)),
+                Component.translatable("ui.irons_spellbooks.cast_range",
+                        Utils.stringTruncation(castContext.getOrDefault(SkillcastingComponentTypes.CAST_RANGE, 0f), 2))
+        );
+    }
+
+    @Override
     public CastType getCastType() {
         return CastType.CONTINUOUS;
     }
@@ -61,43 +78,89 @@ public class FireBreathSpell extends AbstractSpell {
     }
 
     @Override
-    public ResourceLocation getSpellResource() {
-        return spellId;
+    public Optional<PlayableSound> provideOnCastSound(CastContext castContext) {
+        return PlayableSound.standard(SoundRegistry.FIRE_BREATH_LOOP).toOpt();
     }
 
     @Override
-    public Optional<SoundEvent> getCastFinishSound() {
-        return Optional.of(SoundRegistry.FIRE_BREATH_LOOP.get());
+    public void buildContextComponents(CastContext castContext) {
+        super.buildContextComponents(castContext);
+        castContext.set(SkillcastingComponentTypes.FIRE_TICKS, 80);
+        castContext.set(SkillcastingComponentTypes.DAMAGE, 1 + getSpellPower(castContext) * 0.75f);
+        castContext.set(SkillcastingComponentTypes.CAST_RANGE, 8f);
     }
 
     @Override
-    public void onCast(Level world, int spellLevel, LivingEntity entity, CastSource castSource, MagicData playerMagicData) {
-        if (playerMagicData.isCasting() && playerMagicData.getCastingSpellId().equals(this.getSpellId())
-                && playerMagicData.getAdditionalCastData() instanceof EntityCastData entityCastData
-                && entityCastData.getCastingEntity() instanceof AbstractConeProjectile cone) {
-            cone.setDealDamageActive();
-        } else {
-            FireBreathProjectile fireBreathProjectile = new FireBreathProjectile(world, entity);
-            fireBreathProjectile.setPos(entity.position().add(0, entity.getEyeHeight() * .7, 0));
-            fireBreathProjectile.setDamage(getDamage(spellLevel, entity));
-            world.addFreshEntity(fireBreathProjectile);
+    public void onCast(ServerLevel level, CastContext castContext) {
+        handleSpellGriefing(level, castContext);
+        Set<Entity> entities = SkillcastingUtils.collectConeTargets(castContext,
+                target -> target.canBeHitByProjectile() && Allyship.canHurt(castContext.entityOwner(), target));
+        var source = getDamageSource(castContext, false);
+        float damage = castContext.getOrDefault(SkillcastingComponentTypes.DAMAGE, 0f);
+        entities.forEach(entity -> {
+                if (entity instanceof LivingEntity livingEntity) {
+                    DamageSources.ignoreNextKnockback(livingEntity);
+                }
+                DamageSources.applyDamage(entity, damage,source );
+        });
+    }
 
-            playerMagicData.setAdditionalCastData(new EntityCastData(fireBreathProjectile));
+    private void handleSpellGriefing(Level level, CastContext castContext) {
+        if (!ServerConfigs.SPELL_GREIFING.get()) {
+            return;
         }
-        super.onCast(world, spellLevel, entity, castSource, playerMagicData);
-    }
+        float range = 15 * Mth.DEG_TO_RAD;
+        Vec3 origin = castContext.position();
+        for (int i = 0; i < 3; i++) {
+            Vec3 cast = castContext.direction().normalize()
+                    .xRot(Utils.random.nextFloat() * range * 2 - range)
+                    .yRot(Utils.random.nextFloat() * range * 2 - range);
 
-    public float getDamage(int spellLevel, LivingEntity caster) {
-        return 1 + getSpellPower(spellLevel, caster) * .75f;
+            HitResult raycast = RaycastBuilder.begin(level, castContext.entityOwner())
+                    .start(origin)
+                    .end(origin.add(cast.scale(10)))
+                    .checkForBlocks(true)
+                    .filter(e -> e instanceof AbstractShieldEntity || e instanceof ShieldPart)
+                    .build();
+            if (raycast.getType() == HitResult.Type.BLOCK) {
+                Vec3 pos = raycast.getLocation().subtract(cast.scale(0.1));
+                BlockPos blockPos = BlockPos.containing(pos.x, pos.y, pos.z);
+                if (level.getBlockState(blockPos).isAir()) {
+                    level.setBlockAndUpdate(blockPos, BaseFireBlock.getState(level, blockPos));
+                }
+            }
+        }
     }
 
     @Override
-    public SpellDamageSource getDamageSource(@Nullable Entity projectile, Entity attacker) {
-        return super.getDamageSource(projectile, attacker).setFireTicks(80);
+    public Optional<ClientSkillTicker> createClientTicker(CastContext castContext) {
+        return Optional.of(this::spawnParticles);
+    }
+
+    private void spawnParticles(CasterRef casterRef, SkillcastingData data, ActiveCast activeCast) {
+        CastContext castContext = activeCast.context();
+        Vec3 rotation = castContext.direction();
+        var pos = castContext.position(PositionAnchor.CASTING_POSITION_CENTER).add(rotation.scale(1.5));
+        float rangeMultiplier = castContext.getOrDefault(SkillcastingComponentTypes.CAST_RANGE, 8f) / 8f;
+
+        for (int i = 0; i < 10; i++) {
+            double speed = casterRef.level().getRandom().nextDouble() * .35 + .35;
+            speed *= rangeMultiplier;
+            double offset = .15;
+            double ox = Math.random() * 2 * offset - offset;
+            double oy = Math.random() * 2 * offset - offset;
+            double oz = Math.random() * 2 * offset - offset;
+
+            double angularness = .5;
+            Vec3 randomVec = new Vec3(Math.random() * 2 * angularness - angularness, Math.random() * 2 * angularness - angularness, Math.random() * 2 * angularness - angularness).normalize();
+            Vec3 result = (rotation.scale(3).add(randomVec)).normalize().scale(speed);
+            casterRef.level().addParticle(ParticleHelper.FIRE_EMITTER, pos.x + ox, pos.y + oy, pos.z + oz, result.x, result.y, result.z);
+        }
     }
 
     @Override
-    public boolean shouldAIStopCasting(int spellLevel, Mob mob, LivingEntity target) {
-        return mob.distanceToSqr(target) > (10 * 10) * 1.2;
+    public boolean shouldAIStopCasting(CastContext castContext, Mob mob, LivingEntity target) {
+        float range = castContext.getOrDefault(SkillcastingComponentTypes.CAST_RANGE, 0f);
+        return mob.distanceToSqr(target) > range * range * 1.2;
     }
 }

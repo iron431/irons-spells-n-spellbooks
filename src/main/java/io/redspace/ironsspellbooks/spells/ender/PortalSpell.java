@@ -1,45 +1,49 @@
 package io.redspace.ironsspellbooks.spells.ender;
 
-import io.redspace.ironsspellbooks.IronsSpellbooks;
-import io.redspace.ironsspellbooks.api.config.DefaultConfig;
-import io.redspace.ironsspellbooks.api.magic.MagicData;
-import io.redspace.ironsspellbooks.api.registry.SchoolRegistry;
-import io.redspace.ironsspellbooks.api.spells.*;
-import io.redspace.ironsspellbooks.api.util.Utils;
+import io.redspace.ironsspellbooks.config.spell_config.DefaultConfig;
+import io.redspace.ironsspellbooks.registries.SchoolRegistry;
+import io.redspace.ironsspellbooks.spells.AbstractSpell;
+import io.redspace.ironsspellbooks.spells.SpellRarity;
+import io.redspace.ironsspellbooks.spells.SpellcastingComponentTypes;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.block.portal_frame.PortalFrameBlock;
 import io.redspace.ironsspellbooks.block.portal_frame.PortalFrameBlockEntity;
 import io.redspace.ironsspellbooks.capabilities.magic.PocketDimensionManager;
 import io.redspace.ironsspellbooks.capabilities.magic.PortalManager;
-import io.redspace.ironsspellbooks.capabilities.magic.RecastInstance;
-import io.redspace.ironsspellbooks.capabilities.magic.RecastResult;
 import io.redspace.ironsspellbooks.entity.spells.portal.PortalData;
 import io.redspace.ironsspellbooks.entity.spells.portal.PortalEntity;
 import io.redspace.ironsspellbooks.entity.spells.portal.PortalPos;
 import io.redspace.ironsspellbooks.registries.BlockRegistry;
-import io.redspace.ironsspellbooks.util.Log;
+import io.redspace.skillcasting.data.CastContext;
+import io.redspace.skillcasting.data.recast.RecastConfig;
+import io.redspace.skillcasting.data.recast.RecastResult;
+import io.redspace.skillcasting.data.cast.CastType;
+import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
+import io.redspace.skillcasting.util.SkillcastingUtils;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.protocol.game.ClientboundSetActionBarTextPacket;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import io.redspace.skillcasting.data.cast.PositionAnchor;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.ClipContext;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import org.jetbrains.annotations.Nullable;
+import net.minecraft.world.phys.shapes.CollisionContext;
 
 import java.util.List;
+import java.util.Optional;
 
 public class PortalSpell extends AbstractSpell {
+
     public static final int PORTAL_RECAST_COUNT = 2;
-    private final ResourceLocation spellId = ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "portal");
+    private static final int RECAST_DURATION_TICKS = 20 * 120;
+    private static final float CAST_DISTANCE = 48f;
 
     private final DefaultConfig defaultConfig = new DefaultConfig()
             .setMinRarity(SpellRarity.UNCOMMON)
@@ -67,104 +71,113 @@ public class PortalSpell extends AbstractSpell {
     }
 
     @Override
-    public ResourceLocation getSpellResource() {
-        return spellId;
+    public List<MutableComponent> getUniqueInfo(CastContext castContext) {
+        return List.of(
+                Component.translatable("ui.irons_spellbooks.cast_range", Utils.stringTruncation(CAST_DISTANCE, 1)),
+                Component.translatable("ui.irons_spellbooks.portal_duration",
+                        Utils.timeFromTicks(getPortalDuration(castContext), 2))
+        );
     }
 
     @Override
-    public ICastDataSerializable getEmptyCastData() {
-        return new PortalData();
+    public void buildContextComponents(CastContext castContext) {
+        super.buildContextComponents(castContext);
+        castContext.set(SkillcastingComponentTypes.EFFECT_DURATION_TICKS, (int) (getSpellPower(castContext) * 20));
     }
 
     @Override
-    public int getRecastCount(int spellLevel, @Nullable LivingEntity entity) {
-        return PORTAL_RECAST_COUNT;
+    public Optional<RecastConfig> provideRecastConfig(CastContext castContext) {
+        return Optional.of(new RecastConfig(PORTAL_RECAST_COUNT, RECAST_DURATION_TICKS));
     }
-
-    public static BlockHitResult getTargetBlock(Level level, LivingEntity entity, ClipContext.Fluid clipContext, double reach) {
-        var rotation = entity.getLookAngle().normalize().scale(reach);
-        var pos = entity.getEyePosition();
-        var dest = rotation.add(pos);
-        return level.clip(new ClipContext(pos, dest, ClipContext.Block.OUTLINE, clipContext, entity));
-    }
-
 
     @Override
-    public boolean checkPreCastConditions(Level level, int spellLevel, LivingEntity entity, MagicData playerMagicData) {
-        if (level.dimension().equals(PocketDimensionManager.POCKET_DIMENSION)) {
-            if (entity instanceof ServerPlayer serverPlayer) {
-                serverPlayer.connection.send(new ClientboundSetActionBarTextPacket(Component.translatable("ui.irons_spellbooks.cast_error_dimension").withStyle(ChatFormatting.RED)));
+    public boolean checkPreCastConditions(CastContext castContext) {
+        if (castContext.level().dimension().equals(PocketDimensionManager.POCKET_DIMENSION)) {
+            if (castContext.entityOwner() instanceof ServerPlayer serverPlayer) {
+                serverPlayer.connection.send(new ClientboundSetActionBarTextPacket(
+                        Component.translatable("ui.irons_spellbooks.cast_error_dimension").withStyle(ChatFormatting.RED)));
             }
             return false;
         }
-        var recast = playerMagicData.getPlayerRecasts().getRecastInstance(this.getSpellId());
-        if (recast != null && recast.getCastData() instanceof PortalData portalData && portalData.isBlock) {
-            var blockHitResult = getTargetBlock(level, entity, ClipContext.Fluid.NONE, getCastDistance(spellLevel, entity));
-            if (blockHitResult.getType() == HitResult.Type.MISS || !(level.getBlockEntity(blockHitResult.getBlockPos()) instanceof PortalFrameBlockEntity portalFrame) || portalFrame.isPortalConnected()) {
-                if (entity instanceof ServerPlayer serverPlayer) {
-                    serverPlayer.connection.send(new ClientboundSetActionBarTextPacket(Component.translatable("ui.irons_spellbooks.portal_target_failure").withStyle(ChatFormatting.RED)));
+        // frame colliders are hollow; outline is the whole frame
+        HitResult hitResult = castContext.level().clip(new ClipContext(castContext.position(), castContext.position().add(castContext.direction().scale(CAST_DISTANCE)),
+                ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, CollisionContext.empty()));
+        castContext.set(SkillcastingComponentTypes.HIT_RESULT_TRANSIENT, hitResult);
+        PortalData portalData = castContext.getOrNull(SpellcastingComponentTypes.PORTAL_DATA);
+        if (portalData != null && portalData.isBlock) {
+            if (hitResult.getType() == HitResult.Type.MISS
+                    || !(castContext.level().getBlockEntity(((BlockHitResult) hitResult).getBlockPos()) instanceof PortalFrameBlockEntity portalFrame)
+                    || portalFrame.isPortalConnected()) {
+                if (castContext.entityOwner() instanceof ServerPlayer serverPlayer) {
+                    serverPlayer.connection.send(new ClientboundSetActionBarTextPacket(
+                            Component.translatable("ui.irons_spellbooks.portal_target_failure").withStyle(ChatFormatting.RED)));
                 }
                 return false;
             }
         }
-        return super.checkPreCastConditions(level, spellLevel, entity, playerMagicData);
+        return true;
     }
 
     @Override
-    public void onCast(Level level, int spellLevel, LivingEntity entity, CastSource castSource, MagicData playerMagicData) {
-        if (Log.SPELL_DEBUG) {
-            IronsSpellbooks.LOGGER.debug("PortalSpell.onCast isClient:{}, entity:{}, pmd:{}", level.isClientSide, entity, playerMagicData);
+    public void onCast(ServerLevel level, CastContext castContext) {
+        HitResult hitResult = castContext.getOrNull(SkillcastingComponentTypes.HIT_RESULT_TRANSIENT);
+        if (hitResult == null) {
+            return;
         }
-
-        if (entity instanceof Player player && level instanceof ServerLevel serverLevel) {
-            RecastInstance recastInstance = playerMagicData.getPlayerRecasts().hasRecastForSpell(getSpellId()) ? playerMagicData.getPlayerRecasts().getRecastInstance(getSpellId()) : null;
-            var blockHitResult = getTargetBlock(level, entity, ClipContext.Fluid.NONE, getCastDistance(spellLevel, entity));
-            boolean canHitBlock = recastInstance == null || ((PortalData) recastInstance.getCastData()).isBlock;
-
-            if (canHitBlock && blockHitResult.getType() != HitResult.Type.MISS && level.getBlockEntity(blockHitResult.getBlockPos()) instanceof PortalFrameBlockEntity portalFrame && !portalFrame.isPortalConnected()) {
-                handleBlockPortal(recastInstance, spellLevel, castSource, playerMagicData, player, blockHitResult, portalFrame);
-            } else {
-                handleEntityPortal(recastInstance, level, spellLevel, entity, castSource, playerMagicData, player, serverLevel, blockHitResult);
-            }
+        PortalData existingData = castContext.getOrNull(SpellcastingComponentTypes.PORTAL_DATA);
+        boolean canHitBlock = existingData == null || existingData.isBlock;
+        if (canHitBlock
+                && hitResult.getType() == HitResult.Type.BLOCK
+                && level.getBlockEntity(((BlockHitResult) hitResult).getBlockPos()) instanceof PortalFrameBlockEntity portalFrame
+                && !portalFrame.isPortalConnected()) {
+            handleBlockPortal(castContext, level, portalFrame);
+        } else {
+            handleEntityPortal(castContext, level, hitResult);
         }
-
-        super.onCast(level, spellLevel, entity, castSource, playerMagicData);
     }
 
-    private void handleBlockPortal(@Nullable RecastInstance recastInstance, int spellLevel, CastSource castSource, MagicData playerMagicData, Player player, BlockHitResult blockHitResult, PortalFrameBlockEntity portalFrame) {
+    private void handleBlockPortal(CastContext castContext, ServerLevel serverLevel, PortalFrameBlockEntity portalFrame) {
         Vec3 portalLocation = portalFrame.getPortalLocation();
         float portalRotation = portalFrame.getBlockState().getValue(PortalFrameBlock.FACING).toYRot();
-        if (recastInstance != null) {
-            var portalData = (PortalData) recastInstance.getCastData();
-            if (portalData.globalPos1 != null & portalData.portalEntityId1 != null) {
-                portalData.globalPos2 = PortalPos.of(player.level.dimension(), portalLocation, portalRotation);
+        if (!castContext.has(SpellcastingComponentTypes.PORTAL_DATA)) {
+            var portalData = new PortalData();
+            portalData.isBlock = true;
+            portalData.globalPos1 = PortalPos.of(serverLevel.dimension(), portalLocation, portalRotation);
+            portalData.portalEntityId1 = portalFrame.getUUID();
+            PortalManager.INSTANCE.addPortalData(portalData.portalEntityId1, portalData);
+            portalFrame.setChanged();
+            castContext.set(SpellcastingComponentTypes.PORTAL_DATA, portalData);
+        } else {
+            PortalData portalData = castContext.getOrNull(SpellcastingComponentTypes.PORTAL_DATA);
+            if (portalData != null && portalData.globalPos1 != null && portalData.portalEntityId1 != null) {
+                portalData.globalPos2 = PortalPos.of(serverLevel.dimension(), portalLocation, portalRotation);
                 portalData.portalEntityId2 = portalFrame.getUUID();
                 PortalManager.INSTANCE.addPortalData(portalData.portalEntityId1, portalData);
                 PortalManager.INSTANCE.addPortalData(portalData.portalEntityId2, portalData);
                 portalFrame.setChanged();
             }
-        } else {
-            var portalData = new PortalData();
-            portalData.isBlock = true;
-            portalData.globalPos1 = PortalPos.of(player.level.dimension(), portalLocation, portalRotation);
-            portalData.portalEntityId1 = portalFrame.getUUID();
-            PortalManager.INSTANCE.addPortalData(portalData.portalEntityId1, portalData);
-            portalFrame.setChanged();
-            playerMagicData.getPlayerRecasts().addRecast(new RecastInstance(getSpellId(), spellLevel, 2, getRecastDuration(spellLevel, player), castSource, portalData), playerMagicData);
         }
     }
 
-    private void handleEntityPortal(@Nullable RecastInstance recastInstance, Level level, int spellLevel, LivingEntity entity, CastSource castSource, MagicData playerMagicData, Player player, ServerLevel serverLevel, BlockHitResult blockHitResult) {
-        Vec3 hitResultPos = blockHitResult.getLocation().subtract(entity.getForward().normalize().multiply(.25, 0, .25));
-        Vec3 portalLocation = level.clip(new ClipContext(hitResultPos, hitResultPos.add(0, -entity.getBbHeight() - 1, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, entity)).getLocation().add(0, 0.076, 0);
-        float portalRotation = 90 + Utils.getAngle(portalLocation.x, portalLocation.z, entity.getX(), entity.getZ()) * Mth.RAD_TO_DEG;
-        if (recastInstance != null) {
-            var portalData = (PortalData) recastInstance.getCastData();
+    private void handleEntityPortal(CastContext castContext, ServerLevel serverLevel, HitResult hitResult) {
+        Vec3 hitResultPos = hitResult.getLocation().subtract(castContext.direction().multiply(0.25, 0, 0.25));
+        Vec3 portalLocation = Utils.raycastForBlock(serverLevel, hitResultPos, hitResultPos.add(0, -3, 0), ClipContext.Fluid.NONE).getLocation().add(0, 0.076, 0);
+        Vec3 origin = castContext.position(PositionAnchor.ORIGIN);
+        float portalRotation = 90 + Utils.getAngle(portalLocation.x, portalLocation.z, origin.x, origin.z) * Mth.RAD_TO_DEG;
 
-            if (portalData.globalPos1 != null & portalData.portalEntityId1 != null) {
-                portalData.globalPos2 = PortalPos.of(player.level.dimension(), portalLocation, portalRotation);
-                portalData.setPortalDuration(getPortalDuration(spellLevel, player));
-                PortalEntity secondPortalEntity = setupPortalEntity(serverLevel, portalData, player, portalLocation, portalRotation);
+        if (!castContext.has(SpellcastingComponentTypes.PORTAL_DATA)) {
+            PortalData portalData = new PortalData();
+            portalData.setPortalDuration(RECAST_DURATION_TICKS + 10);
+            PortalEntity portalEntity = setupPortalEntity(castContext, portalData, portalLocation, portalRotation);
+            portalData.globalPos1 = PortalPos.of(serverLevel.dimension(), portalLocation, portalRotation);
+            portalData.portalEntityId1 = portalEntity.getUUID();
+            castContext.set(SpellcastingComponentTypes.PORTAL_DATA, portalData);
+        } else {
+            PortalData portalData = castContext.getOrNull(SpellcastingComponentTypes.PORTAL_DATA);
+            if (portalData != null && portalData.globalPos1 != null && portalData.portalEntityId1 != null) {
+                portalData.globalPos2 = PortalPos.of(serverLevel.dimension(), portalLocation, portalRotation);
+                portalData.setPortalDuration(getPortalDuration(castContext));
+                PortalEntity secondPortalEntity = setupPortalEntity(castContext, portalData, portalLocation, portalRotation);
                 secondPortalEntity.setPortalConnected();
                 portalData.portalEntityId2 = secondPortalEntity.getUUID();
                 PortalManager.INSTANCE.addPortalData(portalData.portalEntityId1, portalData);
@@ -179,72 +192,51 @@ public class PortalSpell extends AbstractSpell {
                     }
                 }
             }
-        } else {
-            var portalData = new PortalData();
-            portalData.setPortalDuration(getRecastDuration(spellLevel, player) + 10);
-            PortalEntity portalEntity = setupPortalEntity(level, portalData, player, portalLocation, portalRotation);
-            portalData.globalPos1 = PortalPos.of(player.level.dimension(), portalLocation, portalRotation);
-            portalData.portalEntityId1 = portalEntity.getUUID();
-            playerMagicData.getPlayerRecasts().addRecast(new RecastInstance(getSpellId(), spellLevel, 2, getRecastDuration(spellLevel, player), castSource, portalData), playerMagicData);
         }
     }
 
-    private PortalEntity setupPortalEntity(Level level, PortalData portalData, Player owner, Vec3 spawnPos, float rotation) {
-        var portalEntity = new PortalEntity(level, portalData);
-        portalEntity.setOwnerUUID(owner.getUUID());
-        portalEntity.moveTo(spawnPos);
-        portalEntity.setYRot(rotation);
-        level.addFreshEntity(portalEntity);
-        return portalEntity;
-    }
-
     @Override
-    public void onRecastFinished(ServerPlayer serverPlayer, RecastInstance recastInstance, RecastResult recastResult, ICastDataSerializable castDataSerializable) {
-        if (recastResult != RecastResult.USED_ALL_RECASTS) {
-            if (castDataSerializable instanceof PortalData portalData && portalData.portalEntityId1 != null) {
-                if (portalData.globalPos1 != null) {
-                    var server = serverPlayer.getServer();
-                    if (server != null) {
-                        var level = server.getLevel(portalData.globalPos1.dimension());
-                        //TODO: IPortalHandler interface?
-                        if (level != null) {
-                            if (portalData.isBlock) {
-                                var block = BlockPos.containing(portalData.globalPos1.pos());
-                                if (level.isLoaded(block)) {
-                                    level.getBlockEntity(block, BlockRegistry.PORTAL_FRAME_BLOCK_ENTITY.get()).ifPresent(PortalFrameBlockEntity::setChanged);
-                                }
-                            } else {
-                                var portal1 = level.getEntity(portalData.portalEntityId1);
-                                if (portal1 != null) {
-                                    portal1.discard();
-                                }
-                            }
-                            PortalManager.INSTANCE.removePortalData(portalData.portalEntityId1);
-                        }
-                    }
+    public void onRecastFinished(CastContext castContext, RecastResult result) {
+        if (result == RecastResult.USED_ALL_RECASTS) {
+            return;
+        }
+        PortalData portalData = castContext.getOrNull(SpellcastingComponentTypes.PORTAL_DATA);
+        if (portalData == null || portalData.portalEntityId1 == null || portalData.globalPos1 == null) {
+            return;
+        }
+        if (!(castContext.level() instanceof ServerLevel serverLevel)) {
+            return;
+        }
+        var portalLevel = serverLevel.getServer().getLevel(portalData.globalPos1.dimension());
+        if (portalLevel != null) {
+            if (portalData.isBlock) {
+                var block = BlockPos.containing(portalData.globalPos1.pos());
+                if (portalLevel.isLoaded(block)) {
+                    portalLevel.getBlockEntity(block, BlockRegistry.PORTAL_FRAME_BLOCK_ENTITY.get()).ifPresent(PortalFrameBlockEntity::setChanged);
+                }
+            } else {
+                var portal1 = portalLevel.getEntity(portalData.portalEntityId1);
+                if (portal1 != null) {
+                    portal1.discard();
                 }
             }
+            PortalManager.INSTANCE.removePortalData(portalData.portalEntityId1);
         }
-        super.onRecastFinished(serverPlayer, recastInstance, recastResult, castDataSerializable);
     }
 
-    public int getRecastDuration(int spellLevel, LivingEntity caster) {
-        return 20 * 120;
+    private int getPortalDuration(CastContext castContext) {
+        return castContext.getOrDefault(SkillcastingComponentTypes.EFFECT_DURATION_TICKS, 0);
     }
 
-    public int getPortalDuration(int spellLevel, LivingEntity caster) {
-        return (int) (getSpellPower(spellLevel, caster) * 20);
-    }
-
-    private float getCastDistance(int spellLevel, LivingEntity sourceEntity) {
-        return 48;
-    }
-
-    @Override
-    public List<MutableComponent> getUniqueInfo(int spellLevel, LivingEntity caster) {
-        return List.of(
-                Component.translatable("ui.irons_spellbooks.cast_range", Utils.stringTruncation(getCastDistance(spellLevel, caster), 1)),
-                Component.translatable("ui.irons_spellbooks.portal_duration", Utils.timeFromTicks(getPortalDuration(spellLevel, caster), 2))
-        );
+    private PortalEntity setupPortalEntity(CastContext castContext, PortalData portalData, Vec3 spawnPos, float rotation) {
+        var portalEntity = new PortalEntity(castContext.level(), portalData);
+        if (castContext.caster().get() instanceof Entity entity) {
+            portalEntity.setOwnerUUID(entity.getUUID());
+        }
+        portalEntity.moveTo(spawnPos);
+        portalEntity.setYRot(rotation);
+        castContext.level().addFreshEntity(portalEntity);
+        SkillcastingUtils.attachToContext(portalEntity, castContext);
+        return portalEntity;
     }
 }

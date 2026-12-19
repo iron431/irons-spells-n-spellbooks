@@ -1,35 +1,26 @@
 package io.redspace.ironsspellbooks.spells.lightning;
 
-import io.redspace.ironsspellbooks.IronsSpellbooks;
-import io.redspace.ironsspellbooks.api.config.DefaultConfig;
-import io.redspace.ironsspellbooks.api.magic.MagicData;
-import io.redspace.ironsspellbooks.api.registry.SchoolRegistry;
-import io.redspace.ironsspellbooks.api.spells.*;
-import io.redspace.ironsspellbooks.api.util.AnimationHolder;
-import io.redspace.ironsspellbooks.api.util.Utils;
+import io.redspace.ironsspellbooks.config.spell_config.DefaultConfig;
+import io.redspace.ironsspellbooks.registries.SchoolRegistry;
+import io.redspace.ironsspellbooks.spells.AbstractSpell;
+import io.redspace.ironsspellbooks.spells.SpellAnimations;
+import io.redspace.ironsspellbooks.spells.SpellRarity;
+import io.redspace.skillcasting.animation.AnimationHolder;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.effect.ChargeEffect;
 import io.redspace.ironsspellbooks.registries.MobEffectRegistry;
+import io.redspace.skillcasting.data.CastContext;
+import io.redspace.skillcasting.data.cast.CastType;
+import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.level.Level;
 
 import java.util.List;
 
 public class ChargeSpell extends AbstractSpell {
-    private final ResourceLocation spellId = ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "charge");
-
-    @Override
-    public List<MutableComponent> getUniqueInfo(int spellLevel, LivingEntity caster) {
-        return List.of(
-                Component.translatable("ui.irons_spellbooks.effect_length", Utils.timeFromTicks(getDurationTicks(spellLevel, caster), 1)),
-                Component.translatable("attribute.modifier.plus.1", Utils.stringTruncation(getPercentSpeed(spellLevel, caster), 0), Component.translatable("attribute.name.generic.movement_speed")),
-                Component.translatable("attribute.modifier.plus.1", Utils.stringTruncation(getPercentAttackDamage(spellLevel, caster), 0), Component.translatable("attribute.name.generic.attack_damage")),
-                Component.translatable("attribute.modifier.plus.1", Utils.stringTruncation(getPercentSpellPower(spellLevel, caster), 0), Component.translatable("attribute.irons_spellbooks.lightning_spell_power"))
-        );
-    }
 
     private final DefaultConfig defaultConfig = new DefaultConfig()
             .setMinRarity(SpellRarity.RARE)
@@ -47,6 +38,24 @@ public class ChargeSpell extends AbstractSpell {
     }
 
     @Override
+    public List<MutableComponent> getUniqueInfo(CastContext castContext) {
+        int skillLevel = castContext.getSkillLevel();
+        return List.of(
+                Component.translatable("ui.irons_spellbooks.effect_length",
+                        Utils.timeFromTicks(castContext.getOrDefault(SkillcastingComponentTypes.EFFECT_DURATION_TICKS, 0), 1)),
+                Component.translatable("attribute.modifier.plus.1",
+                        Utils.stringTruncation(skillLevel * ChargeEffect.SPEED_PER_LEVEL * 100, 0),
+                        Component.translatable("attribute.name.generic.movement_speed")),
+                Component.translatable("attribute.modifier.plus.1",
+                        Utils.stringTruncation(skillLevel * ChargeEffect.ATTACK_DAMAGE_PER_LEVEL * 100, 0),
+                        Component.translatable("attribute.name.generic.attack_damage")),
+                Component.translatable("attribute.modifier.plus.1",
+                        Utils.stringTruncation(skillLevel * ChargeEffect.SPELL_POWER_PER_LEVEL * 100, 0),
+                        Component.translatable("attribute.irons_spellbooks.lightning_spell_power"))
+        );
+    }
+
+    @Override
     public CastType getCastType() {
         return CastType.INSTANT;
     }
@@ -57,37 +66,26 @@ public class ChargeSpell extends AbstractSpell {
     }
 
     @Override
-    public ResourceLocation getSpellResource() {
-        return spellId;
+    public void buildContextComponents(CastContext castContext) {
+        super.buildContextComponents(castContext);
+        castContext.set(SkillcastingComponentTypes.EFFECT_DURATION_TICKS,
+                (int) (30 * 20 * getSpellPowerMultiplier(castContext)));
+        castContext.set(SkillcastingComponentTypes.EFFECT_AMPLIFIER, castContext.getSkillLevel() - 1);
     }
 
     @Override
-    public void onCast(Level level, int spellLevel, LivingEntity entity, CastSource castSource, MagicData playerMagicData) {
-
-        entity.addEffect(new MobEffectInstance(MobEffectRegistry.CHARGED,
-                getDurationTicks(spellLevel, entity), spellLevel - 1, false, false, true));
-
-        super.onCast(level, spellLevel, entity, castSource, playerMagicData);
-    }
-
-    private float getPercentAttackDamage(int spellLevel, LivingEntity entity) {
-        return spellLevel * ChargeEffect.ATTACK_DAMAGE_PER_LEVEL * 100;
-    }
-
-    private float getPercentSpeed(int spellLevel, LivingEntity entity) {
-        return spellLevel * ChargeEffect.SPEED_PER_LEVEL * 100;
-    }
-
-    private float getPercentSpellPower(int spellLevel, LivingEntity entity) {
-        return spellLevel * ChargeEffect.SPELL_POWER_PER_LEVEL * 100;
-    }
-
-    private int getDurationTicks(int spellLevel, LivingEntity entity){
-        return (int) (30 * 20 * getEntityPowerMultiplier(entity));
+    public void onCast(ServerLevel level, CastContext castContext) {
+        if (castContext.entityOwner() instanceof LivingEntity entity) {
+            entity.addEffect(new MobEffectInstance(
+                    MobEffectRegistry.CHARGED,
+                    castContext.getOrDefault(SkillcastingComponentTypes.EFFECT_DURATION_TICKS, 0),
+                    castContext.getOrDefault(SkillcastingComponentTypes.EFFECT_AMPLIFIER, 0),
+                    false, false, true));
+        }
     }
 
     @Override
-    public AnimationHolder getCastStartAnimation() {
+    public AnimationHolder provideCastFinishAnimation(CastContext castContext) {
         return SpellAnimations.SELF_CAST_ANIMATION;
     }
 }

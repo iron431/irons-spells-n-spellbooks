@@ -1,6 +1,7 @@
 package io.redspace.ironsspellbooks.block.scroll_forge;
 
-import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
+import io.redspace.ironsspellbooks.registries.SpellRegistry;
+import io.redspace.ironsspellbooks.spells.AbstractSpell;
 import io.redspace.ironsspellbooks.gui.scroll_forge.ScrollForgeMenu;
 import io.redspace.ironsspellbooks.registries.BlockRegistry;
 import net.minecraft.core.BlockPos;
@@ -10,6 +11,7 @@ import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.Clearable;
 import net.minecraft.world.Containers;
 import net.minecraft.world.MenuProvider;
@@ -70,7 +72,13 @@ public class ScrollForgeTile extends BlockEntity implements MenuProvider, Cleara
     }
 
     public void setRecipeSpell(String spellId) {
-        menu.setRecipeSpell(SpellRegistry.getSpell(spellId));
+        var spellIdLocation = ResourceLocation.tryParse(spellId);
+        var skill = spellIdLocation == null ? null : SpellRegistry.getSpell(spellIdLocation);
+        if (skill instanceof AbstractSpell spellSkill) {
+            menu.setRecipeSpell(spellSkill);
+        } else {
+            menu.setRecipeSpell(null);
+        }
     }
 
     public void drops() {

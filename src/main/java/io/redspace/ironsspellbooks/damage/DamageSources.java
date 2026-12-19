@@ -1,11 +1,12 @@
 package io.redspace.ironsspellbooks.damage;
 
-import io.redspace.ironsspellbooks.api.entity.NoKnockbackProjectile;
-import io.redspace.ironsspellbooks.api.events.SpellDamageEvent;
-import io.redspace.ironsspellbooks.api.registry.AttributeRegistry;
-import io.redspace.ironsspellbooks.api.spells.SchoolType;
-import io.redspace.ironsspellbooks.api.util.Utils;
-import io.redspace.ironsspellbooks.entity.mobs.IMagicSummon;
+import io.redspace.ironsspellbooks.entity.spells.NoKnockbackProjectile;
+import io.redspace.ironsspellbooks.registries.AttributeRegistry;
+import io.redspace.ironsspellbooks.spells.SchoolType;
+import io.redspace.ironsspellbooks.spells.SpellDamageSource;
+import io.redspace.ironsspellbooks.util.Utils;
+import io.redspace.skillcasting.summon.SummonHelper;
+import io.redspace.skillcasting.relation.Allyship;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
@@ -13,21 +14,21 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingKnockBackEvent;
-import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
 import java.util.UUID;
 
 @EventBusSubscriber
 public class DamageSources {
+    // frozen ticks thaw at 2 per tick
+    public static final int FREEZE_THAW_RATE = 2;
+
     public static DamageSource get(Level level, ResourceKey<DamageType> damageType) {
         return level.damageSources().source(damageType);
     }
@@ -42,20 +43,15 @@ public class DamageSources {
     }
 
     public static boolean applyDamage(Entity target, float baseAmount, DamageSource damageSource) {
+        if (damageSource instanceof SpellDamageSource && !Allyship.canHurt(damageSource, target)) {
+            return false;
+        }
         if (target instanceof LivingEntity livingTarget && damageSource instanceof SpellDamageSource spellDamageSource) {
-            var e = new SpellDamageEvent(livingTarget, baseAmount, spellDamageSource);
-            if (NeoForge.EVENT_BUS.post(e).isCanceled()) {
-                return false;
-            }
-            baseAmount = e.getAmount();
-            float adjustedDamage = baseAmount * getResist(livingTarget, spellDamageSource.spell.getSchoolType());
+            float adjustedDamage = baseAmount * getResist(livingTarget, spellDamageSource.spell().getSchoolType());
             if (damageSource.getDirectEntity() instanceof NoKnockbackProjectile) {
                 ignoreNextKnockback(livingTarget);
             }
             if (damageSource.getEntity() instanceof LivingEntity livingAttacker) {
-                if (isFriendlyFireBetween(livingAttacker, livingTarget)) {
-                    return false;
-                }
                 livingAttacker.setLastHurtMob(target);
             }
             return livingTarget.hurt(damageSource, adjustedDamage);
@@ -102,7 +98,7 @@ public class DamageSources {
             }
             if (spellDamageSource.getFreezeTicks() > 0 && target.canFreeze()) {
                 //Freeze ticks count down by 2, so we * 2 so the spell damages source can be dumb
-                target.setTicksFrozen(target.getTicksFrozen() + spellDamageSource.getFreezeTicks() * 2);
+                target.setTicksFrozen(target.getTicksFrozen() + spellDamageSource.getFreezeTicks() * FREEZE_THAW_RATE);
             }
             if (spellDamageSource.getFireTime() > 0 && target instanceof LivingEntity) {
                 target.igniteForTicks(spellDamageSource.getFireTime());
@@ -118,48 +114,13 @@ public class DamageSources {
                 event.getContainer().setPostAttackInvulnerabilityTicks(spellDamageSource.getIFrames());
             }
         }
-        IMagicSummon fromSummon = damageSource.getDirectEntity() instanceof IMagicSummon summon ? summon : damageSource.getEntity() instanceof IMagicSummon summon ? summon : null;
+        Entity fromSummon = SummonHelper.findSummonSource(damageSource);
         if (fromSummon != null) {
-            var summoner = fromSummon.getSummoner();
-            if (summoner != null && summoner.getUUID().equals(event.getEntity().getUUID())) {
-                event.setCanceled(true);
-                return;
-            }
+            var summoner = SummonHelper.getOwner(fromSummon);
             if (summoner instanceof LivingEntity livingSummoner) {
                 event.setAmount(event.getAmount() * (float) livingSummoner.getAttributeValue(AttributeRegistry.SUMMON_DAMAGE));
             }
         }
-    }
-
-    public static boolean isFriendlyFireBetween(@Nullable Entity attacker, @Nullable Entity target) {
-        if (attacker == null || target == null) {
-            return false;
-        }
-        if (attacker instanceof IMagicSummon summon) {
-            var tmp = summon.getSummoner();
-            if (tmp != null) {
-                attacker = tmp;
-            }
-        }
-        if (target instanceof IMagicSummon summon) {
-            var tmp = summon.getSummoner();
-            if (tmp != null) {
-                target = tmp;
-            }
-        }
-        if (attacker.isPassengerOfSameVehicle(target)) {
-            return true;
-        }
-        if (attacker instanceof Player playerAttacker && target instanceof Player playertarget
-                && !playerAttacker.canHarmPlayer(playertarget)) {
-            return true;
-        }
-        var team = attacker.getTeam();
-        if (team != null) {
-            return team.isAlliedTo(target.getTeam()) && !team.isAllowFriendlyFire();
-        }
-        //We already manually checked for teams, so this will only return true for any overrides (such as summons)
-        return attacker.isAlliedTo(target);
     }
 
     /**

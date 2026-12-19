@@ -1,16 +1,21 @@
 package io.redspace.ironsspellbooks.command;
 
 import io.redspace.ironsspellbooks.IronsSpellbooks;
-import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
-import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
-import io.redspace.ironsspellbooks.api.util.Utils;
+import io.redspace.ironsspellbooks.registries.SpellRegistry;
+import io.redspace.ironsspellbooks.spells.AbstractSpell;
+import io.redspace.ironsspellbooks.util.Utils;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 public class SpellBalanceDebugger {
     record Info(AbstractSpell spell, Map<String, String> values) {
@@ -31,11 +36,11 @@ public class SpellBalanceDebugger {
     }
 
     private Map<String, String> getValuesFromSpell(AbstractSpell spell) {
-        var info = spell.getUniqueInfo(spell.getMaxLevel(), null);
+        // fixme(skillcasting): unique info and mana cost now require a CastContext; needs a caster-free context builder to restore these columns
+        List<Component> info = List.of();
         var map = new HashMap<String, String>();
-        map.put("Name", Component.translatable(spell.getComponentId()).getString());
-        map.put("Mana Cost", String.valueOf(spell.getManaCost(spell.getMaxLevel())));
-        map.put("Cooldown", Utils.timeFromTicks(spell.getSpellCooldown(), 0));
+        map.put("Name", Component.translatable(spell.getDescriptionId()).getString());
+        map.put("Cooldown", Utils.timeFromTicks(spell.provideCooldownTicks(null), 0));
         map.put("Cast Type", spell.getCastType().toString());
         Set<String> tracked = new HashSet<>();
         for (Component component : info) {
@@ -73,7 +78,6 @@ public class SpellBalanceDebugger {
         }
         propertiesToExport.addFirst("Cast Type");
         propertiesToExport.addFirst("Cooldown");
-        propertiesToExport.addFirst("Mana Cost");
         propertiesToExport.addFirst("Name");
         String header = String.join(",", propertiesToExport);
         List<String> contents = new ArrayList<>();
@@ -104,7 +108,7 @@ public class SpellBalanceDebugger {
     }
 
     public void run() {
-        for (AbstractSpell spell : SpellRegistry.REGISTRY) {
+        for (AbstractSpell spell : SpellRegistry.getEnabledSpells()) {
             spellInfo.add(new Info(spell, getValuesFromSpell(spell)));
         }
         try {

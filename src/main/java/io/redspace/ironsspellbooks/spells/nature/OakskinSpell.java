@@ -1,45 +1,35 @@
 package io.redspace.ironsspellbooks.spells.nature;
 
-import io.redspace.ironsspellbooks.IronsSpellbooks;
-import io.redspace.ironsspellbooks.api.config.DefaultConfig;
-import io.redspace.ironsspellbooks.api.magic.MagicData;
-import io.redspace.ironsspellbooks.api.registry.SchoolRegistry;
-import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
-import io.redspace.ironsspellbooks.api.spells.CastSource;
-import io.redspace.ironsspellbooks.api.spells.CastType;
-import io.redspace.ironsspellbooks.api.spells.SpellAnimations;
-import io.redspace.ironsspellbooks.api.spells.SpellRarity;
-import io.redspace.ironsspellbooks.api.util.AnimationHolder;
-import io.redspace.ironsspellbooks.api.util.Utils;
+import io.redspace.ironsspellbooks.config.spell_config.DefaultConfig;
+import io.redspace.ironsspellbooks.registries.SchoolRegistry;
+import io.redspace.ironsspellbooks.spells.AbstractSpell;
+import io.redspace.ironsspellbooks.spells.SpellAnimations;
+import io.redspace.ironsspellbooks.spells.SpellRarity;
+import io.redspace.skillcasting.animation.AnimationHolder;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.effect.OakskinData;
 import io.redspace.ironsspellbooks.effect.OakskinEffect;
 import io.redspace.ironsspellbooks.network.particles.OakskinParticlesPacket;
 import io.redspace.ironsspellbooks.registries.MobEffectRegistry;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
+import io.redspace.skillcasting.data.CastContext;
+import io.redspace.skillcasting.data.PlayableSound;
+import io.redspace.skillcasting.data.cast.CastType;
+import io.redspace.skillcasting.data.cast.PositionAnchor;
+import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.sounds.SoundEvent;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.List;
 import java.util.Optional;
 
 public class OakskinSpell extends AbstractSpell {
-    private final ResourceLocation spellId = ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "oakskin");
 
-    @Override
-    public List<MutableComponent> getUniqueInfo(int spellLevel, LivingEntity caster) {
-        return List.of(
-                Component.translatable("ui.irons_spellbooks.damage_reduction", Utils.stringTruncation(getPercentDamage(spellLevel, caster), 0)),
-                Component.translatable("attribute.modifier.take.1", Utils.stringTruncation(OakskinEffect.SLOWNESS_MAGNITUDE * 100, 0), Component.translatable("attribute.name.generic.movement_speed")).withStyle(ChatFormatting.RED),
-                Component.translatable("ui.irons_spellbooks.effect_length", Utils.timeFromTicks(getSpellPower(spellLevel, caster) * 20, 1))
-        );
-    }
+    private static final int OAKSKIN_AMPLIFIER = 2;
 
     private final DefaultConfig defaultConfig = new DefaultConfig()
             .setMinRarity(SpellRarity.COMMON)
@@ -57,6 +47,20 @@ public class OakskinSpell extends AbstractSpell {
     }
 
     @Override
+    public List<MutableComponent> getUniqueInfo(CastContext castContext) {
+        int amplifier = castContext.getOrDefault(SkillcastingComponentTypes.EFFECT_AMPLIFIER, 0);
+        return List.of(
+                Component.translatable("ui.irons_spellbooks.damage_reduction",
+                        Utils.stringTruncation(OakskinEffect.getReductionAmount(amplifier, castContext.entityOwner() instanceof LivingEntity living ? living : null) * 100, 0)),
+                Component.translatable("attribute.modifier.take.1",
+                        Utils.stringTruncation(OakskinEffect.SLOWNESS_MAGNITUDE * 100, 0),
+                        Component.translatable("attribute.name.generic.movement_speed")).withStyle(ChatFormatting.RED),
+                Component.translatable("ui.irons_spellbooks.effect_length",
+                        Utils.timeFromTicks(castContext.getOrDefault(SkillcastingComponentTypes.EFFECT_DURATION_TICKS, 0), 1))
+        );
+    }
+
+    @Override
     public CastType getCastType() {
         return CastType.INSTANT;
     }
@@ -67,41 +71,33 @@ public class OakskinSpell extends AbstractSpell {
     }
 
     @Override
-    public ResourceLocation getSpellResource() {
-        return spellId;
+    public Optional<PlayableSound> provideOnCastSound(CastContext castContext) {
+        return PlayableSound.standard(SoundRegistry.OAKSKIN_CAST).toOpt();
     }
 
     @Override
-    public Optional<SoundEvent> getCastStartSound() {
-        return Optional.empty();
+    public void buildContextComponents(CastContext castContext) {
+        super.buildContextComponents(castContext);
+        castContext.set(SkillcastingComponentTypes.EFFECT_DURATION_TICKS, (int) (getSpellPower(castContext) * 20));
+        castContext.set(SkillcastingComponentTypes.EFFECT_AMPLIFIER, OAKSKIN_AMPLIFIER);
     }
 
     @Override
-    public Optional<SoundEvent> getCastFinishSound() {
-        return Optional.of(SoundRegistry.OAKSKIN_CAST.get());
+    public void onCast(ServerLevel level, CastContext castContext) {
+        if (castContext.entityOwner() instanceof LivingEntity entity) {
+            entity.removeEffect(MobEffectRegistry.OAKSKIN);
+            OakskinData.remove(entity);
+            entity.addEffect(new MobEffectInstance(
+                    MobEffectRegistry.OAKSKIN,
+                    castContext.getOrDefault(SkillcastingComponentTypes.EFFECT_DURATION_TICKS, 0),
+                    castContext.getOrDefault(SkillcastingComponentTypes.EFFECT_AMPLIFIER, 0),
+                    false, false, true));
+            castContext.caster().distributeToClients(new OakskinParticlesPacket(castContext.position(PositionAnchor.ORIGIN)));
+        }
     }
 
     @Override
-    public void onCast(Level level, int spellLevel, LivingEntity entity, CastSource castSource, MagicData playerMagicData) {
-        // clear side effects from oakskin elixir
-        entity.removeEffect(MobEffectRegistry.OAKSKIN);
-        OakskinData.remove(entity);
-        // apply buff
-        entity.addEffect(new MobEffectInstance(MobEffectRegistry.OAKSKIN, (int) (getSpellPower(spellLevel, entity) * 20), getAmplifier(spellLevel, entity), false, false, true));
-        PacketDistributor.sendToPlayersTrackingEntityAndSelf(entity, new OakskinParticlesPacket((entity.position())));
-        super.onCast(level, spellLevel, entity, castSource, playerMagicData);
-    }
-
-    private int getAmplifier(int spellLevel, LivingEntity entity) {
-        return 2; // 20%
-    }
-
-    private float getPercentDamage(int spellLevel, LivingEntity entity) {
-        return OakskinEffect.getReductionAmount(getAmplifier(spellLevel, entity), entity) * 100;
-    }
-
-    @Override
-    public AnimationHolder getCastStartAnimation() {
+    public AnimationHolder provideCastFinishAnimation(CastContext castContext) {
         return SpellAnimations.SELF_CAST_ANIMATION;
     }
 }

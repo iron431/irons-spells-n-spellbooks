@@ -1,24 +1,25 @@
 package io.redspace.ironsspellbooks.spells.holy;
 
-import io.redspace.ironsspellbooks.IronsSpellbooks;
-import io.redspace.ironsspellbooks.api.config.DefaultConfig;
-import io.redspace.ironsspellbooks.api.magic.MagicData;
-import io.redspace.ironsspellbooks.api.registry.SchoolRegistry;
-import io.redspace.ironsspellbooks.api.spells.*;
-import io.redspace.ironsspellbooks.api.util.AnimationHolder;
-import io.redspace.ironsspellbooks.api.util.RaycastBuilder;
-import io.redspace.ironsspellbooks.api.util.Utils;
-import io.redspace.ironsspellbooks.capabilities.magic.TargetEntityCastData;
+import io.redspace.ironsspellbooks.config.spell_config.DefaultConfig;
+import io.redspace.ironsspellbooks.registries.SchoolRegistry;
+import io.redspace.ironsspellbooks.spells.AbstractSpell;
+import io.redspace.ironsspellbooks.spells.SpellAnimations;
+import io.redspace.ironsspellbooks.spells.SpellRarity;
+import io.redspace.skillcasting.animation.AnimationHolder;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.entity.spells.HealingAoe;
 import io.redspace.ironsspellbooks.entity.spells.target_area.TargetedAreaEntity;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
+import io.redspace.skillcasting.data.cast.PositionAnchor;
+import io.redspace.skillcasting.data.CastContext;
+import io.redspace.skillcasting.data.cast.CastType;
+import io.redspace.skillcasting.data.PlayableSound;
+import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
+import io.redspace.skillcasting.util.RaycastBuilder;
+import io.redspace.skillcasting.util.SkillcastingUtils;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvent;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 
@@ -26,16 +27,9 @@ import java.util.List;
 import java.util.Optional;
 
 public class HealingCircleSpell extends AbstractSpell {
-    private final ResourceLocation spellId = ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "healing_circle");
 
-    @Override
-    public List<MutableComponent> getUniqueInfo(int spellLevel, LivingEntity caster) {
-        return List.of(
-                Component.translatable("ui.irons_spellbooks.aoe_healing", Utils.stringTruncation(getHealing(spellLevel, caster), 2)),
-                Component.translatable("ui.irons_spellbooks.radius", Utils.stringTruncation(getRadius(spellLevel, caster), 1)),
-                Component.translatable("ui.irons_spellbooks.duration", Utils.timeFromTicks(getDuration(spellLevel, caster), 1))
-        );
-    }
+    private static final float RADIUS = 5f;
+    private static final int DURATION = 200;
 
     private final DefaultConfig defaultConfig = new DefaultConfig()
             .setMinRarity(SpellRarity.COMMON)
@@ -46,10 +40,19 @@ public class HealingCircleSpell extends AbstractSpell {
 
     public HealingCircleSpell() {
         this.manaCostPerLevel = 10;
-        this.baseSpellPower = 2;
-        this.spellPowerPerLevel = 1;
+        this.baseSpellPower = 0.5f;
+        this.spellPowerPerLevel = 0.25f;
         this.castTime = 20;
         this.baseManaCost = 40;
+    }
+
+    @Override
+    public List<MutableComponent> getUniqueInfo(CastContext castContext) {
+        return List.of(
+                Component.translatable("ui.irons_spellbooks.aoe_healing",
+                        Utils.stringTruncation(castContext.getOrDefault(SkillcastingComponentTypes.HEALING, 0f), 2)),
+                Component.translatable("ui.irons_spellbooks.radius", Utils.stringTruncation(RADIUS, 1)),
+                Component.translatable("ui.irons_spellbooks.duration", Utils.timeFromTicks(DURATION, 1)));
     }
 
     @Override
@@ -63,79 +66,62 @@ public class HealingCircleSpell extends AbstractSpell {
     }
 
     @Override
-    public ResourceLocation getSpellResource() {
-        return spellId;
+    public Optional<PlayableSound> provideCastStartSound(CastContext castContext) {
+        return PlayableSound.standard(SoundRegistry.CLOUD_OF_REGEN_LOOP).toOpt();
     }
 
     @Override
-    public Optional<SoundEvent> getCastStartSound() {
-        return Optional.of(SoundRegistry.CLOUD_OF_REGEN_LOOP.get());
+    public void buildContextComponents(CastContext castContext) {
+        super.buildContextComponents(castContext);
+        castContext.set(SkillcastingComponentTypes.CAST_RANGE, 32f);
+        castContext.set(SkillcastingComponentTypes.HEALING, getSpellPower(castContext));
+        castContext.set(SkillcastingComponentTypes.CAST_RADIUS, RADIUS);
+        castContext.set(SkillcastingComponentTypes.EFFECT_DURATION_TICKS, DURATION);
     }
 
     @Override
-    public boolean checkPreCastConditions(Level level, int spellLevel, LivingEntity entity, MagicData playerMagicData) {
-        Utils.preCastTargetHelper(level, entity, playerMagicData, this, 32, .15f, false);
+    public boolean checkPreCastConditions(CastContext castContext) {
+        SkillcastingUtils.preCastTargetHelper(castContext, 0.15f, false);
         return true;
     }
 
     @Override
-    public void onCast(Level world, int spellLevel, LivingEntity entity, CastSource castSource, MagicData playerMagicData) {
-        Vec3 spawn = null;
-        if (playerMagicData.getAdditionalCastData() instanceof TargetEntityCastData castTargetingData) {
-            var target = castTargetingData.getTarget((ServerLevel) world);
-            if (target != null)
-                spawn = target.position();
-        }
-        if (spawn == null) {
-            spawn = RaycastBuilder.begin(world, entity)
-                    .range(32)
-                    .checkForBlocks(true)
-                    .bbInflation(.15f)
-                    .build()
-                    .getLocation();
-            spawn = Utils.moveToRelativeGroundLevel(world, spawn, 6);
-        }
+    public void onCast(ServerLevel level, CastContext castContext) {
+        Vec3 spawn = SkillcastingUtils.getTargetedEntityPosition(level, castContext)
+                .orElse(RaycastBuilder.fromCast(castContext, PositionAnchor.CASTING_POSITION)
+                .checkForBlocks(true)
+                .bbInflation(0.35f)
+                .build()
+                .getLocation());
+        spawn = Utils.moveToRelativeGroundLevel(level, spawn, 6);
 
-        int duration = getDuration(spellLevel, entity);
-        float radius = getRadius(spellLevel, entity);
+        int duration = castContext.getOrDefault(SkillcastingComponentTypes.EFFECT_DURATION_TICKS, DURATION);
+        float radius = castContext.getOrDefault(SkillcastingComponentTypes.CAST_RADIUS, RADIUS);
+        float healing = castContext.getOrDefault(SkillcastingComponentTypes.HEALING, 0f);
 
-
-        HealingAoe aoeEntity = new HealingAoe(world);
-        aoeEntity.setOwner(entity);
+        HealingAoe aoeEntity = new HealingAoe(level);
+        SkillcastingUtils.attachToContext(aoeEntity, castContext);
+        aoeEntity.setOwner(castContext.entityOwner());
         aoeEntity.setCircular();
         aoeEntity.setRadius(radius);
         aoeEntity.setDuration(duration);
-        aoeEntity.setDamage(getHealing(spellLevel, entity));
+        aoeEntity.setDamage(healing);
         aoeEntity.setPos(spawn);
-        world.addFreshEntity(aoeEntity);
+        level.addFreshEntity(aoeEntity);
 
-        TargetedAreaEntity visualEntity = TargetedAreaEntity.createTargetAreaEntity(world, spawn, radius, 0xc80000);
+        TargetedAreaEntity visualEntity = TargetedAreaEntity.createTargetAreaEntity(level, spawn, radius, 0xc80000);
         visualEntity.setDuration(duration);
         visualEntity.setOwner(aoeEntity);
         visualEntity.setShouldFade(true);
-
-        super.onCast(world, spellLevel, entity, castSource, playerMagicData);
-    }
-
-    private float getHealing(int spellLevel, LivingEntity caster) {
-        return getSpellPower(spellLevel, caster) * .25f;
-    }
-
-    private float getRadius(int spellLevel, LivingEntity caster) {
-        return 5;
-    }
-
-    private int getDuration(int spellLevel, LivingEntity caster) {
-        return 200;
     }
 
     @Override
-    public AnimationHolder getCastStartAnimation() {
+    public AnimationHolder provideCastStartAnimation(CastContext castContext) {
         return SpellAnimations.ANIMATION_CONTINUOUS_OVERHEAD;
     }
 
     @Override
-    public Vector3f getTargetingColor() {
+    public Vector3f getAccentColor() {
         return new Vector3f(.85f, 0, 0);
     }
 }

@@ -1,6 +1,6 @@
 package io.redspace.ironsspellbooks.item.curios;
 
-import io.redspace.ironsspellbooks.api.item.curios.AffinityData;
+import io.redspace.ironsspellbooks.data.AffinityData;
 import io.redspace.ironsspellbooks.render.AffinityRingRenderer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;

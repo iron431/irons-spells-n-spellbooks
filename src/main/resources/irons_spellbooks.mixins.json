@@ -3,11 +3,10 @@
   "package": "io.redspace.ironsspellbooks.mixin",
   "refmap": "irons_spellbooks.refmap.json",
   "compatibilityLevel": "JAVA_21",
-  "plugin": "io.redspace.ironsspellbooks.mixin.MixinPlugin",
   "mixins": [
     "AbstractArrowAccessor",
+    "AttributeInstanceAccessor",
     "BeardifierMixin",
-    "Compat$apothic_attributes$AttributeHandler",
     "CreeperMixin",
     "CurioHooksMixin",
     "DispenserBlockMixin",
@@ -15,31 +14,32 @@
     "EntityMixin",
     "IItemExtensionMixin",
     "ItemMixin",
-    "ItemStackMixin",
     "LecternBlockEntityMixin",
     "LevelMixin",
     "LivingEntityAccessor",
     "LivingEntityMixin",
-    "MobEffectMixin",
     "NoiseChunkGeneratorMixin",
     "NoiseChunkMixin",
     "PlayerMixin",
     "SmithingRecipeMixin",
     "TridentItemMixin",
-    "VaultServerDataAccessor"
+    "VaultServerDataAccessor",
+    "skillcasting.AllyshipAllianceMixin",
+    "skillcasting.SmithingRecipeMixin"
   ],
   "client": [
     "ClientBookAccessMixin",
     "ClientEntityMixin",
-    "EntityRendererMixin",
     "GuiMixin",
     "LecternRendererMixin",
     "MinecraftMixin",
     "ParticleAccessor",
     "ParticleMixin",
+    "playeranimator.PlayerAnimationRegistryMixin",
     "SimpleTextureMixin",
     "SpellParticleProviderMixin",
-    "SpinAttackEffectLayerMixin"
+    "SpinAttackEffectLayerMixin",
+    "skillcasting.EntityRenderDispatcherMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -2,9 +2,37 @@ package io.redspace.ironsspellbooks.registries;
 
 import io.redspace.ironslib.registry.IronsLibRegistries;
 import io.redspace.ironsspellbooks.IronsSpellbooks;
-import io.redspace.ironsspellbooks.api.registry.AttributeRegistry;
-import io.redspace.ironsspellbooks.effect.*;
+import io.redspace.ironsspellbooks.effect.AbyssalShroudEffect;
+import io.redspace.ironsspellbooks.effect.AirborneEffect;
+import io.redspace.ironsspellbooks.effect.AngelWingsEffect;
+import io.redspace.ironsspellbooks.effect.AscensionEffect;
+import io.redspace.ironsspellbooks.effect.BlightEffect;
+import io.redspace.ironsspellbooks.effect.BurningDashEffect;
+import io.redspace.ironsspellbooks.effect.ChargeEffect;
+import io.redspace.ironsspellbooks.effect.ChilledEffect;
+import io.redspace.ironsspellbooks.effect.EchoingStrikesEffect;
+import io.redspace.ironsspellbooks.effect.EvasionEffect;
+import io.redspace.ironsspellbooks.effect.FallDamageImmunityEffect;
+import io.redspace.ironsspellbooks.effect.FortifyEffect;
+import io.redspace.ironsspellbooks.effect.FrostbiteEffect;
+import io.redspace.ironsspellbooks.effect.GluttonyEffect;
+import io.redspace.ironsspellbooks.effect.HastenedEffect;
+import io.redspace.ironsspellbooks.effect.HeartstopEffect;
+import io.redspace.ironsspellbooks.effect.ImmolateEffect;
+import io.redspace.ironsspellbooks.effect.InstantManaEffect;
+import io.redspace.ironsspellbooks.effect.MagicMobEffect;
+import io.redspace.ironsspellbooks.effect.OakskinEffect;
+import io.redspace.ironsspellbooks.effect.PlanarSightEffect;
+import io.redspace.ironsspellbooks.effect.RendEffect;
+import io.redspace.ironsspellbooks.effect.SacrificialMarkEffect;
+import io.redspace.ironsspellbooks.effect.SlowedEffect;
+import io.redspace.ironsspellbooks.effect.SoulBurnMobEffect;
+import io.redspace.ironsspellbooks.effect.SpiderAspectEffect;
+import io.redspace.ironsspellbooks.effect.ThunderstormEffect;
+import io.redspace.ironsspellbooks.effect.TrueInvisibilityEffect;
+import io.redspace.ironsspellbooks.effect.VoltStrikeEffect;
 import io.redspace.ironsspellbooks.effect.guiding_bolt.GuidingBoltEffect;
+import io.redspace.skillcasting.registry.SkillcastingAttributes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
@@ -51,13 +79,13 @@ public class MobEffectRegistry {
     public static final DeferredHolder<MobEffect, MobEffect> HASTENED = MOB_EFFECT_DEFERRED_REGISTER.register("hastened", () -> new HastenedEffect(MobEffectCategory.BENEFICIAL, 0xD9C043)
             .addAttributeModifier(Attributes.MOVEMENT_SPEED, IronsSpellbooks.id("mobeffect_haste"), HastenedEffect.PERCENT_PER_AMPLIFIER, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL)
             .addAttributeModifier(Attributes.ATTACK_SPEED, IronsSpellbooks.id("mobeffect_haste"), HastenedEffect.PERCENT_PER_AMPLIFIER, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL)
-            .addAttributeModifier(AttributeRegistry.CAST_TIME_REDUCTION, IronsSpellbooks.id("mobeffect_haste"), HastenedEffect.PERCENT_PER_AMPLIFIER, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL)
+            .addAttributeModifier(SkillcastingAttributes.CAST_TIME_REDUCTION, IronsSpellbooks.id("mobeffect_haste"), HastenedEffect.PERCENT_PER_AMPLIFIER, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL)
             .addAttributeModifier(IronsLibRegistries.AttributeRegistry.MINING_SPEED, IronsSpellbooks.id("mobeffect_haste"), HastenedEffect.PERCENT_PER_AMPLIFIER * 2, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL)
     );
     public static final DeferredHolder<MobEffect, MobEffect> SLOWED = MOB_EFFECT_DEFERRED_REGISTER.register("slowed", () -> new SlowedEffect(MobEffectCategory.HARMFUL, 0x5A6C81)
             .addAttributeModifier(Attributes.MOVEMENT_SPEED, IronsSpellbooks.id("mobeffect_slow"), -SlowedEffect.PERCENT_PER_AMPLIFIER, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL)
             .addAttributeModifier(Attributes.ATTACK_SPEED, IronsSpellbooks.id("mobeffect_slow"), -SlowedEffect.PERCENT_PER_AMPLIFIER, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL)
-            .addAttributeModifier(AttributeRegistry.CAST_TIME_REDUCTION, IronsSpellbooks.id("mobeffect_slow"), -SlowedEffect.PERCENT_PER_AMPLIFIER, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL)
+            .addAttributeModifier(SkillcastingAttributes.CAST_TIME_REDUCTION, IronsSpellbooks.id("mobeffect_slow"), -SlowedEffect.PERCENT_PER_AMPLIFIER, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL)
             .addAttributeModifier(IronsLibRegistries.AttributeRegistry.MINING_SPEED, IronsSpellbooks.id("mobeffect_slow"), -SlowedEffect.PERCENT_PER_AMPLIFIER * 2, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL)
     );
     public static final DeferredHolder<MobEffect, MobEffect> CHILLED = MOB_EFFECT_DEFERRED_REGISTER.register("chilled", () -> new ChilledEffect(MobEffectCategory.HARMFUL, 0xd0f9ff)
@@ -75,15 +103,4 @@ public class MobEffectRegistry {
     public static final DeferredHolder<MobEffect, MobEffect> SOUL_BURN = MOB_EFFECT_DEFERRED_REGISTER.register("soul_burn", () -> new SoulBurnMobEffect(MobEffectCategory.HARMFUL, 0x614ab7));
     public static final DeferredHolder<MobEffect, MobEffect> SACRIFICIAL_MARK = MOB_EFFECT_DEFERRED_REGISTER.register("sacrificial_mark", SacrificialMarkEffect::new);
 
-
-    @Deprecated(forRemoval = true)
-    public static final DeferredHolder<MobEffect, SummonTimer> VEX_TIMER = MOB_EFFECT_DEFERRED_REGISTER.register("vex_timer", () -> new SummonTimer(MobEffectCategory.BENEFICIAL, 0xbea925));
-    @Deprecated(forRemoval = true)
-    public static final DeferredHolder<MobEffect, SummonTimer> POLAR_BEAR_TIMER = MOB_EFFECT_DEFERRED_REGISTER.register("polar_bear_timer", () -> new SummonTimer(MobEffectCategory.BENEFICIAL, 0xbea925));
-    @Deprecated(forRemoval = true)
-    public static final DeferredHolder<MobEffect, SummonTimer> SUMMONED_SWORD_TIMER = MOB_EFFECT_DEFERRED_REGISTER.register("summon_swords_timer", () -> new SummonTimer(MobEffectCategory.BENEFICIAL, 0xbea925));
-    @Deprecated(forRemoval = true)
-    public static final DeferredHolder<MobEffect, SummonTimer> RAISE_DEAD_TIMER = MOB_EFFECT_DEFERRED_REGISTER.register("raise_dead_timer", () -> new SummonTimer(MobEffectCategory.BENEFICIAL, 0xbea925));
-    @Deprecated(forRemoval = true)
-    public static final DeferredHolder<MobEffect, SummonTimer> SUMMON_HORSE_TIMER = MOB_EFFECT_DEFERRED_REGISTER.register("summon_horse_timer", () -> new SummonTimer(MobEffectCategory.BENEFICIAL, 0xbea925));
 }

@@ -1,6 +1,6 @@
 package io.redspace.ironsspellbooks.entity.spells.ender_chain;
 
-import io.redspace.ironsspellbooks.api.magic.MagicData;
+import io.redspace.ironsspellbooks.data.MagicData;
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
 import io.redspace.ironsspellbooks.entity.mobs.AntiMagicSusceptible;
 import io.redspace.ironsspellbooks.util.ParticleHelper;
@@ -10,11 +10,13 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.TraceableEntity;
 import net.minecraft.world.scores.Team;
 import net.neoforged.neoforge.entity.PartEntity;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
-public class EnderChainPart extends PartEntity<EnderChain> implements AntiMagicSusceptible {
+public class EnderChainPart extends PartEntity<EnderChain> implements TraceableEntity, AntiMagicSusceptible {
     public final EnderChain parentChain;
     private final EntityDimensions size;
 
@@ -61,8 +63,8 @@ public class EnderChainPart extends PartEntity<EnderChain> implements AntiMagicS
     }
 
     @Override
-    public boolean isAlliedTo(@NotNull Entity entity) {
-        return parentChain.isAlliedTo(entity);
+    public @Nullable Entity getOwner() {
+        return parentChain.getOwner();
     }
 
     @Override

@@ -1,9 +1,8 @@
 package io.redspace.ironsspellbooks.registries;
 
 import io.redspace.ironsspellbooks.IronsSpellbooks;
-import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
-import io.redspace.ironsspellbooks.api.spells.ISpellContainer;
 import io.redspace.ironsspellbooks.item.FurledMapItem;
+import io.redspace.ironsspellbooks.item.spell_containers.ScrollContainer;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -296,16 +295,13 @@ public class CreativeTabRegistry {
         }
 
         if (/*event.getTab() == CreativeModeTabs.searchTab() || */event.getTab() == SCROLLS_TAB.get()) {
-            SpellRegistry.getEnabledSpells().stream()
-                    .filter(spellType -> spellType != SpellRegistry.none())
-                    .forEach(spell -> {
-                        for (int i = spell.getMinLevel(); i <= spell.getMaxLevel(); i++) {
-                            var itemstack = new ItemStack(ItemRegistry.SCROLL.get());
-                            var spellList = ISpellContainer.createScrollContainer(spell, i, itemstack);
-                            //spellList.save(itemstack);
-                            event.accept(itemstack);
-                        }
-                    });
+            SpellRegistry.getEnabledSpells().forEach(spell -> {
+                for (int i = spell.getMinLevel(); i <= spell.getMaxLevel(); i++) {
+                    var itemstack = new ItemStack(ItemRegistry.SCROLL.get());
+                    ScrollContainer.set(itemstack, spell, i);
+                    event.accept(itemstack);
+                }
+            });
         }
 
         if (event.getTab() == BuiltInRegistries.CREATIVE_MODE_TAB.get(CreativeModeTabs.NATURAL_BLOCKS)) {

@@ -1,22 +1,19 @@
 package io.redspace.ironsspellbooks.entity.spells.fire_arrow;
 
-import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
-import io.redspace.ironsspellbooks.api.util.Utils;
+import io.redspace.ironsspellbooks.registries.SpellRegistry;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.config.ServerConfigs;
 import io.redspace.ironsspellbooks.damage.DamageSources;
 import io.redspace.ironsspellbooks.entity.spells.AbstractMagicProjectile;
 import io.redspace.ironsspellbooks.network.particles.FieryExplosionParticlesPacket;
 import io.redspace.ironsspellbooks.registries.EntityRegistry;
 import io.redspace.ironsspellbooks.util.ParticleHelper;
-import net.minecraft.core.Holder;
+import io.redspace.skillcasting.data.PlayableSound;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
@@ -32,12 +29,12 @@ import java.util.Optional;
 import java.util.UUID;
 
 public class FireArrowProjectile extends AbstractMagicProjectile {
-    public FireArrowProjectile(EntityType<? extends Projectile> pEntityType, Level pLevel) {
+    public FireArrowProjectile(EntityType<? extends FireArrowProjectile> pEntityType, Level pLevel) {
         super(pEntityType, pLevel);
         super.setNoGravity(true); // avoid lcoal gravity flag by using super
     }
 
-    public FireArrowProjectile(Level pLevel, LivingEntity pShooter) {
+    public FireArrowProjectile(Level pLevel, @org.jetbrains.annotations.Nullable Entity pShooter) {
         this(EntityRegistry.FIRE_ARROW_PROJECTILE.get(), pLevel);
         this.setOwner(pShooter);
     }
@@ -81,13 +78,8 @@ public class FireArrowProjectile extends AbstractMagicProjectile {
     }
 
     @Override
-    public float getSpeed() {
-        return 2f;
-    }
-
-    @Override
-    public Optional<Holder<SoundEvent>> getImpactSound() {
-        return Optional.of(SoundEvents.GENERIC_EXPLODE);
+    public Optional<PlayableSound> getImpactSound() {
+        return impactSound(SoundEvents.GENERIC_EXPLODE);
     }
 
     @Override
@@ -98,11 +90,11 @@ public class FireArrowProjectile extends AbstractMagicProjectile {
             UUID ignore = null;
             if (hitResult instanceof EntityHitResult entityHitResult) {
                 var directHit = entityHitResult.getEntity();
-                DamageSources.applyDamage(directHit, directDamage, SpellRegistry.FIRE_ARROW_SPELL.get().getDamageSource(this, getOwner()));
+                DamageSources.applyDamage(directHit, directDamage, SpellRegistry.FIRE_ARROW_SPELL.get().getDamageSource(this));
                 ignore = directHit.getUUID();
             }
 
-            float explosionRadius = getExplosionRadius();
+            float explosionRadius = getRadius();
             var explosionRadiusSqr = explosionRadius * explosionRadius;
             var entities = level.getEntities(this, this.getBoundingBox().inflate(explosionRadius));
             Vec3 losPoint = Utils.raycastForBlock(level, this.position(), this.position().add(0, 2, 0), ClipContext.Fluid.NONE).getLocation();
@@ -111,7 +103,7 @@ public class FireArrowProjectile extends AbstractMagicProjectile {
                 if (ignore != entity.getUUID() && distanceSqr < explosionRadiusSqr && canHitEntity(entity) && Utils.hasLineOfSight(level, losPoint, entity.getBoundingBox().getCenter(), true)) {
                     double p = (1 - distanceSqr / explosionRadiusSqr);
                     float damage = (float) (explosionDamage * p);
-                    DamageSources.applyDamage(entity, damage, SpellRegistry.FIRE_ARROW_SPELL.get().getDamageSource(this, getOwner()));
+                    DamageSources.applyDamage(entity, damage, SpellRegistry.FIRE_ARROW_SPELL.get().getDamageSource(this));
                 }
             }
             if (ServerConfigs.SPELL_GREIFING.get()) {
@@ -121,7 +113,7 @@ public class FireArrowProjectile extends AbstractMagicProjectile {
                         null,
                         null,
                         this.getX(), this.getY(), this.getZ(),
-                        this.getExplosionRadius() / 2,
+                        this.getRadius() / 2,
                         true,
                         Explosion.BlockInteraction.DESTROY,
                         ParticleTypes.EXPLOSION,
@@ -132,7 +124,7 @@ public class FireArrowProjectile extends AbstractMagicProjectile {
                     explosion.finalizeExplosion(false);
                 }
             }
-            PacketDistributor.sendToPlayersTrackingEntity(this, new FieryExplosionParticlesPacket(hitResult.getLocation().subtract(getDeltaMovement().scale(0.25)), getExplosionRadius() * .7f));
+            PacketDistributor.sendToPlayersTrackingEntity(this, new FieryExplosionParticlesPacket(hitResult.getLocation().subtract(getDeltaMovement().scale(0.25)), getRadius() * .7f));
             playSound(SoundEvents.GENERIC_EXPLODE.value(), 4.0F, (1.0F + (this.level.random.nextFloat() - this.level.random.nextFloat()) * 0.2F) * 0.7F);
             this.discardHelper(hitResult);
         }

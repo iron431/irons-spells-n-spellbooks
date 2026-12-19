@@ -1,38 +1,45 @@
 package io.redspace.ironsspellbooks.spells.ice;
 
-import io.redspace.ironsspellbooks.IronsSpellbooks;
-import io.redspace.ironsspellbooks.api.config.DefaultConfig;
-import io.redspace.ironsspellbooks.api.magic.MagicData;
-import io.redspace.ironsspellbooks.api.registry.SchoolRegistry;
-import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
-import io.redspace.ironsspellbooks.api.spells.CastSource;
-import io.redspace.ironsspellbooks.api.spells.CastType;
-import io.redspace.ironsspellbooks.api.spells.SpellRarity;
-import io.redspace.ironsspellbooks.api.util.Utils;
-import io.redspace.ironsspellbooks.damage.SpellDamageSource;
-import io.redspace.ironsspellbooks.entity.spells.AbstractConeProjectile;
-import io.redspace.ironsspellbooks.entity.spells.cone_of_cold.ConeOfColdProjectile;
+import io.redspace.ironsspellbooks.config.spell_config.DefaultConfig;
+import io.redspace.ironsspellbooks.registries.SchoolRegistry;
+import io.redspace.ironsspellbooks.spells.AbstractSpell;
+import io.redspace.ironsspellbooks.spells.SpellRarity;
+import io.redspace.ironsspellbooks.util.Utils;
+import io.redspace.ironsspellbooks.damage.DamageSources;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
-import io.redspace.ironsspellbooks.spells.EntityCastData;
+import io.redspace.ironsspellbooks.util.ParticleHelper;
+import io.redspace.skillcasting.data.cast.PositionAnchor;
+import io.redspace.skillcasting.data.CastContext;
+import io.redspace.skillcasting.data.cast.CasterRef;
+import io.redspace.skillcasting.data.cast.CastType;
+import io.redspace.skillcasting.client.render.ClientSkillTicker;
+import io.redspace.skillcasting.data.PlayableSound;
+import io.redspace.skillcasting.data.cast.ActiveCast;
+import io.redspace.skillcasting.data.SkillcastingData;
+import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
+import io.redspace.skillcasting.relation.Allyship;
+import io.redspace.skillcasting.util.SkillcastingUtils;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.sounds.SoundEvent;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.level.Level;
-import org.jetbrains.annotations.Nullable;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 public class ConeOfColdSpell extends AbstractSpell {
-    private final ResourceLocation spellId = ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "cone_of_cold");
-
     @Override
-    public List<MutableComponent> getUniqueInfo(int spellLevel, LivingEntity caster) {
-        return List.of(Component.translatable("ui.irons_spellbooks.damage", Utils.stringTruncation(getDamage(spellLevel, caster), 2)));
+    public List<MutableComponent> getUniqueInfo(CastContext castContext) {
+        return List.of(
+                Component.translatable("ui.irons_spellbooks.damage",
+                        Utils.stringTruncation(castContext.getOrDefault(SkillcastingComponentTypes.DAMAGE, 0f), 2)),
+                Component.translatable("ui.irons_spellbooks.cast_range",
+                        Utils.stringTruncation(castContext.getOrDefault(SkillcastingComponentTypes.CAST_RANGE, 0f), 2))
+        );
     }
 
     private final DefaultConfig defaultConfig = new DefaultConfig()
@@ -61,49 +68,64 @@ public class ConeOfColdSpell extends AbstractSpell {
     }
 
     @Override
-    public ResourceLocation getSpellResource() {
-        return spellId;
+    public Optional<PlayableSound> provideOnCastSound(CastContext castContext) {
+        return Optional.of(PlayableSound.of(SoundRegistry.CONE_OF_COLD_LOOP, 2f, 0.9f, 1.1f));
     }
 
     @Override
-    public Optional<SoundEvent> getCastStartSound() {
-        return Optional.empty();
+    public void buildContextComponents(CastContext castContext) {
+        super.buildContextComponents(castContext);
+        castContext.set(SkillcastingComponentTypes.FREEZE_TICKS, 80);
+        castContext.set(SkillcastingComponentTypes.DAMAGE, 1 + getSpellPower(castContext) * 0.75f);
+        castContext.set(SkillcastingComponentTypes.CAST_RANGE, 8f);
     }
 
     @Override
-    public Optional<SoundEvent> getCastFinishSound() {
-        return Optional.of(SoundRegistry.CONE_OF_COLD_LOOP.get());
+    public void onCast(ServerLevel level, CastContext castContext) {
+        Set<Entity> entities = SkillcastingUtils.collectConeTargets(castContext,
+                target -> target.canBeHitByProjectile() && Allyship.canHurt(castContext.entityOwner(), target));
+        float damage = castContext.getOrDefault(SkillcastingComponentTypes.DAMAGE, 0f);
+        entities.forEach(entity -> {
+            if (entity instanceof LivingEntity livingEntity) {
+                DamageSources.ignoreNextKnockback(livingEntity);
+            }
+            DamageSources.applyDamage(entity, damage, getDamageSource(castContext, false));
+        });
     }
 
     @Override
-    public void onCast(Level world, int spellLevel, LivingEntity entity, CastSource castSource, MagicData playerMagicData) {
-        if (playerMagicData.isCasting()
-                && playerMagicData.getCastingSpellId().equals(this.getSpellId())
-                && playerMagicData.getAdditionalCastData() instanceof EntityCastData entityCastData
-                && entityCastData.getCastingEntity() instanceof AbstractConeProjectile cone) {
-            cone.setDealDamageActive();
-        } else {
-            ConeOfColdProjectile coneOfColdProjectile = new ConeOfColdProjectile(world, entity);
-            coneOfColdProjectile.setPos(entity.position().add(0, entity.getEyeHeight() * .7, 0));
-            coneOfColdProjectile.setDamage(getDamage(spellLevel, entity));
-            world.addFreshEntity(coneOfColdProjectile);
-            playerMagicData.setAdditionalCastData(new EntityCastData(coneOfColdProjectile));
-            super.onCast(world, spellLevel, entity, castSource, playerMagicData);
+    public Optional<ClientSkillTicker> createClientTicker(CastContext castContext) {
+        return Optional.of(this::spawnParticles);
+    }
+
+    public void spawnParticles(CasterRef casterRef, SkillcastingData data, ActiveCast activeCast) {
+        CastContext castContext = activeCast.context();
+        Vec3 rotation = castContext.direction();
+        var pos = castContext.position(PositionAnchor.CASTING_POSITION_CENTER).add(rotation.scale(1.5));
+        float rangeMultiplier = castContext.getOrDefault(SkillcastingComponentTypes.CAST_RANGE, 8f) / 8f;
+        double x = pos.x;
+        double y = pos.y;
+        double z = pos.z;
+
+        for (int i = 0; i < 10; i++) {
+            double speed = casterRef.level().getRandom().nextDouble() * .7 + .15;
+            speed *= rangeMultiplier;
+            double offset = .125;
+            double ox = Math.random() * 2 * offset - offset;
+            double oy = Math.random() * 2 * offset - offset;
+            double oz = Math.random() * 2 * offset - offset;
+
+            double angularness = .8;
+            Vec3 randomVec = new Vec3(Math.random() * 2 * angularness - angularness, Math.random() * 2 * angularness - angularness, Math.random() * 2 * angularness - angularness).normalize();
+            Vec3 result = (rotation.scale(3).add(randomVec)).normalize().scale(speed);
+            casterRef.level().addParticle(Math.random() > .15 ? ParticleHelper.SNOW_DUST : ParticleHelper.SNOWFLAKE, x + ox, y + oy, z + oz, result.x, result.y, result.z);
+
         }
     }
 
-
     @Override
-    public SpellDamageSource getDamageSource(@Nullable Entity projectile, Entity attacker) {
-        return super.getDamageSource(projectile, attacker).setFreezeTicks(80);
-    }
-
-    public float getDamage(int spellLevel, LivingEntity caster) {
-        return 1 + getSpellPower(spellLevel, caster) * .75f;
-    }
-
-    @Override
-    public boolean shouldAIStopCasting(int spellLevel, Mob mob, LivingEntity target) {
-        return mob.distanceToSqr(target) > (10 * 10) * 1.2;
+    public boolean shouldAIStopCasting(CastContext castContext, Mob mob, LivingEntity target) {
+        float range = castContext.getOrDefault(SkillcastingComponentTypes.CAST_RANGE, 0f);
+        return mob.distanceToSqr(target) > range * range * 1.2;
     }
 }

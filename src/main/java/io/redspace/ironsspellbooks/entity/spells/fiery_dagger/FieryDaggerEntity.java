@@ -1,6 +1,6 @@
 package io.redspace.ironsspellbooks.entity.spells.fiery_dagger;
 
-import io.redspace.ironsspellbooks.api.util.Utils;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
 import io.redspace.ironsspellbooks.damage.ISSDamageTypes;
 import io.redspace.ironsspellbooks.entity.mobs.wizards.fire_boss.FireBossEntity;
@@ -11,18 +11,16 @@ import io.redspace.ironsspellbooks.registries.EntityRegistry;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
 import io.redspace.ironsspellbooks.util.NBT;
 import io.redspace.ironsspellbooks.util.ParticleHelper;
-import net.minecraft.core.Holder;
+import io.redspace.skillcasting.data.PlayableSound;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.targeting.TargetingConditions;
-import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -55,7 +53,7 @@ public class FieryDaggerEntity extends AbstractMagicProjectile implements IEntit
      */
     boolean isGrounded;
 
-    public FieryDaggerEntity(EntityType<? extends Projectile> pEntityType, Level pLevel) {
+    public FieryDaggerEntity(EntityType<? extends FieryDaggerEntity> pEntityType, Level pLevel) {
         super(pEntityType, pLevel);
         setNoGravity(true);
     }
@@ -79,14 +77,14 @@ public class FieryDaggerEntity extends AbstractMagicProjectile implements IEntit
 
     public boolean isSpawnDagger() {
         //repurpose explosion radius as summon radius; if present, we summon on impact
-        return explosionRadius > 0;
+        return radius > 0;
     }
 
     private void createFireField() {
         FireField fireField = new FireField(this.level);
         fireField.setOwner(level.getNearestEntity(FireBossEntity.class, TargetingConditions.forNonCombat().ignoreLineOfSight().ignoreInvisibilityTesting(), null, getX(), getY(), getZ(), this.getBoundingBox().inflate(32)));
         fireField.setPos(Utils.moveToRelativeGroundLevel(level, this.position(), 3));
-        fireField.setRadius(this.explosionRadius + 1);
+        fireField.setRadius(this.radius + 1);
         fireField.setCircular();
         fireField.setDamage(this.getDamage() * .5f);
         fireField.setDuration(20 * 15);
@@ -112,10 +110,10 @@ public class FieryDaggerEntity extends AbstractMagicProjectile implements IEntit
     }
 
     public void createDaggerZone(Vec3 center) {
-        MagicManager.spawnParticles(level, new BlastwaveParticleOptions(new Vector3f(1, .6f, 0.3f), explosionRadius + 1), center.x, center.y + .15, center.z, 1, 0, 0, 0, 0, false);
+        MagicManager.spawnParticles(level, new BlastwaveParticleOptions(new Vector3f(1, .6f, 0.3f), radius + 1), center.x, center.y + .15, center.z, 1, 0, 0, 0, 0, false);
         playSound(SoundRegistry.FIRE_CAST.get(), 2f, Utils.random.nextIntBetweenInclusive(80, 110) * .01f);
 
-        float spawnRadius = this.explosionRadius;
+        float spawnRadius = this.radius;
         float density = 1f;
         int rings = (int) (spawnRadius * density);
         float ringSpacing = 1 / density;
@@ -131,7 +129,6 @@ public class FieryDaggerEntity extends AbstractMagicProjectile implements IEntit
                 dagger.setDamage(this.getDamage());
                 dagger.delay = this.delay + Utils.random.nextInt(20);
                 dagger.setDeltaMovement(0, getSpeed(), 0);
-                dagger.deltaMovementOld = dagger.getDeltaMovement();
                 dagger.moveTo(pos);
                 dagger.isGrounded = true;
                 level.addFreshEntity(dagger);
@@ -155,12 +152,8 @@ public class FieryDaggerEntity extends AbstractMagicProjectile implements IEntit
                 var targetPos = target.getBoundingBox().getCenter();
                 Vec3 targetMotion = targetPos.subtract(this.position()).normalize().scale(this.getSpeed());
                 Vec3 currentMotion = getDeltaMovement();
-                deltaMovementOld = currentMotion;
                 this.setDeltaMovement(currentMotion.add(targetMotion.subtract(currentMotion).scale(strength)));
-                // prevent first-tick flicker due to deltaMoveOld being "uninitialized" on our first tick
-                if (tickCount == 1) {
-                    deltaMovementOld = getDeltaMovement();
-                }
+                this.rotateWithMotion();
             }
             if (age == delay) {
                 if (isGrounded) {
@@ -183,6 +176,10 @@ public class FieryDaggerEntity extends AbstractMagicProjectile implements IEntit
         } else {
             super.tick();
         }
+    }
+
+    private double getSpeed() {
+        return 1.25;
     }
 
     @Override
@@ -220,13 +217,8 @@ public class FieryDaggerEntity extends AbstractMagicProjectile implements IEntit
     }
 
     @Override
-    public float getSpeed() {
-        return 1.25f;
-    }
-
-    @Override
-    public Optional<Holder<SoundEvent>> getImpactSound() {
-        return isGrounded ? Optional.empty() : Optional.of(SoundRegistry.FIRE_IMPACT);
+    public Optional<PlayableSound> getImpactSound() {
+        return isGrounded ? Optional.empty() : impactSound(SoundRegistry.FIRE_IMPACT);
     }
 
     public Entity getTargetEntity() {
@@ -275,7 +267,7 @@ public class FieryDaggerEntity extends AbstractMagicProjectile implements IEntit
     @Override
     public void writeSpawnData(RegistryFriendlyByteBuf buffer) {
         buffer.writeInt(this.delay);
-        buffer.writeFloat(this.explosionRadius);
+        buffer.writeFloat(this.radius);
         buffer.writeBoolean(this.isGrounded);
         var tracking = ownerTrack != null;
         buffer.writeBoolean(tracking);
@@ -294,7 +286,7 @@ public class FieryDaggerEntity extends AbstractMagicProjectile implements IEntit
     @Override
     public void readSpawnData(RegistryFriendlyByteBuf buffer) {
         this.delay = buffer.readInt();
-        this.explosionRadius = buffer.readFloat();
+        this.radius = buffer.readFloat();
         this.isGrounded = buffer.readBoolean();
         if (buffer.readBoolean()) {
             this.ownerTrack = new Vec3(buffer.readDouble(), buffer.readDouble(), buffer.readDouble());

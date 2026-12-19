@@ -1,23 +1,26 @@
 package io.redspace.ironsspellbooks.spells.ender;
 
-import io.redspace.ironsspellbooks.IronsSpellbooks;
-import io.redspace.ironsspellbooks.api.config.DefaultConfig;
-import io.redspace.ironsspellbooks.api.magic.MagicData;
-import io.redspace.ironsspellbooks.api.registry.SchoolRegistry;
-import io.redspace.ironsspellbooks.api.spells.*;
-import io.redspace.ironsspellbooks.api.util.AnimationHolder;
-import io.redspace.ironsspellbooks.api.util.RaycastBuilder;
-import io.redspace.ironsspellbooks.api.util.Utils;
+import io.redspace.ironsspellbooks.config.spell_config.DefaultConfig;
+import io.redspace.ironsspellbooks.registries.SchoolRegistry;
+import io.redspace.ironsspellbooks.spells.AbstractSpell;
+import io.redspace.ironsspellbooks.spells.SpellAnimations;
+import io.redspace.ironsspellbooks.spells.SpellRarity;
+import io.redspace.skillcasting.animation.AnimationHolder;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.entity.spells.black_hole.BlackHole;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
+import io.redspace.skillcasting.data.cast.PositionAnchor;
+import io.redspace.skillcasting.data.CastContext;
+import io.redspace.skillcasting.data.cast.CastType;
+import io.redspace.skillcasting.data.PlayableSound;
+import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
+import io.redspace.skillcasting.util.RaycastBuilder;
+import io.redspace.skillcasting.util.SkillcastingUtils;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.sounds.SoundEvent;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -26,15 +29,6 @@ import java.util.List;
 import java.util.Optional;
 
 public class BlackHoleSpell extends AbstractSpell {
-    private final ResourceLocation spellId = ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "black_hole");
-
-    @Override
-    public List<MutableComponent> getUniqueInfo(int spellLevel, LivingEntity caster) {
-        return List.of(
-                Component.translatable("ui.irons_spellbooks.aoe_damage", Utils.stringTruncation(getDamage(spellLevel, caster), 1)),
-                Component.translatable("ui.irons_spellbooks.radius", Utils.stringTruncation(getRadius(spellLevel, caster), 1))
-        );
-    }
 
     private final DefaultConfig defaultConfig = new DefaultConfig()
             .setMinRarity(SpellRarity.LEGENDARY)
@@ -52,6 +46,16 @@ public class BlackHoleSpell extends AbstractSpell {
     }
 
     @Override
+    public List<MutableComponent> getUniqueInfo(CastContext castContext) {
+        return List.of(
+                Component.translatable("ui.irons_spellbooks.aoe_damage",
+                        Utils.stringTruncation(castContext.getOrDefault(SkillcastingComponentTypes.DOT_DAMAGE, 0f), 1)),
+                Component.translatable("ui.irons_spellbooks.radius",
+                        Utils.stringTruncation(castContext.getOrDefault(SkillcastingComponentTypes.CAST_RADIUS, 0f), 1))
+        );
+    }
+
+    @Override
     public CastType getCastType() {
         return CastType.LONG;
     }
@@ -62,69 +66,64 @@ public class BlackHoleSpell extends AbstractSpell {
     }
 
     @Override
-    public ResourceLocation getSpellResource() {
-        return spellId;
+    public Optional<PlayableSound> provideCastStartSound(CastContext castContext) {
+        return PlayableSound.standard(SoundRegistry.BLACK_HOLE_CHARGE).toOpt();
     }
 
     @Override
-    public Optional<SoundEvent> getCastStartSound() {
-        return Optional.of(SoundRegistry.BLACK_HOLE_CHARGE.get());
+    public Optional<PlayableSound> provideOnCastSound(CastContext castContext) {
+        return PlayableSound.standard(SoundRegistry.BLACK_HOLE_CAST).toOpt();
     }
 
     @Override
-    public Optional<SoundEvent> getCastFinishSound() {
-        return Optional.of(SoundRegistry.BLACK_HOLE_CAST.get());
+    public void buildContextComponents(CastContext castContext) {
+        super.buildContextComponents(castContext);
+        float power = getSpellPower(castContext);
+        float radius = (2 * castContext.getSkillLevel() + 4) + (3 * (power - 1));
+        castContext.set(SkillcastingComponentTypes.DOT_DAMAGE, power * 2);
+        castContext.set(SkillcastingComponentTypes.CAST_RADIUS, radius);
+        castContext.set(SkillcastingComponentTypes.CAST_RANGE, 16 + radius * 1.5f);
     }
 
     @Override
-    public void onCast(Level level, int spellLevel, LivingEntity entity, CastSource castSource, MagicData playerMagicData) {
-        float radius = getRadius(spellLevel, entity);
-
-        HitResult raycast = RaycastBuilder.begin(level, entity)
-                .range(16 + radius * 1.5f)
+    public void onCast(ServerLevel level, CastContext castContext) {
+        float radius = castContext.getOrDefault(SkillcastingComponentTypes.CAST_RADIUS, 0f);
+        HitResult raycast = RaycastBuilder.fromCast(castContext, PositionAnchor.CASTING_POSITION)
                 .checkForBlocks(true)
                 .build();
         Vec3 center = raycast.getLocation();
         if (raycast instanceof BlockHitResult blockHitResult) {
             if (blockHitResult.getDirection().getAxis().isHorizontal()) {
-                center = center.subtract(0, radius, 0); // Make black hole centered on hit location
+                center = center.subtract(0, radius, 0);
             } else if (blockHitResult.getDirection() == Direction.DOWN) {
-                center = center.subtract(0, radius * 2 - 1, 0); // Make black hole stick one block into ceiling surface
+                center = center.subtract(0, radius * 2 - 1, 0);
             } else {
-                center = center.subtract(0, 1, 0); // Make black hole sink into ground 1 block if we hit top face
+                center = center.subtract(0, 1, 0);
             }
         }
 
         level.playSound(null, center.x, center.y, center.z, SoundRegistry.BLACK_HOLE_CAST.get(), SoundSource.AMBIENT, 4, 1);
 
-        BlackHole blackHole = new BlackHole(level, entity);
+        BlackHole blackHole = new BlackHole(level, castContext.entityOwner());
+        SkillcastingUtils.attachToContext(blackHole, castContext);
         blackHole.setRadius(radius);
-        blackHole.setDamage(getDamage(spellLevel, entity));
+        blackHole.setDamage(castContext.getOrDefault(SkillcastingComponentTypes.DOT_DAMAGE, 0f));
         blackHole.moveTo(center);
         level.addFreshEntity(blackHole);
-        super.onCast(level, spellLevel, entity, castSource, playerMagicData);
-    }
-
-    private float getDamage(int spellLevel, LivingEntity entity) {
-        return getSpellPower(spellLevel, entity) * 2;
-    }
-
-    private float getRadius(int spellLevel, LivingEntity entity) {
-        return (2 * spellLevel + 4) + (3 * (getSpellPower(spellLevel, entity) - 1));
-    }
-
-    @Override
-    public AnimationHolder getCastStartAnimation() {
-        return SpellAnimations.CHARGE_ANIMATION;
-    }
-
-    @Override
-    public AnimationHolder getCastFinishAnimation() {
-        return SpellAnimations.FINISH_ANIMATION;
     }
 
     @Override
     public boolean stopSoundOnCancel() {
         return true;
+    }
+
+    @Override
+    public AnimationHolder provideCastStartAnimation(CastContext castContext) {
+        return SpellAnimations.CHARGE_ANIMATION;
+    }
+
+    @Override
+    public AnimationHolder provideCastFinishAnimation(CastContext castContext) {
+        return SpellAnimations.FINISH_ANIMATION;
     }
 }

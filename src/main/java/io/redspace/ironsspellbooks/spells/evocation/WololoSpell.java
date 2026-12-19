@@ -1,30 +1,26 @@
 package io.redspace.ironsspellbooks.spells.evocation;
 
-import io.redspace.ironsspellbooks.IronsSpellbooks;
-import io.redspace.ironsspellbooks.api.config.DefaultConfig;
-import io.redspace.ironsspellbooks.api.magic.MagicData;
-import io.redspace.ironsspellbooks.api.registry.SchoolRegistry;
-import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
-import io.redspace.ironsspellbooks.api.spells.CastSource;
-import io.redspace.ironsspellbooks.api.spells.CastType;
-import io.redspace.ironsspellbooks.api.spells.SpellRarity;
-import io.redspace.ironsspellbooks.api.util.Utils;
+import io.redspace.ironsspellbooks.config.spell_config.DefaultConfig;
+import io.redspace.ironsspellbooks.registries.SchoolRegistry;
+import io.redspace.ironsspellbooks.spells.AbstractSpell;
+import io.redspace.ironsspellbooks.spells.SpellRarity;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
-import io.redspace.ironsspellbooks.capabilities.magic.TargetEntityCastData;
-import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.resources.ResourceLocation;
+import io.redspace.ironsspellbooks.util.ParticleHelper;
+import io.redspace.skillcasting.data.CastContext;
+import io.redspace.skillcasting.data.cast.CastType;
+import io.redspace.skillcasting.data.PlayableSound;
+import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
+import io.redspace.skillcasting.util.SkillcastingUtils;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.animal.Sheep;
 import net.minecraft.world.item.DyeColor;
-import net.minecraft.world.level.Level;
 
 import java.util.Optional;
 
 public class WololoSpell extends AbstractSpell {
-    private final ResourceLocation spellId = ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "wololo");
 
     private final DefaultConfig defaultConfig = new DefaultConfig()
             .setMinRarity(SpellRarity.LEGENDARY)
@@ -39,7 +35,6 @@ public class WololoSpell extends AbstractSpell {
         this.spellPowerPerLevel = 1;
         this.castTime = 30;
         this.baseManaCost = 10;
-
     }
 
     @Override
@@ -53,29 +48,28 @@ public class WololoSpell extends AbstractSpell {
     }
 
     @Override
-    public ResourceLocation getSpellResource() {
-        return spellId;
+    public Optional<PlayableSound> provideCastStartSound(CastContext castContext) {
+        return PlayableSound.standard(SoundEvents.EVOKER_PREPARE_WOLOLO).toOpt();
     }
 
     @Override
-    public Optional<SoundEvent> getCastStartSound() {
-        return Optional.of(SoundEvents.EVOKER_PREPARE_WOLOLO);
+    public void buildContextComponents(CastContext castContext) {
+        super.buildContextComponents(castContext);
+        castContext.set(SkillcastingComponentTypes.CAST_RANGE, 32f);
     }
 
     @Override
-    public boolean checkPreCastConditions(Level level, int spellLevel, LivingEntity entity, MagicData playerMagicData) {
-        return Utils.preCastTargetHelper(level, entity, playerMagicData, this, 32, .35f, true, livingEntity -> livingEntity instanceof Sheep sheep/* && sheep.getColor() == DyeColor.BLUE*/);
+    public boolean checkPreCastConditions(CastContext castContext) {
+        return SkillcastingUtils.preCastTargetHelper(castContext, 0.35f, true,
+                livingEntity -> livingEntity instanceof Sheep);
     }
 
     @Override
-    public void onCast(Level world, int spellLevel, LivingEntity entity, CastSource castSource, MagicData playerMagicData) {
-        if (playerMagicData.getAdditionalCastData() instanceof TargetEntityCastData healTargetingData) {
-            var targetEntity = healTargetingData.getTarget((ServerLevel) world);
-            if (targetEntity instanceof Sheep sheep) {
-                sheep.setColor(DyeColor.values()[Utils.random.nextInt(DyeColor.values().length)]);
-                MagicManager.spawnParticles(world, ParticleTypes.CRIT, sheep.getX(), sheep.getY() + .6, sheep.getZ(), 25, .5, .5, .5, 0, false);
-            }
+    public void onCast(ServerLevel level, CastContext castContext) {
+        Entity target = SkillcastingUtils.getTargetedEntity(level, castContext);
+        if (target instanceof Sheep sheep) {
+            sheep.setColor(DyeColor.values()[Utils.random.nextInt(DyeColor.values().length)]);
+            MagicManager.spawnParticles(level, ParticleHelper.FALLING_SPARKLE, sheep.getX(), sheep.getY() + 1.2, sheep.getZ(), 25, .25, .25, .25, 0.15, false);
         }
-        super.onCast(world, spellLevel, entity, castSource, playerMagicData);
     }
 }

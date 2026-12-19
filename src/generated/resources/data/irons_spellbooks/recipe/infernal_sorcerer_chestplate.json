@@ -21,14 +21,6 @@
     " D "
   ],
   "result": {
-    "components": {
-      "irons_spellbooks:spell_container": {
-        "data": [],
-        "maxSpells": 1,
-        "mustEquip": true,
-        "spellWheel": true
-      }
-    },
     "count": 1,
     "id": "irons_spellbooks:infernal_sorcerer_chestplate"
   }

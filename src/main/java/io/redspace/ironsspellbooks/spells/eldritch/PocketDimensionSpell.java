@@ -1,39 +1,36 @@
 package io.redspace.ironsspellbooks.spells.eldritch;
 
-import io.redspace.ironsspellbooks.IronsSpellbooks;
-import io.redspace.ironsspellbooks.api.config.DefaultConfig;
-import io.redspace.ironsspellbooks.api.magic.MagicData;
-import io.redspace.ironsspellbooks.api.registry.SchoolRegistry;
-import io.redspace.ironsspellbooks.api.spells.*;
-import io.redspace.ironsspellbooks.api.util.AnimationHolder;
+import io.redspace.ironsspellbooks.config.spell_config.DefaultConfig;
+import io.redspace.ironsspellbooks.registries.SchoolRegistry;
+import io.redspace.ironsspellbooks.spells.AbstractSpell;
+import io.redspace.ironsspellbooks.spells.SpellAnimations;
+import io.redspace.ironsspellbooks.spells.SpellRarity;
+import io.redspace.skillcasting.animation.AnimationHolder;
 import io.redspace.ironsspellbooks.block.portal_frame.PortalFrameBlockEntity;
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
 import io.redspace.ironsspellbooks.capabilities.magic.PocketDimensionManager;
 import io.redspace.ironsspellbooks.capabilities.magic.PortalManager;
-import io.redspace.ironsspellbooks.capabilities.magic.SerializedTargetData;
 import io.redspace.ironsspellbooks.entity.spells.portal.PortalData;
 import io.redspace.ironsspellbooks.entity.spells.portal.PortalPos;
-import io.redspace.ironsspellbooks.item.Scroll;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
+import io.redspace.skillcasting.data.CastContext;
+import io.redspace.skillcasting.data.cast.CastType;
+import io.redspace.skillcasting.data.PlayableSound;
+import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSetActionBarTextPacket;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvent;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.portal.DimensionTransition;
 import net.minecraft.world.phys.Vec3;
-import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
 
 public class PocketDimensionSpell extends AbstractSpell {
-    private final ResourceLocation spellId = ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "pocket_dimension");
 
     private final DefaultConfig defaultConfig = new DefaultConfig()
             .setMinRarity(SpellRarity.LEGENDARY)
@@ -51,38 +48,6 @@ public class PocketDimensionSpell extends AbstractSpell {
     }
 
     @Override
-    public int getEffectiveCastTime(int spellLevel, @Nullable LivingEntity entity) {
-        // do not allow cast time scaling
-        return castTime;
-    }
-
-    @Override
-    public boolean checkPreCastConditions(Level level, int spellLevel, LivingEntity entity, MagicData playerMagicData) {
-        if (!(entity instanceof ServerPlayer serverPlayer)) {
-            return false;
-        }
-        if (level.dimension().equals(PocketDimensionManager.POCKET_DIMENSION)) {
-            serverPlayer.connection.send(new ClientboundSetActionBarTextPacket(Component.translatable("ui.irons_spellbooks.cast_error_dimension").withStyle(ChatFormatting.RED)));
-            return false;
-        }
-        if (entity.getCombatTracker().inCombat) {
-            serverPlayer.displayClientMessage(Component.translatable("ui.irons_spellbooks.cast_error_combat").withStyle(ChatFormatting.RED), true);
-            return false;
-        }
-        return true;
-    }
-
-    @Override
-    public Optional<SoundEvent> getCastFinishSound() {
-        return Optional.of(SoundRegistry.POCKET_DIMENSION_TRAVEL.get());
-    }
-
-    @Override
-    public Optional<SoundEvent> getCastStartSound() {
-        return Optional.of(SoundRegistry.ELDRITCH_PREPARE.get());
-    }
-
-    @Override
     public CastType getCastType() {
         return CastType.LONG;
     }
@@ -93,46 +58,82 @@ public class PocketDimensionSpell extends AbstractSpell {
     }
 
     @Override
-    public ResourceLocation getSpellResource() {
-        return spellId;
+    public Optional<PlayableSound> provideCastStartSound(CastContext castContext) {
+        return PlayableSound.standard(SoundRegistry.ELDRITCH_PREPARE).toOpt();
     }
 
     @Override
-    public ICastDataSerializable getEmptyCastData() {
-        return new SerializedTargetData();
+    public Optional<PlayableSound> provideOnCastSound(CastContext castContext) {
+        return PlayableSound.standard(SoundRegistry.POCKET_DIMENSION_TRAVEL).toOpt();
     }
 
     @Override
-    public void onCast(Level level, int spellLevel, LivingEntity entity, CastSource castSource, MagicData playerMagicData) {
-        super.onCast(level, spellLevel, entity, castSource, playerMagicData);
-        if (entity instanceof ServerPlayer serverPlayer) {
-            PortalData portalData = new PortalData();
-            portalData.setPortalDuration(20 * 60);
-            portalData.firstPortal(serverPlayer.getUUID(), PortalPos.of(serverPlayer.level.dimension(), serverPlayer.position(), serverPlayer.getYRot()));
-
-            PocketDimensionManager.INSTANCE.maybeGeneratePocketRoom(serverPlayer);
-            BlockPos portalPos = PocketDimensionManager.INSTANCE.findPortalForStructure(serverPlayer.serverLevel(), PocketDimensionManager.INSTANCE.structurePosForPlayer(serverPlayer));
-            ServerLevel pocketLevel = serverPlayer.getServer().getLevel(PocketDimensionManager.POCKET_DIMENSION);
-            var portal = pocketLevel.getBlockEntity(portalPos);
-            if (portal instanceof PortalFrameBlockEntity portalFrameBlockEntity) {
-                Vec3 particlePos = serverPlayer.getBoundingBox().getCenter();
-                MagicManager.spawnParticles(level, ParticleTypes.SMOKE, particlePos.x, particlePos.y, particlePos.z, 100, 0.1, 0.2, 0.1, 0.1, false);
-
-                var uuid = portalFrameBlockEntity.getUUID();
-                portalData.secondPortal(uuid, PortalPos.of(PocketDimensionManager.POCKET_DIMENSION, portalPos.getBottomCenter(), 180));
-                PortalManager.INSTANCE.addPortalData(uuid, portalData);
-                portalFrameBlockEntity.setChanged();
-                PortalManager.INSTANCE.addDirectPortalCooldown(serverPlayer, uuid); // Manually add cooldown as if the player used the portal to help prevent immediately teleporting back
-                Scroll.attemptRemoveScrollAfterCast(serverPlayer); // Manually call this because this serverplayer will be removed from the level after the spellcast
-                serverPlayer.stopRiding();
-                serverPlayer.changeDimension(new DimensionTransition(pocketLevel, portalData.globalPos2.pos(), Vec3.ZERO, portalData.globalPos2.rotation(), serverPlayer.getXRot(), DimensionTransition.DO_NOTHING));
-
-            }
-        }
-    }
-
-    @Override
-    public AnimationHolder getCastStartAnimation() {
+    public AnimationHolder provideCastStartAnimation(CastContext castContext) {
         return SpellAnimations.CHARGE_ANIMATION;
+    }
+
+    @Override
+    public void buildContextComponents(CastContext castContext) {
+        super.buildContextComponents(castContext);
+        // re-set to override attribute scaling
+        castContext.set(SkillcastingComponentTypes.CAST_TIME, castTime);
+    }
+
+    @Override
+    public boolean checkPreCastConditions(CastContext castContext) {
+        if (!(castContext.entityOwner() instanceof ServerPlayer serverPlayer)) {
+            return false;
+        }
+        Level level = castContext.level();
+        if (level.dimension().equals(PocketDimensionManager.POCKET_DIMENSION)) {
+            serverPlayer.connection.send(new ClientboundSetActionBarTextPacket(
+                    Component.translatable("ui.irons_spellbooks.cast_error_dimension").withStyle(ChatFormatting.RED)));
+            return false;
+        }
+        if (serverPlayer.getCombatTracker().inCombat) {
+            serverPlayer.displayClientMessage(
+                    Component.translatable("ui.irons_spellbooks.cast_error_combat").withStyle(ChatFormatting.RED), true);
+            return false;
+        }
+        return true;
+    }
+
+    @Override
+    public void onCast(ServerLevel level, CastContext castContext) {
+        if (!(castContext.entityOwner() instanceof ServerPlayer serverPlayer)) {
+            return;
+        }
+
+        PortalData portalData = new PortalData();
+        portalData.setPortalDuration(20 * 60);
+        portalData.firstPortal(serverPlayer.getUUID(), PortalPos.of(serverPlayer.level().dimension(), serverPlayer.position(), serverPlayer.getYRot()));
+
+        PocketDimensionManager.INSTANCE.maybeGeneratePocketRoom(serverPlayer);
+        BlockPos portalPos = PocketDimensionManager.INSTANCE.findPortalForStructure(
+                serverPlayer.serverLevel(), PocketDimensionManager.INSTANCE.structurePosForPlayer(serverPlayer));
+        ServerLevel pocketLevel = serverPlayer.getServer().getLevel(PocketDimensionManager.POCKET_DIMENSION);
+        if (pocketLevel == null) {
+            return;
+        }
+        var portal = pocketLevel.getBlockEntity(portalPos);
+        if (portal instanceof PortalFrameBlockEntity portalFrameBlockEntity) {
+            Vec3 particlePos = serverPlayer.getBoundingBox().getCenter();
+            MagicManager.spawnParticles(level, ParticleTypes.SMOKE, particlePos.x, particlePos.y, particlePos.z, 100, 0.1, 0.2, 0.1, 0.1, false);
+
+            var uuid = portalFrameBlockEntity.getUUID();
+            portalData.secondPortal(uuid, PortalPos.of(PocketDimensionManager.POCKET_DIMENSION, portalPos.getBottomCenter(), 180));
+            PortalManager.INSTANCE.addPortalData(uuid, portalData);
+            portalFrameBlockEntity.setChanged();
+            PortalManager.INSTANCE.addDirectPortalCooldown(serverPlayer, uuid);
+//            Scroll.attemptRemoveScrollAfterCast(serverPlayer);
+            serverPlayer.stopRiding();
+            serverPlayer.changeDimension(new DimensionTransition(
+                    pocketLevel,
+                    portalData.globalPos2.pos(),
+                    Vec3.ZERO,
+                    portalData.globalPos2.rotation(),
+                    serverPlayer.getXRot(),
+                    DimensionTransition.DO_NOTHING));
+        }
     }
 }

@@ -1,17 +1,15 @@
 package io.redspace.ironsspellbooks.entity.spells.echoing_strikes;
 
-import io.redspace.ironsspellbooks.api.entity.NoKnockbackProjectile;
-import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
-import io.redspace.ironsspellbooks.api.util.Utils;
+import io.redspace.ironsspellbooks.entity.spells.NoKnockbackProjectile;
+import io.redspace.ironsspellbooks.registries.SpellRegistry;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
 import io.redspace.ironsspellbooks.damage.DamageSources;
-import io.redspace.ironsspellbooks.entity.mobs.IAnimatedAttacker;
+import io.redspace.skillcasting.animation.IAnimatedAttacker;
 import io.redspace.ironsspellbooks.entity.spells.AbstractMagicProjectile;
 import io.redspace.ironsspellbooks.particle.BlastwaveParticleOptions;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
 import io.redspace.ironsspellbooks.util.ParticleHelper;
-import net.minecraft.core.Holder;
-import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -27,8 +25,6 @@ import software.bernie.geckolib.animation.AnimationState;
 import software.bernie.geckolib.animation.PlayState;
 import software.bernie.geckolib.animation.RawAnimation;
 import software.bernie.geckolib.util.GeckoLibUtil;
-
-import java.util.Optional;
 
 public class EchoingSword extends AbstractMagicProjectile implements IAnimatedAttacker, GeoEntity, NoKnockbackProjectile {
 
@@ -90,6 +86,7 @@ public class EchoingSword extends AbstractMagicProjectile implements IAnimatedAt
         }
         Vec3 vec3 = lastHomingPos.subtract(this.position()).normalize();
         float range = 2f;
+        float explosionRadius = getRadius();
         Vec3 center = this.position().add(vec3.scale(range));
         AABB collider = AABB.ofSize(center, explosionRadius * 2, explosionRadius * 2, explosionRadius * 2).inflate(1);
         MagicManager.spawnParticles(level, ParticleHelper.UNSTABLE_ENDER, center.x, center.y, center.z, 25, 0, 0, 0, .18, false);
@@ -102,7 +99,7 @@ public class EchoingSword extends AbstractMagicProjectile implements IAnimatedAt
                 double p = Mth.clamp((1 - distanceSqr / explosionRadiusSqr) + .4f, 0, 1);
                 float damage = (float) (this.damage * p);
                 entity.invulnerableTime = 0;
-                DamageSources.applyDamage(entity, damage, SpellRegistry.ECHOING_STRIKES_SPELL.get().getDamageSource(this, getOwner()));
+                DamageSources.applyDamage(entity, damage, SpellRegistry.ECHOING_STRIKES_SPELL.get().getDamageSource(this));
             }
         }
     }
@@ -120,16 +117,6 @@ public class EchoingSword extends AbstractMagicProjectile implements IAnimatedAt
     @Override
     public void impactParticles(double x, double y, double z) {
 
-    }
-
-    @Override
-    public float getSpeed() {
-        return 0;
-    }
-
-    @Override
-    public Optional<Holder<SoundEvent>> getImpactSound() {
-        return Optional.empty();
     }
 
     RawAnimation animationToPlay = null;

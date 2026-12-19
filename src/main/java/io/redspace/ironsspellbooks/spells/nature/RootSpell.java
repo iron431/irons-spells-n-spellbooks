@@ -1,41 +1,30 @@
 package io.redspace.ironsspellbooks.spells.nature;
 
-import io.redspace.ironsspellbooks.IronsSpellbooks;
-import io.redspace.ironsspellbooks.api.config.DefaultConfig;
-import io.redspace.ironsspellbooks.api.magic.MagicData;
-import io.redspace.ironsspellbooks.api.registry.SchoolRegistry;
-import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
-import io.redspace.ironsspellbooks.api.spells.CastSource;
-import io.redspace.ironsspellbooks.api.spells.CastType;
-import io.redspace.ironsspellbooks.api.spells.SpellRarity;
-import io.redspace.ironsspellbooks.api.util.Utils;
-import io.redspace.ironsspellbooks.capabilities.magic.TargetEntityCastData;
+import io.redspace.ironsspellbooks.config.spell_config.DefaultConfig;
+import io.redspace.ironsspellbooks.registries.SchoolRegistry;
+import io.redspace.ironsspellbooks.spells.AbstractSpell;
+import io.redspace.ironsspellbooks.spells.SpellRarity;
+import io.redspace.ironsspellbooks.spells.SpellcastingComponentTypes;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.entity.spells.root.RootEntity;
 import io.redspace.ironsspellbooks.util.ModTags;
+import io.redspace.skillcasting.data.CastContext;
+import io.redspace.skillcasting.data.cast.CastType;
+import io.redspace.skillcasting.data.PlayableSound;
+import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
+import io.redspace.skillcasting.util.SkillcastingUtils;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
 import java.util.Optional;
 
 public class RootSpell extends AbstractSpell {
-    private final ResourceLocation spellId = ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "root");
-
-    @Override
-    public List<MutableComponent> getUniqueInfo(int spellLevel, LivingEntity caster) {
-        return List.of(
-                Component.translatable("ui.irons_spellbooks.effect_length", Utils.timeFromTicks(getDuration(spellLevel, caster), 1)),
-                Component.translatable("ui.irons_spellbooks.hp", Utils.stringTruncation(getRootHealth(spellLevel, caster), 1))
-        );
-    }
 
     private final DefaultConfig defaultConfig = new DefaultConfig()
             .setMinRarity(SpellRarity.UNCOMMON)
@@ -53,6 +42,17 @@ public class RootSpell extends AbstractSpell {
     }
 
     @Override
+    public List<MutableComponent> getUniqueInfo(CastContext castContext) {
+        return List.of(
+                Component.translatable("ui.irons_spellbooks.effect_length",
+                        Utils.timeFromTicks(castContext.getOrDefault(SkillcastingComponentTypes.EFFECT_DURATION_TICKS, 0), 1)),
+                Component.translatable("ui.irons_spellbooks.hp",
+                        Utils.stringTruncation(castContext.getOrDefault(
+                                SpellcastingComponentTypes.CONSTRUCT_HEALTH, 0f), 1))
+        );
+    }
+
+    @Override
     public CastType getCastType() {
         return CastType.LONG;
     }
@@ -63,53 +63,42 @@ public class RootSpell extends AbstractSpell {
     }
 
     @Override
-    public ResourceLocation getSpellResource() {
-        return spellId;
+    public Optional<PlayableSound> provideCastStartSound(CastContext castContext) {
+        return PlayableSound.standard(SoundEvents.EVOKER_PREPARE_ATTACK).toOpt();
     }
 
     @Override
-    public Optional<SoundEvent> getCastStartSound() {
-        return Optional.of(SoundEvents.EVOKER_PREPARE_ATTACK);
+    public void buildContextComponents(CastContext castContext) {
+        super.buildContextComponents(castContext);
+        float powerMultiplier = getSpellPowerMultiplier(castContext);
+        castContext.set(SkillcastingComponentTypes.CAST_RANGE, 32f);
+        castContext.set(SkillcastingComponentTypes.EFFECT_DURATION_TICKS, (int) (getSpellPower(castContext) * 20));
+        castContext.set(SpellcastingComponentTypes.CONSTRUCT_HEALTH, 40 * powerMultiplier);
     }
 
     @Override
-    public Optional<SoundEvent> getCastFinishSound() {
-        return Optional.empty();
+    public boolean checkPreCastConditions(CastContext castContext) {
+        return SkillcastingUtils.preCastTargetHelper(castContext, 0.35f, true,
+                target -> !target.getType().is(ModTags.CANT_ROOT));
     }
 
     @Override
-    public boolean checkPreCastConditions(Level level, int spellLevel, LivingEntity entity, MagicData playerMagicData) {
-        return Utils.preCastTargetHelper(level, entity, playerMagicData, this, 32, .35f);
-    }
-
-    @Override
-    public void onCast(Level level, int spellLevel, LivingEntity entity, CastSource castSource, MagicData playerMagicData) {
-        if (playerMagicData.getAdditionalCastData() instanceof TargetEntityCastData castTargetingData) {
-            LivingEntity target = castTargetingData.getTarget((ServerLevel) level);
-            if (target != null && !target.getType().is(ModTags.CANT_ROOT)) {
-                Vec3 spawn = target.position();
-                float health = getRootHealth(spellLevel, entity);
-                RootEntity rootEntity = new RootEntity(level, entity);
-                rootEntity.setDuration(getDuration(spellLevel, entity));
-                rootEntity.setTarget(target);
-                rootEntity.moveTo(spawn);
-                rootEntity.getAttribute(Attributes.MAX_HEALTH).setBaseValue(health);
-                rootEntity.setHealth(health);
-                level.addFreshEntity(rootEntity);
-                target.stopRiding();
-                target.startRiding(rootEntity, true);
-            }
+    public void onCast(ServerLevel level, CastContext castContext) {
+        LivingEntity target = SkillcastingUtils.getTargetedLivingEntity(level, castContext);
+        if (target == null || target.getType().is(ModTags.CANT_ROOT)) {
+            return;
         }
-
-        super.onCast(level, spellLevel, entity, castSource, playerMagicData);
+        Vec3 spawn = target.position();
+        float health = castContext.getOrDefault(SpellcastingComponentTypes.CONSTRUCT_HEALTH, 0f);
+        RootEntity rootEntity = new RootEntity(level, castContext.entityOwner());
+        SkillcastingUtils.attachToContext(rootEntity, castContext);
+        rootEntity.setDuration(castContext.getOrDefault(SkillcastingComponentTypes.EFFECT_DURATION_TICKS, 0));
+        rootEntity.setTarget(target);
+        rootEntity.moveTo(spawn);
+        rootEntity.getAttribute(Attributes.MAX_HEALTH).setBaseValue(health);
+        rootEntity.setHealth(health);
+        level.addFreshEntity(rootEntity);
+        target.stopRiding();
+        target.startRiding(rootEntity, true);
     }
-
-    public int getDuration(int spellLevel, LivingEntity caster) {
-        return (int) (getSpellPower(spellLevel, caster) * 20);
-    }
-
-    private float getRootHealth(int spellLevel, LivingEntity entity) {
-        return 40 * getEntityPowerMultiplier(entity);
-    }
-
 }

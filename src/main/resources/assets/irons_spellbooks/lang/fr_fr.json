@@ -432,7 +432,6 @@
   "ui.irons_spellbooks.cast_error_adventure": "Ce sort ne peut pas être lancé en Mode Aventure !",
   "ui.irons_spellbooks.cast_error_dimension": "Ce sort ne peut pas être lancé dans cette dimension.",
   "ui.irons_spellbooks.error_place_block_dimension": "Ce bloc ne peut pas être placé dans cette dimension.",
-  "ui.irons_spellbooks.summon_despawn_message": "%s s'est dissipé de ce monde.",
   "ui.irons_spellbooks.spell_target_warning": "%s vous cible avec %s !",
   "ui.irons_spellbooks.spell_target_success": "%s ciblé avec %s",
   "ui.irons_spellbooks.portal_target_failure": "Ciblez un autre Cadre de Portail vide pour établir la connexion.",

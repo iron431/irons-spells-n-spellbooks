@@ -1,18 +1,30 @@
 package io.redspace.ironsspellbooks.gui.arcane_anvil;
 
-import io.redspace.ironsspellbooks.api.item.UpgradeData;
-import io.redspace.ironsspellbooks.api.item.curios.AffinityData;
-import io.redspace.ironsspellbooks.api.spells.ISpellContainer;
-import io.redspace.ironsspellbooks.api.util.Utils;
+import io.redspace.ironsspellbooks.data.UpgradeData;
+import io.redspace.ironsspellbooks.data.AffinityData;
+import io.redspace.ironsspellbooks.spells.AbstractSpell;
+import io.redspace.ironsspellbooks.spells.SpellRarity;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.config.ServerConfigs;
-import io.redspace.ironsspellbooks.item.*;
+import io.redspace.ironsspellbooks.item.InkItem;
+import io.redspace.ironsspellbooks.item.Scroll;
+import io.redspace.ironsspellbooks.item.SpellBook;
+import io.redspace.ironsspellbooks.item.SpellSlotUpgradeItem;
 import io.redspace.ironsspellbooks.item.curios.AffinityRing;
+import io.redspace.ironsspellbooks.item.spell_containers.ImbuedContainer;
+import io.redspace.ironsspellbooks.item.spell_containers.ScrollContainer;
+import io.redspace.ironsspellbooks.item.spell_containers.SpellbookContainer;
 import io.redspace.ironsspellbooks.registries.BlockRegistry;
 import io.redspace.ironsspellbooks.registries.ComponentRegistry;
 import io.redspace.ironsspellbooks.registries.ItemRegistry;
 import io.redspace.ironsspellbooks.registries.MenuRegistry;
 import io.redspace.ironsspellbooks.util.UpgradeUtils;
+import io.redspace.skillcasting.data.skill.ISkillContainer;
+import io.redspace.skillcasting.data.skill.SkillData;
+import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -72,72 +84,71 @@ public class ArcaneAnvilMenu extends ItemCombinerMenu {
     public void createResult() {
         ItemStack result = ItemStack.EMPTY;
         this.additionalDrops.clear();
-        /*
-        Actions that can be taken in arcane anvil:
-        - Upgrade scroll (scroll + scroll)
-        - Imbue Weapon (weapon + scroll)
-        - Upgrade item (item + upgrade orb)
-         */
         ItemStack baseItemStack = inputSlots.getItem(0);
         ItemStack modifierItemStack = inputSlots.getItem(1);
         if (!baseItemStack.isEmpty() && !modifierItemStack.isEmpty()) {
-            //Scroll Merging
-            if (ServerConfigs.SCROLL_MERGING.get() && baseItemStack.getItem() instanceof Scroll && modifierItemStack.getItem() instanceof InkItem inkItem/*Scroll*/) {
-                var spell1 = ISpellContainer.get(baseItemStack).getSpellAtIndex(0);
-                if (spell1.getLevel() < spell1.getSpell().getMaxLevel()) {
-                    var baseRarity = spell1.getRarity();
-                    var nextRarity = spell1.getSpell().getRarity(spell1.getLevel() + 1);
-                    if (nextRarity.equals(inkItem.getRarity())) {
-                        result = baseItemStack.copy();
-                        result.setCount(1);
-                        ISpellContainer.createScrollContainer(spell1.getSpell(), spell1.getLevel() + 1, result);
-                    }
-                }
-                //var spell2 = ISpellContainer.get(modifierItemStack).getSpellAtIndex(0);
-
-                //if (spell1.equals(spell2)) {
-                //    if (spell1.getLevel() < ServerConfigs.getSpellConfig(spell1.getSpell()).maxLevel()) {
-                //        result = new ItemStack(ItemRegistry.SCROLL.get());
-                //        ISpellContainer.createScrollContainer(spell1.getSpell(), spell1.getLevel() + 1, result);
-                //    }
-                //}
-            }
-            //Unique Weapon Improving
-            else if (baseItemStack.getItem() instanceof UniqueItem && modifierItemStack.getItem() instanceof Scroll scroll) {
-                var scrollSlot = ISpellContainer.get(modifierItemStack).getSpellAtIndex(0);
-                if (ISpellContainer.isSpellContainer(baseItemStack)) {
-                    var spellContainer = ISpellContainer.get(baseItemStack);
-                    var matchIndex = spellContainer.getIndexForSpell(scrollSlot.getSpell());
-                    if (matchIndex >= 0) {
-                        var spellData = spellContainer.getSpellAtIndex(matchIndex);
-                        if (spellData.getLevel() < scrollSlot.getLevel() && spellData.isLocked()) {
+            //
+            // Scroll Upgrading
+            if (ServerConfigs.SCROLL_MERGING.get() && baseItemStack.getItem() instanceof Scroll && modifierItemStack.getItem() instanceof InkItem inkItem) {
+                SkillData spell1 = ScrollContainer.getScrollData(baseItemStack);
+                if (spell1 != null && spell1.getSkill() instanceof AbstractSpell spellSkill) {
+                    if (spell1.getLevel() < spellSkill.getMaxLevel()) {
+                        SpellRarity nextRarity = spellSkill.getRarity(spell1.getLevel() + 1);
+                        if (nextRarity.equals(inkItem.getRarity())) {
                             result = baseItemStack.copy();
-                            var newContainer = spellContainer.mutableCopy();
-                            newContainer.removeSpellAtIndex(matchIndex);
-                            newContainer.addSpellAtIndex(scrollSlot.getSpell(), scrollSlot.getLevel(), matchIndex, true);
-                            newContainer.setImproved(true);
-                            ISpellContainer.set(result, newContainer.toImmutable());
+                            result.setCount(1);
+                            ScrollContainer.set(result, spellSkill, spell1.getLevel() + 1);
                         }
                     }
                 }
             }
-            //Weapon Imbuement
-            else if (Utils.canImbue(baseItemStack) && modifierItemStack.getItem() instanceof Scroll scroll) {
-                result = baseItemStack.copy();
-                var spellContainer = ISpellContainer.getOrCreate(result).mutableCopy();
+            //
+            // Scroll Modifiers
+            else if (modifierItemStack.getItem() instanceof Scroll) {
+                SkillData scrollSlot = ScrollContainer.getScrollData(modifierItemStack);
+                if (scrollSlot != null) {
+                    //
+                    // Generic Imbuement
+                    if (Utils.canImbue(baseItemStack)) {
+                        var imbueContainer = ImbuedContainer.has(baseItemStack) ? ImbuedContainer.get(baseItemStack).mutableCopy() : ImbuedContainer.create(1, false).mutableCopy();
+                        int nextSlotIndex = imbueContainer.getIndexForSkill(scrollSlot.getSkill());
+                        if (nextSlotIndex == -1) {
+                            nextSlotIndex = imbueContainer.getNextAvailableIndex();
+                        }
+                        if (nextSlotIndex == -1) {
+                            nextSlotIndex = 0;
+                        }
+                        SkillData overridden = imbueContainer.getSkillAtIndex(nextSlotIndex);
 
-                var scrollSlot = ISpellContainer.get(modifierItemStack).getSpellAtIndex(0);
-                var nextSlotIndex = spellContainer.getNextAvailableIndex();
-
-                if (nextSlotIndex == -1) {
-                    nextSlotIndex = 0;
+                        if (overridden == null || !overridden.isLocked()) {
+                            result = baseItemStack.copy();
+                            imbueContainer.removeSkillAtIndex(nextSlotIndex);
+                            imbueContainer.setSkillAtIndex(new SkillData(scrollSlot.getSkill(), scrollSlot.getLevel(), false), nextSlotIndex);
+                            ImbuedContainer.set(result, imbueContainer.toImmutable());
+                        }
+                    }
+                    //
+                    // Imbued Locked Slot Improvement (Unique Improvement)
+                    if (result.isEmpty() && ImbuedContainer.has(baseItemStack)) {
+                        result = handleLockedImprovement(baseItemStack, scrollSlot, ComponentRegistry.IMBUED_SPELL_CONTAINER.get(), result);
+                    }
+                    //
+                    // Spellbook Locked Slot Improvement (Unique Improvement)
+                    if (result.isEmpty() && SpellbookContainer.has(baseItemStack)) {
+                        result = handleLockedImprovement(baseItemStack, scrollSlot, ComponentRegistry.SPELLBOOK_CONTAINER.get(), result);
+                    }
+                    //
+                    // Affinity Setting
+                    if (baseItemStack.getItem() instanceof AffinityRing) {
+                        result = baseItemStack.copy();
+                        if (scrollSlot.getSkill() instanceof AbstractSpell spellSkill) {
+                            AffinityData.set(result, new AffinityData(spellSkill));
+                        }
+                    }
                 }
-                //override slot
-                spellContainer.removeSpellAtIndex(nextSlotIndex);
-                spellContainer.addSpellAtIndex(scrollSlot.getSpell(), scrollSlot.getLevel(), nextSlotIndex, false);
-                ISpellContainer.set(result, spellContainer.toImmutable());
             }
-            //Upgrade System
+            //
+            // Upgrade Orbs
             else if (Utils.canBeUpgraded(baseItemStack) && UpgradeData.getUpgradeData(baseItemStack).getTotalUpgrades() < ServerConfigs.MAX_UPGRADES.get() && modifierItemStack.has(ComponentRegistry.UPGRADE_ORB_TYPE)) {
                 var upgradeKey = modifierItemStack.get(ComponentRegistry.UPGRADE_ORB_TYPE);
                 var holderopt = this.player.registryAccess().holder(upgradeKey);
@@ -148,7 +159,8 @@ public class ArcaneAnvilMenu extends ItemCombinerMenu {
                     UpgradeData.getUpgradeData(result).addUpgrade(result, upgradeOrb, slot);
                 }
             }
-            //Shriving Stone
+            //
+            // Shriving Stone
             else if (modifierItemStack.is(ItemRegistry.SHRIVING_STONE.get())) {
                 result = Utils.handleShriving(baseItemStack);
                 UpgradeData upgradeData = UpgradeData.getUpgradeData(baseItemStack);
@@ -157,29 +169,42 @@ public class ArcaneAnvilMenu extends ItemCombinerMenu {
                     return stack;
                 }).ifPresent(additionalDrops::add));
             }
-            //Spell Slot upgrades
+            //
+            // Spell Slot Upgrade
             else if (modifierItemStack.getItem() instanceof SpellSlotUpgradeItem spellSlotUpgradeItem) {
                 if (baseItemStack.getItem() instanceof SpellBook) {
-                    ISpellContainer spellBookContainer = ISpellContainer.get(baseItemStack);
+                    ISkillContainer spellBookContainer = SpellbookContainer.get(baseItemStack);
                     int max = spellSlotUpgradeItem.maxSlots();
-                    if (spellBookContainer.getMaxSpellCount() < max) {
+                    if (spellBookContainer.getMaxSkillCount() < max) {
                         result = baseItemStack.copy();
-                        var upgradedContainer = ISpellContainer.get(result).mutableCopy();
-                        upgradedContainer.setMaxSpellCount(upgradedContainer.getMaxSpellCount() + 1);
-                        ISpellContainer.set(result, upgradedContainer.toImmutable());
+                        var upgradedContainer = SpellbookContainer.get(result).mutableCopy();
+                        upgradedContainer.setMaxSkillCount(upgradedContainer.getMaxSkillCount() + 1);
+                        SpellbookContainer.set(result, upgradedContainer.toImmutable());
                     }
                 }
-            }
-            //Attune Affinity Ring
-            else if (baseItemStack.getItem() instanceof AffinityRing affinityRing && modifierItemStack.getItem() instanceof Scroll scroll) {
-                result = baseItemStack.copy();
-                var scrollSlot = ISpellContainer.get(modifierItemStack).getSpellAtIndex(0);
-                AffinityData newData = new AffinityData(scrollSlot.getSpell());
-                AffinityData.set(result, newData);
             }
         }
 
         resultSlots.setItem(0, result);
+    }
+
+    private static <T extends ISkillContainer> ItemStack handleLockedImprovement(ItemStack baseItemStack, SkillData scrollSlot, DataComponentType<T> container, ItemStack result) {
+        var spellContainer = baseItemStack.get(container).mutableCopy();
+        int nextSlotIndex = spellContainer.getIndexForSkill(scrollSlot.getSkill());
+        if (nextSlotIndex != -1) {
+            SkillData data = spellContainer.getSkillAtIndex(nextSlotIndex);
+            if (data != null && data.isLocked() && data.getHolder().equals(scrollSlot.getHolder()) && data.getLevel() < scrollSlot.getLevel()) {
+                result = baseItemStack.copy();
+                spellContainer.removeSkillAtIndex(nextSlotIndex);
+                spellContainer.setSkillAtIndex(new SkillData(scrollSlot.getSkill(), scrollSlot.getLevel(), true), nextSlotIndex);
+                if (!result.has(DataComponents.ITEM_NAME)) {
+                    result.set(DataComponents.ITEM_NAME, Component.translatable("tooltip.irons_spellbooks.improved_format", result.getHoverName()));
+                }
+                result.set(container, (T) spellContainer.toImmutable());
+                return result;
+            }
+        }
+        return result;
     }
 
     @Override

@@ -21,14 +21,6 @@
     "CCC"
   ],
   "result": {
-    "components": {
-      "irons_spellbooks:spell_container": {
-        "data": [],
-        "maxSpells": 12,
-        "mustEquip": true,
-        "spellWheel": true
-      }
-    },
     "count": 1,
     "id": "irons_spellbooks:ice_spell_book"
   }

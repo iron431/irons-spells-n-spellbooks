@@ -1,8 +1,7 @@
 package io.redspace.ironsspellbooks.entity.mobs.wizards.fire_boss.goals;
 
-import io.redspace.ironsspellbooks.api.entity.IMagicEntity;
-import io.redspace.ironsspellbooks.api.util.Utils;
-import io.redspace.ironsspellbooks.entity.mobs.IAnimatedAttacker;
+import io.redspace.ironsspellbooks.util.Utils;
+import io.redspace.skillcasting.animation.IAnimatedAttacker;
 import io.redspace.ironsspellbooks.entity.spells.magma_ball.FireBomb;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -12,7 +11,7 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.EnumSet;
 
-public class MagmaThrowBossAbilityGoal<T extends Mob & IMagicEntity & IAnimatedAttacker> extends Goal {
+public class MagmaThrowBossAbilityGoal<T extends Mob & IAnimatedAttacker> extends Goal {
     int abilityTimer;
     int delay;
     boolean isUsing;
@@ -93,8 +92,9 @@ public class MagmaThrowBossAbilityGoal<T extends Mob & IMagicEntity & IAnimatedA
         FireBomb fireBomb = new FireBomb(mob.level, mob);
         fireBomb.moveTo(mob.getEyePosition());
         fireBomb.setDamage(20);
-        fireBomb.setAoeDamage(5);
-        fireBomb.setExplosionRadius(4);
+        fireBomb.setDotDamage(5);
+        fireBomb.setRadius(4);
+        fireBomb.setEffectDuration(200);
         return fireBomb;
     }
 

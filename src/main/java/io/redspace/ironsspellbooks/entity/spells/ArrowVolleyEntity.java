@@ -1,25 +1,23 @@
 package io.redspace.ironsspellbooks.entity.spells;
 
-import io.redspace.ironsspellbooks.api.util.Utils;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
 import io.redspace.ironsspellbooks.entity.spells.small_magic_arrow.SmallMagicArrow;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
-import net.minecraft.core.Holder;
+import io.redspace.skillcasting.data.PlayableSound;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.Optional;
 
 public class ArrowVolleyEntity extends AbstractMagicProjectile {
-    public ArrowVolleyEntity(EntityType<? extends Projectile> pEntityType, Level pLevel) {
+    public ArrowVolleyEntity(EntityType<? extends ArrowVolleyEntity> pEntityType, Level pLevel) {
         super(pEntityType, pLevel);
         this.setNoGravity(true);
         this.noPhysics = true;
@@ -41,11 +39,11 @@ public class ArrowVolleyEntity extends AbstractMagicProjectile {
                 for (int i = 0; i < arrows; i++) {
                     float distance = (i - arrows * .5f) * .7f;
                     SmallMagicArrow arrow = new SmallMagicArrow(this.level, this.getOwner());
-                    arrow.setDamage(this.getDamage());
                     var spawn = this.position().add(orth.scale(distance));
                     arrow.setPos(spawn);
-                    arrow.shoot(motion.add(Utils.getRandomVec3(.04f)));
+                    arrow.shoot(motion.x, motion.y, motion.z, speed, 3f);
                     arrow.setOwner(this.getOwner());
+                    arrow.copyFrom(this);
                     level.addFreshEntity(arrow);
                     MagicManager.spawnParticles(level, ParticleTypes.FIREWORK, spawn.x, spawn.y, spawn.z, 2, .1, .1, .1, .05, false);
                 }
@@ -91,12 +89,7 @@ public class ArrowVolleyEntity extends AbstractMagicProjectile {
     }
 
     @Override
-    public float getSpeed() {
-        return 0;
-    }
-
-    @Override
-    public Optional<Holder<SoundEvent>> getImpactSound() {
+    public Optional<PlayableSound> getImpactSound() {
         return Optional.empty();
     }
 }

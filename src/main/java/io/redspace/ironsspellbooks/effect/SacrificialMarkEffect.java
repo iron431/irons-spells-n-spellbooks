@@ -1,11 +1,16 @@
 package io.redspace.ironsspellbooks.effect;
 
-import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
-import io.redspace.ironsspellbooks.capabilities.magic.SummonManager;
+import io.redspace.ironsspellbooks.registries.SpellRegistry;
+import io.redspace.skillcasting.summon.SummonHelper;
 import io.redspace.ironsspellbooks.registries.MobEffectRegistry;
-import io.redspace.ironsspellbooks.spells.blood.SacrificeSpell;
 import io.redspace.ironsspellbooks.util.ParticleHelper;
+import io.redspace.skillcasting.data.cast.CastSource;
+import io.redspace.skillcasting.data.component.TargetedEntitiesData;
+import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
+import io.redspace.skillcasting.util.SkillcastingUtils;
+import io.redspace.skillcasting.registry.SkillRegistry;
 import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
@@ -24,7 +29,7 @@ public class SacrificialMarkEffect extends MagicMobEffect implements ISyncedMobE
     @SubscribeEvent
     public static void onLivingDeath(LivingDeathEvent event) {
         LivingEntity entity = event.getEntity();
-        if (entity.level.isClientSide() || !entity.hasEffect(MobEffectRegistry.SACRIFICIAL_MARK)) {
+        if (!(entity.level() instanceof ServerLevel serverLevel) || !entity.hasEffect(MobEffectRegistry.SACRIFICIAL_MARK)) {
             return;
         }
         var mark = entity.getEffect(MobEffectRegistry.SACRIFICIAL_MARK);
@@ -32,19 +37,13 @@ public class SacrificialMarkEffect extends MagicMobEffect implements ISyncedMobE
             return;
         }
 
-        LivingEntity owner = SummonManager.getOwner(entity) instanceof LivingEntity livingOwner ? livingOwner : entity;
-        SacrificeSpell spell = (SacrificeSpell) SpellRegistry.SACRIFICE_SPELL.get();
-        float damage = spell.getDamage(mark.getAmplifier() + 1, owner);
-        float explosionRadius = spell.getRadius(entity);
-
-        SacrificeSpell.doSacrificeExplosion(
-                entity.level(),
-                spell.getDamageSource(entity, owner),
-                damage,
-                explosionRadius,
-                entity.getBoundingBox().getCenter()
-        );
-        entity.remove(Entity.RemovalReason.KILLED);
+        Entity owner = SummonHelper.getOwner(entity);
+        if (owner == null) {
+            return;
+        }
+        SkillcastingUtils.castAt(serverLevel, entity.getBoundingBox().getCenter(), entity.getLookAngle(),
+                SkillRegistry.holder(SpellRegistry.SACRIFICE_SPELL.get()), mark.getAmplifier() + 1, CastSource.EMPTY, owner,
+                castContext -> castContext.set(SkillcastingComponentTypes.TARGETED_ENTITIES, new TargetedEntitiesData(entity)));
     }
 
     @Override

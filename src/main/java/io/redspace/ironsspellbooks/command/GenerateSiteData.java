@@ -2,20 +2,18 @@ package io.redspace.ironsspellbooks.command;
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
+import io.redspace.ironslib.internal.client.ClientInputEvents;
 import io.redspace.ironsspellbooks.IronsSpellbooks;
-import io.redspace.ironsspellbooks.api.item.weapons.ExtendedSwordItem;
-import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
-import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
-import io.redspace.ironsspellbooks.api.spells.ISpellContainer;
+import io.redspace.ironsspellbooks.item.ExtendedSwordItem;
+import io.redspace.ironsspellbooks.registries.SpellRegistry;
+import io.redspace.ironsspellbooks.spells.AbstractSpell;
 import io.redspace.ironsspellbooks.item.CastingItem;
 import io.redspace.ironsspellbooks.item.FurledMapItem;
 import io.redspace.ironsspellbooks.item.InkItem;
 import io.redspace.ironsspellbooks.item.SpellBook;
-import io.redspace.ironsspellbooks.item.UniqueItem;
 import io.redspace.ironsspellbooks.item.UpgradeOrbItem;
 import io.redspace.ironsspellbooks.item.consumables.DrinkableItem;
 import io.redspace.ironsspellbooks.item.curios.CurioBaseItem;
-import io.redspace.ironsspellbooks.player.ClientInputEvents;
 import io.redspace.ironsspellbooks.recipe_types.NoAdditionSmithingTransformRecipe;
 import io.redspace.ironsspellbooks.registries.ItemRegistry;
 import io.redspace.ironsspellbooks.util.ModTags;
@@ -25,6 +23,7 @@ import net.minecraft.commands.Commands;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -133,10 +132,6 @@ public class GenerateSiteData {
     static ServerLevel level;
 
     private static void generateRecipeData(CommandSourceStack source) {
-        if (false) {
-            var temp = new SpellBalanceDebugger();
-            temp.run();
-        }
         boolean showAdvancedTooltip = Minecraft.getInstance().options.advancedItemTooltips;
         try {
             var itemBuilder = new StringBuilder();
@@ -183,7 +178,7 @@ public class GenerateSiteData {
                                 } else {
                                     appendSimpleGroupedSorted(armorBuilder, name, itemResource, group, tooltip, sort);
                                 }
-                            } else if (item instanceof SpellBook || item instanceof ExtendedSwordItem || item instanceof CastingItem || item instanceof ProjectileWeaponItem || item instanceof UniqueItem) {
+                            } else if (item instanceof SpellBook || item instanceof ExtendedSwordItem || item instanceof CastingItem || item instanceof ProjectileWeaponItem) {
                                 var group = item instanceof SpellBook ? "Spellbooks" : (item instanceof CastingItem ? "Staves" : "Weapons");
                                 if (recipe != null) {
                                     appendRecipe(spellbookBuilder, recipe, getRecipeData(recipe), group, tooltip);
@@ -327,17 +322,6 @@ public class GenerateSiteData {
                 .replace("affinity_ring.png", "affinity_rings.gif")
                 .replace("energized_core.png", "energized_core.gif")
                 .replace("Deepslate Mithril Ore", "Mithril Ore (Deepslate)");
-    }
-
-    private static String getSpells(ItemStack itemStack) {
-        if (itemStack.getItem() instanceof SpellBook) {
-            var spellList = ISpellContainer.get(itemStack);
-
-            return spellList.getActiveSpells().stream().map(spell -> {
-                return spell.getSpell().getDisplayName(null).getString() + " (" + spell.getLevel() + ")";
-            }).collect(Collectors.joining(", "));
-        }
-        return "";
     }
 
     private static String getTooltip(ServerPlayer player, ItemStack itemStack) {
@@ -487,8 +471,7 @@ public class GenerateSiteData {
         try {
             var sb = new StringBuilder();
 
-            SpellRegistry.REGISTRY.stream()
-                    .filter(st -> (st.isEnabled() && st != SpellRegistry.none()))
+            SpellRegistry.getEnabledSpells().stream()
                     .forEach(spellType -> {
                         var spellMin = spellType.getMinLevel();
                         var spellMax = spellType.getMaxLevel();
@@ -502,16 +485,17 @@ public class GenerateSiteData {
                         sb.append(String.format(SPELL_DATA_TEMPLATE,
                                 handleCapitalization(spellType.getDisplayName(null).getString()),
                                 handleCapitalization(spellType.getSchoolType().getDisplayName().getString()),
-                                String.format("/img/spells/%s.png", spellType.getSpellName()),
+                                String.format("/img/spells/%s.png", spellType.getSkillId().getPath()),
                                 spellType.getMinLevel(),
                                 spellType.getMaxLevel(),
-                                spellType.getManaCost(spellMin),
-                                spellType.getManaCost(spellMax),
-                                spellType.getSpellCooldown(),
+                                // fixme(skillcasting): mana cost now requires a CastContext; needs a caster-free context builder
+                                0,
+                                0,
+                                spellType.provideCooldownTicks(null),
                                 handleCapitalization(spellType.getCastType().name()),
                                 handleCapitalization(spellType.getRarity(spellMin).name()),
                                 handleCapitalization(spellType.getRarity(spellMax).name()),
-                                Component.translatable(String.format("%s.guide", spellType.getComponentId())).getString(),
+                                Component.translatable(String.format("%s.guide", spellType.getDescriptionId())).getString(),
                                 u1,
                                 u2,
                                 u3,
@@ -529,8 +513,9 @@ public class GenerateSiteData {
 
     private static List<String> processUniqueInfo(AbstractSpell spell) {
         List<String> text = new ArrayList<>();
-        var uniqueInfoMin = spell.getUniqueInfo(spell.getMinLevel(), null);
-        var uniqueInfoMax = spell.getUniqueInfo(spell.getMaxLevel(), null);
+        // fixme(skillcasting): unique info now requires a CastContext; needs a caster-free context builder to restore level-scaled ranges
+        List<MutableComponent> uniqueInfoMin = List.of();
+        List<MutableComponent> uniqueInfoMax = List.of();
         for (int i = 0; i < uniqueInfoMax.size(); i++) {
             var lineMinLevel = uniqueInfoMin.get(i).getString().split(" ");
             var lineMaxLevel = uniqueInfoMax.get(i).getString().split(" ");

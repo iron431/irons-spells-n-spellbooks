@@ -1,10 +1,10 @@
 package io.redspace.ironsspellbooks.jei;
 
-import io.redspace.ironsspellbooks.api.item.curios.AffinityData;
-import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
-import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
-import io.redspace.ironsspellbooks.api.spells.ISpellContainer;
+import io.redspace.ironsspellbooks.data.AffinityData;
+import io.redspace.ironsspellbooks.registries.SpellRegistry;
+import io.redspace.ironsspellbooks.spells.AbstractSpell;
 import io.redspace.ironsspellbooks.config.ServerConfigs;
+import io.redspace.ironsspellbooks.item.spell_containers.ScrollContainer;
 import io.redspace.ironsspellbooks.registries.ComponentRegistry;
 import io.redspace.ironsspellbooks.registries.ItemRegistry;
 import mezz.jei.api.recipe.vanilla.IVanillaRecipeFactory;
@@ -38,7 +38,7 @@ public final class ArcaneAnvilRecipeMaker {
     private static Stream<ArcaneAnvilJeiRecipe> getScrollRecipes(JeiPlugin.ItemFinder itemFinder) {
         if (!ServerConfigs.SPEC.isLoaded() || ServerConfigs.SCROLL_MERGING.get()) {
             return SpellRegistry.getEnabledSpells().stream()
-                    .sorted(Comparator.comparing(AbstractSpell::getSpellId))
+                    .sorted(Comparator.comparing(AbstractSpell::getSkillId))
                     .flatMap(spell -> IntStream.rangeClosed(spell.getMinLevel(), spell.getMaxLevel() - 1).mapToObj(i -> new ArcaneAnvilJeiRecipe(spell, i)));
         } else {
             return Stream.empty();
@@ -59,7 +59,7 @@ public final class ArcaneAnvilRecipeMaker {
             return ring;
         }).toList();
         return SpellRegistry.getEnabledSpells().stream()
-                .sorted(Comparator.comparing(AbstractSpell::getSpellId))
+                .sorted(Comparator.comparing(AbstractSpell::getSkillId))
                 .map(spell -> new ArcaneAnvilJeiRecipe(spell, rings));
     }
 
@@ -82,7 +82,7 @@ public final class ArcaneAnvilRecipeMaker {
 
     static ItemStack getScrollStack(AbstractSpell spell, int spellLevel) {
         var scrollStack = new ItemStack(ItemRegistry.SCROLL.get());
-        ISpellContainer.createScrollContainer(spell, spellLevel, scrollStack);
+        ScrollContainer.set(scrollStack, spell, spellLevel);
         return scrollStack;
     }
 }

@@ -1,31 +1,35 @@
 package io.redspace.ironsspellbooks.spells.lightning;
 
-import io.redspace.ironsspellbooks.IronsSpellbooks;
-import io.redspace.ironsspellbooks.api.config.DefaultConfig;
-import io.redspace.ironsspellbooks.api.magic.MagicData;
-import io.redspace.ironsspellbooks.api.registry.SchoolRegistry;
-import io.redspace.ironsspellbooks.api.spells.*;
-import io.redspace.ironsspellbooks.api.util.AnimationHolder;
-import io.redspace.ironsspellbooks.api.util.CameraShakeData;
-import io.redspace.ironsspellbooks.api.util.CameraShakeManager;
-import io.redspace.ironsspellbooks.api.util.Utils;
+import io.redspace.ironsspellbooks.config.spell_config.DefaultConfig;
+import io.redspace.ironsspellbooks.registries.SchoolRegistry;
+import io.redspace.ironsspellbooks.spells.AbstractSpell;
+import io.redspace.ironsspellbooks.spells.SpellAnimations;
+import io.redspace.ironsspellbooks.spells.SpellRarity;
+import io.redspace.skillcasting.animation.AnimationHolder;
+import io.redspace.ironsspellbooks.data.CameraShakeData;
+import io.redspace.ironsspellbooks.data.CameraShakeManager;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
 import io.redspace.ironsspellbooks.damage.DamageSources;
 import io.redspace.ironsspellbooks.particle.BlastwaveParticleOptions;
 import io.redspace.ironsspellbooks.particle.ZapParticleOption;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
 import io.redspace.ironsspellbooks.util.ParticleHelper;
+import io.redspace.skillcasting.data.cast.PositionAnchor;
+import io.redspace.skillcasting.data.CastContext;
+import io.redspace.skillcasting.data.cast.CastType;
+import io.redspace.skillcasting.data.PlayableSound;
+import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
+import io.redspace.skillcasting.relation.Allyship;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Creeper;
-import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 
@@ -33,15 +37,6 @@ import java.util.List;
 import java.util.Optional;
 
 public class ShockwaveSpell extends AbstractSpell {
-    private final ResourceLocation spellId = ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "shockwave");
-
-    @Override
-    public List<MutableComponent> getUniqueInfo(int spellLevel, LivingEntity caster) {
-        return List.of(
-                Component.translatable("ui.irons_spellbooks.damage", Utils.stringTruncation(getDamage(spellLevel, caster), 2)),
-                Component.translatable("ui.irons_spellbooks.radius", Utils.stringTruncation(getRadius(spellLevel, caster), 2))
-        );
-    }
 
     private final DefaultConfig defaultConfig = new DefaultConfig()
             .setMinRarity(SpellRarity.COMMON)
@@ -59,6 +54,16 @@ public class ShockwaveSpell extends AbstractSpell {
     }
 
     @Override
+    public List<MutableComponent> getUniqueInfo(CastContext castContext) {
+        return List.of(
+                Component.translatable("ui.irons_spellbooks.damage",
+                        Utils.stringTruncation(castContext.getOrDefault(SkillcastingComponentTypes.DAMAGE, 0f), 2)),
+                Component.translatable("ui.irons_spellbooks.radius",
+                        Utils.stringTruncation(castContext.getOrDefault(SkillcastingComponentTypes.CAST_RADIUS, 0f), 2))
+        );
+    }
+
+    @Override
     public CastType getCastType() {
         return CastType.LONG;
     }
@@ -69,80 +74,80 @@ public class ShockwaveSpell extends AbstractSpell {
     }
 
     @Override
-    public ResourceLocation getSpellResource() {
-        return spellId;
+    public Optional<PlayableSound> provideCastStartSound(CastContext castContext) {
+        return PlayableSound.standard(SoundRegistry.SHOCKWAVE_PREPARE).toOpt();
     }
 
     @Override
-    public Optional<SoundEvent> getCastStartSound() {
-        return Optional.of(SoundRegistry.SHOCKWAVE_PREPARE.get());
+    public Optional<PlayableSound> provideOnCastSound(CastContext castContext) {
+        return PlayableSound.of(SoundRegistry.SHOCKWAVE_CAST, 3f, 0.9f, 1.1f).toOpt();
     }
 
     @Override
-    public Optional<SoundEvent> getCastFinishSound() {
-        return Optional.of(SoundRegistry.SHOCKWAVE_CAST.get());
+    public void buildContextComponents(CastContext castContext) {
+        super.buildContextComponents(castContext);
+        castContext.set(SkillcastingComponentTypes.DAMAGE, 4 + getSpellPower(castContext) * 0.75f);
+        castContext.set(SkillcastingComponentTypes.CAST_RADIUS, 8f + castContext.getSkillLevel());
     }
 
     @Override
-    public void onCast(Level level, int spellLevel, LivingEntity entity, CastSource castSource, MagicData playerMagicData) {
-        float radius = getRadius(spellLevel, entity);
+    public void onCast(ServerLevel level, CastContext castContext) {
+        float radius = castContext.getOrDefault(SkillcastingComponentTypes.CAST_RADIUS, 0f);
+        float damage = castContext.getOrDefault(SkillcastingComponentTypes.DAMAGE, 0f);
+        float radiusSqr = radius * radius;
+        Entity caster = castContext.entityOwner();
+
         Vector3f edge = new Vector3f(.7f, 1f, 1f);
-        Vector3f center = new Vector3f(1, 1f, 1f);
-        //this is immaculately stupid
-        MagicManager.spawnParticles(level, new BlastwaveParticleOptions(edge, radius * 1.02f), entity.getX(), entity.getY() + .15f, entity.getZ(), 1, 0, 0, 0, 0, true);
-        MagicManager.spawnParticles(level, new BlastwaveParticleOptions(edge, radius * 0.98f), entity.getX(), entity.getY() + .15f, entity.getZ(), 1, 0, 0, 0, 0, true);
-        MagicManager.spawnParticles(level, new BlastwaveParticleOptions(center, radius), entity.getX(), entity.getY() + .165f, entity.getZ(), 1, 0, 0, 0, 0, true);
-        MagicManager.spawnParticles(level, new BlastwaveParticleOptions(center, radius), entity.getX(), entity.getY() + .135f, entity.getZ(), 1, 0, 0, 0, 0, true);
-        MagicManager.spawnParticles(level, ParticleHelper.ELECTRICITY, entity.getX(), entity.getY() + 1, entity.getZ(), 80, .25, .25, .25, 0.7f + radius * .1f, false);
-        CameraShakeManager.addCameraShake(new CameraShakeData(level, 30, entity.position(), radius * 2));
+        Vector3f blastCenter = new Vector3f(1, 1f, 1f);
+        Vec3 ringOrigin = castContext.position(PositionAnchor.BOTTOM_CENTER).add(0, 0.165, 0);
+        MagicManager.spawnParticles(level, new BlastwaveParticleOptions(edge, radius * 1.02f), ringOrigin.x, ringOrigin.y + .15f, ringOrigin.z, 1, 0, 0, 0, 0, true);
+        MagicManager.spawnParticles(level, new BlastwaveParticleOptions(edge, radius * 0.98f), ringOrigin.x, ringOrigin.y + .15f, ringOrigin.z, 1, 0, 0, 0, 0, true);
+        MagicManager.spawnParticles(level, new BlastwaveParticleOptions(blastCenter, radius), ringOrigin.x, ringOrigin.y + .165f, ringOrigin.z, 1, 0, 0, 0, 0, true);
+        MagicManager.spawnParticles(level, new BlastwaveParticleOptions(blastCenter, radius), ringOrigin.x, ringOrigin.y + .135f, ringOrigin.z, 1, 0, 0, 0, 0, true);
+        MagicManager.spawnParticles(level, ParticleHelper.ELECTRICITY, ringOrigin.x, ringOrigin.y + 1, ringOrigin.z, 80, .25, .25, .25, 0.7f + radius * .1f, false);
+        CameraShakeManager.addCameraShake(new CameraShakeData(level, 20, ringOrigin, radius * 2, 10));
+        Vec3 center = Utils.moveToRelativeGroundLevel(level, castContext.position(PositionAnchor.CENTER), 2).add(0,1,0);
 
-        Vec3 start = entity.getBoundingBox().getCenter();
-        float damage = getDamage(spellLevel, entity);
         var dummyLightningBolt = new LightningBolt(EntityType.LIGHTNING_BOLT, level);
         dummyLightningBolt.setDamage(0);
         dummyLightningBolt.setVisualOnly(true);
-        level.getEntities(entity, entity.getBoundingBox().inflate(radius, radius, radius), (target) -> !DamageSources.isFriendlyFireBetween(target, entity) && Utils.hasLineOfSight(level, entity, target, true)).forEach(target -> {
-            if (target instanceof LivingEntity livingEntity && canHit(entity, target) && livingEntity.distanceToSqr(entity) < radius * radius) {
-                Vec3 dest = livingEntity.getBoundingBox().getCenter();
-                ((ServerLevel) level).sendParticles(new ZapParticleOption(dest), start.x, start.y, start.z, 1, 0, 0, 0, 0);
-                MagicManager.spawnParticles(level, ParticleHelper.ELECTRICITY, livingEntity.getX(), livingEntity.getY() + livingEntity.getBbHeight() / 2, livingEntity.getZ(), 10, livingEntity.getBbWidth() / 3, livingEntity.getBbHeight() / 3, livingEntity.getBbWidth() / 3, 0.1, false);
-                DamageSources.applyDamage(target, damage, getDamageSource(entity));
-                if (target instanceof Creeper creeper) {
-                    creeper.thunderHit((ServerLevel) level, dummyLightningBolt);
-                }
+        AABB searchBox = AABB.ofSize(center, radius * 2, radius * 2, radius * 2);
+        level.getEntities(caster, searchBox, target ->
+                        Allyship.canHurt(caster, target)
+                                && Utils.hasLineOfSight(level, center, target.getBoundingBox().getCenter(), true))
+                .forEach(target -> {
+                    if (target instanceof LivingEntity livingEntity && canHit(caster, target) && livingEntity.distanceToSqr(ringOrigin) < radiusSqr) {
+                        Vec3 dest = livingEntity.getBoundingBox().getCenter();
+                        if (level instanceof ServerLevel serverLevel) {
+                            serverLevel.sendParticles(new ZapParticleOption(dest), center.x, center.y, center.z, 1, 0, 0, 0, 0);
+                        }
+                        MagicManager.spawnParticles(level, ParticleHelper.ELECTRICITY, livingEntity.getX(), livingEntity.getY() + livingEntity.getBbHeight() / 2, livingEntity.getZ(),
+                                10, livingEntity.getBbWidth() / 3, livingEntity.getBbHeight() / 3, livingEntity.getBbWidth() / 3, 0.1, false);
+                        DamageSources.applyDamage(target, damage, getDamageSource(castContext, false));
+                        if (target instanceof Creeper creeper && level instanceof ServerLevel serverLevel) {
+                            creeper.thunderHit(serverLevel, dummyLightningBolt);
+                        }
+                    }
+                });
+        if (level instanceof ServerLevel serverLevel) {
+            for (int i = 0; i < 3 + radius * 0.5f; i++) {
+                Vec3 dest = Utils.getRandomVec3(1).add(0, 0.75, 0).scale(radius).multiply(0.75f, 0.25f, 0.75f).add(center);
+                serverLevel.sendParticles(new ZapParticleOption(dest), center.x, center.y, center.z, 1, 0, 0, 0, 0);
             }
-        });
-        for (int i = 0; i < 3 + radius * 0.5f; i++) {
-            Vec3 dest = Utils.getRandomVec3(1).add(0, 0.75, 0).scale(radius).multiply(0.75f, 0.25f, 0.75f).add(start);
-            ((ServerLevel) level).sendParticles(new ZapParticleOption(dest), start.x, start.y, start.z, 1, 0, 0, 0, 0);
         }
-        super.onCast(level, spellLevel, entity, castSource, playerMagicData);
     }
 
-    private boolean canHit(Entity owner, Entity target) {
+    private static boolean canHit(Entity owner, Entity target) {
         return target != owner && target.isAlive() && target.isPickable() && !target.isSpectator();
     }
 
-    public float getRadius(int spellLevel, LivingEntity caster) {
-        return 8 + spellLevel;
-    }
-
-    public float getDamage(int spellLevel, LivingEntity caster) {
-        return 4 + (getSpellPower(spellLevel, caster) * .75f);
-    }
-
     @Override
-    public void playSound(Optional<SoundEvent> sound, Entity entity) {
-        sound.ifPresent((soundEvent -> entity.playSound(soundEvent, 3.0f, .9f + Utils.random.nextFloat() * .2f)));
-    }
-
-    @Override
-    public AnimationHolder getCastStartAnimation() {
+    public AnimationHolder provideCastStartAnimation(CastContext castContext) {
         return SpellAnimations.PREPARE_CROSS_ARMS;
     }
 
     @Override
-    public AnimationHolder getCastFinishAnimation() {
+    public AnimationHolder provideCastFinishAnimation(CastContext castContext) {
         return SpellAnimations.CAST_T_POSE;
     }
 }

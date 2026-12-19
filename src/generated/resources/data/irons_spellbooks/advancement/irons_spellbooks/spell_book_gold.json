@@ -18,14 +18,6 @@
       "translate": "advancements.irons_spellbooks.spell_book_gold.description"
     },
     "icon": {
-      "components": {
-        "irons_spellbooks:spell_container": {
-          "data": [],
-          "maxSpells": 8,
-          "mustEquip": true,
-          "spellWheel": true
-        }
-      },
       "count": 1,
       "id": "irons_spellbooks:gold_spell_book"
     },

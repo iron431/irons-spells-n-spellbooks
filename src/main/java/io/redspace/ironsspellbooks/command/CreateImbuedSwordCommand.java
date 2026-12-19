@@ -6,8 +6,8 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import io.redspace.ironsspellbooks.IronsSpellbooks;
-import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
-import io.redspace.ironsspellbooks.api.spells.ISpellContainer;
+import io.redspace.ironsspellbooks.item.spell_containers.ImbuedContainer;
+import io.redspace.ironsspellbooks.registries.SpellRegistry;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -59,19 +59,20 @@ public class CreateImbuedSwordCommand {
             spell = IronsSpellbooks.MODID + ":" + spell;
         }
 
-        var abstractSpell = SpellRegistry.REGISTRY.get(ResourceLocation.parse(spell));
+        var abstractSpell = SpellRegistry.getSpell(ResourceLocation.parse(spell));
 
+        if (abstractSpell == null) {
+            throw ERROR_FAILED.create();
+        }
         if (spellLevel > abstractSpell.getMaxLevel()) {
-            throw new SimpleCommandExceptionType(Component.translatable("commands.irons_spellbooks.create_spell.failed_max_level", abstractSpell.getSpellName(), abstractSpell.getMaxLevel())).create();
+            throw new SimpleCommandExceptionType(Component.translatable("commands.irons_spellbooks.create_spell.failed_max_level", abstractSpell.getSkillId().getPath(), abstractSpell.getMaxLevel())).create();
         }
 
         var serverPlayer = source.getPlayer();
         if (serverPlayer != null) {
             ItemStack itemstack = new ItemStack(itemInput.getItem());
             if (itemstack.getItem() instanceof SwordItem swordItem) {
-                var spellContainer = ISpellContainer.create(1, true, false).mutableCopy();
-                spellContainer.addSpell(abstractSpell, spellLevel, false);
-                ISpellContainer.set(itemstack, spellContainer.toImmutable());
+                ImbuedContainer.applyImbue(itemstack, abstractSpell, spellLevel);
                 if (serverPlayer.getInventory().add(itemstack)) {
                     return 1;
                 }

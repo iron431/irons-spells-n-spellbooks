@@ -1,36 +1,48 @@
 package io.redspace.ironsspellbooks.spells.evocation;
 
-import io.redspace.ironsspellbooks.IronsSpellbooks;
-import io.redspace.ironsspellbooks.api.config.DefaultConfig;
-import io.redspace.ironsspellbooks.api.magic.MagicData;
-import io.redspace.ironsspellbooks.api.registry.SchoolRegistry;
-import io.redspace.ironsspellbooks.api.spells.*;
-import io.redspace.ironsspellbooks.api.util.AnimationHolder;
-import io.redspace.ironsspellbooks.api.util.Utils;
+import io.redspace.ironsspellbooks.config.spell_config.DefaultConfig;
+import io.redspace.ironsspellbooks.registries.SchoolRegistry;
+import io.redspace.ironsspellbooks.spells.AbstractSpell;
+import io.redspace.ironsspellbooks.spells.SpellAnimations;
+import io.redspace.ironsspellbooks.spells.SpellRarity;
+import io.redspace.skillcasting.animation.AnimationHolder;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.effect.AirborneEffect;
-import io.redspace.ironsspellbooks.entity.spells.gust.GustCollider;
+import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
+import io.redspace.ironsspellbooks.registries.MobEffectRegistry;
+import io.redspace.ironsspellbooks.registries.ParticleRegistry;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
+import io.redspace.skillcasting.data.cast.PositionAnchor;
+import io.redspace.skillcasting.data.CastContext;
+import io.redspace.skillcasting.data.cast.CastType;
+import io.redspace.skillcasting.data.PlayableSound;
+import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
+import io.redspace.skillcasting.relation.Allyship;
+import io.redspace.skillcasting.util.SkillcastingUtils;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.sounds.SoundEvent;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.ClipContext;
-import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 public class GustSpell extends AbstractSpell {
-    private final ResourceLocation spellId = ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "gust");
 
     @Override
-    public List<MutableComponent> getUniqueInfo(int spellLevel, LivingEntity caster) {
+    public List<MutableComponent> getUniqueInfo(CastContext castContext) {
+        float strength = castContext.getOrDefault(SkillcastingComponentTypes.DAMAGE, 0f) * 0.2f;
+        float levelOneStrength = baseSpellPower * 0.2f;
         return List.of(
-                Component.translatable("ui.irons_spellbooks.strength", String.format("%s%%", (int) (getStrength(spellLevel, caster) * 100 / getStrength(1, null)))),
-                Component.translatable("ui.irons_spellbooks.impact_damage", Utils.stringTruncation(AirborneEffect.getDamageFromLevel(spellLevel), 1))
+                Component.translatable("ui.irons_spellbooks.strength", String.format("%s%%", (int) (strength * 100 / levelOneStrength))),
+                Component.translatable("ui.irons_spellbooks.impact_damage", Utils.stringTruncation(AirborneEffect.getDamageFromLevel(castContext.getSkillLevel()), 1))
         );
     }
 
@@ -60,68 +72,68 @@ public class GustSpell extends AbstractSpell {
     }
 
     @Override
-    public ResourceLocation getSpellResource() {
-        return spellId;
+    public Optional<PlayableSound> provideCastStartSound(CastContext castContext) {
+        return PlayableSound.standard(SoundRegistry.GUST_CHARGE).toOpt();
     }
 
     @Override
-    public Optional<SoundEvent> getCastStartSound() {
-        return Optional.of(SoundRegistry.GUST_CHARGE.get());
+    public Optional<PlayableSound> provideOnCastSound(CastContext castContext) {
+        return PlayableSound.standard(SoundRegistry.GUST_CAST).toOpt();
     }
 
     @Override
-    public Optional<SoundEvent> getCastFinishSound() {
-        return Optional.of(SoundRegistry.GUST_CAST.get());
-    }
-
-    @Override
-    public void onCast(Level level, int spellLevel, LivingEntity entity, CastSource castSource, MagicData playerMagicData) {
-        float range = getRange(spellLevel, entity);
-        float strength = getStrength(spellLevel, entity);
-
-        GustCollider gust = new GustCollider(level, entity);
-        gust.setPos(entity.position().add(0, entity.getEyeHeight() * .7, 0).add(entity.getForward().normalize().scale(2f)));
-        gust.range = range;
-        gust.strength = strength;
-        gust.amplifier = spellLevel - 1;
-        level.addFreshEntity(gust);
-        gust.setDealDamageActive();
-        gust.tick();
-
-        float kickback = (float) entity.getBoundingBox().getCenter().distanceToSqr(Utils.getTargetBlock(level, entity, ClipContext.Fluid.NONE, 3.5f).getLocation());
-        kickback = Mth.clamp(1 / (kickback + 1) - .11f, 0f, .95f);
-        if (kickback > 0) {
-            entity.setDeltaMovement(entity.getDeltaMovement().subtract(entity.getLookAngle().scale(kickback * spellLevel * .25f)));
-            entity.resetFallDistance();
-            entity.hurtMarked = true;
-        }
-        super.onCast(level, spellLevel, entity, castSource, playerMagicData);
-    }
-
-    public float getRange(int spellLevel, LivingEntity caster) {
-        return 8;
-    }
-
-    public float getStrength(int spellLevel, LivingEntity caster) {
-        return getSpellPower(spellLevel, caster) * .2f;
-    }
-
-    public float getDamage(int spellLevel, LivingEntity caster) {
-        return getSpellPower(spellLevel, caster);
-    }
-
-    @Override
-    public AnimationHolder getCastStartAnimation() {
+    public AnimationHolder provideCastStartAnimation(CastContext castContext) {
         return SpellAnimations.CHARGE_WAVY_ANIMATION;
     }
 
     @Override
-    public AnimationHolder getCastFinishAnimation() {
+    public AnimationHolder provideCastFinishAnimation(CastContext castContext) {
         return SpellAnimations.ANIMATION_LONG_CAST_FINISH;
     }
 
     @Override
-    public boolean shouldAIStopCasting(int spellLevel, Mob mob, LivingEntity target) {
-        return target.distanceToSqr(mob) > getRange(spellLevel, mob) * getRange(spellLevel, mob) * 1.25;
+    public void buildContextComponents(CastContext castContext) {
+        super.buildContextComponents(castContext);
+        castContext.set(SkillcastingComponentTypes.CAST_RANGE, 8f);
+        castContext.set(SkillcastingComponentTypes.DAMAGE, getSpellPower(castContext));
+        castContext.set(SkillcastingComponentTypes.EFFECT_AMPLIFIER, castContext.getSkillLevel() - 1);
+    }
+
+    @Override
+    public void onCast(ServerLevel level, CastContext castContext) {
+        float strength = castContext.getOrDefault(SkillcastingComponentTypes.DAMAGE, 0f) * 0.2f;
+        int amplifier = castContext.getOrDefault(SkillcastingComponentTypes.EFFECT_AMPLIFIER, 0);
+        Entity caster = castContext.entityOwner();
+        Vec3 casterPos = castContext.position(PositionAnchor.BOTTOM_CENTER);
+        Set<Entity> targets = SkillcastingUtils.collectConeTargets(castContext, target -> Allyship.canHurt(caster, target));
+        for (Entity entity : targets) {
+            if (entity instanceof LivingEntity target) {
+                Vec3 knockback = target.position().subtract(casterPos).normalize().scale(strength);
+                target.setDeltaMovement(target.getDeltaMovement().add(knockback));
+                target.hurtMarked = true;
+                target.addEffect(new MobEffectInstance(MobEffectRegistry.AIRBORNE, 60, amplifier));
+            }
+        }
+
+        Vec3 direction = castContext.direction();
+        Vec3 gustPos = castContext.position(PositionAnchor.CENTER).add(direction.scale(2f));
+        MagicManager.spawnParticles(level, ParticleRegistry.GUST_PARTICLE.get(), gustPos.x, gustPos.y, gustPos.z, 0, direction.x, direction.y, direction.z, 1, true);
+
+        if (caster instanceof LivingEntity living) {
+            Vec3 center = castContext.position(PositionAnchor.CENTER);
+            float kickback = (float) center.distanceToSqr(Utils.raycastForBlock(level, center, center.add(direction.scale(3.5f)), ClipContext.Fluid.NONE).getLocation());
+            kickback = Mth.clamp(1 / (kickback + 1) - .11f, 0f, .95f);
+            if (kickback > 0) {
+                living.setDeltaMovement(living.getDeltaMovement().subtract(direction.scale(kickback * castContext.getSkillLevel() * .25f)));
+                living.resetFallDistance();
+                living.hurtMarked = true;
+            }
+        }
+    }
+
+    @Override
+    public boolean shouldAIStopCasting(CastContext castContext, Mob mob, LivingEntity target) {
+        float range = castContext.getOrDefault(SkillcastingComponentTypes.CAST_RANGE, 0f);
+        return mob.distanceToSqr(target) > range * range * 1.2;
     }
 }

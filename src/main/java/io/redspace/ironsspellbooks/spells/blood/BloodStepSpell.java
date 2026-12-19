@@ -1,42 +1,41 @@
 package io.redspace.ironsspellbooks.spells.blood;
 
-import io.redspace.ironsspellbooks.IronsSpellbooks;
-import io.redspace.ironsspellbooks.api.config.DefaultConfig;
-import io.redspace.ironsspellbooks.api.magic.MagicData;
-import io.redspace.ironsspellbooks.api.registry.SchoolRegistry;
-import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
-import io.redspace.ironsspellbooks.api.spells.CastSource;
-import io.redspace.ironsspellbooks.api.spells.CastType;
-import io.redspace.ironsspellbooks.api.spells.SpellRarity;
-import io.redspace.ironsspellbooks.api.util.AnimationHolder;
-import io.redspace.ironsspellbooks.api.util.RaycastBuilder;
-import io.redspace.ironsspellbooks.api.util.Utils;
+import io.redspace.ironsspellbooks.config.spell_config.DefaultConfig;
+import io.redspace.ironsspellbooks.registries.SchoolRegistry;
+import io.redspace.ironsspellbooks.spells.AbstractSpell;
+import io.redspace.ironsspellbooks.spells.SpellRarity;
+import io.redspace.skillcasting.animation.AnimationHolder;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.registries.MobEffectRegistry;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
 import io.redspace.ironsspellbooks.spells.ender.TeleportSpell;
+import io.redspace.skillcasting.data.cast.PositionAnchor;
+import io.redspace.skillcasting.data.CastContext;
+import io.redspace.skillcasting.data.cast.CasterRef;
+import io.redspace.skillcasting.data.cast.CastType;
+import io.redspace.skillcasting.data.PlayableSound;
+import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
+import io.redspace.skillcasting.util.RaycastBuilder;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.sounds.SoundEvent;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.level.Level;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.Optional;
 
 public class BloodStepSpell extends AbstractSpell {
-    private final ResourceLocation spellId = ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "blood_step");
+
     private final DefaultConfig defaultConfig = new DefaultConfig()
             .setMinRarity(SpellRarity.UNCOMMON)
             .setSchoolResource(SchoolRegistry.BLOOD_RESOURCE)
@@ -44,17 +43,18 @@ public class BloodStepSpell extends AbstractSpell {
             .setCooldownSeconds(12)
             .build();
 
-    @Override
-    public List<MutableComponent> getUniqueInfo(int spellLevel, LivingEntity caster) {
-        return List.of(Component.translatable("ui.irons_spellbooks.distance", Utils.stringTruncation(getDistance(spellLevel, caster), 1)));
-    }
-
     public BloodStepSpell() {
         this.baseSpellPower = 8;
         this.spellPowerPerLevel = 1;
         this.baseManaCost = 30;
         this.manaCostPerLevel = 10;
         this.castTime = 0;
+    }
+
+    @Override
+    public List<MutableComponent> getUniqueInfo(CastContext castContext) {
+        return List.of(Component.translatable("ui.irons_spellbooks.distance",
+                Utils.stringTruncation(castContext.getOrDefault(SkillcastingComponentTypes.TELEPORT_RANGE, 0f), 1)));
     }
 
     @Override
@@ -68,82 +68,95 @@ public class BloodStepSpell extends AbstractSpell {
     }
 
     @Override
-    public ResourceLocation getSpellResource() {
-        return spellId;
+    public Optional<PlayableSound> provideOnCastSound(CastContext castContext) {
+        return PlayableSound.standard(SoundRegistry.BLOOD_STEP).toOpt();
     }
 
     @Override
-    public Optional<SoundEvent> getCastStartSound() {
-        return Optional.empty();
+    public AnimationHolder provideCastFinishAnimation(CastContext castContext) {
+        return AnimationHolder.stop();
     }
 
     @Override
-    public Optional<SoundEvent> getCastFinishSound() {
-        return Optional.of(SoundRegistry.BLOOD_STEP.get());
+    public void buildContextComponents(CastContext castContext) {
+        super.buildContextComponents(castContext);
+        castContext.set(SkillcastingComponentTypes.TELEPORT_RANGE,
+                (float) (Utils.softCapFormula(getSpellPowerMultiplier(castContext))
+                        * (baseSpellPower + spellPowerPerLevel * (castContext.getSkillLevel() - 1))
+                        * getConfigPowerMultiplier()));
+        castContext.set(SkillcastingComponentTypes.EFFECT_DURATION_TICKS, 100);
     }
 
     @Override
-    public void onClientPreCast(Level level, int spellLevel, LivingEntity entity, InteractionHand hand, @Nullable MagicData playerMagicData) {
-        super.onClientPreCast(level, spellLevel, entity, hand, playerMagicData);
-        Vec3 forward = entity.getForward().normalize();
+    public void onClientCastStart(CastContext castContext) {
+        super.onClientCastStart(castContext);
+        CasterRef caster = castContext.caster();
+        Vec3 forward = castContext.direction().normalize();
+        var level = caster.level();
+        var origin = castContext.position(PositionAnchor.ORIGIN);
         for (int i = 0; i < 35; i++) {
-            Vec3 motion = forward.scale(Utils.random.nextDouble() * .25f);
-            level.addParticle(ParticleTypes.CAMPFIRE_COSY_SMOKE, entity.getRandomX(.4f), entity.getRandomY(), entity.getRandomZ(.4f), motion.x, motion.y, motion.z);
+            Vec3 motion = forward.scale(level.random.nextDouble() * 0.25);
+            level.addParticle(ParticleTypes.CAMPFIRE_COSY_SMOKE,
+                    origin.x + (level.random.nextFloat() - 0.5f) * 0.4f,
+                    origin.y + level.random.nextFloat(),
+                    origin.z + (level.random.nextFloat() - 0.5f) * 0.4f,
+                    motion.x, motion.y, motion.z);
         }
     }
 
     @Override
-    public void onCast(Level level, int spellLevel, LivingEntity entity, CastSource castSource, MagicData playerMagicData) {
-        Vec3 dest = null;
-        var teleportData = (TeleportSpell.TeleportData) playerMagicData.getAdditionalCastData();
-        if (teleportData != null) {
-            var potentialTarget = teleportData.getTeleportTargetPosition();
-            if (potentialTarget != null) {
-                dest = potentialTarget;
-                Utils.handleSpellTeleport(this, entity, dest);
-            }
-        } else {
-            HitResult hitResult = RaycastBuilder.begin(level, entity)
-                    .range(getDistance(spellLevel, entity))
+    public void onCast(ServerLevel level, CastContext castContext) {
+        if (!(castContext.entityOwner() instanceof LivingEntity entity)) {
+            return;
+        }
+        Vec3 dest = castContext.getOrNull(SkillcastingComponentTypes.TARGET_POSITION);
+        float range = castContext.getOrDefault(SkillcastingComponentTypes.TELEPORT_RANGE, 12f);
+
+        if (dest == null) {
+            HitResult hitResult = RaycastBuilder.fromCast(castContext, PositionAnchor.CASTING_POSITION, castContext.getOrDefault(SkillcastingComponentTypes.TELEPORT_RANGE, 0f))
                     .checkForBlocks(true)
                     .build();
             if (entity.isPassenger()) {
                 entity.stopRiding();
             }
             if (hitResult.getType() == HitResult.Type.ENTITY && ((EntityHitResult) hitResult).getEntity() instanceof LivingEntity target) {
-                //dest = target.position().subtract(new Vec3(0, 0, 1.5).yRot(target.getYRot()));
                 for (int i = 0; i < 8; i++) {
                     dest = target.position().subtract(new Vec3(0, 0, 1.5).yRot(-(target.getYRot() + i * 45) * Mth.DEG_TO_RAD));
-                    if (level.getBlockState(BlockPos.containing(dest).above()).isAir())
+                    if (level.getBlockState(BlockPos.containing(dest).above()).isAir()) {
                         break;
-
+                    }
                 }
                 Utils.handleSpellTeleport(this, entity, dest.add(0, 1, 0));
-                entity.lookAt(EntityAnchorArgument.Anchor.EYES, target.getEyePosition().subtract(0, .15, 0));
+                entity.lookAt(EntityAnchorArgument.Anchor.EYES, target.getEyePosition().subtract(0, 0.15, 0));
             } else {
-                dest = TeleportSpell.findTeleportLocation(level, entity, getDistance(spellLevel, entity));
+                dest = TeleportSpell.findTeleportLocation(level, entity, castContext.position(PositionAnchor.CASTING_POSITION), castContext.direction(), range);
                 Utils.handleSpellTeleport(this, entity, dest);
-
             }
+        } else {
+            if (entity.isPassenger()) {
+                entity.stopRiding();
+            }
+            Utils.handleSpellTeleport(this, entity, dest);
         }
+
         entity.resetFallDistance();
-        level.playSound(null, dest.x, dest.y, dest.z, getCastFinishSound().get(), SoundSource.NEUTRAL, 1f, 1f);
+        Vec3 soundPos = dest;
+        this.provideOnCastSound(castContext).ifPresent(sound -> level.playSound(null, soundPos.x, soundPos.y, soundPos.z,
+                sound.soundEventHolder().value(), SoundSource.NEUTRAL, 1f, 1f));
 
-        //Invis take 1 tick to set in
         entity.setInvisible(true);
-        entity.addEffect(new MobEffectInstance(MobEffectRegistry.TRUE_INVISIBILITY, 100, 0, false, false, true));
-
-
-        super.onCast(level, spellLevel, entity, castSource, playerMagicData);
-    }
-
-    private float getDistance(int spellLevel, LivingEntity sourceEntity) {
-        return (float) (Utils.softCapFormula(getEntityPowerMultiplier(sourceEntity)) * getSpellPower(spellLevel, null));
+        entity.addEffect(new MobEffectInstance(
+                MobEffectRegistry.TRUE_INVISIBILITY,
+                castContext.getOrDefault(SkillcastingComponentTypes.EFFECT_DURATION_TICKS, 100),
+                0,
+                false,
+                false,
+                true));
     }
 
     @Override
-    public AnimationHolder getCastStartAnimation() {
-        return AnimationHolder.none();
+    public void setupAIContext(CastContext castContext, Mob mob) {
+        super.setupAIContext(castContext, mob);
+        TeleportSpell.findMobTeleportDestination(castContext, mob).ifPresent(vec3 -> castContext.set(SkillcastingComponentTypes.TARGET_POSITION, vec3));
     }
-
 }

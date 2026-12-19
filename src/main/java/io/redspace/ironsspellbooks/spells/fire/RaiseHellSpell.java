@@ -1,28 +1,32 @@
 package io.redspace.ironsspellbooks.spells.fire;
 
-import io.redspace.ironsspellbooks.IronsSpellbooks;
-import io.redspace.ironsspellbooks.api.config.DefaultConfig;
-import io.redspace.ironsspellbooks.api.magic.MagicData;
-import io.redspace.ironsspellbooks.api.registry.SchoolRegistry;
-import io.redspace.ironsspellbooks.api.spells.*;
-import io.redspace.ironsspellbooks.api.util.AnimationHolder;
-import io.redspace.ironsspellbooks.api.util.CameraShakeData;
-import io.redspace.ironsspellbooks.api.util.CameraShakeManager;
-import io.redspace.ironsspellbooks.api.util.Utils;
-import io.redspace.ironsspellbooks.capabilities.magic.RecastInstance;
-import io.redspace.ironsspellbooks.capabilities.magic.SyncedSpellData;
+import io.redspace.ironsspellbooks.config.spell_config.DefaultConfig;
+import io.redspace.ironsspellbooks.registries.SchoolRegistry;
+import io.redspace.ironsspellbooks.spells.AbstractSpell;
+import io.redspace.ironsspellbooks.spells.SpellAnimations;
+import io.redspace.ironsspellbooks.spells.SpellRarity;
+import io.redspace.skillcasting.animation.AnimationHolder;
+import io.redspace.ironsspellbooks.data.CameraShakeData;
+import io.redspace.ironsspellbooks.data.CameraShakeManager;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.entity.spells.FireEruptionAoe;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
 import io.redspace.ironsspellbooks.util.ParticleHelper;
+import io.redspace.skillcasting.data.cast.PositionAnchor;
+import net.minecraft.world.level.Level;
+import io.redspace.skillcasting.data.CastContext;
+import io.redspace.skillcasting.data.recast.RecastConfig;
+import io.redspace.skillcasting.data.cast.CastType;
+import io.redspace.skillcasting.client.render.ClientSkillTicker;
+import io.redspace.skillcasting.data.PlayableSound;
+import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
+import io.redspace.skillcasting.util.SkillcastingUtils;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.sounds.SoundEvent;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -31,16 +35,6 @@ import java.util.List;
 import java.util.Optional;
 
 public class RaiseHellSpell extends AbstractSpell {
-    private final ResourceLocation spellId = ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "raise_hell");
-
-    @Override
-    public List<MutableComponent> getUniqueInfo(int spellLevel, LivingEntity caster) {
-        return List.of(
-                Component.translatable("ui.irons_spellbooks.damage", getDamageText(spellLevel, caster)),
-                Component.translatable("ui.irons_spellbooks.radius", Utils.stringTruncation(getRadius(spellLevel, caster), 1)),
-                Component.translatable("ui.irons_spellbooks.recast_count", getRecastCount(spellLevel, caster))
-        );
-    }
 
     private final DefaultConfig defaultConfig = new DefaultConfig()
             .setMinRarity(SpellRarity.LEGENDARY)
@@ -49,11 +43,6 @@ public class RaiseHellSpell extends AbstractSpell {
             .setCooldownSeconds(25)
             .setAllowCrafting(false)
             .build();
-
-    @Override
-    public boolean allowLooting() {
-        return false;
-    }
 
     public RaiseHellSpell() {
         this.manaCostPerLevel = 45;
@@ -64,14 +53,15 @@ public class RaiseHellSpell extends AbstractSpell {
     }
 
     @Override
-    public boolean canBeInterrupted(Player player) {
-        return false;
-    }
-
-    @Override
-    public int getEffectiveCastTime(int spellLevel, @Nullable LivingEntity entity) {
-        //due to melee animation timing, we do not want cast time attribute to affect this spell
-        return getCastTime(spellLevel);
+    public List<MutableComponent> getUniqueInfo(CastContext castContext) {
+        float damage = castContext.getOrDefault(SkillcastingComponentTypes.DAMAGE, 0f);
+        float weaponDamage = castContext.getOrDefault(SkillcastingComponentTypes.WEAPON_DAMAGE, 0f);
+        String plus = weaponDamage > 0 ? String.format(" (+%s)", Utils.stringTruncation(weaponDamage, 1)) : "";
+        return List.of(
+                Component.translatable("ui.irons_spellbooks.damage", Utils.stringTruncation(damage + weaponDamage, 1) + plus),
+                Component.translatable("ui.irons_spellbooks.radius", Utils.stringTruncation(castContext.getOrDefault(SkillcastingComponentTypes.CAST_RADIUS, 0f), 1)),
+                Component.translatable("ui.irons_spellbooks.recast_count", castContext.find(SkillcastingComponentTypes.RECAST_CONFIG).map(RecastConfig::totalCasts).orElse(0))
+        );
     }
 
     @Override
@@ -85,87 +75,89 @@ public class RaiseHellSpell extends AbstractSpell {
     }
 
     @Override
-    public ResourceLocation getSpellResource() {
-        return spellId;
+    public boolean canBeInterrupted(@Nullable LivingEntity livingEntity) {
+        return false;
     }
 
     @Override
-    public Optional<SoundEvent> getCastStartSound() {
-        return Optional.of(SoundRegistry.RAISE_HELL_PREPARE.get());
+    public Optional<PlayableSound> provideCastStartSound(CastContext castContext) {
+        return PlayableSound.standard(SoundRegistry.RAISE_HELL_PREPARE).toOpt();
     }
 
     @Override
-    public Optional<SoundEvent> getCastFinishSound() {
-        return Optional.of(SoundRegistry.FIRE_ERUPTION_SLAM.get());
+    public Optional<PlayableSound> provideOnCastSound(CastContext castContext) {
+        return PlayableSound.standard(SoundRegistry.FIRE_ERUPTION_SLAM).toOpt();
     }
 
     @Override
-    public int getRecastCount(int spellLevel, @Nullable LivingEntity entity) {
-        return spellLevel;
+    public Optional<RecastConfig> provideRecastConfig(CastContext castContext) {
+        return Optional.of(new RecastConfig(castContext.getSkillLevel(), 80));
     }
 
     @Override
-    public void onCast(Level level, int spellLevel, LivingEntity entity, CastSource castSource, MagicData playerMagicData) {
-        // cooldown check prevents long-cast timing from extending past recast duration and making a zero-cooldown exploit
-        if (!playerMagicData.getPlayerCooldowns().isOnCooldown(this) && !playerMagicData.getPlayerRecasts().hasRecastForSpell(getSpellId())) {
-            playerMagicData.getPlayerRecasts().addRecast(new RecastInstance(getSpellId(), spellLevel, getRecastCount(spellLevel, entity), 80, castSource, null), playerMagicData);
+    public void buildContextComponents(CastContext castContext) {
+        super.buildContextComponents(castContext);
+        castContext.set(SkillcastingComponentTypes.FIRE_TICKS, 100);
+        float weaponDamage = 0;
+        if (castContext.entityOwner() instanceof LivingEntity entity) {
+            weaponDamage = Utils.getWeaponDamage(entity);
         }
-        float radius = getRadius(spellLevel, entity);
+        castContext.set(SkillcastingComponentTypes.WEAPON_DAMAGE, weaponDamage);
+        castContext.set(SkillcastingComponentTypes.DAMAGE, getSpellPower(castContext));
+        castContext.set(SkillcastingComponentTypes.CAST_RADIUS, 8f);
+    }
+
+    @Override
+    public void onCast(ServerLevel level, CastContext castContext) {
+        float radius = castContext.getOrDefault(SkillcastingComponentTypes.CAST_RADIUS, 8f);
         float range = 1.7f;
-        Vec3 hitLocation = Utils.moveToRelativeGroundLevel(level, Utils.raycastForBlock(level, entity.getEyePosition(), entity.getEyePosition().add(entity.getForward().multiply(range, 0, range)), ClipContext.Fluid.NONE).getLocation(), 4);
+        Vec3 eyePos = castContext.position(PositionAnchor.CASTING_POSITION);
+        Vec3 forward = castContext.direction();
+        Vec3 hitLocation = Utils.moveToRelativeGroundLevel(level,
+                Utils.raycastForBlock(level, eyePos, eyePos.add(forward.multiply(range, 0, range)), ClipContext.Fluid.NONE).getLocation(), 4);
         FireEruptionAoe aoe = new FireEruptionAoe(level, radius);
-        aoe.setOwner(entity);
-        aoe.setDamage(getDamage(spellLevel, entity));
+        SkillcastingUtils.attachToContext(aoe, castContext);
+        aoe.setOwner(castContext.entityOwner());
+        aoe.setFireTicks(castContext.getOrDefault(SkillcastingComponentTypes.FIRE_TICKS, 100));
+        aoe.setDamage(castContext.getOrDefault(SkillcastingComponentTypes.DAMAGE, 0f) + castContext.getOrDefault(SkillcastingComponentTypes.WEAPON_DAMAGE, 0f));
+        aoe.setDamageSource(getDamageSource(level, aoe, castContext.entityOwner()).get());
         aoe.moveTo(hitLocation);
         level.addFreshEntity(aoe);
         CameraShakeManager.addCameraShake(new CameraShakeData(level, 20 + (int) radius, hitLocation, radius * 2 + 5));
-        super.onCast(level, spellLevel, entity, castSource, playerMagicData);
-    }
-
-    private float getDamage(int spellLevel, LivingEntity entity) {
-        return getSpellPower(spellLevel, entity) + Utils.getWeaponDamage(entity);
-    }
-
-    private float getRadius(int spellLevel, LivingEntity entity) {
-        return 8;
-    }
-
-    private String getDamageText(int spellLevel, LivingEntity entity) {
-        if (entity != null) {
-            float weaponDamage = Utils.getWeaponDamage(entity);
-            String plus = "";
-            if (weaponDamage > 0) {
-                plus = String.format(" (+%s)", Utils.stringTruncation(weaponDamage, 1));
-            }
-            String damage = Utils.stringTruncation(getDamage(spellLevel, entity), 1);
-            return damage + plus;
-        }
-        return "" + getSpellPower(spellLevel, entity);
     }
 
     @Override
-    public AnimationHolder getCastStartAnimation() {
+    public AnimationHolder provideCastStartAnimation(CastContext castContext) {
         return SpellAnimations.OVERHEAD_MELEE_SWING_ANIMATION;
     }
 
     @Override
-    public AnimationHolder getCastFinishAnimation() {
+    public AnimationHolder provideCastFinishAnimation(CastContext castContext) {
         return AnimationHolder.pass();
     }
 
-    public static void ambientParticles(LivingEntity entity, SyncedSpellData spellData) {
-        Vec3 vec3 = entity.getBoundingBox().getCenter();
+    @Override
+    public Optional<ClientSkillTicker> createClientTicker(CastContext castContext) {
+        return Optional.of((casterRef, data, activeCast) -> ambientParticles(casterRef.level(), activeCast.context().position(PositionAnchor.CENTER)));
+    }
+
+    public static void ambientParticles(Level level, Vec3 center) {
         for (int i = 0; i < 2; i++) {
-            Vec3 pos = vec3.add(Utils.getRandomVec3(entity.getBbHeight() * 2));
-            Vec3 motion = vec3.subtract(pos).scale(0.10f);
-            entity.level.addParticle(ParticleHelper.EMBERS, pos.x, pos.y, pos.z, motion.x, motion.y, motion.z);
+            Vec3 pos = center.add(Utils.getRandomVec3(3.6));
+            Vec3 motion = center.subtract(pos).scale(0.10f);
+            level.addParticle(ParticleHelper.EMBERS, pos.x, pos.y, pos.z, motion.x, motion.y, motion.z);
         }
     }
 
     @Override
-    public boolean shouldAIStopCasting(int spellLevel, Mob mob, LivingEntity target) {
-        float range = getRadius(spellLevel, mob) * 1.1f;
-        // stop casting if we are more than 0.5 blocks off the ground, or target is outside spell radius
-        return Utils.raycastForBlock(mob.level, mob.position(), mob.position().subtract(0, 0.5, 0), ClipContext.Fluid.NONE).getType() == HitResult.Type.MISS || target.distanceToSqr(mob) > range * range;
+    public boolean shouldAIStopCasting(CastContext castContext, Mob mob, LivingEntity target) {
+        float range = castContext.getOrDefault(SkillcastingComponentTypes.CAST_RADIUS, 8f) * 1.1f;
+        return Utils.raycastForBlock(mob.level(), mob.position(), mob.position().subtract(0, 0.5, 0), ClipContext.Fluid.NONE).getType() == HitResult.Type.MISS
+                || target.distanceToSqr(mob) > range * range;
+    }
+
+    @Override
+    public boolean allowLooting() {
+        return false;
     }
 }

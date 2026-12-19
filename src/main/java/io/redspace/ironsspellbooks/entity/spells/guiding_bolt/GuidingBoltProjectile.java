@@ -1,7 +1,6 @@
 package io.redspace.ironsspellbooks.entity.spells.guiding_bolt;
 
-import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
-import io.redspace.ironsspellbooks.api.util.Utils;
+import io.redspace.ironsspellbooks.registries.SpellRegistry;
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
 import io.redspace.ironsspellbooks.damage.DamageSources;
 import io.redspace.ironsspellbooks.entity.spells.AbstractMagicProjectile;
@@ -9,10 +8,9 @@ import io.redspace.ironsspellbooks.registries.EntityRegistry;
 import io.redspace.ironsspellbooks.registries.MobEffectRegistry;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
 import io.redspace.ironsspellbooks.util.ParticleHelper;
-import net.minecraft.core.Holder;
-import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundSource;
+import io.redspace.skillcasting.data.PlayableSound;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
@@ -28,12 +26,12 @@ public class GuidingBoltProjectile extends AbstractMagicProjectile {
         this.setNoGravity(true);
     }
 
-    public GuidingBoltProjectile(EntityType<? extends GuidingBoltProjectile> entityType, Level levelIn, LivingEntity shooter) {
+    public GuidingBoltProjectile(EntityType<? extends GuidingBoltProjectile> entityType, Level levelIn, Entity shooter) {
         this(entityType, levelIn);
         setOwner(shooter);
     }
 
-    public GuidingBoltProjectile(Level levelIn, LivingEntity shooter) {
+    public GuidingBoltProjectile(Level levelIn, Entity shooter) {
         this(EntityRegistry.GUIDING_BOLT.get(), levelIn, shooter);
     }
 
@@ -43,24 +41,13 @@ public class GuidingBoltProjectile extends AbstractMagicProjectile {
     }
 
     @Override
-    public float getSpeed() {
-        return 1.3f;
-    }
-
-    @Override
-    public Optional<Holder<SoundEvent>> getImpactSound() {
-        return Optional.of(SoundRegistry.GUIDING_BOLT_IMPACT);
-    }
-
-    @Override
-    protected void doImpactSound(Holder<SoundEvent> sound) {
-        level.playSound(null, getX(), getY(), getZ(), sound, SoundSource.NEUTRAL, 2, 0.9f + Utils.random.nextFloat() * .4f);
+    public Optional<PlayableSound> getImpactSound() {
+        return impactSound(SoundRegistry.GUIDING_BOLT_IMPACT);
     }
 
     @Override
     protected void onHitBlock(BlockHitResult blockHitResult) {
         super.onHitBlock(blockHitResult);
-        //irons_spellbooks.LOGGER.debug("MagicMissileProjectile.onHitBlock");
         discard();
 
     }
@@ -68,11 +55,9 @@ public class GuidingBoltProjectile extends AbstractMagicProjectile {
     @Override
     protected void onHitEntity(@NotNull EntityHitResult entityHitResult) {
         super.onHitEntity(entityHitResult);
-        //irons_spellbooks.LOGGER.debug("MagicMissileProjectile.onHitEntity");
-
-        if (DamageSources.applyDamage(entityHitResult.getEntity(), damage, SpellRegistry.GUIDING_BOLT_SPELL.get().getDamageSource(this, getOwner()))) {
+        if (DamageSources.applyDamage(entityHitResult.getEntity(), damage, SpellRegistry.GUIDING_BOLT_SPELL.get().getDamageSource(this))) {
             if (entityHitResult.getEntity() instanceof LivingEntity livingEntity) {
-                livingEntity.addEffect(new MobEffectInstance(MobEffectRegistry.GUIDING_BOLT, 25 * 20));
+                livingEntity.addEffect(new MobEffectInstance(MobEffectRegistry.GUIDING_BOLT, getEffectDuration()));
             }
         }
         consumeEntityImpact(entityHitResult, true);

@@ -1,15 +1,15 @@
 package io.redspace.ironsspellbooks.entity.mobs.keeper;
 
-import io.redspace.ironsspellbooks.api.util.Utils;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.entity.mobs.goals.WarlockAttackGoal;
-import io.redspace.ironsspellbooks.network.SyncAnimationPacket;
+import io.redspace.skillcasting.network.SyncAnimationPacket;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
 
-public class KeeperAnimatedWarlockAttackGoal extends WarlockAttackGoal {
+public class KeeperAnimatedWarlockAttackGoal extends WarlockAttackGoal<KeeperEntity> {
     final KeeperEntity keeper;
 
     public KeeperAnimatedWarlockAttackGoal(KeeperEntity abstractSpellCastingMob, double pSpeedModifier, int minAttackInterval, int maxAttackInterval) {

@@ -18,14 +18,6 @@
     },
     "hidden": true,
     "icon": {
-      "components": {
-        "irons_spellbooks:spell_container": {
-          "data": [],
-          "maxSpells": 10,
-          "mustEquip": true,
-          "spellWheel": true
-        }
-      },
       "count": 1,
       "id": "irons_spellbooks:villager_spell_book"
     },

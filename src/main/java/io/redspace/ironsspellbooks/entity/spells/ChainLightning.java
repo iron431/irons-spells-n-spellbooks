@@ -1,42 +1,39 @@
 package io.redspace.ironsspellbooks.entity.spells;
 
-import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
-import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
-import io.redspace.ironsspellbooks.api.util.Utils;
+import io.redspace.ironsspellbooks.registries.SpellRegistry;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
 import io.redspace.ironsspellbooks.damage.DamageSources;
 import io.redspace.ironsspellbooks.particle.ZapParticleOption;
 import io.redspace.ironsspellbooks.registries.EntityRegistry;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
 import io.redspace.ironsspellbooks.util.ParticleHelper;
-import net.minecraft.core.Holder;
+import io.redspace.skillcasting.data.PlayableSound;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.function.Supplier;
 
 public class ChainLightning extends AbstractMagicProjectile {
     List<Entity> allVictims;
     List<Entity> lastVictims;
     Entity initialVictim;
+    Vec3 origin;
     public int maxConnections = 4;
     public int maxConnectionsPerWave = 3;
     public float range = 3f;
-    private final static Supplier<AbstractSpell> SPELL = SpellRegistry.CHAIN_LIGHTNING_SPELL;
 
-    public ChainLightning(EntityType<? extends Projectile> pEntityType, Level pLevel) {
+    public ChainLightning(EntityType<? extends ChainLightning> pEntityType, Level pLevel) {
         super(pEntityType, pLevel);
         allVictims = new ArrayList<>();
         lastVictims = new ArrayList<>();
@@ -44,10 +41,11 @@ public class ChainLightning extends AbstractMagicProjectile {
         this.noPhysics = true;
     }
 
-    public ChainLightning(Level level, Entity owner, Entity initialVictim) {
+    public ChainLightning(Level level, @Nullable Entity owner, Vec3 origin, Entity initialVictim) {
         this(EntityRegistry.CHAIN_LIGHTNING.get(), level);
         this.setOwner(owner);
         this.setPos(initialVictim.position());
+        this.origin = origin;
         this.initialVictim = initialVictim;
     }
 
@@ -61,12 +59,8 @@ public class ChainLightning extends AbstractMagicProjectile {
             if (f == 0 && !allVictims.contains(initialVictim)) {
                 //First time zap
                 doHurt(initialVictim);
-                if (getOwner() != null) {
-                    Vec3 start = getOwner().position().add(0, getOwner().getBbHeight() / 2, 0);
-                    var dest = initialVictim.position().add(0, initialVictim.getBbHeight() / 2, 0);
-                    ((ServerLevel) level).sendParticles(new ZapParticleOption(dest), start.x, start.y, start.z, 1, 0, 0, 0, 0);
-                }
-
+                var dest = initialVictim.getBoundingBox().getCenter();
+                ((ServerLevel) level).sendParticles(new ZapParticleOption(dest), origin.x, origin.y, origin.z, 1, 0, 0, 0, 0);
             } else {
                 int j = lastVictims.size();
                 AtomicInteger zapsThisWave = new AtomicInteger();
@@ -98,7 +92,7 @@ public class ChainLightning extends AbstractMagicProjectile {
 
     public void doHurt(Entity victim) {
         hits++;
-        DamageSources.applyDamage(victim, damage, SPELL.get().getDamageSource(this, getOwner()));
+        DamageSources.applyDamage(victim, damage, SpellRegistry.CHAIN_LIGHTNING_SPELL.get().getDamageSource(this));
         MagicManager.spawnParticles(level, ParticleHelper.ELECTRICITY, victim.getX(), victim.getY() + victim.getBbHeight() / 2, victim.getZ(), 10, victim.getBbWidth() / 3, victim.getBbHeight() / 3, victim.getBbWidth() / 3, 0.1, false);
 
         lastVictims.add(victim);
@@ -110,7 +104,7 @@ public class ChainLightning extends AbstractMagicProjectile {
 
     @Override
     protected boolean canHitEntity(@NotNull Entity target) {
-        return target instanceof LivingEntity && !DamageSources.isFriendlyFireBetween(target, getOwner()) && target != getOwner() && !hasAlreadyZapped(target) && super.canHitEntity(target);
+        return target instanceof LivingEntity && !hasAlreadyZapped(target) && super.canHitEntity(target);
     }
 
     @Override
@@ -124,12 +118,7 @@ public class ChainLightning extends AbstractMagicProjectile {
     }
 
     @Override
-    public float getSpeed() {
-        return 0;
-    }
-
-    @Override
-    public Optional<Holder<SoundEvent>> getImpactSound() {
+    public Optional<PlayableSound> getImpactSound() {
         return Optional.empty();
     }
 

@@ -1,21 +1,18 @@
 package io.redspace.ironsspellbooks.entity.spells.firebolt;
 
-import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
-import io.redspace.ironsspellbooks.api.util.Utils;
+import io.redspace.ironsspellbooks.registries.SpellRegistry;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
 import io.redspace.ironsspellbooks.damage.DamageSources;
 import io.redspace.ironsspellbooks.entity.spells.AbstractMagicProjectile;
 import io.redspace.ironsspellbooks.registries.EntityRegistry;
 import io.redspace.ironsspellbooks.util.ParticleHelper;
-import net.minecraft.core.Holder;
+import io.redspace.skillcasting.data.PlayableSound;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
@@ -28,27 +25,17 @@ public class FireboltProjectile extends AbstractMagicProjectile {
     public FireboltProjectile(EntityType<? extends FireboltProjectile> entityType, Level level) {
         super(entityType, level);
         this.setNoGravity(true);
+        this.fireTicks = 60;
     }
 
-    public FireboltProjectile(Level levelIn, LivingEntity shooter) {
+    public FireboltProjectile(Level levelIn, @org.jetbrains.annotations.Nullable Entity shooter) {
         this(EntityRegistry.FIREBOLT_PROJECTILE.get(), levelIn);
         setOwner(shooter);
     }
 
     @Override
-    public float getSpeed() {
-        return 1.75f;
-    }
-
-    @Override
-    public Optional<Holder<SoundEvent>> getImpactSound() {
-        return Optional.of(BuiltInRegistries.SOUND_EVENT.wrapAsHolder(SoundEvents.FIREWORK_ROCKET_BLAST));
-    }
-
-    @Override
-    protected void doImpactSound(Holder<SoundEvent> sound) {
-        level.playSound(null, getX(), getY(), getZ(), sound, SoundSource.NEUTRAL, 2, 1.2f + Utils.random.nextFloat() * .2f);
-
+    public Optional<PlayableSound> getImpactSound() {
+        return impactSound(SoundEvents.FIREWORK_ROCKET_BLAST);
     }
 
     @Override
@@ -61,7 +48,7 @@ public class FireboltProjectile extends AbstractMagicProjectile {
     protected void onHitEntity(@NotNull EntityHitResult entityHitResult) {
         super.onHitEntity(entityHitResult);
         var target = entityHitResult.getEntity();
-        DamageSources.applyDamage(target, getDamage(), SpellRegistry.FIREBOLT_SPELL.get().getDamageSource(this, getOwner()));
+        DamageSources.applyDamage(target, getDamage(), SpellRegistry.FIREBOLT_SPELL.get().getDamageSource(this));
         consumeEntityImpact(entityHitResult, true);
     }
 

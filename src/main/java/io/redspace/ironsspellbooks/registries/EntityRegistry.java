@@ -1,8 +1,13 @@
 package io.redspace.ironsspellbooks.registries;
 
 import io.redspace.ironsspellbooks.IronsSpellbooks;
-import io.redspace.ironsspellbooks.entity.VisualFallingBlockEntity;
-import io.redspace.ironsspellbooks.entity.mobs.*;
+import io.redspace.ironsspellbooks.entity.mobs.CatacombsZombie;
+import io.redspace.ironsspellbooks.entity.mobs.MagehunterVindicator;
+import io.redspace.ironsspellbooks.entity.mobs.SummonedHorse;
+import io.redspace.ironsspellbooks.entity.mobs.SummonedPolarBear;
+import io.redspace.ironsspellbooks.entity.mobs.SummonedSkeleton;
+import io.redspace.ironsspellbooks.entity.mobs.SummonedVex;
+import io.redspace.ironsspellbooks.entity.mobs.SummonedZombie;
 import io.redspace.ironsspellbooks.entity.mobs.dead_king_boss.DeadKingBoss;
 import io.redspace.ironsspellbooks.entity.mobs.dead_king_boss.DeadKingCorpseEntity;
 import io.redspace.ironsspellbooks.entity.mobs.dead_king_boss.DeadKingSoulEntity;
@@ -21,33 +26,38 @@ import io.redspace.ironsspellbooks.entity.mobs.wizards.fire_boss.FireBossEntity;
 import io.redspace.ironsspellbooks.entity.mobs.wizards.fire_boss.fire_orb.OminousFireOrbEntity;
 import io.redspace.ironsspellbooks.entity.mobs.wizards.priest.PriestEntity;
 import io.redspace.ironsspellbooks.entity.mobs.wizards.pyromancer.PyromancerEntity;
-import io.redspace.ironsspellbooks.entity.spells.*;
+import io.redspace.ironsspellbooks.entity.spells.ArrowVolleyEntity;
+import io.redspace.ironsspellbooks.entity.spells.BlizzardAoe;
+import io.redspace.ironsspellbooks.entity.spells.ChainLightning;
+import io.redspace.ironsspellbooks.entity.spells.EarthquakeAoe;
+import io.redspace.ironsspellbooks.entity.spells.EchoingStrikeEntity;
+import io.redspace.ironsspellbooks.entity.spells.FangSwirlEntity;
+import io.redspace.ironsspellbooks.entity.spells.FireEruptionAoe;
+import io.redspace.ironsspellbooks.entity.spells.HealingAoe;
+import io.redspace.ironsspellbooks.entity.spells.LightningStrike;
+import io.redspace.ironsspellbooks.entity.spells.StompAoe;
+import io.redspace.ironsspellbooks.entity.spells.WitherSkullProjectile;
 import io.redspace.ironsspellbooks.entity.spells.acid_orb.AcidOrb;
 import io.redspace.ironsspellbooks.entity.spells.ball_lightning.BallLightning;
 import io.redspace.ironsspellbooks.entity.spells.black_hole.BlackHole;
 import io.redspace.ironsspellbooks.entity.spells.blood_needle.BloodNeedle;
 import io.redspace.ironsspellbooks.entity.spells.blood_slash.BloodSlashProjectile;
 import io.redspace.ironsspellbooks.entity.spells.comet.Comet;
-import io.redspace.ironsspellbooks.entity.spells.cone_of_cold.ConeOfColdProjectile;
 import io.redspace.ironsspellbooks.entity.spells.creeper_head.CreeperHeadProjectile;
 import io.redspace.ironsspellbooks.entity.spells.devour_jaw.DevourJaw;
 import io.redspace.ironsspellbooks.entity.spells.dragon_breath.DragonBreathPool;
-import io.redspace.ironsspellbooks.entity.spells.dragon_breath.DragonBreathProjectile;
-import io.redspace.ironsspellbooks.entity.spells.echoing_strikes.EchoingSword;
 import io.redspace.ironsspellbooks.entity.spells.echoing_strikes.EchoingArrowProjectile;
+import io.redspace.ironsspellbooks.entity.spells.echoing_strikes.EchoingSword;
 import io.redspace.ironsspellbooks.entity.spells.eldritch_blast.EldritchBlastVisualEntity;
-import io.redspace.ironsspellbooks.entity.spells.electrocute.ElectrocuteProjectile;
-import io.redspace.ironsspellbooks.entity.spells.ender_chain.EnderChain;
 import io.redspace.ironsspellbooks.entity.spells.ender_chain.ArcaneShackleProjectile;
+import io.redspace.ironsspellbooks.entity.spells.ender_chain.EnderChain;
 import io.redspace.ironsspellbooks.entity.spells.fiery_dagger.FieryDaggerEntity;
 import io.redspace.ironsspellbooks.entity.spells.fire_arrow.FireArrowProjectile;
-import io.redspace.ironsspellbooks.entity.spells.fire_breath.FireBreathProjectile;
 import io.redspace.ironsspellbooks.entity.spells.fireball.MagicFireball;
 import io.redspace.ironsspellbooks.entity.spells.fireball.SmallMagicFireball;
 import io.redspace.ironsspellbooks.entity.spells.firebolt.FireboltProjectile;
 import io.redspace.ironsspellbooks.entity.spells.firefly_swarm.FireflySwarmProjectile;
 import io.redspace.ironsspellbooks.entity.spells.guiding_bolt.GuidingBoltProjectile;
-import io.redspace.ironsspellbooks.entity.spells.gust.GustCollider;
 import io.redspace.ironsspellbooks.entity.spells.ice_block.IceBlockProjectile;
 import io.redspace.ironsspellbooks.entity.spells.ice_spike.IceSpikeEntity;
 import io.redspace.ironsspellbooks.entity.spells.ice_tomb.IceTombEntity;
@@ -58,7 +68,6 @@ import io.redspace.ironsspellbooks.entity.spells.magic_missile.MagicMissileProje
 import io.redspace.ironsspellbooks.entity.spells.magma_ball.FireBomb;
 import io.redspace.ironsspellbooks.entity.spells.magma_ball.FireField;
 import io.redspace.ironsspellbooks.entity.spells.poison_arrow.PoisonArrow;
-import io.redspace.ironsspellbooks.entity.spells.poison_breath.PoisonBreathProjectile;
 import io.redspace.ironsspellbooks.entity.spells.poison_cloud.PoisonCloud;
 import io.redspace.ironsspellbooks.entity.spells.poison_cloud.PoisonSplash;
 import io.redspace.ironsspellbooks.entity.spells.portal.PortalEntity;
@@ -122,23 +131,11 @@ public class EntityRegistry {
                     .clientTrackingRange(64)
                     .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "thrown_item").toString()));
 
-    public static final DeferredHolder<EntityType<?>, EntityType<ConeOfColdProjectile>> CONE_OF_COLD_PROJECTILE =
-            ENTITIES.register("cone_of_cold", () -> EntityType.Builder.<ConeOfColdProjectile>of(ConeOfColdProjectile::new, MobCategory.MISC)
-                    .sized(1f, 1f)
-                    .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "cone_of_cold").toString()));
-
     public static final DeferredHolder<EntityType<?>, EntityType<BloodSlashProjectile>> BLOOD_SLASH_PROJECTILE =
             ENTITIES.register("blood_slash", () -> EntityType.Builder.<BloodSlashProjectile>of(BloodSlashProjectile::new, MobCategory.MISC)
                     .sized(2f, .5f)
                     .clientTrackingRange(64)
                     .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "blood_slash").toString()));
-
-    public static final DeferredHolder<EntityType<?>, EntityType<ElectrocuteProjectile>> ELECTROCUTE_PROJECTILE =
-            ENTITIES.register("electrocute", () -> EntityType.Builder.<ElectrocuteProjectile>of(ElectrocuteProjectile::new, MobCategory.MISC)
-                    .sized(1f, 1f)
-                    .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "electrocute").toString()));
 
     public static final DeferredHolder<EntityType<?>, EntityType<FireboltProjectile>> FIREBOLT_PROJECTILE =
             ENTITIES.register("firebolt", () -> EntityType.Builder.<FireboltProjectile>of(FireboltProjectile::new, MobCategory.MISC)
@@ -151,18 +148,6 @@ public class EntityRegistry {
                     .sized(.5f, .5f)
                     .clientTrackingRange(64)
                     .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "icicle").toString()));
-
-    public static final DeferredHolder<EntityType<?>, EntityType<FireBreathProjectile>> FIRE_BREATH_PROJECTILE =
-            ENTITIES.register("fire_breath", () -> EntityType.Builder.<FireBreathProjectile>of(FireBreathProjectile::new, MobCategory.MISC)
-                    .sized(1f, 1f)
-                    .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "fire_breath").toString()));
-
-    public static final DeferredHolder<EntityType<?>, EntityType<DragonBreathProjectile>> DRAGON_BREATH_PROJECTILE =
-            ENTITIES.register("dragon_breath", () -> EntityType.Builder.<DragonBreathProjectile>of(DragonBreathProjectile::new, MobCategory.MISC)
-                    .sized(1f, 1f)
-                    .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "dragon_breath").toString()));
 
     public static final DeferredHolder<EntityType<?>, EntityType<DebugWizard>> DEBUG_WIZARD =
             ENTITIES.register("debug_wizard", () -> EntityType.Builder.<DebugWizard>of(DebugWizard::new, MobCategory.MONSTER)
@@ -276,7 +261,7 @@ public class EntityRegistry {
 
     public static final DeferredHolder<EntityType<?>, EntityType<DeadKingBoss>> DEAD_KING =
             ENTITIES.register("dead_king", () -> EntityType.Builder.<DeadKingBoss>of(DeadKingBoss::new, MobCategory.MONSTER)
-                    .sized(.9f, 3.5f)
+                    .sized(.7f, 2.7f)
                     .clientTrackingRange(64)
                     .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "dead_king").toString()));
 
@@ -359,12 +344,6 @@ public class EntityRegistry {
                     .sized(4f, 1.2f)
                     .clientTrackingRange(64)
                     .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "dragon_breath_pool").toString()));
-
-    public static final DeferredHolder<EntityType<?>, EntityType<PoisonBreathProjectile>> POISON_BREATH_PROJECTILE =
-            ENTITIES.register("poison_breath", () -> EntityType.Builder.<PoisonBreathProjectile>of(PoisonBreathProjectile::new, MobCategory.MISC)
-                    .sized(1f, 1f)
-                    .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "poison_breath").toString()));
 
     public static final DeferredHolder<EntityType<?>, EntityType<PoisonArrow>> POISON_ARROW =
             ENTITIES.register("poison_arrow", () -> EntityType.Builder.<PoisonArrow>of(PoisonArrow::new, MobCategory.MISC)
@@ -456,25 +435,11 @@ public class EntityRegistry {
                     .clientTrackingRange(64)
                     .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "priest").toString()));
 
-
-    public static final DeferredHolder<EntityType<?>, EntityType<VisualFallingBlockEntity>> FALLING_BLOCK =
-            ENTITIES.register("visual_falling_block", () -> EntityType.Builder.<VisualFallingBlockEntity>of(VisualFallingBlockEntity::new, MobCategory.MISC)
-                    .sized(0.98F, 0.98F)
-                    .clientTrackingRange(10)
-                    .updateInterval(20)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "visual_falling_block").toString()));
-
     public static final DeferredHolder<EntityType<?>, EntityType<GuidingBoltProjectile>> GUIDING_BOLT =
             ENTITIES.register("guiding_bolt", () -> EntityType.Builder.<GuidingBoltProjectile>of(GuidingBoltProjectile::new, MobCategory.MISC)
                     .sized(.5f, .5f)
                     .clientTrackingRange(64)
                     .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "guiding_bolt").toString()));
-
-    public static final DeferredHolder<EntityType<?>, EntityType<GustCollider>> GUST_COLLIDER =
-            ENTITIES.register("gust", () -> EntityType.Builder.<GustCollider>of(GustCollider::new, MobCategory.MISC)
-                    .sized(1f, 1f)
-                    .clientTrackingRange(64)
-                    .build(ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "gust").toString()));
 
     public static final DeferredHolder<EntityType<?>, EntityType<ChainLightning>> CHAIN_LIGHTNING =
             ENTITIES.register("chain_lightning", () -> EntityType.Builder.<ChainLightning>of(ChainLightning::new, MobCategory.MISC)

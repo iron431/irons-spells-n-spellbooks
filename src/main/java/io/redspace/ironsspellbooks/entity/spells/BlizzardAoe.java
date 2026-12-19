@@ -1,6 +1,6 @@
 package io.redspace.ironsspellbooks.entity.spells;
 
-import io.redspace.ironsspellbooks.api.util.Utils;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.damage.DamageSources;
 import io.redspace.ironsspellbooks.particle.SwirlingParticleOptions;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
@@ -27,6 +27,7 @@ public class BlizzardAoe extends AoeEntity {
         super(pEntityType, pLevel);
         this.setCircular();
         this.reapplicationDelay = 2;
+        this.freezeTicks = 5;
     }
 
     @Override
@@ -41,7 +42,7 @@ public class BlizzardAoe extends AoeEntity {
 
     @Override
     public void applyEffect(LivingEntity target) {
-        Utils.addFreezeTicks(target, 10);
+        Utils.addFreezeTicks(target, freezeTicks * DamageSources.FREEZE_THAW_RATE);
     }
 
     @Override
@@ -60,6 +61,7 @@ public class BlizzardAoe extends AoeEntity {
                 Vec3 tangent = new Vec3(-radial.z, 0, radial.x);
                 Vec3 push = tangent.scale(strength * Mth.PI).add(radial.scale(-strength));
                 entity.setDeltaMovement(entity.getDeltaMovement().add(push.scale(Utils.clampedKnockbackResistanceFactor(entity, .4f, 1f))));
+                entity.hurtMarked = true;
             }
         }
         this.move(MoverType.SELF, getDeltaMovement());
@@ -76,11 +78,6 @@ public class BlizzardAoe extends AoeEntity {
                 }
             }
         }
-    }
-
-    @Override
-    protected boolean canHitEntity(Entity pTarget) {
-        return super.canHitEntity(pTarget) && !DamageSources.isFriendlyFireBetween(this.getOwner(), pTarget);
     }
 
     @Override

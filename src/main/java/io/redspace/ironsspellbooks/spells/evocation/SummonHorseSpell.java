@@ -1,29 +1,36 @@
 package io.redspace.ironsspellbooks.spells.evocation;
 
-import io.redspace.ironsspellbooks.IronsSpellbooks;
-import io.redspace.ironsspellbooks.api.config.DefaultConfig;
-import io.redspace.ironsspellbooks.api.events.SpellSummonEvent;
-import io.redspace.ironsspellbooks.api.magic.MagicData;
-import io.redspace.ironsspellbooks.api.registry.SchoolRegistry;
-import io.redspace.ironsspellbooks.api.spells.*;
-import io.redspace.ironsspellbooks.capabilities.magic.*;
+import io.redspace.ironsspellbooks.config.spell_config.DefaultConfig;
+import io.redspace.ironsspellbooks.registries.SchoolRegistry;
+import io.redspace.ironsspellbooks.spells.AbstractSpell;
+import io.redspace.ironsspellbooks.spells.SpellRarity;
+import io.redspace.ironsspellbooks.spells.SpellcastingComponentTypes;
+import io.redspace.skillcasting.summon.SummonManager;
 import io.redspace.ironsspellbooks.entity.mobs.SummonedHorse;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvent;
+import io.redspace.ironsspellbooks.registries.EntityRegistry;
+import io.redspace.skillcasting.data.cast.PositionAnchor;
+import io.redspace.skillcasting.data.CastContext;
+import io.redspace.skillcasting.data.recast.RecastConfig;
+import io.redspace.skillcasting.data.cast.CastType;
+import io.redspace.skillcasting.data.PlayableSound;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.horse.AbstractHorse;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.common.NeoForge;
-import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
 
 public class SummonHorseSpell extends AbstractSpell {
-    private final ResourceLocation spellId = ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "summon_horse");
+
+    private static final int SUMMON_DURATION_TICKS = 20 * 60 * 10;
+
+    private final DefaultConfig defaultConfig = new DefaultConfig()
+            .setMinRarity(SpellRarity.COMMON)
+            .setSchoolResource(SchoolRegistry.EVOCATION_RESOURCE)
+            .setMaxLevel(5)
+            .setCooldownSeconds(20)
+            .build();
 
     public SummonHorseSpell() {
         this.manaCostPerLevel = 2;
@@ -32,13 +39,6 @@ public class SummonHorseSpell extends AbstractSpell {
         this.castTime = 20;
         this.baseManaCost = 50;
     }
-
-    private final DefaultConfig defaultConfig = new DefaultConfig()
-            .setMinRarity(SpellRarity.COMMON)
-            .setSchoolResource(SchoolRegistry.EVOCATION_RESOURCE)
-            .setMaxLevel(5)
-            .setCooldownSeconds(20)
-            .build();
 
     @Override
     public CastType getCastType() {
@@ -51,65 +51,45 @@ public class SummonHorseSpell extends AbstractSpell {
     }
 
     @Override
-    public ResourceLocation getSpellResource() {
-        return spellId;
+    public Optional<PlayableSound> provideCastStartSound(CastContext castContext) {
+        return PlayableSound.standard(SoundEvents.ILLUSIONER_PREPARE_MIRROR).toOpt();
     }
 
     @Override
-    public Optional<SoundEvent> getCastStartSound() {
-        return Optional.of(SoundEvents.ILLUSIONER_PREPARE_MIRROR);
+    public Optional<PlayableSound> provideOnCastSound(CastContext castContext) {
+        return PlayableSound.standard(SoundEvents.ILLUSIONER_MIRROR_MOVE).toOpt();
     }
 
     @Override
-    public Optional<SoundEvent> getCastFinishSound() {
-        return Optional.of(SoundEvents.ILLUSIONER_MIRROR_MOVE);
+    public Optional<RecastConfig> provideRecastConfig(CastContext castContext) {
+        return Optional.of(new RecastConfig(2, SUMMON_DURATION_TICKS));
     }
 
     @Override
-    public ICastDataSerializable getEmptyCastData() {
-        return new SummonedEntitiesCastData();
+    public void buildContextComponents(CastContext castContext) {
+        super.buildContextComponents(castContext);
+        castContext.set(SpellcastingComponentTypes.SUMMON_HEALTH, 15 * getSpellPower(castContext) / 100f);
     }
 
     @Override
-    public int getRecastCount(int spellLevel, @Nullable LivingEntity entity) {
-        return 2;
-    }
+    public void onCast(ServerLevel level, CastContext castContext) {
+        if (!castContext.getSkillcastingData().recasts().hasRecast(this)) {
+            Vec3 forward = castContext.direction().multiply(1, 0, 1);
+            if (forward.lengthSqr() > 0) {
+                forward = forward.normalize().scale(1.5);
+            }
+            Vec3 spawn = castContext.position(PositionAnchor.ORIGIN).add(forward.x, 0.15, forward.z);
 
-    @Override
-    public void onRecastFinished(ServerPlayer serverPlayer, RecastInstance recastInstance, RecastResult recastResult, ICastDataSerializable castDataSerializable) {
-        if (SummonManager.recastFinishedHelper(serverPlayer, recastInstance, recastResult, castDataSerializable)) {
-            super.onRecastFinished(serverPlayer, recastInstance, recastResult, castDataSerializable);
-        }
-    }
-
-    @Override
-    public void onCast(Level world, int spellLevel, LivingEntity entity, CastSource castSource, MagicData playerMagicData) {
-        PlayerRecasts recasts = playerMagicData.getPlayerRecasts();
-        if (!recasts.hasRecastForSpell(this)) {
-            SummonedEntitiesCastData summonedEntitiesCastData = new SummonedEntitiesCastData();
-            int summonTime = 20 * 60 * 10;
-            Vec3 spawn = entity.position();
-            Vec3 forward = entity.getForward().normalize().scale(1.5f);
-            spawn.add(forward.x, 0.15f, forward.z);
-
-            SummonedHorse horse = new SummonedHorse(world, entity);
+            SummonedHorse horse = new SummonedHorse(EntityRegistry.SPECTRAL_STEED.get(), level);
             horse.setPos(spawn);
-            setAttributes(horse, getSpellPower(spellLevel, entity) / 100f);
-            var creature = NeoForge.EVENT_BUS.post(new SpellSummonEvent<>(entity, horse, this.spellId, spellLevel)).getCreature();
-            world.addFreshEntity(creature);
-            SummonManager.initSummon(entity, creature, summonTime, summonedEntitiesCastData);
-
-            RecastInstance recastInstance = new RecastInstance(this.getSpellId(), spellLevel, getRecastCount(spellLevel, entity), summonTime, castSource, summonedEntitiesCastData);
-            recasts.addRecast(recastInstance, playerMagicData);
+            setAttributes(horse, castContext.getOrDefault(SpellcastingComponentTypes.SUMMON_HEALTH, 15f), getSpellPower(castContext) / 100f);
+            SummonManager.summon(castContext, horse, SUMMON_DURATION_TICKS);
         }
-
-        super.onCast(world, spellLevel, entity, castSource, playerMagicData);
     }
 
-    private void setAttributes(AbstractHorse horse, float powerMultiplier) {
+    private void setAttributes(AbstractHorse horse, float health, float powerMultiplier) {
         float speed = .22f * powerMultiplier;
         float jump = .4f * powerMultiplier;
-        float health = 15 * powerMultiplier;
         int safeFall = 6 + (int) ((jump - 0.2f) * 3);
 
         horse.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(speed);

@@ -5,9 +5,11 @@ import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import io.redspace.ironsspellbooks.IronsSpellbooks;
-import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
-import io.redspace.ironsspellbooks.api.spells.ISpellContainer;
+import io.redspace.ironsspellbooks.registries.SpellRegistry;
+import io.redspace.ironsspellbooks.item.spell_containers.ScrollContainer;
 import io.redspace.ironsspellbooks.registries.ItemRegistry;
+import io.redspace.skillcasting.data.AbstractSkill;
+import io.redspace.skillcasting.data.skill.SkillData;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
@@ -31,20 +33,20 @@ public class CreateScrollCommand {
             spell = IronsSpellbooks.MODID + ":" + spell;
         }
 
-        var abstractSpell = SpellRegistry.REGISTRY.get(ResourceLocation.parse(spell));
+        AbstractSkill abstractSpell = SpellRegistry.getSpell(ResourceLocation.parse(spell));
 
-        if (abstractSpell == null || abstractSpell == SpellRegistry.none()) {
+        if (abstractSpell == null) {
             throw ERROR_FAILED.create();
         }
 
         if (spellLevel > abstractSpell.getMaxLevel()) {
-            throw new SimpleCommandExceptionType(Component.translatable("commands.irons_spellbooks.create_spell.failed_max_level", abstractSpell.getSpellName(), abstractSpell.getMaxLevel())).create();
+            throw new SimpleCommandExceptionType(Component.translatable("commands.irons_spellbooks.create_spell.failed_max_level", abstractSpell.getDisplayName(null), abstractSpell.getMaxLevel())).create();
         }
 
         var serverPlayer = source.getPlayer();
         if (serverPlayer != null) {
             ItemStack itemStack = new ItemStack(ItemRegistry.SCROLL.get());
-            ISpellContainer.createScrollContainer(abstractSpell, spellLevel, itemStack);
+            ScrollContainer.set(itemStack, ScrollContainer.create(new SkillData(abstractSpell, spellLevel)));
             if (serverPlayer.getInventory().add(itemStack)) {
                 return 1;
             }

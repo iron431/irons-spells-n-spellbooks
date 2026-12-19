@@ -21,21 +21,6 @@
     "L  "
   ],
   "result": {
-    "components": {
-      "irons_spellbooks:spell_container": {
-        "data": [
-          {
-            "id": "irons_spellbooks:volt_strike",
-            "index": 0,
-            "level": 5,
-            "locked": true
-          }
-        ],
-        "maxSpells": 1,
-        "mustEquip": false,
-        "spellWheel": true
-      }
-    },
     "count": 1,
     "id": "irons_spellbooks:twilight_gale"
   }

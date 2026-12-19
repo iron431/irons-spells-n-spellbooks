@@ -1,36 +1,23 @@
 package io.redspace.ironsspellbooks.spells.lightning;
 
-import io.redspace.ironsspellbooks.IronsSpellbooks;
-import io.redspace.ironsspellbooks.api.config.DefaultConfig;
-import io.redspace.ironsspellbooks.api.magic.MagicData;
-import io.redspace.ironsspellbooks.api.registry.SchoolRegistry;
-import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
-import io.redspace.ironsspellbooks.api.spells.CastSource;
-import io.redspace.ironsspellbooks.api.spells.CastType;
-import io.redspace.ironsspellbooks.api.spells.SpellRarity;
-import io.redspace.ironsspellbooks.api.util.Utils;
-import io.redspace.ironsspellbooks.capabilities.magic.TargetEntityCastData;
+import io.redspace.ironsspellbooks.config.spell_config.DefaultConfig;
+import io.redspace.ironsspellbooks.registries.SchoolRegistry;
+import io.redspace.ironsspellbooks.spells.AbstractSpell;
+import io.redspace.ironsspellbooks.spells.SpellRarity;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.entity.spells.ChainLightning;
+import io.redspace.skillcasting.data.CastContext;
+import io.redspace.skillcasting.data.cast.CastType;
+import io.redspace.skillcasting.data.cast.PositionAnchor;
+import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
+import io.redspace.skillcasting.util.SkillcastingUtils;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.level.Level;
 
 import java.util.List;
 
 public class ChainLightningSpell extends AbstractSpell {
-    private final ResourceLocation spellId = ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "chain_lightning");
-
-    @Override
-    public List<MutableComponent> getUniqueInfo(int spellLevel, LivingEntity caster) {
-        return List.of(
-                Component.translatable("ui.irons_spellbooks.damage", Utils.stringTruncation(getDamage(spellLevel, caster), 2)),
-                Component.translatable("ui.irons_spellbooks.max_victims", getMaxConnections(spellLevel, caster)),
-                Component.translatable("ui.irons_spellbooks.distance", Utils.stringTruncation(getRange(spellLevel, caster), 1))
-        );
-    }
 
     private final DefaultConfig defaultConfig = new DefaultConfig()
             .setMinRarity(SpellRarity.UNCOMMON)
@@ -48,6 +35,15 @@ public class ChainLightningSpell extends AbstractSpell {
     }
 
     @Override
+    public List<MutableComponent> getUniqueInfo(CastContext castContext) {
+        return List.of(
+                Component.translatable("ui.irons_spellbooks.damage", Utils.stringTruncation(castContext.getOrDefault(SkillcastingComponentTypes.DAMAGE, 0f), 2)),
+                Component.translatable("ui.irons_spellbooks.max_victims", castContext.getOrDefault(SkillcastingComponentTypes.MAX_TARGETS, 0)),
+                Component.translatable("ui.irons_spellbooks.distance", Utils.stringTruncation(castContext.getOrDefault(SkillcastingComponentTypes.CAST_RANGE, 0f), 1))
+        );
+    }
+
+    @Override
     public CastType getCastType() {
         return CastType.INSTANT;
     }
@@ -58,41 +54,29 @@ public class ChainLightningSpell extends AbstractSpell {
     }
 
     @Override
-    public ResourceLocation getSpellResource() {
-        return spellId;
+    public boolean checkPreCastConditions(CastContext castContext) {
+        return SkillcastingUtils.preCastTargetHelper(castContext, 32, 0.35f);
     }
 
     @Override
-    public boolean checkPreCastConditions(Level level, int spellLevel, LivingEntity entity, MagicData playerMagicData) {
-        return Utils.preCastTargetHelper(level, entity, playerMagicData, this, 32, .35f);
+    public void buildContextComponents(CastContext castContext) {
+        super.buildContextComponents(castContext);
+        castContext.set(SkillcastingComponentTypes.DAMAGE, getSpellPower(castContext));
+        castContext.set(SkillcastingComponentTypes.MAX_TARGETS, 3 + castContext.getSkillLevel());
+        castContext.set(SkillcastingComponentTypes.CAST_RANGE, 1f + getSpellPower(castContext) * .5f);
     }
 
     @Override
-    public void onCast(Level world, int spellLevel, LivingEntity entity, CastSource castSource, MagicData playerMagicData) {
-        if (playerMagicData.getAdditionalCastData() instanceof TargetEntityCastData targetData) {
-            var targetEntity = targetData.getTarget((ServerLevel) world);
-            if (targetEntity != null) {
-                ChainLightning chainLightning = new ChainLightning(world, entity, targetEntity);
-                chainLightning.setDamage(getDamage(spellLevel, entity));
-                chainLightning.range = getRange(spellLevel, entity);
-                chainLightning.maxConnections = getMaxConnections(spellLevel, entity);
-                world.addFreshEntity(chainLightning);
-            }
+    public void onCast(ServerLevel level, CastContext castContext) {
+        var targetEntity = SkillcastingUtils.getTargetedEntity(level, castContext);
+        if (targetEntity == null) {
+            return;
         }
-
-        super.onCast(world, spellLevel, entity, castSource, playerMagicData);
+        ChainLightning chainLightning = new ChainLightning(level, castContext.entityOwner(), castContext.position(PositionAnchor.CASTING_POSITION_CENTER).lerp(castContext.position(PositionAnchor.CENTER), 0.5f), targetEntity);
+        SkillcastingUtils.attachToContext(chainLightning, castContext);
+        chainLightning.setDamage(castContext.getOrDefault(SkillcastingComponentTypes.DAMAGE, 0f));
+        chainLightning.range = castContext.getOrDefault(SkillcastingComponentTypes.CAST_RANGE, 0f);
+        chainLightning.maxConnections = castContext.getOrDefault(SkillcastingComponentTypes.MAX_TARGETS, 0);
+        level.addFreshEntity(chainLightning);
     }
-
-    public float getDamage(int spellLevel, LivingEntity caster) {
-        return getSpellPower(spellLevel, caster);
-    }
-
-    public int getMaxConnections(int spellLevel, LivingEntity caster) {
-        return 3 + spellLevel;
-    }
-
-    public float getRange(int spellLevel, LivingEntity caster) {
-        return 1f + getSpellPower(spellLevel, caster) * .5f;
-    }
-
 }

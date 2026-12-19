@@ -1,34 +1,39 @@
 package io.redspace.ironsspellbooks.spells.evocation;
 
-import io.redspace.ironsspellbooks.IronsSpellbooks;
-import io.redspace.ironsspellbooks.api.config.DefaultConfig;
-import io.redspace.ironsspellbooks.api.magic.MagicData;
-import io.redspace.ironsspellbooks.api.magic.SpellSelectionManager;
-import io.redspace.ironsspellbooks.api.registry.SchoolRegistry;
-import io.redspace.ironsspellbooks.api.spells.*;
-import io.redspace.ironsspellbooks.api.util.AnimationHolder;
-import io.redspace.ironsspellbooks.api.util.Utils;
+import io.redspace.ironsspellbooks.config.spell_config.DefaultConfig;
+import io.redspace.ironsspellbooks.registries.SchoolRegistry;
+import io.redspace.ironsspellbooks.spells.AbstractSpell;
+import io.redspace.ironsspellbooks.spells.SpellAnimations;
+import io.redspace.ironsspellbooks.spells.SpellRarity;
+import io.redspace.skillcasting.animation.AnimationHolder;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.entity.spells.thrown_item.ThrownItemProjectile;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
+import io.redspace.skillcasting.data.cast.PositionAnchor;
+import io.redspace.skillcasting.data.CastContext;
+import io.redspace.skillcasting.data.cast.CastType;
+import io.redspace.skillcasting.data.PlayableSound;
+import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
+import io.redspace.skillcasting.data.selection.SkillSelectionManager;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.sounds.SoundEvent;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
-import org.jetbrains.annotations.Nullable;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
 import java.util.Optional;
 
-@AutoSpellConfig
 public class ThrowSpell extends AbstractSpell {
-    private final ResourceLocation spellId = ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "throw");
 
     @Override
-    public List<MutableComponent> getUniqueInfo(int spellLevel, LivingEntity caster) {
-        return List.of(Component.translatable("ui.irons_spellbooks.damage", getDamageText(spellLevel, caster)));
+    public List<MutableComponent> getUniqueInfo(CastContext castContext) {
+        float damage = castContext.getOrDefault(SkillcastingComponentTypes.DAMAGE, 0f);
+        float weaponDamage = castContext.getOrDefault(SkillcastingComponentTypes.WEAPON_DAMAGE, 0f);
+        String plus = weaponDamage > 0 ? String.format(" (+%s)", Utils.stringTruncation(weaponDamage, 1)) : "";
+        return List.of(Component.translatable("ui.irons_spellbooks.damage", Utils.stringTruncation(damage + weaponDamage, 1) + plus));
     }
 
     private final DefaultConfig defaultConfig = new DefaultConfig()
@@ -47,22 +52,6 @@ public class ThrowSpell extends AbstractSpell {
     }
 
     @Override
-    public int getEffectiveCastTime(int spellLevel, @Nullable LivingEntity entity) {
-        //due to melee animation timing, we do not want cast time attribute to affect this spell
-        return getCastTime(spellLevel);
-    }
-
-    @Override
-    public AnimationHolder getCastStartAnimation() {
-        return SpellAnimations.THROW_SINGLE_ITEM;
-    }
-
-    @Override
-    public AnimationHolder getCastFinishAnimation() {
-        return AnimationHolder.pass();
-    }
-
-    @Override
     public CastType getCastType() {
         return CastType.LONG;
     }
@@ -73,42 +62,48 @@ public class ThrowSpell extends AbstractSpell {
     }
 
     @Override
-    public ResourceLocation getSpellResource() {
-        return spellId;
+    public Optional<PlayableSound> provideOnCastSound(CastContext castContext) {
+        return PlayableSound.standard(SoundRegistry.THROW_DAGGER).toOpt();
     }
 
     @Override
-    public Optional<SoundEvent> getCastFinishSound() {
-        return Optional.of(SoundRegistry.THROW_DAGGER.get());
+    public AnimationHolder provideCastStartAnimation(CastContext castContext) {
+        return SpellAnimations.THROW_SINGLE_ITEM;
     }
 
     @Override
-    public void onCast(Level world, int spellLevel, LivingEntity entity, CastSource castSource, MagicData playerMagicData) {
-        ItemStack stack = playerMagicData.getCastingEquipmentSlot().equals(SpellSelectionManager.OFFHAND) ? entity.getOffhandItem() : entity.getMainHandItem();
-        ThrownItemProjectile thrownItem = new ThrownItemProjectile(world, stack);
-        thrownItem.setOwner(entity);
-        thrownItem.setPos(entity.position().add(0, entity.getEyeHeight() - thrownItem.getBoundingBox().getYsize() * .5f, 0));
-        thrownItem.shoot(entity.getLookAngle());
-        thrownItem.setDamage(getDamage(spellLevel, entity));
-        thrownItem.setScale(entity.getScale());
-        world.addFreshEntity(thrownItem);
-        super.onCast(world, spellLevel, entity, castSource, playerMagicData);
+    public AnimationHolder provideCastFinishAnimation(CastContext castContext) {
+        return AnimationHolder.pass();
     }
 
-    private float getDamage(int spellLevel, LivingEntity entity) {
-        return getSpellPower(spellLevel, entity) + Utils.getWeaponDamage(entity);
-    }
-
-    private String getDamageText(int spellLevel, LivingEntity entity) {
-        if (entity != null) {
-            float weaponDamage = Utils.getWeaponDamage(entity);
-            String plus = "";
-            if (weaponDamage > 0) {
-                plus = String.format(" (+%s)", Utils.stringTruncation(weaponDamage, 1));
-            }
-            String damage = Utils.stringTruncation(getDamage(spellLevel, entity), 1);
-            return damage + plus;
+    @Override
+    public void buildContextComponents(CastContext castContext) {
+        super.buildContextComponents(castContext);
+        float weaponDamage = 0;
+        if (castContext.entityOwner() instanceof LivingEntity entity) {
+            weaponDamage = Utils.getWeaponDamage(entity);
         }
-        return "" + getSpellPower(spellLevel, entity);
+        castContext.set(SkillcastingComponentTypes.WEAPON_DAMAGE, weaponDamage);
+        castContext.set(SkillcastingComponentTypes.PROJECTILE_SPEED, 1.5f);
+        castContext.set(SkillcastingComponentTypes.DAMAGE, getSpellPower(castContext));
+    }
+
+    @Override
+    public void onCast(ServerLevel level, CastContext castContext) {
+        Entity caster = castContext.entityOwner();
+        ItemStack stack = ItemStack.EMPTY;
+        if (caster instanceof LivingEntity living) {
+            boolean offhand = SkillSelectionManager.OFFHAND.equals(castContext.getCastSource().equipmentSlot());
+            stack = offhand ? living.getOffhandItem() : living.getMainHandItem();
+        }
+
+        ThrownItemProjectile thrownItem = new ThrownItemProjectile(level, stack);
+        thrownItem.setOwner(caster);
+        Vec3 spawn = castContext.position(PositionAnchor.CASTING_POSITION);
+        thrownItem.setPos(spawn);
+        thrownItem.shootFromContext(thrownItem, castContext);
+        thrownItem.setDamage(castContext.getOrDefault(SkillcastingComponentTypes.DAMAGE, 0f) + castContext.getOrDefault(SkillcastingComponentTypes.WEAPON_DAMAGE, 0f));
+        thrownItem.setScale(caster instanceof LivingEntity living ? living.getScale() : 1f);
+        level.addFreshEntity(thrownItem);
     }
 }

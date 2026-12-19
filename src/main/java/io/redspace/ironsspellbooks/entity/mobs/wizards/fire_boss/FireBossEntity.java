@@ -1,26 +1,26 @@
 package io.redspace.ironsspellbooks.entity.mobs.wizards.fire_boss;
 
 import io.redspace.ironsspellbooks.IronsSpellbooks;
-import io.redspace.ironsspellbooks.api.entity.IOminousEntity;
-import io.redspace.ironsspellbooks.api.network.IClientEventEntity;
-import io.redspace.ironsspellbooks.api.registry.AttributeRegistry;
-import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
-import io.redspace.ironsspellbooks.api.util.BossbarManager;
-import io.redspace.ironsspellbooks.api.util.CameraShakeData;
-import io.redspace.ironsspellbooks.api.util.CameraShakeManager;
-import io.redspace.ironsspellbooks.api.util.FogManager;
-import io.redspace.ironsspellbooks.api.util.MusicManager;
-import io.redspace.ironsspellbooks.api.util.Utils;
+import io.redspace.ironsspellbooks.entity.mobs.IOminousEntity;
+import io.redspace.ironsspellbooks.entity.mobs.IClientEventEntity;
+import io.redspace.ironsspellbooks.registries.AttributeRegistry;
+import io.redspace.ironsspellbooks.registries.SpellRegistry;
+import io.redspace.ironsspellbooks.data.BossbarManager;
+import io.redspace.ironsspellbooks.data.CameraShakeData;
+import io.redspace.ironsspellbooks.data.CameraShakeManager;
+import io.redspace.ironsspellbooks.data.FogManager;
+import io.redspace.ironsspellbooks.data.MusicManager;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
 import io.redspace.ironsspellbooks.config.ServerConfigs;
-import io.redspace.ironsspellbooks.entity.mobs.IAnimatedAttacker;
+import io.redspace.skillcasting.animation.IAnimatedAttacker;
 import io.redspace.ironsspellbooks.entity.mobs.abstract_spell_casting_mob.AbstractSpellCastingMob;
 import io.redspace.ironsspellbooks.entity.mobs.dead_king_boss.DeadKingBoss;
 import io.redspace.ironsspellbooks.entity.mobs.goals.MomentHurtByTargetGoal;
 import io.redspace.ironsspellbooks.entity.mobs.goals.PatrolNearLocationGoal;
 import io.redspace.ironsspellbooks.entity.mobs.goals.SpellBarrageGoal;
-import io.redspace.ironsspellbooks.entity.mobs.goals.melee.AttackAnimationData;
-import io.redspace.ironsspellbooks.entity.mobs.goals.melee.AttackKeyframe;
+import io.redspace.skillcasting.animation.AttackAnimationData;
+import io.redspace.skillcasting.animation.AttackKeyframe;
 import io.redspace.ironsspellbooks.entity.mobs.keeper.KeeperEntity;
 import io.redspace.ironsspellbooks.entity.mobs.wizards.fire_boss.goals.FieryDaggerSwarmAbilityGoal;
 import io.redspace.ironsspellbooks.entity.mobs.wizards.fire_boss.goals.FieryDaggerZoneAbilityGoal;
@@ -42,6 +42,9 @@ import io.redspace.ironsspellbooks.registries.SoundRegistry;
 import io.redspace.ironsspellbooks.util.ModTags;
 import io.redspace.ironsspellbooks.util.NBT;
 import io.redspace.ironsspellbooks.util.ParticleHelper;
+import io.redspace.skillcasting.data.cast.CastEndReason;
+import io.redspace.skillcasting.data.cast.CasterRef;
+import io.redspace.skillcasting.lifecycle.SkillcastingManager;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -380,10 +383,14 @@ public class FireBossEntity extends AbstractSpellCastingMob implements Enemy, IA
     int parryCooldown;
     boolean clientDaggerParticles;
 
+    protected void interruptCast() {
+        SkillcastingManager.cancelCast(CasterRef.entity(this), CastEndReason.INTERRUPTED);
+    }
+
     public void triggerHalfHealthAttack() {
         hasPerformedHalfHealthAttack = true;
         halfHealthTimer = HALF_HEALTH_ANIM_DURATION;
-        this.castComplete();
+        this.interruptCast();
         this.attackGoal.stopMeleeAction();
         this.attackGoal.fireballcooldown = 200; // prevent double fireball by putting our other fireball ability on cooldown
         this.serverTriggerEvent(PROC_HALF_HEALTH_TIMER);
@@ -408,7 +415,7 @@ public class FireBossEntity extends AbstractSpellCastingMob implements Enemy, IA
     public void triggerStanceBreak() {
         stanceBreakCounter++;
         stanceBreakTimer = STANCE_BREAK_ANIM_TIME;
-        this.castComplete(); // interrupt casting
+        this.interruptCast(); // interrupt casting
         this.attackGoal.stopMeleeAction(); // interrupt melee action
         this.stopHalfHealthAttack(); // interrupt half health ability
         this.serverTriggerAnimation("fire_boss_break_stance");
@@ -660,11 +667,11 @@ public class FireBossEntity extends AbstractSpellCastingMob implements Enemy, IA
             MagicFireball fireball = new MagicFireball(level, this);
 
             fireball.setDamage((float) (getAttributeValue(Attributes.ATTACK_DAMAGE) * 12));
-            fireball.setExplosionRadius(30);
+            fireball.setRadius(30);
             Vec3 origin = position().subtract(0, fireball.getBbHeight() / 2, 0).add(0, this.getBoundingBox().getYsize() * 1.25, 0);
             Vec3 trajectory = getTarget() == null ? this.getForward() : getTarget().position().subtract(origin).normalize();
             fireball.setPos(origin);
-            fireball.shoot(trajectory);
+            fireball.shoot(trajectory, 1.15f);
             level.addFreshEntity(fireball);
             this.playSound(SoundRegistry.FIRE_BOSS_FIREBALL.get(), 4, 1f);
         }
@@ -818,7 +825,7 @@ public class FireBossEntity extends AbstractSpellCastingMob implements Enemy, IA
         if (this.isDeadOrDying() && !this.level.isClientSide) {
             this.stanceBreakTimer = 0;
             this.stopHalfHealthAttack();
-            this.castComplete();
+            this.interruptCast();
             this.attackGoal.stop();
             this.serverTriggerAnimation("fire_boss_death");
             this.serverTriggerEvent(STOP_MUSIC);

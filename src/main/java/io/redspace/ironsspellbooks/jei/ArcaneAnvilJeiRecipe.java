@@ -1,15 +1,15 @@
 package io.redspace.ironsspellbooks.jei;
 
-import io.redspace.ironsspellbooks.api.item.UpgradeData;
-import io.redspace.ironsspellbooks.api.item.curios.AffinityData;
-import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
-import io.redspace.ironsspellbooks.api.spells.ISpellContainer;
+import io.redspace.ironsspellbooks.data.UpgradeData;
+import io.redspace.ironsspellbooks.data.AffinityData;
+import io.redspace.ironsspellbooks.spells.AbstractSpell;
 import io.redspace.ironsspellbooks.item.InkItem;
+import io.redspace.ironsspellbooks.item.spell_containers.ImbuedContainer;
+import io.redspace.ironsspellbooks.item.spell_containers.ScrollContainer;
 import io.redspace.ironsspellbooks.registries.ComponentRegistry;
 import io.redspace.ironsspellbooks.registries.ItemRegistry;
 import io.redspace.ironsspellbooks.util.UpgradeUtils;
 import net.minecraft.client.Minecraft;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.NotNull;
@@ -34,7 +34,6 @@ public class ArcaneAnvilJeiRecipe {
     Item rightItem;
     @Nullable
     AbstractSpell spell;
-    @Nullable
     int level;
     @Nullable
     List<ItemStack> imbueScrolls;
@@ -71,14 +70,16 @@ public class ArcaneAnvilJeiRecipe {
                 var scroll1 = new ItemStack(ItemRegistry.SCROLL.get());
                 var scroll2 = new ItemStack(ItemRegistry.SCROLL.get());
                 var ink = new ItemStack(InkItem.getInkForRarity(spell.getRarity(level + 1)));
-                ISpellContainer.createScrollContainer(spell, level, scroll1);
-                ISpellContainer.createScrollContainer(spell, level + 1, scroll2);
+                ScrollContainer.set(scroll1, spell, level);
+                ScrollContainer.set(scroll2, spell, level + 1);
                 yield new Tuple<>(List.of(scroll1), List.of(ink), List.of(scroll2));
             }
             case Imbue -> {
-                // results share their scroll's (copy-on-write) component patch, instead of each allocating their own
-                var itemHolder = BuiltInRegistries.ITEM.wrapAsHolder(leftItem);
-                var results = imbueScrolls.stream().map(scroll -> new ItemStack(itemHolder, 1, scroll.getComponentsPatch())).toList();
+                var results = imbueScrolls.stream().map(scroll -> {
+                    var result = new ItemStack(leftItem);
+                    ImbuedContainer.set(result, ImbuedContainer.create(false, ScrollContainer.getScrollData(scroll)));
+                    return result;
+                }).toList();
                 yield new Tuple<>(List.of(new ItemStack(leftItem)), imbueScrolls, results);
             }
             case Item_Upgrade -> {
@@ -98,8 +99,8 @@ public class ArcaneAnvilJeiRecipe {
                 var result = new ItemStack(ItemRegistry.AFFINITY_RING.get());
                 AffinityData.set(result, new AffinityData(this.spell));
                 IntStream.rangeClosed(this.spell.getMinLevel(), this.spell.getMaxLevel()).forEach(i -> {
-                    var scroll = new ItemStack(ItemRegistry.SCROLL);
-                    ISpellContainer.createScrollContainer(this.spell, i, scroll);
+                    var scroll = new ItemStack(ItemRegistry.SCROLL.get());
+                    ScrollContainer.set(scroll, this.spell, i);
 
                     tuple.b.add(scroll);
                     //tuple.c.add(result);

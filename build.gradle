@@ -105,8 +105,8 @@ dependencies {
 
 //    runtimeOnly "curse.maven:atlasviewer-633577:6088094"
 
-//    localRuntime "curse.maven:better-combat-by-daedelus-639842:6532547"
-//    localRuntime "curse.maven:cloth-config-348521:5729127"
+//    implementation "curse.maven:better-combat-by-daedelus-639842:6532547"
+//    implementation "curse.maven:cloth-config-348521:5729127"
 
 //    runtimeOnly "curse.maven:spark-361579:6225208"
 
@@ -186,15 +186,7 @@ java {
     //withJavadocJar()
 }
 
-tasks.register('apiJar', Jar) {
-    archiveClassifier.set('api')
-    include 'io/redspace/ironsspellbooks/api/**/*'
-    from sourceSets.main.allSource
-    from sourceSets.main.output
-}
-
 artifacts {
-    archives apiJar
     archives sourcesJar
 }
 
@@ -206,7 +198,6 @@ publishing {
             artifactId project.archivesBaseName
             artifact jar
             artifact sourcesJar
-            artifact apiJar
         }
     }
 
@@ -233,16 +224,9 @@ publishing {
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8' // Use the UTF-8 charset for Java compilation
+    options.compilerArgs += ['-Xmaxerrs', '3000']
+    options.incremental = false
 }
-
-tasks.register('copyAnimations', Copy) {
-    from layout.projectDirectory.file("src/main/resources/assets/${mod_id}/player_animations/casting_animations.json")
-    into layout.projectDirectory.dir("src/main/resources/assets/${mod_id}/animations")
-}
-
-tasks.classes.dependsOn(tasks.copyAnimations)
-tasks.processResources.dependsOn(tasks.copyAnimations)
-tasks.sourcesJar.dependsOn(tasks.copyAnimations)
 
 publishMods {
     def loader = "neoforge"

@@ -1,89 +1,70 @@
 package io.redspace.ironsspellbooks.item;
 
 
-import io.redspace.ironsspellbooks.api.item.IScroll;
-import io.redspace.ironsspellbooks.api.magic.MagicData;
-import io.redspace.ironsspellbooks.api.magic.SpellSelectionManager;
-import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
-import io.redspace.ironsspellbooks.api.spells.CastSource;
-import io.redspace.ironsspellbooks.api.spells.ISpellContainer;
-import io.redspace.ironsspellbooks.api.spells.SpellData;
-import io.redspace.ironsspellbooks.player.ClientMagicData;
+import io.redspace.ironsspellbooks.spells.AbstractSpell;
+import io.redspace.ironsspellbooks.spells.SpellCastSources;
+import io.redspace.ironsspellbooks.spells.SpellcastingComponentTypes;
+import io.redspace.ironsspellbooks.item.spell_containers.ScrollContainer;
 import io.redspace.ironsspellbooks.util.MinecraftInstanceHelper;
 import io.redspace.ironsspellbooks.util.TooltipsUtils;
+import io.redspace.skillcasting.data.CastContext;
+import io.redspace.skillcasting.data.cast.CasterRef;
+import io.redspace.skillcasting.data.cast.CastSource;
+import io.redspace.skillcasting.lifecycle.SkillcastingManager;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
-public class Scroll extends Item implements IScroll {
+public class Scroll extends Item {
 
     public Scroll(Item.Properties properties) {
         super(properties);
     }
 
-    private @NotNull SpellData getSpellSlotFromStack(ItemStack itemStack) {
-        return ISpellContainer.getOrCreate(itemStack).getSpellAtIndex(0);
-    }
-
-    protected void removeScrollAfterCast(ServerPlayer serverPlayer, ItemStack stack) {
-        if (!serverPlayer.isCreative()) {
+    public static void removeScrollAfterCast(ServerPlayer serverPlayer, ItemStack stack) {
+        if (!serverPlayer.hasInfiniteMaterials()) {
             stack.shrink(1);
         }
     }
 
-    public static void attemptRemoveScrollAfterCast(ServerPlayer serverPlayer) {
-        ItemStack potentialScroll = MagicData.getPlayerMagicData(serverPlayer).getPlayerCastingItem();
-        if (potentialScroll.getItem() instanceof Scroll scroll) {
-            scroll.removeScrollAfterCast(serverPlayer, potentialScroll);
-        }
-    }
-
-    @Override
-    public @Nullable String getCreatorModId(ItemStack itemStack) {
-        var spell = getSpellSlotFromStack(itemStack).getSpell();
-        var id = SpellRegistry.REGISTRY.getKey(spell);
-        return id == null ? super.getCreatorModId(itemStack) : id.getNamespace();
+    public static void attemptRemoveScrollAfterCast(ServerPlayer serverPlayer, CastContext castContext) {
+        castContext.find(SpellcastingComponentTypes.SCROLL_STACK).ifPresent(
+                stack -> removeScrollAfterCast(serverPlayer, stack)
+        );
     }
 
     @Override
     public @NotNull InteractionResultHolder<ItemStack> use(Level level, Player player, @NotNull InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        var spellSlot = getSpellSlotFromStack(stack);
-        var spell = spellSlot.getSpell();
-
-        if (level.isClientSide) {
-            if (ClientMagicData.isCasting()) {
-                return InteractionResultHolder.consume(stack);
-            } else if (!ClientMagicData.getSyncedSpellData(player).isSpellLearned(spell)) {
-                return InteractionResultHolder.pass(stack);
-            } else {
-                return InteractionResultHolder.consume(stack);
-            }
-        }
-
-        var castingSlot = hand.ordinal() == 0 ? SpellSelectionManager.MAINHAND : SpellSelectionManager.OFFHAND;
-
-        if (spell.attemptInitiateCast(stack, spell.getLevelFor(spellSlot.getLevel(), player), level, player, CastSource.SCROLL, false, castingSlot)) {
-            return InteractionResultHolder.consume(stack);
-        } else {
+        var spellSlot = ScrollContainer.getScrollData(stack);
+        if (spellSlot == null || !(spellSlot.getSkill() instanceof AbstractSpell spell)) {
             return InteractionResultHolder.fail(stack);
         }
+        SkillcastingManager.attemptInitiateCast(
+                CasterRef.entity(player),
+                spellSlot.getHolder(),
+                spellSlot.getLevel(),
+                CastSource.of(SpellCastSources.SCROLL, hand == InteractionHand.MAIN_HAND ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND));
+        return InteractionResultHolder.consume(stack);
     }
 
     @Override
     public @NotNull Component getName(@NotNull ItemStack itemStack) {
-        return getSpellSlotFromStack(itemStack).getDisplayName();
+        var data = ScrollContainer.getScrollData(itemStack);
+        if (data == null) {
+            return super.getName(itemStack);
+        }
+        return Component.translatable(getDescriptionId() + ".framed", data.getSkill().getDisplayName(MinecraftInstanceHelper.getPlayer()));
     }
 
     @Override

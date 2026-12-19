@@ -1,40 +1,28 @@
 package io.redspace.ironsspellbooks.spells.holy;
 
-import io.redspace.ironsspellbooks.IronsSpellbooks;
-import io.redspace.ironsspellbooks.api.config.DefaultConfig;
-import io.redspace.ironsspellbooks.api.magic.MagicData;
-import io.redspace.ironsspellbooks.api.registry.SchoolRegistry;
-import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
-import io.redspace.ironsspellbooks.api.spells.CastSource;
-import io.redspace.ironsspellbooks.api.spells.CastType;
-import io.redspace.ironsspellbooks.api.spells.SpellRarity;
-import io.redspace.ironsspellbooks.api.util.RaycastBuilder;
-import io.redspace.ironsspellbooks.api.util.Utils;
-import io.redspace.ironsspellbooks.capabilities.magic.TargetEntityCastData;
+import io.redspace.ironsspellbooks.config.spell_config.DefaultConfig;
+import io.redspace.ironsspellbooks.registries.SchoolRegistry;
+import io.redspace.ironsspellbooks.spells.AbstractSpell;
+import io.redspace.ironsspellbooks.spells.SpellRarity;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.entity.spells.sunbeam.SunbeamEntity;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
+import io.redspace.skillcasting.data.cast.PositionAnchor;
+import io.redspace.skillcasting.data.CastContext;
+import io.redspace.skillcasting.data.cast.CastType;
+import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
+import io.redspace.skillcasting.util.RaycastBuilder;
+import io.redspace.skillcasting.util.SkillcastingUtils;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.EntityHitResult;
-import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
 
 public class SunbeamSpell extends AbstractSpell {
-    private final ResourceLocation spellId = ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "sunbeam");
-
-    @Override
-    public List<MutableComponent> getUniqueInfo(int spellLevel, LivingEntity caster) {
-        return List.of(
-                Component.translatable("ui.irons_spellbooks.damage", Utils.stringTruncation(getDamage(spellLevel, caster), 2))
-        );
-    }
 
     private final DefaultConfig defaultConfig = new DefaultConfig()
             .setMinRarity(SpellRarity.UNCOMMON)
@@ -45,10 +33,16 @@ public class SunbeamSpell extends AbstractSpell {
 
     public SunbeamSpell() {
         this.manaCostPerLevel = 10;
-        this.baseSpellPower = 24;
-        this.spellPowerPerLevel = 3;
+        this.baseSpellPower = 12;
+        this.spellPowerPerLevel = 1.5f;
         this.castTime = 0;
         this.baseManaCost = 40;
+    }
+
+    @Override
+    public List<MutableComponent> getUniqueInfo(CastContext castContext) {
+        return List.of(Component.translatable("ui.irons_spellbooks.damage",
+                Utils.stringTruncation(castContext.getOrDefault(SkillcastingComponentTypes.DAMAGE, 0f), 2)));
     }
 
     @Override
@@ -62,51 +56,39 @@ public class SunbeamSpell extends AbstractSpell {
     }
 
     @Override
-    public ResourceLocation getSpellResource() {
-        return spellId;
+    public void buildContextComponents(CastContext castContext) {
+        super.buildContextComponents(castContext);
+        castContext.set(SkillcastingComponentTypes.CAST_RANGE, 48f);
+        castContext.set(SkillcastingComponentTypes.DAMAGE, getSpellPower(castContext));
     }
 
     @Override
-    public boolean checkPreCastConditions(Level level, int spellLevel, LivingEntity entity, MagicData playerMagicData) {
-        Utils.preCastTargetHelper(level, entity, playerMagicData, this, 48, .5f, false);
+    public boolean checkPreCastConditions(CastContext castContext) {
+        SkillcastingUtils.preCastTargetHelper(castContext, 0.5f, false);
         return true;
     }
 
     @Override
-    public void onCast(Level level, int spellLevel, LivingEntity entity, CastSource castSource, MagicData playerMagicData) {
-        Vec3 spawn = null;
-        SunbeamEntity sunbeam = new SunbeamEntity(level);
-        if (playerMagicData.getAdditionalCastData() instanceof TargetEntityCastData castTargetingData) {
-            spawn = castTargetingData.getTargetPosition((ServerLevel) level);
-            sunbeam.setTarget(castTargetingData.getTarget((ServerLevel) level));
-        }
-        if (spawn == null) {
-            HitResult raycast = RaycastBuilder.begin(level, entity)
-                    .range(48)
-                    .checkForBlocks(true)
-                    .build();
-            if (raycast.getType() == HitResult.Type.ENTITY) {
-                spawn = ((EntityHitResult) raycast).getEntity().position();
-            } else {
-                spawn = Utils.moveToRelativeGroundLevel(level, raycast.getLocation().subtract(entity.getForward().normalize()).add(0, 2, 0), 3, 18);
-            }
-        }
+    public void onCast(ServerLevel level, CastContext castContext) {
+        Vec3 spawn = SkillcastingUtils.getTargetedEntityPosition(level, castContext)
+                .orElseGet(() -> Utils.moveToRelativeGroundLevel(level,
+                        RaycastBuilder.fromCast(castContext, PositionAnchor.CASTING_POSITION)
+                                .checkForBlocks(true)
+                                .bbInflation(0.35f)
+                                .build()
+                                .getLocation()
+                                .subtract(castContext.direction()).add(0, 2, 0), 3, 18));
 
-        sunbeam.setOwner(entity);
+        SunbeamEntity sunbeam = new SunbeamEntity(level);
+        SkillcastingUtils.attachToContext(sunbeam, castContext);
+        LivingEntity target = SkillcastingUtils.getTargetedLivingEntity(level, castContext);
+        if (target != null) {
+            sunbeam.setTarget(target);
+        }
+        sunbeam.setOwner(castContext.entityOwner());
         sunbeam.moveTo(spawn);
-        sunbeam.setDamage(getDamage(spellLevel, entity));
+        sunbeam.setDamage(castContext.getOrDefault(SkillcastingComponentTypes.DAMAGE, 0f));
         level.addFreshEntity(sunbeam);
         level.playSound(null, sunbeam.blockPosition(), SoundRegistry.SUNBEAM_WINDUP.get(), SoundSource.NEUTRAL, 3.5f, 1);
-
-        super.onCast(level, spellLevel, entity, castSource, playerMagicData);
-    }
-
-
-    private float getDamage(int spellLevel, LivingEntity entity) {
-        return this.getSpellPower(spellLevel, entity) * .5f;
-    }
-
-    private int getDuration(int spellLevel, LivingEntity entity) {
-        return 100 + spellLevel * 40;
     }
 }

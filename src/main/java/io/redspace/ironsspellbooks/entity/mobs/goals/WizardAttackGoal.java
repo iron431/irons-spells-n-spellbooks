@@ -1,25 +1,36 @@
 package io.redspace.ironsspellbooks.entity.mobs.goals;
 
-import io.redspace.ironsspellbooks.api.entity.IMagicEntity;
-import io.redspace.ironsspellbooks.api.magic.MagicData;
-import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
-import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
-import io.redspace.ironsspellbooks.api.util.Utils;
+import io.redspace.ironsspellbooks.spells.AbstractSpell;
+import io.redspace.ironsspellbooks.util.Utils;
+import io.redspace.ironsspellbooks.entity.mobs.abstract_spell_casting_mob.IDrinkPotions;
+import io.redspace.skillcasting.data.SkillcastingData;
+import io.redspace.skillcasting.data.cast.ActiveCast;
+import io.redspace.skillcasting.data.cast.CastEndReason;
+import io.redspace.skillcasting.data.cast.CastType;
+import io.redspace.skillcasting.data.cast.CasterRef;
+import io.redspace.skillcasting.lifecycle.SkillcastingManager;
+import io.redspace.skillcasting.registry.SkillRegistry;
+import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
+import io.redspace.skillcasting.util.SkillcastingUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PathfinderMob;
-import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.util.DefaultRandomPos;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import org.jetbrains.annotations.Nullable;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.NavigableMap;
+import java.util.TreeMap;
 
-public class WizardAttackGoal extends Goal {
+public class WizardAttackGoal<T extends PathfinderMob & IDrinkPotions> extends Goal {
 
     protected LivingEntity target;
     protected final double speedModifier;
@@ -27,22 +38,18 @@ public class WizardAttackGoal extends Goal {
     protected final int spellAttackIntervalMax;
     protected float spellcastingRange;
     protected float spellcastingRangeSqr;
-    protected boolean shortCircuitTemp = false;
 
     protected boolean hasLineOfSight;
     protected int seeTime = 0;
     protected int strafeTime;
     protected boolean strafingClockwise;
     protected int spellAttackDelay = -1;
-    protected int projectileCount;
-
-    protected AbstractSpell singleUseSpell = SpellRegistry.none();
-    protected int singleUseDelay;
-    protected int singleUseLevel;
 
     protected boolean isFlying;
     protected boolean allowFleeing;
     protected int fleeCooldown;
+
+    @Nullable SingleUseSpellHandler singleSpellHandler = null;
 
     protected final ArrayList<AbstractSpell> attackSpells = new ArrayList<>();
     protected final ArrayList<AbstractSpell> defenseSpells = new ArrayList<>();
@@ -54,21 +61,11 @@ public class WizardAttackGoal extends Goal {
     protected float maxSpellQuality = .4f;
 
     protected boolean drinksPotions;
-    protected final PathfinderMob mob;
-    protected final IMagicEntity spellCastingMob;
+    protected final T mob;
 
-    public WizardAttackGoal(IMagicEntity abstractSpellCastingMob, double pSpeedModifier, int pAttackInterval) {
-        this(abstractSpellCastingMob, pSpeedModifier, pAttackInterval, pAttackInterval);
-    }
-
-    public WizardAttackGoal(IMagicEntity abstractSpellCastingMob, double pSpeedModifier, int pAttackIntervalMin, int pAttackIntervalMax) {
+    public WizardAttackGoal(T mob, double pSpeedModifier, int pAttackIntervalMin, int pAttackIntervalMax) {
         this.setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK, Flag.TARGET));
-        this.spellCastingMob = abstractSpellCastingMob;
-        if (abstractSpellCastingMob instanceof PathfinderMob m) {
-            this.mob = m;
-        } else
-            throw new IllegalStateException("Unable to add " + this.getClass().getSimpleName() + "to entity, must extend PathfinderMob.");
-
+        this.mob = mob;
         this.speedModifier = pSpeedModifier;
         this.spellAttackIntervalMin = pAttackIntervalMin;
         this.spellAttackIntervalMax = pAttackIntervalMax;
@@ -77,7 +74,7 @@ public class WizardAttackGoal extends Goal {
         allowFleeing = true;
     }
 
-    public WizardAttackGoal setSpells(List<AbstractSpell> attackSpells, List<AbstractSpell> defenseSpells, List<AbstractSpell> movementSpells, List<AbstractSpell> supportSpells) {
+    public <G extends WizardAttackGoal<T>> G setSpells(List<AbstractSpell> attackSpells, List<AbstractSpell> defenseSpells, List<AbstractSpell> movementSpells, List<AbstractSpell> supportSpells) {
         this.attackSpells.clear();
         this.defenseSpells.clear();
         this.movementSpells.clear();
@@ -88,41 +85,38 @@ public class WizardAttackGoal extends Goal {
         this.movementSpells.addAll(movementSpells);
         this.supportSpells.addAll(supportSpells);
 
-        return this;
+        return (G) this;
     }
 
-    public WizardAttackGoal setSpellQuality(float minSpellQuality, float maxSpellQuality) {
+    public <G extends WizardAttackGoal<T>> G setSpellQuality(float minSpellQuality, float maxSpellQuality) {
         this.minSpellQuality = minSpellQuality;
         this.maxSpellQuality = maxSpellQuality;
-        return this;
+        return (G) this;
     }
 
-    public WizardAttackGoal setSingleUseSpell(AbstractSpell abstractSpell, int minDelay, int maxDelay, int minLevel, int maxLevel) {
-        this.singleUseSpell = abstractSpell;
-        this.singleUseDelay = Utils.random.nextIntBetweenInclusive(minDelay, maxDelay);
-        this.singleUseLevel = Utils.random.nextIntBetweenInclusive(minLevel, maxLevel);
-        return this;
+    public <G extends WizardAttackGoal<T>> G setSingleUseSpell(AbstractSpell abstractSpell, int minDelay, int maxDelay, int minLevel, int maxLevel) {
+        this.singleSpellHandler = new SingleUseSpellHandler(abstractSpell,
+                Utils.random.nextIntBetweenInclusive(minDelay, maxDelay),
+                Utils.random.nextIntBetweenInclusive(minLevel, maxLevel));
+        return (G) this;
     }
 
-    public WizardAttackGoal setIsFlying() {
+    public <G extends WizardAttackGoal<T>> G setIsFlying() {
         isFlying = true;
-        return this;
+        return (G) this;
     }
 
-    public WizardAttackGoal setDrinksPotions() {
+    public <G extends WizardAttackGoal<T>> G setDrinksPotions() {
         drinksPotions = true;
-        return this;
+        return (G) this;
     }
 
-    public WizardAttackGoal setAllowFleeing(boolean allowFleeing) {
+    public <G extends WizardAttackGoal<T>> G setAllowFleeing(boolean allowFleeing) {
         this.allowFleeing = allowFleeing;
-        return this;
+        return (G) this;
     }
 
-    /**
-     * Returns whether execution should begin. You can also read and cache any state necessary for execution in this
-     * method as well.
-     */
+    @Override
     public boolean canUse() {
         LivingEntity livingentity = this.mob.getTarget();
         if (livingentity != null && livingentity.isAlive()) {
@@ -134,16 +128,7 @@ public class WizardAttackGoal extends Goal {
         }
     }
 
-    /**
-     * Returns whether an in-progress EntityAIBase should continue executing
-     */
-    public boolean canContinueToUse() {
-        return this.canUse();
-    }
-
-    /**
-     * Reset the task's internal state. Called when this task is interrupted by another one
-     */
+    @Override
     public void stop() {
         this.target = null;
         this.seeTime = 0;
@@ -153,13 +138,12 @@ public class WizardAttackGoal extends Goal {
         this.mob.getNavigation().stop();
     }
 
+    @Override
     public boolean requiresUpdateEveryTick() {
         return true;
     }
 
-    /**
-     * Keep ticking a continuous task that has already been started
-     */
+    @Override
     public void tick() {
         if (target == null) {
             return;
@@ -172,12 +156,6 @@ public class WizardAttackGoal extends Goal {
         } else {
             this.seeTime--;
         }
-
-//        //search for projectiles around the mob
-//        if (mob.tickCount % 3 == 0) {
-//            projectileCount = mob.level.getEntitiesOfClass(Projectile.class, mob.getBoundingBox().inflate(24), (projectile) -> projectile.getOwner() != mob && !projectile.isOnGround()).size();
-//        }
-
         //default mage movement
         doMovement(distanceSquared);
 
@@ -189,54 +167,78 @@ public class WizardAttackGoal extends Goal {
         //default attack timer
         handleAttackLogic(distanceSquared);
 
-        singleUseDelay--;
+        if (singleSpellHandler != null) {
+            singleSpellHandler.tick();
+        }
     }
 
     protected void handleAttackLogic(double distanceSquared) {
         if (seeTime < -50) {
             return;
         }
-        if (--this.spellAttackDelay == 0) {
-            resetSpellAttackTimer(distanceSquared);
-            if (!spellCastingMob.isCasting() && !spellCastingMob.isDrinkingPotion()) {
-                doSpellAction();
+        if (isCasting()) {
+            ActiveCast activeCast = SkillcastingData.get(mob).getActiveCast();
+            if (activeCast != null && activeCast.context().skill().value().shouldAIStopCasting(activeCast.context(), mob, target)) {
+                interruptCast();
+                return;
             }
-
+            maybeCancelContinuousCastOnDamage();
+        } else if (!isActing() && --this.spellAttackDelay == 0) {
+            resetSpellAttackTimer(distanceSquared);
+            doSpellAction();
         } else if (this.spellAttackDelay < 0) {
             resetSpellAttackTimer(distanceSquared);
         }
-        if (spellCastingMob.isCasting()) {
-            var spellData = MagicData.getPlayerMagicData(mob).getCastingSpell();
-            if (target.isDeadOrDying() || spellData.getSpell().shouldAIStopCasting(spellData.getLevel(), mob, target)) {
-                spellCastingMob.cancelCast();
-            }
+    }
+
+    private void maybeCancelContinuousCastOnDamage() {
+        if (isCasting() && mob.getLastHurtByMobTimestamp() == mob.tickCount - 1 &&
+                SkillcastingData.get(mob).getActiveCastType() == CastType.CONTINUOUS &&
+                mob.getRandom().nextFloat() > mob.getHealth() / mob.getMaxHealth()) {
+            interruptCast();
         }
     }
 
     public boolean isActing() {
-        return spellCastingMob.isCasting() || spellCastingMob.isDrinkingPotion();
+        return isCasting() || mob.isDrinkingPotion();
+    }
+
+    public boolean isCasting() {
+        return SkillcastingData.get(mob).isCasting();
+    }
+
+    public void interruptCast() {
+        SkillcastingManager.cancelCast(CasterRef.entity(mob), CastEndReason.INTERRUPTED);
     }
 
     protected void resetSpellAttackTimer(double distanceSquared) {
         float f = (float) Math.sqrt(distanceSquared) / this.spellcastingRange;
-        this.spellAttackDelay = Math.max(1, Mth.floor(f * (float) (this.spellAttackIntervalMax - this.spellAttackIntervalMin) + (float) this.spellAttackIntervalMin));
+        float r = mob.getRandom().nextFloat();
+        this.spellAttackDelay = (int) Math.max(1, Mth.lerp((f + r) / 2f, this.spellAttackIntervalMin, spellAttackIntervalMax));
     }
 
     protected void doMovement(double distanceSquared) {
-        double speed = (spellCastingMob.isCasting() ? .75f : 1f) * movementSpeed();
-        mob.lookAt(target, 30, 30);
+        double speed = castingSpeedMultiplier() * movementSpeed();
+        float maxTurn = isCasting() ? 180 : 30;
+        mob.lookAt(target, maxTurn, maxTurn);
         //make distance (flee), move into range, or strafe around
         float fleeDist = .275f;
         float ss = getStrafeMultiplier();
-        if (allowFleeing && (!spellCastingMob.isCasting() && spellAttackDelay > 10) && --fleeCooldown <= 0 && distanceSquared < spellcastingRangeSqr * (fleeDist * fleeDist)) {
+        boolean tooClose = allowFleeing && distanceSquared < spellcastingRangeSqr * (fleeDist * fleeDist);
+        if (tooClose && !isActing() && spellAttackDelay > 10 && --fleeCooldown <= 0) {
             Vec3 flee = DefaultRandomPos.getPosAway(this.mob, 16, 7, target.position());
             if (flee != null) {
                 this.mob.getNavigation().moveTo(flee.x, flee.y, flee.z, speed * 1.5);
             } else {
                 mob.getMoveControl().strafe(-(float) speed * ss, (float) speed * ss);
             }
-        } else if (distanceSquared < spellcastingRangeSqr && seeTime >= 5) {
-            //irons_spellbooks.LOGGER.debug("WizardAttackGoal.tick.1: distanceSquared: {},attackRadiusSqr: {}, seeTime: {}, attackTime: {}", distanceSquared, attackRadiusSqr, seeTime, attackTime);
+            fleeCooldown = 20;
+            return;
+        }
+        if (tooClose && mob.getNavigation().isInProgress()) {
+            return;
+        }
+        if (distanceSquared < spellcastingRangeSqr && seeTime >= 5) {
             this.mob.getNavigation().stop();
             if (++strafeTime > 25) {
                 if (mob.getRandom().nextDouble() < .1) {
@@ -253,7 +255,6 @@ public class WizardAttackGoal extends Goal {
         } else {
             // no los or we are completely out of range, path towards target
             if (mob.tickCount % 5 == 0) {
-                //TODO: better pathing optimization
                 if (isFlying) {
                     this.mob.getMoveControl().setWantedPosition(target.getX(), target.getY() + 2, target.getZ(), speedModifier);
                 } else {
@@ -263,21 +264,25 @@ public class WizardAttackGoal extends Goal {
         }
     }
 
+    private float castingSpeedMultiplier() {
+        ActiveCast cast = SkillcastingData.get(mob).getActiveCast();
+        if (cast == null) {
+            return 1f;
+        }
+        return Mth.clamp(cast.context().getOrDefault(SkillcastingComponentTypes.CASTING_MOVESPEED_MULTIPLIER, 1f), 0, 1);
+    }
+
     protected double movementSpeed() {
-        //fixme: move control already reads speed attribute, we should not be basing speed modifier based on it as well
-        return speedModifier * mob.getAttributeValue(Attributes.MOVEMENT_SPEED) * 2;
+        // ideally speed modifier should be the raw input, but this use to do wacky logic and this is roughly equivalent without having to change mobs.
+        return speedModifier * .5;
     }
 
     protected void tryJump() {
-        //mob.getJumpControl().jump();
         Vec3 nextBlock = new Vec3(mob.xxa, 0, mob.zza).normalize();
-        //IronsSpellbooks.LOGGER.debug("{}", nextBlock);
 
         BlockPos blockpos = BlockPos.containing(mob.position().add(nextBlock));
         BlockState blockstate = this.mob.level.getBlockState(blockpos);
         VoxelShape voxelshape = blockstate.getCollisionShape(this.mob.level, blockpos);
-        //IronsSpellbooks.LOGGER.debug("{}", mob.getDeltaMovement());
-        //IronsSpellbooks.LOGGER.debug("{}", blockstate.getBlock().getName().getString());
         if (!voxelshape.isEmpty() && !blockstate.is(BlockTags.DOORS) && !blockstate.is(BlockTags.FENCES)) {
             BlockPos blockposAbove = blockpos.above();
             BlockState blockstateAbove = this.mob.level.getBlockState(blockposAbove);
@@ -293,26 +298,23 @@ public class WizardAttackGoal extends Goal {
     }
 
     protected void doSpellAction() {
-        if (!spellCastingMob.getHasUsedSingleAttack() && singleUseSpell != SpellRegistry.none() && singleUseDelay <= 0) {
-            spellCastingMob.setHasUsedSingleAttack(true);
-            spellCastingMob.initiateCastSpell(singleUseSpell, singleUseLevel);
-            fleeCooldown = 7 + singleUseSpell.getCastTime(singleUseLevel);
-        } else {
-            var spell = getNextSpellType();
-            int spellLevel = (int) (spell.getMaxLevel() * Mth.lerp(mob.getRandom().nextFloat(), minSpellQuality, maxSpellQuality));
-            spellLevel = Math.max(spellLevel, 1);
-
-            //Make sure cast is valid. if not, try again shortly
-            if (!spell.shouldAIStopCasting(spellLevel, mob, target)) {
-                spellCastingMob.initiateCastSpell(spell, spellLevel);
-                fleeCooldown = 7 + spell.getCastTime(spellLevel);
-            } else {
-                spellAttackDelay = 5;
-            }
+        if (singleSpellHandler != null && singleSpellHandler.attemptCastSpell(mob)) {
+            return;
         }
+        var spell = getNextSpellType();
+        if (spell == null) {
+            return;
+        }
+        int spellLevel = (int) (spell.getMaxLevel() * Mth.lerp(mob.getRandom().nextFloat(), minSpellQuality, maxSpellQuality));
+        spellLevel = Math.max(spellLevel, 1);
+        if (!SkillcastingUtils.initiateMobCast(mob, SkillRegistry.holder(spell), spellLevel, null)) {
+            spellAttackDelay = 5;
+            return;
+        }
+        fleeCooldown = 7;
     }
 
-    protected AbstractSpell getNextSpellType() {
+    protected @Nullable AbstractSpell getNextSpellType() {
         NavigableMap<Integer, ArrayList<AbstractSpell>> weightedSpells = new TreeMap<>();
         int attackWeight = getAttackWeight();
         int defenseWeight = getDefenseWeight() - (lastSpellCategory == defenseSpells ? 100 : 0);
@@ -341,18 +343,15 @@ public class WizardAttackGoal extends Goal {
             int seed = mob.getRandom().nextInt(total);
             var spellList = weightedSpells.higherEntry(seed).getValue();
             lastSpellCategory = spellList;
-            //IronsSpellbooks.LOGGER.debug("WizardAttackGoal.getNextSpell weights: A:{} D:{} M:{} S:{} ({}/{})", attackWeight, defenseWeight, movementWeight, supportWeight, seed, total);
             if (drinksPotions && spellList == supportSpells) {
                 if (supportSpells.isEmpty() || mob.getRandom().nextFloat() < .5f) {
-                    //IronsSpellbooks.LOGGER.debug("Drinking Potion");
-                    spellCastingMob.startDrinkingPotion();
-                    return SpellRegistry.none();
+                    mob.startDrinkingPotion();
+                    return null;
                 }
             }
             return spellList.get(mob.getRandom().nextInt(spellList.size()));
         } else {
-            //IronsSpellbooks.LOGGER.debug("WizardAttackGoal.getNextSpell weights: A:{} D:{} M:{} S:{} (no spell)", attackWeight, defenseWeight, movementWeight, supportWeight);
-            return SpellRegistry.none();
+            return null;
         }
     }
 
@@ -396,10 +395,7 @@ public class WizardAttackGoal extends Goal {
         float targetHealth = target.getHealth() / target.getMaxHealth();
         int targetHealthWeight = (int) (1 - targetHealth) * -35;
 
-        //this count be finicky due to the fact that projectiles don't stick around for long, so it might be easy to miss them
-        int threatWeight = projectileCount * 95;
-
-        return baseWeight + healthWeight + targetHealthWeight + threatWeight;
+        return baseWeight + healthWeight + targetHealthWeight;
     }
 
     protected int getMovementWeight() {
@@ -407,7 +403,6 @@ public class WizardAttackGoal extends Goal {
             return 0;
         }
         //We want to move if we're in a disadvantageous spot, or we need a better angle on our target
-
         double distanceSquared = this.mob.distanceToSqr(this.target.getX(), this.target.getY(), this.target.getZ());
         double distancePercent = Mth.clamp(distanceSquared / spellcastingRangeSqr, 0, 1);
 

@@ -19,33 +19,6 @@
     "frame": "challenge",
     "hidden": true,
     "icon": {
-      "components": {
-        "irons_spellbooks:spell_container": {
-          "data": [
-            {
-              "id": "irons_spellbooks:fang_strike",
-              "index": 0,
-              "level": 6,
-              "locked": true
-            },
-            {
-              "id": "irons_spellbooks:fang_ward",
-              "index": 1,
-              "level": 4,
-              "locked": true
-            },
-            {
-              "id": "irons_spellbooks:summon_vex",
-              "index": 2,
-              "level": 4,
-              "locked": true
-            }
-          ],
-          "maxSpells": 10,
-          "mustEquip": true,
-          "spellWheel": true
-        }
-      },
       "count": 1,
       "id": "irons_spellbooks:evoker_spell_book"
     },

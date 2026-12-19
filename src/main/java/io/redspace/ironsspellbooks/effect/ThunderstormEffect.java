@@ -1,8 +1,10 @@
 package io.redspace.ironsspellbooks.effect;
 
-import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
-import io.redspace.ironsspellbooks.api.util.Utils;
+import io.redspace.skillcasting.data.cast.CasterRef;
+import io.redspace.ironsspellbooks.registries.SpellRegistry;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.entity.spells.LightningStrike;
+import io.redspace.skillcasting.relation.Allyship;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.entity.LivingEntity;
 
@@ -26,7 +28,7 @@ public class ThunderstormEffect extends MagicMobEffect {
                                 horizontalDistanceSqr(livingEntity, entity) < radiusSqr &&
                                 livingEntity.isPickable() &&
                                 !livingEntity.isSpectator() &&
-                                !Utils.shouldHealEntity(entity, livingEntity) &&
+                                Allyship.canTarget(entity, livingEntity) &&
                                 Utils.hasLineOfSight(entity.level, entity, livingEntity, false)
                 )
                 .forEach(targetEntity -> {
@@ -46,7 +48,7 @@ public class ThunderstormEffect extends MagicMobEffect {
     }
 
     public static float getDamageFromAmplifier(int effectAmplifier, @Nullable LivingEntity caster) {
-        var power = caster == null ? 1 : SpellRegistry.THUNDERSTORM_SPELL.get().getEntityPowerMultiplier(caster);
+        var power = caster == null ? 1 : SpellRegistry.THUNDERSTORM_SPELL.get().getSpellPowerMultiplier(CasterRef.entity(caster));
         return (((effectAmplifier - 7) * power) + 7);
     }
 }

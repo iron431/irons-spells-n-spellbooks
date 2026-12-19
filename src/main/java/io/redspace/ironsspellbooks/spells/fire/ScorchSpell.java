@@ -1,48 +1,42 @@
 package io.redspace.ironsspellbooks.spells.fire;
 
-
-import io.redspace.ironsspellbooks.IronsSpellbooks;
-import io.redspace.ironsspellbooks.api.config.DefaultConfig;
-import io.redspace.ironsspellbooks.api.magic.MagicData;
-import io.redspace.ironsspellbooks.api.registry.SchoolRegistry;
-import io.redspace.ironsspellbooks.api.spells.*;
-import io.redspace.ironsspellbooks.api.util.AnimationHolder;
-import io.redspace.ironsspellbooks.api.util.RaycastBuilder;
-import io.redspace.ironsspellbooks.api.util.Utils;
+import io.redspace.ironsspellbooks.config.spell_config.DefaultConfig;
+import io.redspace.ironsspellbooks.registries.SchoolRegistry;
+import io.redspace.ironsspellbooks.spells.AbstractSpell;
+import io.redspace.ironsspellbooks.spells.SpellAnimations;
+import io.redspace.ironsspellbooks.spells.SpellRarity;
+import io.redspace.skillcasting.animation.AnimationHolder;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
 import io.redspace.ironsspellbooks.damage.DamageSources;
-import io.redspace.ironsspellbooks.damage.SpellDamageSource;
 import io.redspace.ironsspellbooks.entity.spells.magma_ball.FireField;
 import io.redspace.ironsspellbooks.entity.spells.target_area.TargetedAreaEntity;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
-import io.redspace.ironsspellbooks.spells.TargetAreaCastData;
+import io.redspace.skillcasting.data.cast.PositionAnchor;
+import io.redspace.skillcasting.data.CastContext;
+import io.redspace.skillcasting.data.cast.CastEndReason;
+import io.redspace.skillcasting.data.component.TargetedEntitiesData;
+import io.redspace.skillcasting.data.cast.CastType;
+import io.redspace.skillcasting.data.PlayableSound;
+import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
+import io.redspace.skillcasting.relation.Allyship;
+import io.redspace.skillcasting.util.RaycastBuilder;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.sounds.SoundEvent;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.Optional;
 
 public class ScorchSpell extends AbstractSpell {
-    private final ResourceLocation spellId = ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "scorch");
-
-    @Override
-    public List<MutableComponent> getUniqueInfo(int spellLevel, LivingEntity caster) {
-        return List.of(
-                Component.translatable("ui.irons_spellbooks.damage", Utils.stringTruncation(getDamage(spellLevel, caster), 2)),
-                Component.translatable("ui.irons_spellbooks.radius", Utils.stringTruncation(getRadius(caster), 1))
-        );
-    }
 
     private final DefaultConfig defaultConfig = new DefaultConfig()
             .setMinRarity(SpellRarity.UNCOMMON)
@@ -57,7 +51,15 @@ public class ScorchSpell extends AbstractSpell {
         this.spellPowerPerLevel = 1;
         this.castTime = 20;
         this.baseManaCost = 50;
+    }
 
+    @Override
+    public List<MutableComponent> getUniqueInfo(CastContext castContext) {
+        return List.of(
+                Component.translatable("ui.irons_spellbooks.damage", Utils.stringTruncation(castContext.getOrDefault(SkillcastingComponentTypes.DAMAGE, 0f), 2)),
+                Component.translatable("ui.irons_spellbooks.aoe_damage", Utils.stringTruncation(castContext.getOrDefault(SkillcastingComponentTypes.DOT_DAMAGE, 0f), 2)),
+                Component.translatable("ui.irons_spellbooks.radius", Utils.stringTruncation(castContext.getOrDefault(SkillcastingComponentTypes.CAST_RADIUS, 0f), 1))
+        );
     }
 
     @Override
@@ -71,99 +73,114 @@ public class ScorchSpell extends AbstractSpell {
     }
 
     @Override
-    public ResourceLocation getSpellResource() {
-        return spellId;
+    public Optional<PlayableSound> provideCastStartSound(CastContext castContext) {
+        return PlayableSound.standard(SoundRegistry.SCORCH_PREPARE).toOpt();
     }
 
     @Override
-    public Optional<SoundEvent> getCastStartSound() {
-        return Optional.of(SoundRegistry.SCORCH_PREPARE.get());
+    public void buildContextComponents(CastContext castContext) {
+        super.buildContextComponents(castContext);
+        castContext.set(SkillcastingComponentTypes.FIRE_TICKS, 60);
+        castContext.set(SkillcastingComponentTypes.CAST_RANGE, 32f);
+        castContext.set(SkillcastingComponentTypes.CAST_RADIUS, 2.5f);
+        castContext.set(SkillcastingComponentTypes.DAMAGE, getSpellPower(castContext));
+        castContext.set(SkillcastingComponentTypes.DOT_DAMAGE, getSpellPower(castContext) * 0.1f);
     }
 
     @Override
-    public boolean checkPreCastConditions(Level level, int spellLevel, LivingEntity entity, MagicData playerMagicData) {
-        float radius = getRadius(entity);
-        var hitResult = RaycastBuilder.begin(level, entity)
-                .range(32)
+    public boolean checkPreCastConditions(CastContext castContext) {
+        float radius = castContext.getOrDefault(SkillcastingComponentTypes.CAST_RADIUS, 2.5f);
+        var hitResult = RaycastBuilder.fromCast(castContext, PositionAnchor.CASTING_POSITION)
                 .checkForBlocks(true)
-                .bbInflation(.2f)
+                .bbInflation(0.2f)
                 .build();
-        Vec3 clip = Vec3.ZERO;
-        if(hitResult instanceof BlockHitResult blockHitResult && blockHitResult.getDirection().getAxis().isHorizontal()){
-            // push hit result into the edge of next block to force it to pop up if targeting a ledge
-            clip = entity.getForward().scale(0.5);
-        }
-        Vec3 location = Utils.moveToRelativeGroundLevel(level, hitResult.getLocation().add(clip), 3, 6);
-        var area = TargetedAreaEntity.createTargetAreaEntity(level, location, radius, Utils.packRGB(this.getTargetingColor()));
-        playerMagicData.setAdditionalCastData(new TargetAreaCastData(location, area));
+        Vec3 location = groundLocation(castContext, hitResult);
+        castContext.set(SkillcastingComponentTypes.TARGET_POSITION, location);
+        int channelTicks = castContext.getOrDefault(SkillcastingComponentTypes.CAST_TIME, castTime);
+        TargetedAreaEntity area = TargetedAreaEntity.createTargetAreaEntity(
+                castContext.level(), location, radius, Utils.packRGB(getSchoolType().getTargetingColor()));
+        area.setDuration(channelTicks);
+        castContext.set(SkillcastingComponentTypes.ATTACHED_ENTITIES, new TargetedEntitiesData(area));
         return true;
     }
 
     @Override
-    public void onCast(Level level, int spellLevel, LivingEntity entity, CastSource castSource, MagicData playerMagicData) {
-        if (playerMagicData.getAdditionalCastData() instanceof TargetAreaCastData castData) {
-            Vec3 targetArea = castData.getCenter();
-            MagicManager.spawnParticles(level, ParticleTypes.LAVA, targetArea.x, targetArea.y, targetArea.z, 25, 1, 1, 1, 1, true);
-            MagicManager.spawnParticles(level, ParticleTypes.LAVA, targetArea.x, targetArea.y + 1, targetArea.z, 25, .25, 1.5, .25, 1, false);
-            level.playSound(null, targetArea.x, targetArea.y, targetArea.z, SoundRegistry.FIERY_EXPLOSION.get(), SoundSource.PLAYERS, 2, Utils.random.nextIntBetweenInclusive(8, 12) * .1f);
-            var radius = castData.getCastingEntity().getRadius();
-            var radiusSqr = radius * radius;
-            var damage = getDamage(spellLevel, entity);
-            var source = getDamageSource(entity);
-            level.getEntitiesOfClass(LivingEntity.class, new AABB(targetArea.subtract(radius, radius, radius), targetArea.add(radius, radius, radius)),
-                            livingEntity -> livingEntity != entity &&
-                                    horizontalDistanceSqr(livingEntity, targetArea) < radiusSqr &&
-                                    livingEntity.isPickable() &&
-                                    !DamageSources.isFriendlyFireBetween(livingEntity, entity) &&
-                                    Utils.hasLineOfSight(level, targetArea.add(0, 1.5, 0), livingEntity.getBoundingBox().getCenter(), true))
-                    .forEach(livingEntity -> {
-                        DamageSources.applyDamage(livingEntity, damage, source);
-                        DamageSources.ignoreNextKnockback(livingEntity);
-                    });
-            FireField fire = new FireField(level);
-            fire.setOwner(entity);
-            fire.setDuration(200);
-            fire.setDamage(damage * .1f);
-            fire.setRadius(radius);
-            fire.setCircular();
-            fire.moveTo(targetArea);
-            level.addFreshEntity(fire);
+    public void onServerCastComplete(CastContext castContext, CastEndReason reason) {
+        super.onServerCastComplete(castContext, reason);
+        if (castContext.level() instanceof ServerLevel serverLevel) {
+            castContext.find(SkillcastingComponentTypes.ATTACHED_ENTITIES).ifPresent(
+                    entities -> entities.getTargets().forEach(uuid -> {
+                        if (serverLevel.getEntity(uuid) instanceof TargetedAreaEntity targetEntity)
+                            targetEntity.discard();
+                    })
+            );
         }
+    }
 
-        super.onCast(level, spellLevel, entity, castSource, playerMagicData);
+    @Override
+    public void onCast(ServerLevel level, CastContext castContext) {
+        Vec3 targetArea = castContext.getOrNull(SkillcastingComponentTypes.TARGET_POSITION);
+        if (targetArea == null) {
+            var hitResult = RaycastBuilder.fromCast(castContext, PositionAnchor.CASTING_POSITION)
+                    .checkForBlocks(true)
+                    .bbInflation(0.2f)
+                    .build();
+            targetArea = groundLocation(castContext, hitResult);
+        }
+        MagicManager.spawnParticles(level, ParticleTypes.LAVA, targetArea.x, targetArea.y, targetArea.z, 25, 1, 1, 1, 1, true);
+        MagicManager.spawnParticles(level, ParticleTypes.LAVA, targetArea.x, targetArea.y + 1, targetArea.z, 25, 0.25, 1.5, 0.25, 1, false);
+        PlayableSound.of(SoundRegistry.FIERY_EXPLOSION, 2f, 0.8f, 1.2f).play(level, targetArea, SoundSource.PLAYERS);
+
+        float radius = castContext.getOrDefault(SkillcastingComponentTypes.CAST_RADIUS, 2.5f);
+        float radiusSqr = radius * radius;
+        float damage = castContext.getOrDefault(SkillcastingComponentTypes.DAMAGE, 0f);
+        Entity caster = castContext.entityOwner();
+        var source = getDamageSource(castContext, false);
+        Vec3 _targetArea = targetArea;
+        level.getEntitiesOfClass(LivingEntity.class, new AABB(targetArea.subtract(radius, radius, radius), targetArea.add(radius, radius, radius)),
+                        livingEntity -> livingEntity != caster &&
+                                horizontalDistanceSqr(livingEntity, _targetArea) < radiusSqr &&
+                                livingEntity.isPickable() &&
+                                Allyship.canHurt(caster, livingEntity) &&
+                                Utils.hasLineOfSight(level, _targetArea.add(0, 1.5, 0), livingEntity.getBoundingBox().getCenter(), true))
+                .forEach(livingEntity -> {
+                    DamageSources.applyDamage(livingEntity, damage, source);
+                    DamageSources.ignoreNextKnockback(livingEntity);
+                });
+
+        FireField fire = new FireField(level);
+        fire.setOwner(caster);
+        fire.setDuration(200);
+        fire.setFireTicks(castContext.getOrDefault(SkillcastingComponentTypes.FIRE_TICKS, 60));
+        fire.setDamage(castContext.getOrDefault(SkillcastingComponentTypes.DOT_DAMAGE, 0f));
+        fire.setRadius(radius);
+        fire.setCircular();
+        fire.moveTo(targetArea);
+        level.addFreshEntity(fire);
+    }
+
+    private Vec3 groundLocation(CastContext castContext, HitResult hitResult) {
+        Vec3 clip = Vec3.ZERO;
+        // push into the next block so wall hits snap onto the ledge
+        if (hitResult instanceof BlockHitResult blockHitResult && blockHitResult.getDirection().getAxis().isHorizontal()) {
+            clip = castContext.direction().scale(0.5);
+        }
+        return Utils.moveToRelativeGroundLevel(castContext.level(), hitResult.getLocation().add(clip), 3, 6);
     }
 
     private float horizontalDistanceSqr(LivingEntity livingEntity, Vec3 vec3) {
-        var dx = livingEntity.getX() - vec3.x;
-        var dz = livingEntity.getZ() - vec3.z;
+        double dx = livingEntity.getX() - vec3.x;
+        double dz = livingEntity.getZ() - vec3.z;
         return (float) (dx * dx + dz * dz);
     }
 
     @Override
-    public SpellDamageSource getDamageSource(@Nullable Entity projectile, Entity attacker) {
-        return super.getDamageSource(projectile, attacker).setFireTicks(60);
-    }
-
-    private float getDamage(int spellLevel, LivingEntity caster) {
-        return getSpellPower(spellLevel, caster);
-    }
-
-    private float getRadius(LivingEntity caster) {
-        return 2.5f;
-    }
-//
-//    @Override
-//    public Vector3f getTargetingColor() {
-//        return new Vector3f(.7f, .3f, .15f);
-//    }
-
-    @Override
-    public AnimationHolder getCastStartAnimation() {
+    public AnimationHolder provideCastStartAnimation(CastContext castContext) {
         return SpellAnimations.CHARGE_RAISED_HAND;
     }
 
     @Override
-    public AnimationHolder getCastFinishAnimation() {
+    public AnimationHolder provideCastFinishAnimation(CastContext castContext) {
         return SpellAnimations.ANIMATION_INSTANT_CAST;
     }
 }

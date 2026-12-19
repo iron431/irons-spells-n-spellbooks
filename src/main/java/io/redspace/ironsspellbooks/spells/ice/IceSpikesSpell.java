@@ -1,38 +1,34 @@
 package io.redspace.ironsspellbooks.spells.ice;
 
-import io.redspace.ironsspellbooks.IronsSpellbooks;
-import io.redspace.ironsspellbooks.api.config.DefaultConfig;
-import io.redspace.ironsspellbooks.api.magic.MagicData;
-import io.redspace.ironsspellbooks.api.registry.SchoolRegistry;
-import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
-import io.redspace.ironsspellbooks.api.spells.CastSource;
-import io.redspace.ironsspellbooks.api.spells.CastType;
-import io.redspace.ironsspellbooks.api.spells.SpellRarity;
-import io.redspace.ironsspellbooks.api.util.Utils;
-import io.redspace.ironsspellbooks.capabilities.magic.TargetEntityCastData;
+import io.redspace.ironsspellbooks.config.spell_config.DefaultConfig;
+import io.redspace.ironsspellbooks.registries.SchoolRegistry;
+import io.redspace.ironsspellbooks.spells.AbstractSpell;
+import io.redspace.ironsspellbooks.spells.SpellRarity;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.entity.spells.ice_spike.IceSpikeEntity;
+import io.redspace.skillcasting.data.CastContext;
+import io.redspace.skillcasting.data.cast.CastType;
+import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
+import io.redspace.skillcasting.util.SkillcastingUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
 
 public class IceSpikesSpell extends AbstractSpell {
-    private final ResourceLocation spellId = ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "ice_spikes");
 
     @Override
-    public List<MutableComponent> getUniqueInfo(int spellLevel, LivingEntity caster) {
+    public List<MutableComponent> getUniqueInfo(CastContext castContext) {
         return List.of(
-                Component.translatable("ui.irons_spellbooks.damage", Utils.stringTruncation(getDamage(spellLevel, caster), 2)),
-                Component.translatable("ui.irons_spellbooks.spike_count", getCount(spellLevel, caster))
+                Component.translatable("ui.irons_spellbooks.damage", Utils.stringTruncation(castContext.getOrDefault(SkillcastingComponentTypes.DAMAGE, 0f), 2)),
+                Component.translatable("ui.irons_spellbooks.spike_count", castContext.getOrDefault(SkillcastingComponentTypes.SPIKE_COUNT, 0))
         );
     }
 
@@ -62,29 +58,33 @@ public class IceSpikesSpell extends AbstractSpell {
     }
 
     @Override
-    public ResourceLocation getSpellResource() {
-        return spellId;
-    }
-
-    @Override
-    public boolean checkPreCastConditions(Level level, int spellLevel, LivingEntity entity, MagicData playerMagicData) {
-        Utils.preCastTargetHelper(level, entity, playerMagicData, this, (int) (getCount(spellLevel, entity) * 1.25f), .15f, false);
+    public boolean checkPreCastConditions(CastContext castContext) {
+        SkillcastingUtils.preCastTargetHelper(castContext, castContext.getOrDefault(SkillcastingComponentTypes.SPIKE_COUNT, 0) * 1.25f, 0.15f, false);
         return true;
     }
 
     @Override
-    public void onCast(Level level, int spellLevel, LivingEntity entity, CastSource castSource, MagicData playerMagicData) {
-        Vec3 forward = entity.getForward().multiply(1, 0, 1).normalize();
-        Vec3 start = entity.getEyePosition().add(forward.scale(1.5));
+    public void buildContextComponents(CastContext castContext) {
+        super.buildContextComponents(castContext);
+        castContext.set(SkillcastingComponentTypes.FREEZE_TICKS, 20);
+        castContext.set(SkillcastingComponentTypes.DAMAGE, getSpellPower(castContext));
+        castContext.set(SkillcastingComponentTypes.SPIKE_COUNT, (int) (7 + 3 * castContext.getSkillLevel() / 2.0f));
+    }
 
-        float damage = getDamage(spellLevel, entity);
+    @Override
+    public void onCast(ServerLevel level, CastContext castContext) {
+        Vec3 forward = castContext.direction().multiply(1, 0, 1).normalize();
+        Vec3 start = castContext.position().add(forward.scale(1.5));
+
+        float damage = castContext.getOrDefault(SkillcastingComponentTypes.DAMAGE, 0f);
         float minScale = 1f;
         float maxScale = 3f;
-        int count = getCount(spellLevel, entity);
+        int count = castContext.getOrDefault(SkillcastingComponentTypes.SPIKE_COUNT, 0);
         start = Utils.moveToRelativeGroundLevel(level, start, 1, 3).add(0, 0.1, 0);
         double distance = count;
-        if (playerMagicData.getAdditionalCastData() instanceof TargetEntityCastData castTargetingData) {
-            var target = castTargetingData.getTarget((ServerLevel) level);
+        var targetData = castContext.getOrNull(SkillcastingComponentTypes.TARGETED_ENTITIES);
+        if (targetData != null) {
+            var target = targetData.getFirstEntityTarget(level);
             if (target != null) {
                 distance = start.subtract(target.position()).horizontalDistance();
                 Vec3 targetPos = target.position().add(target.getDeltaMovement().multiply(distance, 0, distance));
@@ -107,15 +107,17 @@ public class IceSpikesSpell extends AbstractSpell {
             distanceCovered += (float) forward.horizontalDistance();
             int delay = i;
             if (level.getBlockState(BlockPos.containing(spawn).below()).isFaceSturdy(level, BlockPos.containing(spawn).below(), Direction.UP)) {
-                IceSpikeEntity spike = new IceSpikeEntity(level, entity);
+                IceSpikeEntity spike = new IceSpikeEntity(level, castContext.entityOwner());
                 if (i % 2 == count % 2) {
                     spike.setSilent(true);
                 }
+                SkillcastingUtils.attachToContext(spike, castContext);
                 spike.setSpikeSize(scale);
                 spike.moveTo(spawn.add(0, 0, 0));
                 spike.setWaitTime(delay);
                 spike.setDamage(damage * (isFinalSpike ? 1 : 0.5f));
-                spike.setYRot((entity.getYRot() - 45 + Utils.random.nextIntBetweenInclusive(-20, 20)));
+                spike.setFreezeTicks(castContext.getOrDefault(SkillcastingComponentTypes.FREEZE_TICKS, 20));
+                spike.setYRot((castContext.getYRot() - 45 + Utils.random.nextIntBetweenInclusive(-20, 20)));
                 spike.setXRot(Utils.random.nextIntBetweenInclusive(-15, 15));
                 level.addFreshEntity(spike);
             }
@@ -123,20 +125,11 @@ public class IceSpikesSpell extends AbstractSpell {
                 break;
             }
         }
-        super.onCast(level, spellLevel, entity, castSource, playerMagicData);
     }
 
     @Override
-    public boolean shouldAIStopCasting(int spellLevel, Mob mob, LivingEntity target) {
-        float f = this.getCount(spellLevel, mob) * 1.5f;
+    public boolean shouldAIStopCasting(CastContext castContext, Mob mob, LivingEntity target) {
+        float f = castContext.getOrDefault(SkillcastingComponentTypes.SPIKE_COUNT, 0) * 1.5f;
         return mob.distanceToSqr(target) > (f * f);
-    }
-
-    private int getCount(int spellLevel, LivingEntity entity) {
-        return 7 + 3 * spellLevel / 2;
-    }
-
-    private float getDamage(int spellLevel, LivingEntity entity) {
-        return getSpellPower(spellLevel, entity);
     }
 }

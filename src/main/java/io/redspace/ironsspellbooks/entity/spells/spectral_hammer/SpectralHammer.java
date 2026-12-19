@@ -1,6 +1,7 @@
 package io.redspace.ironsspellbooks.entity.spells.spectral_hammer;
 
-import io.redspace.ironsspellbooks.api.util.Utils;
+import net.neoforged.neoforge.common.util.FakePlayerFactory;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
 import io.redspace.ironsspellbooks.particle.FallingBlockParticleOption;
 import io.redspace.ironsspellbooks.registries.EntityRegistry;
@@ -14,7 +15,13 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Containers;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.entity.*;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -24,8 +31,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.event.level.BlockEvent;
+import org.jetbrains.annotations.Nullable;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.animation.AnimatableManager;
@@ -34,7 +41,12 @@ import software.bernie.geckolib.animation.PlayState;
 import software.bernie.geckolib.animation.RawAnimation;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.Stack;
 import java.util.concurrent.atomic.AtomicInteger;
 
 public class SpectralHammer extends LivingEntity implements GeoEntity {
@@ -60,7 +72,7 @@ public class SpectralHammer extends LivingEntity implements GeoEntity {
         this.setInvulnerable(true);
     }
 
-    public SpectralHammer(Level levelIn, LivingEntity owner, BlockHitResult blockHitResult, int depth, int radius) {
+    public SpectralHammer(Level levelIn, @Nullable Entity owner, BlockHitResult blockHitResult, int depth, int radius, float yRot, float yHeadRot) {
         this(EntityRegistry.SPECTRAL_HAMMER.get(), levelIn);
 
         if (owner instanceof Player player) {
@@ -72,17 +84,11 @@ public class SpectralHammer extends LivingEntity implements GeoEntity {
         this.radius = radius;
 
         var xRot = blockHitResult.getDirection().getAxis().isVertical() ? 90 : 0;
-        var yRot = owner.getYRot();
-        var yHeadRot = owner.getYHeadRot();
 
         this.setYRot(yRot);
         this.setXRot(xRot);
         this.setYBodyRot(yRot);
         this.setYHeadRot(yHeadRot);
-
-//        IronsSpellbooks.LOGGER.debug("SpectralHammer: owner - xRot:{}, yRot:{}, yHeadRot:{}", xRot, yRot, yHeadRot);
-//        IronsSpellbooks.LOGGER.debug("SpectralHammer: this - xRot:{}, yRot:{}, look:{}", this.getXRot(), this.getYRot(), this.getLookAngle());
-//        IronsSpellbooks.LOGGER.debug("SpectralHammer: blockHitResult.dir:{}, damageAmount:{}", blockHitResult.getDirection(), damageAmount);
     }
 
     @Override
@@ -130,12 +136,7 @@ public class SpectralHammer extends LivingEntity implements GeoEntity {
                             float pct = (distance * distance) / (100.0f * this.radius);
 
                             var blockstate = level.getBlockState(pos);
-                            Player breaker = owner;
-                            if (breaker == null && level instanceof ServerLevel serverLevel) {
-                                // protection checks need a player
-                                breaker = FakePlayerFactory.getMinecraft(serverLevel);
-                            }
-                            BlockEvent.BreakEvent event = new BlockEvent.BreakEvent(level, pos, blockstate, breaker);
+                            BlockEvent.BreakEvent event = new BlockEvent.BreakEvent(level, pos, blockstate, owner != null ? owner : FakePlayerFactory.getMinecraft((ServerLevel) level));
                             NeoForge.EVENT_BUS.post(event);
 
                             // Handle if the event is canceled

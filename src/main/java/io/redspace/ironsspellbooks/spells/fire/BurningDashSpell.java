@@ -1,24 +1,31 @@
 package io.redspace.ironsspellbooks.spells.fire;
 
 import io.redspace.ironsspellbooks.IronsSpellbooks;
-import io.redspace.ironsspellbooks.api.config.DefaultConfig;
-import io.redspace.ironsspellbooks.api.magic.MagicData;
-import io.redspace.ironsspellbooks.api.registry.SchoolRegistry;
-import io.redspace.ironsspellbooks.api.spells.*;
-import io.redspace.ironsspellbooks.api.util.Utils;
-import io.redspace.ironsspellbooks.capabilities.magic.ImpulseCastData;
-import io.redspace.ironsspellbooks.damage.SpellDamageSource;
+import io.redspace.ironsspellbooks.config.spell_config.DefaultConfig;
+import io.redspace.ironsspellbooks.data.MagicData;
+import io.redspace.ironsspellbooks.registries.SchoolRegistry;
+import io.redspace.ironsspellbooks.spells.AbstractSpell;
+import io.redspace.ironsspellbooks.spells.SpellDamageSource;
+import io.redspace.ironsspellbooks.spells.SpellRarity;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.player.SpinAttackType;
 import io.redspace.ironsspellbooks.registries.MobEffectRegistry;
+import io.redspace.ironsspellbooks.spells.ender.TeleportSpell;
 import io.redspace.ironsspellbooks.util.ParticleHelper;
-import net.minecraft.client.multiplayer.ClientLevel;
+import io.redspace.skillcasting.data.CastContext;
+import io.redspace.skillcasting.data.cast.CastEndReason;
+import io.redspace.skillcasting.data.cast.CastType;
+import io.redspace.skillcasting.data.resolver.DirectionResolver;
+import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -30,8 +37,8 @@ public class BurningDashSpell extends AbstractSpell {
     private final ResourceLocation spellId = ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "burning_dash");
 
     @Override
-    public List<MutableComponent> getUniqueInfo(int spellLevel, LivingEntity caster) {
-        return List.of(Component.translatable("ui.irons_spellbooks.damage", getDamage(spellLevel, caster)));
+    public List<MutableComponent> getUniqueInfo(CastContext castContext) {
+        return List.of(Component.translatable("ui.irons_spellbooks.damage", Utils.stringTruncation(castContext.getOrDefault(SkillcastingComponentTypes.DAMAGE, 0f), 2)));
     }
 
     private final DefaultConfig defaultConfig = new DefaultConfig()
@@ -60,78 +67,50 @@ public class BurningDashSpell extends AbstractSpell {
     }
 
     @Override
-    public ResourceLocation getSpellResource() {
-        return spellId;
+    public void buildContextComponents(CastContext castContext) {
+        super.buildContextComponents(castContext);
+        castContext.set(SkillcastingComponentTypes.DAMAGE, 5 + getSpellPower(castContext));
     }
 
     @Override
-    public void onClientCast(Level level, int spellLevel, LivingEntity entity, ICastData castData) {
-        if (castData instanceof ImpulseCastData bdcd) {
-            entity.hasImpulse = bdcd.hasImpulse;
-            entity.setDeltaMovement(entity.getDeltaMovement().add(bdcd.x, bdcd.y, bdcd.z));
+    public void onClientCastComplete(CastContext castContext, CastEndReason castEndReason) {
+        super.onClientCastComplete(castContext, castEndReason);
+        MagicData.get(castContext.caster().get()).setSpinAttackType(SpinAttackType.FIRE);
+    }
+
+    @Override
+    public void onCast(ServerLevel level, CastContext castContext) {
+        if (castContext.entityOwner() == null) {
+            return;
         }
+        Entity entity = castContext.entityOwner();
+        float multiplier = (15 + getSpellPower(castContext)) / 12f;
 
-        super.onClientCast(level, spellLevel, entity, castData);
-    }
-
-    @Override
-    public ICastDataSerializable getEmptyCastData() {
-        return new ImpulseCastData();
-    }
-
-    @Override
-    public void onCast(Level world, int spellLevel, LivingEntity entity, CastSource castSource, MagicData playerMagicData) {
-        entity.hasImpulse = true;
-        float multiplier = (15 + getSpellPower(spellLevel, entity)) / 12f;
-
-        //Direction for Mobs to cast in
-        Vec3 forward = entity.getLookAngle();
-        if (playerMagicData.getAdditionalCastData() instanceof BurningDashDirectionOverrideCastData) {
-            if (Utils.random.nextBoolean())
-                forward = forward.yRot(90);
-            else
-                forward = forward.yRot(-90);
-        }
-
-        //Create Dashing Movement Impulse
+        Vec3 forward = castContext.direction();
         var vec = forward.multiply(3, 1, 3).normalize().add(0, .25, 0).scale(multiplier);
-        //Start Spin Attack
         if (entity.onGround()) {
             entity.setPos(entity.position().add(0, 1.5, 0));
             vec.add(0, 0.25, 0);
         }
-        playerMagicData.setAdditionalCastData(new ImpulseCastData((float) vec.x, (float) vec.y, (float) vec.z, true));
-        //entity.setDeltaMovement(entity.getDeltaMovement().add(vec));
         entity.setDeltaMovement(new Vec3(
                 Mth.lerp(.75f, entity.getDeltaMovement().x, vec.x),
                 Mth.lerp(.75f, entity.getDeltaMovement().y, vec.y),
                 Mth.lerp(.75f, entity.getDeltaMovement().z, vec.z)
         ));
-
-
-        entity.addEffect(new MobEffectInstance(MobEffectRegistry.BURNING_DASH, 15, getDamage(spellLevel, entity), false, false, false));
+        entity.hurtMarked = true;
         entity.invulnerableTime = 20;
-        //startSpinAttack(entity, 10);
-        playerMagicData.getSyncedData().setSpinAttackType(SpinAttackType.FIRE);
-        super.onCast(world, spellLevel, entity, castSource, playerMagicData);
+        if (entity instanceof LivingEntity livingEntity) {
+            livingEntity.addEffect(new MobEffectInstance(MobEffectRegistry.BURNING_DASH, 15, castContext.getOrDefault(SkillcastingComponentTypes.DAMAGE, 0f).intValue(), false, false, false));
+        }
+        MagicData.get(entity).setSpinAttackType(SpinAttackType.FIRE);
     }
 
     @Override
-    public SpellDamageSource getDamageSource(@Nullable Entity projectile, Entity attacker) {
-        return super.getDamageSource(projectile, attacker).setFireTicks(80);
+    public SpellDamageSource getDamageSource(Level level, @Nullable Entity projectile, @Nullable Entity attacker) {
+        return super.getDamageSource(level, projectile, attacker).setFireTicks(80);
     }
 
-    private int getDamage(int spellLevel, LivingEntity caster) {
-        return (int) (5 + getSpellPower(spellLevel, caster));
-    }
-//
-//    @Override
-//    public AnimationHolder getCastStartAnimation() {
-//        return AnimationHolder.none();
-//    }
-
-    public static void ambientParticles(ClientLevel level, LivingEntity entity) {
-        //Vec3 motion = entity.getDeltaMovement().normalize().scale(-.25);
+    public static void ambientParticles(Level level, LivingEntity entity) {
         for (int i = 0; i < 2; i++) {
             Vec3 random = Utils.getRandomVec3(.2);
             level.addParticle(ParticleHelper.FIRE, entity.getRandomX(0.75), entity.getY() + Utils.getRandomScaled(0.75), entity.getRandomZ(0.75), random.x, random.y, random.z);
@@ -142,10 +121,14 @@ public class BurningDashSpell extends AbstractSpell {
         }
     }
 
-    public static class BurningDashDirectionOverrideCastData implements ICastData {
-        @Override
-        public void reset() {
-
+    @Override
+    public void setupAIContext(CastContext castContext, Mob mob) {
+        super.setupAIContext(castContext, mob);
+        if (mob.getTarget() != null && mob.distanceToSqr(mob.getTarget()) < 4 * 4) {
+            castContext.set(SkillcastingComponentTypes.DIRECTION_RESOLVER, DirectionResolver.fixed(mob.getTarget().getBoundingBox().getCenter().subtract(mob.getBoundingBox().getCenter()).normalize()));
+        } else {
+            TeleportSpell.findMobTeleportDestination(castContext, mob).ifPresent(vec3 ->
+                    castContext.set(SkillcastingComponentTypes.DIRECTION_RESOLVER, DirectionResolver.fixed(vec3.subtract(mob.position()).normalize())));
         }
     }
 }

@@ -1,33 +1,31 @@
 package io.redspace.ironsspellbooks.spells.fire;
 
-import io.redspace.ironsspellbooks.IronsSpellbooks;
-import io.redspace.ironsspellbooks.api.config.DefaultConfig;
-import io.redspace.ironsspellbooks.api.magic.MagicData;
-import io.redspace.ironsspellbooks.api.registry.SchoolRegistry;
-import io.redspace.ironsspellbooks.api.spells.*;
-import io.redspace.ironsspellbooks.api.util.AnimationHolder;
-import io.redspace.ironsspellbooks.api.util.Utils;
+import com.mojang.math.Axis;
+import io.redspace.ironsspellbooks.config.spell_config.DefaultConfig;
+import io.redspace.ironsspellbooks.registries.SchoolRegistry;
+import io.redspace.ironsspellbooks.spells.AbstractSpell;
+import io.redspace.ironsspellbooks.spells.SpellAnimations;
+import io.redspace.ironsspellbooks.spells.SpellRarity;
+import io.redspace.skillcasting.animation.AnimationHolder;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.entity.spells.fire_arrow.FireArrowProjectile;
+import io.redspace.ironsspellbooks.entity.spells.fire_arrow.FireArrowRenderer;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
+import io.redspace.skillcasting.client.render.LevelRenderable;
+import io.redspace.skillcasting.data.CastContext;
+import io.redspace.skillcasting.data.PlayableSound;
+import io.redspace.skillcasting.data.cast.CastType;
+import io.redspace.skillcasting.data.cast.PositionAnchor;
+import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.sounds.SoundEvent;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.level.Level;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.HumanoidArm;
 
 import java.util.List;
 import java.util.Optional;
 
 public class FireArrowSpell extends AbstractSpell {
-    private final ResourceLocation spellId = ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "fire_arrow");
-
-    @Override
-    public List<MutableComponent> getUniqueInfo(int spellLevel, LivingEntity caster) {
-        return List.of(Component.translatable("ui.irons_spellbooks.damage", Utils.stringTruncation(getDamage(spellLevel, caster), 1)),
-                Component.translatable("ui.irons_spellbooks.radius", Utils.stringTruncation(getRadius(spellLevel, caster), 1)),
-                Component.translatable("ui.irons_spellbooks.aoe_damage", Utils.stringTruncation(getDamage(spellLevel, caster) * .5, 1)));
-    }
 
     private final DefaultConfig defaultConfig = new DefaultConfig()
             .setMinRarity(SpellRarity.RARE)
@@ -45,6 +43,15 @@ public class FireArrowSpell extends AbstractSpell {
     }
 
     @Override
+    public List<MutableComponent> getUniqueInfo(CastContext castContext) {
+        return List.of(
+                Component.translatable("ui.irons_spellbooks.damage", Utils.stringTruncation(castContext.getOrDefault(SkillcastingComponentTypes.DAMAGE, 0f), 1)),
+                Component.translatable("ui.irons_spellbooks.radius", Utils.stringTruncation(castContext.getOrDefault(SkillcastingComponentTypes.CAST_RADIUS, 0f), 1)),
+                Component.translatable("ui.irons_spellbooks.aoe_damage", Utils.stringTruncation(castContext.getOrDefault(SkillcastingComponentTypes.DAMAGE, 0f) * 0.5f, 1))
+        );
+    }
+
+    @Override
     public CastType getCastType() {
         return CastType.LONG;
     }
@@ -55,46 +62,55 @@ public class FireArrowSpell extends AbstractSpell {
     }
 
     @Override
-    public ResourceLocation getSpellResource() {
-        return spellId;
+    public Optional<PlayableSound> provideCastStartSound(CastContext castContext) {
+        return PlayableSound.standard(SoundRegistry.FIRE_ARROW_CHARGE).toOpt();
     }
 
     @Override
-    public Optional<SoundEvent> getCastStartSound() {
-        return Optional.of(SoundRegistry.FIRE_ARROW_CHARGE.get());
+    public Optional<PlayableSound> provideOnCastSound(CastContext castContext) {
+        return PlayableSound.standard(SoundRegistry.FIRE_ARROW_CAST).toOpt();
     }
 
     @Override
-    public Optional<SoundEvent> getCastFinishSound() {
-        return Optional.of(SoundRegistry.FIRE_ARROW_CAST.get());
+    public void buildContextComponents(CastContext castContext) {
+        super.buildContextComponents(castContext);
+        castContext.set(SkillcastingComponentTypes.DAMAGE, getSpellPower(castContext));
+        castContext.set(SkillcastingComponentTypes.CAST_RADIUS, 3f);
+        castContext.set(SkillcastingComponentTypes.PROJECTILE_SPEED, 2f);
     }
 
     @Override
-    public void onCast(Level level, int spellLevel, LivingEntity entity, CastSource castSource, MagicData playerMagicData) {
-        FireArrowProjectile magicArrow = new FireArrowProjectile(level, entity);
-        magicArrow.setPos(entity.position().add(0, entity.getEyeHeight() - magicArrow.getBoundingBox().getYsize() * .5f, 0).add(entity.getForward()));
-        magicArrow.shoot(entity.getLookAngle());
-        magicArrow.setDamage(getDamage(spellLevel, entity));
-        magicArrow.setExplosionRadius(getRadius(spellLevel, entity));
+    public void onCast(ServerLevel level, CastContext castContext) {
+        FireArrowProjectile magicArrow = new FireArrowProjectile(level, castContext.entityOwner());
+        magicArrow.setPos(castContext.position(PositionAnchor.CASTING_POSITION).add(castContext.direction().scale(1.5)).subtract(0, magicArrow.getBbHeight() * 0.25, 0));
+        magicArrow.shootFromContext(magicArrow, castContext);
         level.addFreshEntity(magicArrow);
-        super.onCast(level, spellLevel, entity, castSource, playerMagicData);
-    }
-
-    public float getDamage(int spellLevel, LivingEntity caster) {
-        return getSpellPower(spellLevel, caster);
-    }
-
-    public float getRadius(int spellLevel, LivingEntity caster) {
-        return 3;
     }
 
     @Override
-    public AnimationHolder getCastStartAnimation() {
+    public Optional<LevelRenderable> createLevelRenderable(CastContext castContext) {
+        return Optional.of(LevelRenderable.atHand((poseStack, buf, packedLight, partialTick, activeCast) -> FireArrowRenderer.renderModel(poseStack, buf))
+                .handTransform((poseStack, arm) -> {
+                    int side = arm == HumanoidArm.LEFT ? -1 : 1;
+                    poseStack.translate(side / 32f, .5f, 0);
+                    poseStack.mulPose(Axis.YP.rotationDegrees(180));
+                    poseStack.mulPose(Axis.XP.rotationDegrees(90));
+                })
+                .rotateWithCast()
+                .worldTransform(poseStack -> {
+                    poseStack.mulPose(Axis.YP.rotationDegrees(180));
+                    poseStack.translate(0, 0, -1);
+                })
+                .growIn());
+    }
+
+    @Override
+    public AnimationHolder provideCastStartAnimation(CastContext castContext) {
         return SpellAnimations.BOW_CHARGE_ANIMATION;
     }
 
     @Override
-    public AnimationHolder getCastFinishAnimation() {
-        return AnimationHolder.none();
+    public AnimationHolder provideCastFinishAnimation(CastContext castContext) {
+        return AnimationHolder.stop();
     }
 }

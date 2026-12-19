@@ -19,44 +19,6 @@
     "frame": "challenge",
     "hidden": true,
     "icon": {
-      "components": {
-        "irons_spellbooks:affinity_data": {
-          "bonuses": {
-            "irons_spellbooks:raise_dead": 2
-          }
-        },
-        "irons_spellbooks:spell_container": {
-          "data": [
-            {
-              "id": "irons_spellbooks:blood_slash",
-              "index": 0,
-              "level": 5,
-              "locked": true
-            },
-            {
-              "id": "irons_spellbooks:blood_step",
-              "index": 1,
-              "level": 5,
-              "locked": true
-            },
-            {
-              "id": "irons_spellbooks:ray_of_siphoning",
-              "index": 2,
-              "level": 5,
-              "locked": true
-            },
-            {
-              "id": "irons_spellbooks:blaze_storm",
-              "index": 3,
-              "level": 5,
-              "locked": true
-            }
-          ],
-          "maxSpells": 10,
-          "mustEquip": true,
-          "spellWheel": true
-        }
-      },
       "count": 1,
       "id": "irons_spellbooks:necronomicon_spell_book"
     },

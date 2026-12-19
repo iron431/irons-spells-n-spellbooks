@@ -3,12 +3,16 @@ package io.redspace.ironsspellbooks.loot;
 
 import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import io.redspace.ironsspellbooks.api.registry.SchoolRegistry;
-import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
-import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
-import io.redspace.ironsspellbooks.api.spells.SchoolType;
+import io.redspace.ironsspellbooks.registries.SchoolRegistry;
+import io.redspace.ironsspellbooks.registries.SpellRegistry;
+import io.redspace.ironsspellbooks.spells.AbstractSpell;
+import io.redspace.ironsspellbooks.spells.SchoolType;
+import io.redspace.skillcasting.data.AbstractSkill;
+import io.redspace.skillcasting.registry.SkillcastingRegistries;
 import net.minecraft.util.RandomSource;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -47,12 +51,18 @@ public class SpellFilter {
         this.force = false;
     }
 
+    private static final Codec<AbstractSpell> SPELL_SKILL_CODEC = SkillcastingRegistries.SKILL_REGISTRY.byNameCodec().flatXmap(
+            skill -> skill instanceof AbstractSpell spellSkill
+                    ? DataResult.success(spellSkill)
+                    : DataResult.error(() -> "Skill is not a spell: " + skill.getSkillId()),
+            skill -> DataResult.success((AbstractSkill) skill));
+
     private static final Codec<SpellFilter> SCHOOL_CODEC = RecordCodecBuilder.create(builder -> builder.group(
             Codec.BOOL.optionalFieldOf("force", false).forGetter(f -> f.force),
             SchoolRegistry.REGISTRY.byNameCodec().fieldOf("school").forGetter(f -> f.schoolType)).apply(builder, SpellFilter::new));
     private static final Codec<SpellFilter> SPELLS_CODEC = RecordCodecBuilder.create(builder -> builder.group(
             Codec.BOOL.optionalFieldOf("force", false).forGetter(f -> f.force),
-            Codec.list(SpellRegistry.REGISTRY.byNameCodec()).fieldOf("spells").forGetter(f -> f.spells)).apply(builder, SpellFilter::new));
+            Codec.list(SPELL_SKILL_CODEC).fieldOf("spells").forGetter(f -> f.spells)).apply(builder, SpellFilter::new));
 
     private static final Codec<SpellFilter> NO_FILTER_CODEC = Codec.unit(new SpellFilter());
     public static final Codec<SpellFilter> CODEC = Codec.either(SCHOOL_CODEC, SPELLS_CODEC).xmap(
@@ -99,15 +109,17 @@ public class SpellFilter {
         }
     }
 
+    @Nullable
     public AbstractSpell getRandomSpell(RandomSource random, Predicate<AbstractSpell> filter) {
         var spells = getApplicableSpells().stream().filter(filter).toList();
         if (spells.isEmpty()) {
-            return SpellRegistry.none();
+            return null;
         }
         return spells.get(random.nextInt(spells.size()));
     }
 
+    @Nullable
     public AbstractSpell getRandomSpell(RandomSource randomSource) {
-        return getRandomSpell(randomSource, (spell -> spell.isEnabled() && spell != SpellRegistry.none() && spell.allowLooting()));
+        return getRandomSpell(randomSource, (spell -> spell.isEnabled() && spell.allowLooting()));
     }
 }

@@ -1,13 +1,14 @@
 package io.redspace.ironsspellbooks.block.alchemist_cauldron;
 
 import io.redspace.ironsspellbooks.IronsSpellbooks;
-import io.redspace.ironsspellbooks.api.spells.ISpellContainer;
-import io.redspace.ironsspellbooks.api.spells.SpellRarity;
-import io.redspace.ironsspellbooks.api.util.Utils;
+import io.redspace.ironsspellbooks.spells.AbstractSpell;
+import io.redspace.ironsspellbooks.spells.SpellRarity;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
 import io.redspace.ironsspellbooks.config.ServerConfigs;
 import io.redspace.ironsspellbooks.fluids.PotionFluid;
 import io.redspace.ironsspellbooks.item.InkItem;
+import io.redspace.ironsspellbooks.item.spell_containers.ScrollContainer;
 import io.redspace.ironsspellbooks.recipe_types.alchemist_cauldron.BrewAlchemistCauldronRecipe;
 import io.redspace.ironsspellbooks.recipe_types.alchemist_cauldron.EmptyAlchemistCauldronRecipe;
 import io.redspace.ironsspellbooks.recipe_types.alchemist_cauldron.FillAlchemistCauldronRecipe;
@@ -460,9 +461,10 @@ public class AlchemistCauldronTile extends BlockEntity implements WorldlyContain
         boolean success = true;
         Optional<ItemStack> byproduct = Optional.empty();
         if (itemStack.is(ItemRegistry.SCROLL.get()) && fluidInventory.contains(Tags.Fluids.WATER, 250)) {
-            if (Utils.random.nextFloat() < ServerConfigs.SCROLL_RECYCLE_CHANCE.get()) {
+            InkItem ink = getInkFromScroll(itemStack);
+            if (ink != null && Utils.random.nextFloat() < ServerConfigs.SCROLL_RECYCLE_CHANCE.get()) {
                 fluidInventory.drain(new FluidStack(Fluids.WATER, 250), IFluidHandler.FluidAction.EXECUTE);
-                fluidInventory.fill(new FluidStack(getInkFromScroll(itemStack).fluid(), 250), IFluidHandler.FluidAction.EXECUTE);
+                fluidInventory.fill(new FluidStack(ink.fluid(), 250), IFluidHandler.FluidAction.EXECUTE);
             } else {
                 success = false;
             }
@@ -552,11 +554,12 @@ public class AlchemistCauldronTile extends BlockEntity implements WorldlyContain
         return ServerConfigs.ALLOW_CAULDRON_BREWING.get() && this.level != null && level.potionBrewing().isIngredient(itemStack);
     }
 
-    public static InkItem getInkFromScroll(ItemStack scrollStack) {
-        var spellContainer = ISpellContainer.get(scrollStack);
-        var spellData = spellContainer.getSpellAtIndex(0);
-
-        SpellRarity rarity = spellData.getSpell().getRarity(spellData.getLevel());
+    public static @Nullable InkItem getInkFromScroll(ItemStack scrollStack) {
+        var spellData = ScrollContainer.getScrollData(scrollStack);
+        if (spellData == null || !(spellData.getSkill() instanceof AbstractSpell spell)) {
+            return null;
+        }
+        SpellRarity rarity = spell.getRarity(spellData.getLevel());
         return InkItem.getInkForRarity(rarity);
     }
 
@@ -732,7 +735,7 @@ public class AlchemistCauldronTile extends BlockEntity implements WorldlyContain
     }
 
     private int getFluidTintColor(FluidStack fluid) {
-        if(fluid.is(FluidRegistry.BLOOD.get())){
+        if (fluid.is(FluidRegistry.BLOOD.get())) {
             return 0x570001;
         }
         IClientFluidTypeExtensions clientFluid = IClientFluidTypeExtensions.of(fluid.getFluid());

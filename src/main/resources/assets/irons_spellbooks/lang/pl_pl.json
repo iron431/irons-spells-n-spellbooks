@@ -431,7 +431,6 @@
   "ui.irons_spellbooks.cast_error_adventure": "Tego Zaklęcia nie można rzucić w Trybie Przygodowym!",
   "ui.irons_spellbooks.cast_error_dimension": "Tego Zaklęcia nie można rzucić w tym wymiarze.",
   "ui.irons_spellbooks.error_place_block_dimension": "Ten blok nie może być umieszczony w tym wymiarze.",
-  "ui.irons_spellbooks.summon_despawn_message": "%s zniknął z tego świata.",
   "ui.irons_spellbooks.spell_target_warning": "%s chce rzucić na Ciebie Zaklęcie %s!",
   "ui.irons_spellbooks.spell_target_success": "%s wybrany jako cel Zaklęcia %s",
   "ui.irons_spellbooks.portal_target_failure": "Utwórz portal w drugiej pustej ramie, aby ukończyć połączenie.",

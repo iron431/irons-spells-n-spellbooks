@@ -1,7 +1,11 @@
 package io.redspace.ironsspellbooks.particle;
 
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.particle.*;
+import net.minecraft.client.particle.Particle;
+import net.minecraft.client.particle.ParticleProvider;
+import net.minecraft.client.particle.ParticleRenderType;
+import net.minecraft.client.particle.SpriteSet;
+import net.minecraft.client.particle.TextureSheetParticle;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.neoforged.api.distmarker.Dist;
@@ -12,10 +16,7 @@ public class EmberParticle extends TextureSheetParticle {
     private final boolean mirrored;
 
     public EmberParticle(ClientLevel level, double xCoord, double yCoord, double zCoord, SpriteSet spriteSet, double xd, double yd, double zd) {
-
         super(level, xCoord, yCoord, zCoord, xd, yd, zd);
-
-
         this.xd = xd;
         this.yd = yd;
         this.zd = zd;
@@ -25,7 +26,6 @@ public class EmberParticle extends TextureSheetParticle {
         this.setSpriteFromAge(spriteSet);
         this.gravity = -0.1F;
         this.mirrored = this.random.nextBoolean();
-
     }
 
     @Override

@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-11T11:55:56.8126643	Registries
+// 1.21.1	2026-12-15T23:20:24.7772525	Registries
 98e97fef80c4433bb746da6322c4a94d69fe2a7e data/irons_spellbooks/damage_type/blood_cauldron.json
 06e8e3da773193115e4569bed7f8964ea5b83917 data/irons_spellbooks/damage_type/blood_magic.json
 3ebbe39a8df6dae168eee32a471c5f2bf26a6b25 data/irons_spellbooks/damage_type/dragon_breath_pool.json
@@ -16,7 +16,7 @@ cdbf4db108b9370b31f52163ea2f363197ba03b4 data/irons_spellbooks/damage_type/ice_m
 12abe3e3dfbccecca28294254bd0813b6c356726 data/irons_spellbooks/dimension/pocket_dimension.json
 a55aa9a15d991fa25fe8aaca3c063fec332c8398 data/irons_spellbooks/dimension_type/pocket_dimension_type.json
 227d75a5498f5d3ed027bd0d13b1fde18bc12b70 data/irons_spellbooks/irons_spellbooks/upgrade_orb_type/blood_power.json
-cb77142dde9e2ad4ba6e9dabb3a0e3b67fb7d534 data/irons_spellbooks/irons_spellbooks/upgrade_orb_type/cooldown.json
+e6b4f6bde0622c0441a4b041df2b254e05987bfe data/irons_spellbooks/irons_spellbooks/upgrade_orb_type/cooldown.json
 50d8781c6155236016ef2a8c05ead7bd57aaa527 data/irons_spellbooks/irons_spellbooks/upgrade_orb_type/ender_power.json
 2c6728ef6ea85ca88cc76d0efed58f15347dff4a data/irons_spellbooks/irons_spellbooks/upgrade_orb_type/evocation_power.json
 a7bfcea97f517d4963cf31962ce4812aba1ff3d4 data/irons_spellbooks/irons_spellbooks/upgrade_orb_type/fire_power.json

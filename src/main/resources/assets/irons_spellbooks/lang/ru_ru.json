@@ -507,7 +507,6 @@
   "ui.irons_spellbooks.cast_error_target": "Заклинанию нужна цель.",
   "ui.irons_spellbooks.cast_error_spectral_hammer": "Нацельтесь на добываемый материал.",
   "ui.irons_spellbooks.cast_error_adventure": "Это заклинание невозможно вызвать в режиме приключения!",
-  "ui.irons_spellbooks.summon_despawn_message": "%s растворился из этого мира.",
   "ui.irons_spellbooks.spell_target_warning": "%s направляет на вас заклинание %s!",
   "ui.irons_spellbooks.spell_target_success": "%s выбран целью заклинания %s",
   "ui.irons_spellbooks.portal_target_failure": "Выберите другую рамку портала, чтобы соединить их.",

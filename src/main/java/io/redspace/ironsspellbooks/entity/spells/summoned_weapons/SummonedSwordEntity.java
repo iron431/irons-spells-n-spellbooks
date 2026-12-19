@@ -1,6 +1,6 @@
 package io.redspace.ironsspellbooks.entity.spells.summoned_weapons;
 
-import io.redspace.ironsspellbooks.entity.mobs.goals.melee.AttackAnimationData;
+import io.redspace.skillcasting.animation.AttackAnimationData;
 import io.redspace.ironsspellbooks.entity.mobs.wizards.GenericAnimatedWarlockAttackGoal;
 import io.redspace.ironsspellbooks.registries.EntityRegistry;
 import net.minecraft.world.entity.EntityType;
@@ -30,9 +30,8 @@ public class SummonedSwordEntity extends SummonedWeaponEntity {
         super(pEntityType, pLevel);
     }
 
-    public SummonedSwordEntity(Level level, LivingEntity owner) {
+    public SummonedSwordEntity(Level level) {
         this(EntityRegistry.SUMMONED_SWORD.get(), level);
-        setSummoner(owner);
     }
 
     @Override

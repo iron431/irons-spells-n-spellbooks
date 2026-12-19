@@ -2,36 +2,44 @@ package io.redspace.ironsspellbooks.command;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import io.redspace.ironslib.util.Color;
 import io.redspace.ironsspellbooks.IronsSpellbooks;
-import io.redspace.ironsspellbooks.api.magic.MagicData;
-import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
-import io.redspace.ironsspellbooks.api.spells.SpellRarity;
+import io.redspace.ironsspellbooks.registries.AttributeRegistry;
+import io.redspace.ironsspellbooks.registries.SpellRegistry;
+import io.redspace.ironsspellbooks.spells.SpellRarity;
 import io.redspace.ironsspellbooks.capabilities.magic.PocketDimensionManager;
-import io.redspace.ironsspellbooks.capabilities.magic.SummonManager;
-import io.redspace.ironsspellbooks.network.debug.PlayPlayerAnimationPacket;
+import io.redspace.skillcasting.summon.SummonHelper;
+import io.redspace.skillcasting.summon.SummonManager;
+import io.redspace.skillcasting.data.cast.CasterId;
+import io.redspace.skillcasting.network.PlayPlayerAnimationPacket;
 import io.redspace.ironsspellbooks.registries.ItemRegistry;
-import net.minecraft.ChatFormatting;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.client.Minecraft;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.arguments.ResourceLocationArgument;
+import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EquipmentSlotGroup;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.neoforged.neoforge.network.PacketDistributor;
-import net.neoforged.neoforge.server.command.EnumArgument;
 
 import javax.annotation.Nullable;
-import java.io.BufferedWriter;
 import java.io.File;
-import java.io.FileWriter;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -46,9 +54,7 @@ public class IronsDebugCommand {
     public static void register(CommandDispatcher<CommandSourceStack> pDispatcher) {
         pDispatcher.register(Commands.literal("ironsDebug").requires((p_138819_) -> {
                     return p_138819_.hasPermission(2);
-                }).then(Commands.argument("dataType", EnumArgument.enumArgument(IronsDebugCommandTypes.class)).executes((commandContext) -> {
-                    return getDataForType(commandContext.getSource(), commandContext.getArgument("dataType", IronsDebugCommandTypes.class));
-                })).then(Commands.literal("spellCount").executes((commandContext -> {
+                }).then(Commands.literal("spellCount").executes((commandContext -> {
                     int i = SpellRegistry.getEnabledSpells().size();
                     commandContext.getSource().sendSuccess(() -> Component.literal(String.valueOf(i)), true);
                     return i;
@@ -78,17 +84,26 @@ public class IronsDebugCommand {
                     ItemRegistry.THE_CHRONICLE.get().clearCache();
                     return 1;
                 }))
+                .then(Commands.literal("attribute_test")
+                        .then(Commands.literal("give").executes(IronsDebugCommand::giveAttributeTest))
+                        .then(Commands.literal("add")
+                                .then(Commands.argument("attribute", ResourceLocationArgument.id())
+                                        .suggests((ctx, builder) -> SharedSuggestionProvider.suggestResource(BuiltInRegistries.ATTRIBUTE.keySet(), builder))
+                                        .then(Commands.argument("amount", DoubleArgumentType.doubleArg())
+                                                .then(Commands.argument("modifier", StringArgumentType.word())
+                                                        .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(Arrays.stream(AttributeModifier.Operation.values()).map(AttributeModifier.Operation::getSerializedName), builder))
+                                                        .executes(IronsDebugCommand::addAttributeModifier))))))
                 .then(Commands.literal("summons").then(Commands.literal("set_self_as_owner").then(
                         Commands.argument("target", EntityArgument.entity())
                                 .executes(commandContext -> {
-                                    SummonManager.setOwner(EntityArgument.getEntity(commandContext, "target"), commandContext.getSource().getEntityOrException());
+                                    SummonManager.setOwner(EntityArgument.getEntity(commandContext, "target"), CasterId.entity(commandContext.getSource().getEntityOrException()));
                                     return 1;
                                 })
                 )).then(Commands.literal("get_owner").then(
                         Commands.argument("target", EntityArgument.entity())
                                 .executes(commandContext -> {
                                     var entity = EntityArgument.getEntity(commandContext, "target");
-                                    var owner = SummonManager.getOwner(entity);
+                                    var owner = SummonHelper.getOwner(entity);
                                     if (owner == null) {
                                         commandContext.getSource().sendSystemMessage(
                                                 Component.literal(String.format("Entity %s has no owner", entity.getName().getString()))
@@ -102,6 +117,110 @@ public class IronsDebugCommand {
                                 })
                 )))
                 .then(Commands.literal("palettizer").then(Commands.argument("minecraft:textures/entity/player/wide/steve.png", ResourceLocationArgument.id()).then(Commands.argument("CSV-Hex", StringArgumentType.string()).executes(IronsDebugCommand::palettizeCommand)))));
+    }
+
+    private static final List<Holder<Attribute>> APPLY_ATTRIBUTES_TO_CONTEXT = List.of(
+            AttributeRegistry.SPELL_RADIUS,
+            AttributeRegistry.SPELL_RANGE,
+            AttributeRegistry.SPELL_RICOCHET,
+            AttributeRegistry.SPELL_PIERCING,
+            AttributeRegistry.SPELL_PROJECTILE_SPEED,
+            AttributeRegistry.SPELL_DAMAGE_OVER_TIME,
+            AttributeRegistry.SPELL_HEALING,
+            AttributeRegistry.SPELL_EFFECT_DURATION
+    );
+
+    private static int giveAttributeTest(CommandContext<CommandSourceStack> context) {
+        CommandSourceStack source = context.getSource();
+        if (!(source.getPlayer() instanceof ServerPlayer player)) {
+            source.sendFailure(Component.literal("Must be run by a player"));
+            return 0;
+        }
+
+        for (Holder<Attribute> attribute : APPLY_ATTRIBUTES_TO_CONTEXT) {
+            player.getInventory().add(createAttributeTestStick(attribute, false));
+            player.getInventory().add(createAttributeTestStick(attribute, true));
+        }
+
+        source.sendSuccess(() -> Component.literal("Gave attribute test sticks for applyAttributesToContext"), true);
+        return 1;
+    }
+
+    private static int addAttributeModifier(CommandContext<CommandSourceStack> context) {
+        CommandSourceStack source = context.getSource();
+        if (!(source.getPlayer() instanceof ServerPlayer player)) {
+            source.sendFailure(Component.literal("Must be run by a player"));
+            return 0;
+        }
+
+        ItemStack stack = player.getMainHandItem();
+        if (stack.isEmpty()) {
+            source.sendFailure(Component.literal("Must be holding an item in the main hand"));
+            return 0;
+        }
+
+        ResourceLocation attributeId = ResourceLocationArgument.getId(context, "attribute");
+        var attributeHolder = BuiltInRegistries.ATTRIBUTE.getHolder(attributeId);
+        if (attributeHolder.isEmpty()) {
+            source.sendFailure(Component.literal("Unknown attribute: " + attributeId));
+            return 0;
+        }
+
+        double amount = DoubleArgumentType.getDouble(context, "amount");
+        String modifierName = StringArgumentType.getString(context, "modifier");
+        AttributeModifier.Operation operation = parseOperation(modifierName);
+        if (operation == null) {
+            source.sendFailure(Component.literal("Unknown modifier operation: " + modifierName + " (expected one of add_value, add_multiplied_base, add_multiplied_total)"));
+            return 0;
+        }
+
+        Holder<Attribute> attribute = attributeHolder.get();
+        ResourceLocation modifierId = IronsSpellbooks.id("debug_" + attributeId.getPath() + "_" + Long.toHexString(System.nanoTime()));
+        ItemAttributeModifiers current = stack.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY);
+        ItemAttributeModifiers updated = current.withModifierAdded(
+                attribute,
+                new AttributeModifier(modifierId, amount, operation),
+                EquipmentSlotGroup.MAINHAND
+        );
+        stack.set(DataComponents.ATTRIBUTE_MODIFIERS, updated);
+
+        source.sendSuccess(() -> Component.literal(String.format("Added %s %s %s to held item", attributeId, amount, operation.getSerializedName())), true);
+        return 1;
+    }
+
+    @Nullable
+    private static AttributeModifier.Operation parseOperation(String name) {
+        for (AttributeModifier.Operation operation : AttributeModifier.Operation.values()) {
+            if (operation.getSerializedName().equalsIgnoreCase(name)) {
+                return operation;
+            }
+        }
+        return null;
+    }
+
+    private static ItemStack createAttributeTestStick(Holder<Attribute> attribute, boolean includeMultiplyTotal) {
+        String attributeName = ResourceLocation.parse(attribute.getRegisteredName()).getPath();
+        ItemAttributeModifiers.Builder builder = ItemAttributeModifiers.builder()
+                .add(
+                        attribute,
+                        new AttributeModifier(IronsSpellbooks.id("debug_add_" + attributeName), 5, AttributeModifier.Operation.ADD_VALUE),
+                        EquipmentSlotGroup.MAINHAND
+                );
+        if (includeMultiplyTotal) {
+            builder.add(
+                    attribute,
+                    new AttributeModifier(IronsSpellbooks.id("debug_mult_total_" + attributeName), 0.50, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL),
+                    EquipmentSlotGroup.MAINHAND
+            );
+        }
+
+        ItemStack stack = new ItemStack(Items.STICK);
+        stack.set(DataComponents.ATTRIBUTE_MODIFIERS, builder.build());
+        stack.set(
+                DataComponents.CUSTOM_NAME,
+                Component.literal(attributeName + (includeMultiplyTotal ? " +5, +50%" : " +5"))
+        );
+        return stack;
     }
 
     private static int playPlayerAnimation(CommandContext<CommandSourceStack> context) {
@@ -196,40 +315,5 @@ public class IronsDebugCommand {
             IronsSpellbooks.LOGGER.debug(e.getMessage());
             return null;
         }
-    }
-
-    public static int getDataForType(CommandSourceStack source, IronsDebugCommandTypes ironsDebugCommandTypes) {
-        switch (ironsDebugCommandTypes) {
-            case RECASTING -> {
-                getReacstingData(source);
-            }
-        }
-        return 1;
-    }
-
-    public static void getReacstingData(CommandSourceStack source) {
-        var serverPlayer = source.getPlayer();
-        var magicData = MagicData.getPlayerMagicData(serverPlayer);
-
-        writeResults(source, magicData.getPlayerRecasts().toString());
-    }
-
-    private static void writeResults(CommandSourceStack source, String results) {
-        try {
-            var file = new File("irons_debug.txt");
-            var writer = new BufferedWriter(new FileWriter(file));
-            writer.write(results);
-            writer.close();
-
-            Component component = Component.literal(file.getName()).withStyle(ChatFormatting.UNDERLINE).withStyle((style) -> {
-                return style.withClickEvent(new ClickEvent(ClickEvent.Action.OPEN_FILE, file.getAbsolutePath()));
-            });
-            source.sendSuccess(() -> Component.translatable("commands.irons_spellbooks.irons_debug_command.success", component), true);
-        } catch (Exception ignored) {
-        }
-    }
-
-    public enum IronsDebugCommandTypes {
-        RECASTING
     }
 }

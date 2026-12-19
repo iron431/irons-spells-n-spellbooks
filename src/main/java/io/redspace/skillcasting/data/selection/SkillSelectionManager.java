@@ -1,0 +1,334 @@
+package io.redspace.skillcasting.data.selection;
+
+import io.redspace.skillcasting.api.event.GatherSkillSelectionEvent;
+import io.redspace.skillcasting.data.AbstractSkill;
+import io.redspace.skillcasting.data.cast.CastSource;
+import io.redspace.skillcasting.data.skill.ISkillContainer;
+import io.redspace.skillcasting.data.skill.SkillData;
+import io.redspace.skillcasting.data.skill.SkillSlot;
+import io.redspace.skillcasting.network.ServerboundSelectSkillPacket;
+import net.minecraft.core.Holder;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.common.NeoForge;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Objects;
+
+public final class SkillSelectionManager {
+
+    public static final String MAINHAND = EquipmentSlot.MAINHAND.getName();
+    public static final String OFFHAND = EquipmentSlot.OFFHAND.getName();
+
+    public static final StreamCodec<RegistryFriendlyByteBuf, SkillSelectionManager> STREAM_CODEC = StreamCodec.composite(
+            SelectionOption.STREAM_CODEC.apply(ByteBufCodecs.list()),
+            SkillSelectionManager::getAllOptions,
+            SkillSelection.STREAM_CODEC,
+            SkillSelectionManager::getSkillSelection,
+            ByteBufCodecs.VAR_INT,
+            SkillSelectionManager::getSelectionIndex,
+            ByteBufCodecs.BOOL,
+            SkillSelectionManager::isSelectionValid,
+            SkillSelectionManager::fromNetwork
+    );
+
+    private final SkillSelection skillSelection;
+    private final List<SelectionOption> options = new ArrayList<>();
+
+    private int selectionIndex = -1;
+    private boolean selectionValid = false;
+
+    public SkillSelectionManager(SkillSelection skillSelection) {
+        this.skillSelection = skillSelection;
+    }
+
+    public SkillSelection getSkillSelection() {
+        return skillSelection;
+    }
+
+    public void refresh(Player player) {
+        if (player == null || player.level().isClientSide()) {
+            return;
+        }
+        options.clear();
+        selectionValid = false;
+
+        var event = new GatherSkillSelectionEvent(player);
+        gatherDefaultSources(player, event);
+        NeoForge.EVENT_BUS.post(event);
+
+        var sortedSources = new ArrayList<>(event.getSources());
+        sortedSources.sort(GatherSkillSelectionEvent.Source.ORDER);
+
+        for (var source : sortedSources) {
+            addFromContainer(source.container(), source.castSource(), source.priority());
+        }
+
+        if (!selectionValid && !options.isEmpty()) {
+            tryLastSelectionOrDefault();
+        }
+        if (selectionIndex == -1 && !options.isEmpty()) {
+            selectionIndex = 0;
+        }
+    }
+
+    public synchronized void replaceFrom(SkillSelectionManager other) {
+        options.clear();
+        for (SelectionOption option : other.options) {
+            options.add(option);
+        }
+        skillSelection.copyFrom(other.skillSelection);
+        selectionIndex = other.selectionIndex;
+        selectionValid = other.selectionValid;
+    }
+
+    private static SkillSelectionManager fromNetwork(
+            List<SelectionOption> options,
+            SkillSelection skillSelection,
+            int selectionIndex,
+            boolean selectionValid) {
+        var manager = new SkillSelectionManager(skillSelection);
+        manager.options.addAll(options);
+        manager.selectionIndex = selectionIndex;
+        manager.selectionValid = selectionValid;
+        return manager;
+    }
+
+    private static final EquipmentSlot[] SCANNED_SLOTS = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET, EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND};
+
+    private void gatherDefaultSources(Player player, GatherSkillSelectionEvent event) {
+        for (EquipmentSlot slot : SCANNED_SLOTS) {
+            addContainerFromSlot(player, event, slot);
+        }
+    }
+
+    private static void addContainerFromSlot(Player player, GatherSkillSelectionEvent event, EquipmentSlot slot) {
+        ItemStack stack = player.getItemBySlot(slot);
+        stack.getComponents().stream().forEach(component -> {
+            if (component.value() instanceof ISkillContainer skillContainer) {
+                event.addSource(skillContainer, component.type(), slot);
+            }
+        });
+    }
+
+    private void addFromContainer(ISkillContainer container, CastSource castSource, SkillSelectionPriority priority) {
+        if (!(container.isSkillWheel() && (!container.mustEquip() || !isHandSlot(castSource.equipmentSlot())))) {
+            return;
+        }
+        for (SkillSlot skillSlot : container.getActiveSkills()) {
+            int globalIndex = addOrMergeSelectionOption(new SelectionOption(skillSlot.skillData(), castSource, skillSlot.index(), options.size(), priority));
+            if (globalIndex >= 0
+                    && !skillSelection.isEmpty()
+                    && skillSelection.index() == skillSlot.index()
+                    && Objects.equals(skillSelection.equipmentSlot(), castSource.equipmentSlot())) {
+                selectionIndex = globalIndex;
+                selectionValid = true;
+            }
+        }
+    }
+
+    private static boolean isHandSlot(String equipmentSlot) {
+        return MAINHAND.equals(equipmentSlot) || OFFHAND.equals(equipmentSlot);
+    }
+
+    private int addOrMergeSelectionOption(SelectionOption option) {
+        SelectionOption existing = findExistingSkill(option.skillData().getHolder());
+        if (existing != null) {
+            if (option.skillData().getLevel() > existing.skillData().getLevel()) {
+                options.set(existing.globalIndex(), option.withGlobalIndex(existing.globalIndex()));
+                return existing.globalIndex();
+            }
+            return -1;
+        }
+        int globalIndex = options.size();
+        options.add(option.withGlobalIndex(globalIndex));
+        return globalIndex;
+    }
+
+    private @Nullable SelectionOption findExistingSkill(Holder<AbstractSkill> skill) {
+        for (SelectionOption option : options) {
+            if (option.skillData().getHolder().equals(skill)) {
+                return option;
+            }
+        }
+        return null;
+    }
+
+    private void tryLastSelectionOrDefault() {
+        if (skillSelection.lastIndex() < 0 || skillSelection.lastEquipmentSlot() == null) {
+            options.stream().findFirst().ifPresent(selection ->
+                    makeLocalSelection(selection.castSource().equipmentSlot(), selection.localIndex(), selection.globalIndex(), false));
+        } else {
+            var skillsForSource = getOptionsForSlot(skillSelection.lastEquipmentSlot());
+            if (!skillsForSource.isEmpty()) {
+                var selection = skillsForSource.stream()
+                        .filter(option -> option.localIndex() == skillSelection.lastIndex())
+                        .findFirst()
+                        .orElse(skillsForSource.getFirst());
+                makeLocalSelection(skillSelection.lastEquipmentSlot(), selection.localIndex(), selection.globalIndex(), false);
+            }
+        }
+    }
+
+    private void makeLocalSelection(String equipmentSlot, int slotIndex, int globalIndex, boolean syncToServer) {
+        selectionIndex = globalIndex;
+        selectionValid = true;
+        if (syncToServer) {
+            skillSelection.makeSelection(equipmentSlot, slotIndex);
+            ServerboundSelectSkillPacket.send(skillSelection.copy());
+        }
+    }
+
+    /**
+     * Client-side selection change. Applies locally and sends the selection to the server without waiting for ack.
+     */
+    public void makeSelection(int globalIndex) {
+        if (globalIndex != selectionIndex && globalIndex >= 0 && globalIndex < options.size()) {
+            var option = options.get(globalIndex);
+            makeLocalSelection(option.castSource().equipmentSlot(), option.localIndex(), globalIndex, true);
+        }
+    }
+
+    /**
+     * Server-side application of a client-sent selection. Validates against the current option list.
+     */
+    public boolean applySelection(SkillSelection incoming) {
+        if (incoming.isEmpty() || !isValidSelection(incoming)) {
+            return false;
+        }
+        skillSelection.copyFrom(incoming);
+        reconcileSelectionIndexFromPointer();
+        return selectionValid;
+    }
+
+    private boolean isValidSelection(SkillSelection incoming) {
+        if (incoming.isEmpty() || incoming.equipmentSlot() == null) {
+            return false;
+        }
+        for (SelectionOption option : options) {
+            if (option.castSource().equipmentSlot().equals(incoming.equipmentSlot()) && option.localIndex() == incoming.index()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void reconcileSelectionIndexFromPointer() {
+        selectionValid = false;
+        for (SelectionOption option : options) {
+            if (Objects.equals(option.castSource().equipmentSlot(), skillSelection.equipmentSlot()) && option.localIndex() == skillSelection.index()) {
+                selectionIndex = option.globalIndex();
+                selectionValid = true;
+                return;
+            }
+        }
+        selectionIndex = -1;
+    }
+
+    public boolean isSelectionValid() {
+        return selectionValid;
+    }
+
+    public int getSelectionIndex() {
+        return selectionIndex;
+    }
+
+    public int getGlobalSelectionIndex() {
+        var selection = getSelection();
+        return selection == null ? -1 : selection.globalIndex();
+    }
+
+    public @Nullable SelectionOption getSelection() {
+        if (selectionIndex >= 0 && selectionIndex < options.size()) {
+            return options.get(selectionIndex);
+        } else if (!options.isEmpty()) {
+            return options.getFirst();
+        }
+        return null;
+    }
+
+    public @Nullable SkillData getSelectedSkillData() {
+        if (selectionIndex >= 0 && selectionIndex < options.size()) {
+            return options.get(selectionIndex).skillData();
+        }
+        return null;
+    }
+
+    public @Nullable SelectionOption getOptionAt(int index) {
+        if (index >= 0 && index < options.size()) {
+            return options.get(index);
+        }
+        return null;
+    }
+
+    public @Nullable SkillData getSkillData(int index) {
+        var option = getOptionAt(index);
+        return option == null ? null : option.skillData();
+    }
+
+    public @NotNull List<SelectionOption> getAllOptions() {
+        return Collections.unmodifiableList(options);
+    }
+
+    public @NotNull List<SelectionOption> getOptionsForSlot(String equipmentSlot) {
+        return options.stream().filter(option -> option.castSource().equipmentSlot().equals(equipmentSlot)).toList();
+    }
+
+    public @Nullable SkillData getSkillForSlot(String equipmentSlot, int index) {
+        var skills = getOptionsForSlot(equipmentSlot);
+        if (index >= 0 && index < skills.size()) {
+            return skills.get(index).skillData();
+        }
+        return null;
+    }
+
+    public int getSkillCount() {
+        return options.size();
+    }
+
+    public boolean isEmpty() {
+        return options.isEmpty();
+    }
+
+    public SkillSelectionManager copy() {
+        SkillSelection selectionCopy = new SkillSelection();
+        selectionCopy.copyFrom(this.skillSelection);
+        SkillSelectionManager copy = new SkillSelectionManager(selectionCopy);
+        copy.options.addAll(this.options);
+        copy.selectionIndex = this.selectionIndex;
+        copy.selectionValid = this.selectionValid;
+        return copy;
+    }
+
+    public record SelectionOption(SkillData skillData, CastSource castSource, int localIndex, int globalIndex,
+                                  SkillSelectionPriority priority) {
+        public static final StreamCodec<RegistryFriendlyByteBuf, SelectionOption> STREAM_CODEC = StreamCodec.composite(
+                SkillData.STREAM_CODEC, SelectionOption::skillData,
+                CastSource.STREAM_CODEC, SelectionOption::castSource,
+                ByteBufCodecs.VAR_INT, SelectionOption::localIndex,
+                ByteBufCodecs.VAR_INT, SelectionOption::globalIndex,
+                SkillSelectionPriority.STREAM_CODEC, SelectionOption::priority,
+                SelectionOption::new
+        );
+
+        public AbstractSkill getSkill() {
+            return skillData.getSkill();
+        }
+
+        public int getLevel() {
+            return skillData.getLevel();
+        }
+
+        public SelectionOption withGlobalIndex(int globalIndex) {
+            return new SelectionOption(skillData, castSource, localIndex, globalIndex, priority);
+        }
+    }
+}

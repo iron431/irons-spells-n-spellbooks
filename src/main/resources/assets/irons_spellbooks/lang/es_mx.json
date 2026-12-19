@@ -264,7 +264,6 @@
   "ui.irons_spellbooks.cast_error_cooldown": "%s está en Enfriamiento.",
   "ui.irons_spellbooks.cast_error_unlearned": "No puedes entender la complejidad de este Hechizo...",
   "ui.irons_spellbooks.cast_error_target": "Este hechizo requiere un Objetivo (Animal, Enemigo, etc)",
-  "ui.irons_spellbooks.summon_despawn_message": "%s desapareció de este mundo.",
   "ui.irons_spellbooks.spell_target_warning": "%s Te está apuntando con %s!",
   "ui.irons_spellbooks.spell_target_success": "%s Apuntado con %s",
   "ui.irons_spellbooks.research_warning": "Mantén Presionado para Aprender (Gasta 1 Manuscrito)",

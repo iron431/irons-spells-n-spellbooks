@@ -18,14 +18,6 @@
       "translate": "advancements.irons_spellbooks.spell_book_iron.description"
     },
     "icon": {
-      "components": {
-        "irons_spellbooks:spell_container": {
-          "data": [],
-          "maxSpells": 6,
-          "mustEquip": true,
-          "spellWheel": true
-        }
-      },
       "count": 1,
       "id": "irons_spellbooks:iron_spell_book"
     },
