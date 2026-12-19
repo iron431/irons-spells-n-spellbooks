@@ -251,7 +251,7 @@ publishMods {
     def slug = "irons-spells-n-spellbooks"
     def latestChangesContent = project.file("LATEST_CHANGES.MD").text
 
-    displayName = "v${mod_id}-${mod_version}"
+    displayName = "v${mod_version}"
     changelog = """
 https://iron.wiki/changelog
 """.stripMargin().trim()
