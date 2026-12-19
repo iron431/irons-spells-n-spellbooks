@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:smithing_transform",
+  "addition": {
+    "item": "irons_spellbooks:arcane_essence"
+  },
+  "base": {
+    "tag": "irons_spellbooks:wizard_base_boots"
+  },
+  "result": {
+    "item": "irons_spellbooks:electromancer_boots"
+  },
+  "template": {
+    "item": "irons_spellbooks:lightning_rune"
+  }
+}

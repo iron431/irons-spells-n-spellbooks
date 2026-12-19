@@ -1,0 +1,37 @@
+{
+  "parent": "irons_spellbooks:irons_spellbooks/root",
+  "criteria": {
+    "requirement": {
+      "conditions": {
+        "curios:slot": {
+          "slots": [
+            "spellbook"
+          ]
+        }
+      },
+      "trigger": "curios:equip_curio"
+    }
+  },
+  "display": {
+    "announce_to_chat": true,
+    "description": {
+      "translate": "advancements.irons_spellbooks.spell_book_equip.description"
+    },
+    "frame": "task",
+    "hidden": false,
+    "icon": {
+      "item": "irons_spellbooks:copper_spell_book",
+      "nbt": "{\"irons_spellbooks:spell_container\":{data:[],maxSpells:5,mustEquip:1b,spellWheel:1b}}"
+    },
+    "show_toast": true,
+    "title": {
+      "translate": "advancements.irons_spellbooks.spell_book_equip.title"
+    }
+  },
+  "requirements": [
+    [
+      "requirement"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

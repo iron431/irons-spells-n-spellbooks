@@ -25,13 +25,9 @@ public class RandomizeRingEnhancementFunction extends LootItemConditionalFunctio
 //            SpellFilter.CODEC.optionalFieldOf("spell_filter", new SpellFilter()).forGetter(data -> data.spellFilter)
 //    ).apply(builder, RandomizeRingEnhancementFunction::new));
 
-//    public static LootItemConditionalFunction.Builder<?> create(final SpellFilter filter) {
-//        return simpleBuilder((functions) -> new RandomizeRingEnhancementFunction(functions, filter));
-//    }
-//
-//    public static LootItemConditionalFunction.Builder<?> allSpells() {
-//        return simpleBuilder((functions) -> new RandomizeRingEnhancementFunction(functions, new SpellFilter()));
-//    }
+    public static LootItemConditionalFunction.Builder<?> builder(SpellFilter filter) {
+        return simpleBuilder(conditions -> new RandomizeRingEnhancementFunction(conditions, filter));
+    }
 
     @Override
     protected ItemStack run(ItemStack itemStack, LootContext lootContext) {

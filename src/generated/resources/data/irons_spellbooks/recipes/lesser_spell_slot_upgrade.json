@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "C": {
+      "item": "irons_spellbooks:magic_cloth"
+    },
+    "H": {
+      "item": "irons_spellbooks:hogskin"
+    }
+  },
+  "pattern": [
+    "HCH",
+    "HCH",
+    "HCH"
+  ],
+  "result": {
+    "item": "irons_spellbooks:lesser_spell_slot_upgrade"
+  },
+  "show_notification": true
+}

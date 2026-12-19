@@ -1,0 +1,39 @@
+{
+  "parent": "irons_spellbooks:irons_spellbooks/spell_book_equip",
+  "criteria": {
+    "requirement": {
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "irons_spellbooks:blaze_spell_book"
+            ]
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "announce_to_chat": true,
+    "description": {
+      "translate": "advancements.irons_spellbooks.spell_book_blaze.description"
+    },
+    "frame": "task",
+    "hidden": true,
+    "icon": {
+      "item": "irons_spellbooks:blaze_spell_book",
+      "nbt": "{\"irons_spellbooks:spell_container\":{data:[],maxSpells:10,mustEquip:1b,spellWheel:1b}}"
+    },
+    "show_toast": true,
+    "title": {
+      "translate": "advancements.irons_spellbooks.spell_book_blaze.title"
+    }
+  },
+  "requirements": [
+    [
+      "requirement"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

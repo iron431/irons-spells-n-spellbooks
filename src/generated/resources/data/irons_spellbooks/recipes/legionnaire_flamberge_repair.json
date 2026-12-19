@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:smithing_transform",
+  "addition": {
+    "tag": "forge:ingots/pyrium"
+  },
+  "base": {
+    "item": "irons_spellbooks:keeper_flamberge"
+  },
+  "result": {
+    "item": "irons_spellbooks:legionnaire_flamberge"
+  },
+  "template": {
+    "item": "irons_spellbooks:timeless_slurry"
+  }
+}

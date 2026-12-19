@@ -1,0 +1,17 @@
+// 1.20.1	2026-12-18T18:39:23.4662982	Tags for minecraft:block mod id irons_spellbooks
+860f0ffee9ad6133a5de6a29a98dba436038f3d0 data/forge/tags/blocks/bookshelves.json
+71edfc2511be23419c2b2acadf281e0af65a4212 data/forge/tags/blocks/needs_netherite_tool.json
+82f036fe1b7430b92a4697b6817c894d8d7b7c5a data/forge/tags/blocks/ores.json
+1995c48034b26febe8607c67c396a293d36e569b data/forge/tags/blocks/ores/mithril.json
+6e60bd41581ddd95962670c5072005126b3a1425 data/forge/tags/blocks/ores_in_ground/deepslate.json
+5970b1ffd43ea02565e1df2755b957c0601fbcb5 data/forge/tags/blocks/ores_in_ground/stone.json
+61129fa775036665d2bb7a86d19cdeb31c6768d6 data/irons_spellbooks/tags/blocks/citadel_can_decay.json
+c5fc952862c804466804688f97629482fdf389ea data/irons_spellbooks/tags/blocks/guarded_by_wizards.json
+3ef49ac86568c04ade6f3c0aa4e7c89227289efc data/irons_spellbooks/tags/blocks/ice_spider_den_replaceable.json
+50b45853b4655f339c1f5f7217730a3ab148edae data/irons_spellbooks/tags/blocks/pocket_dimension_prevent_placement.json
+d3c04d7883ef73514b23d00e67af8f078b0b8eb5 data/irons_spellbooks/tags/blocks/spectral_hammer_mineable.json
+860f0ffee9ad6133a5de6a29a98dba436038f3d0 data/minecraft/tags/blocks/enchantment_power_provider.json
+ad6ed7088ae80782a6f266b9797f7c95cc5ef7a1 data/minecraft/tags/blocks/features_cannot_replace.json
+ca7ecd869dae0b005ee15cd9fd2cd2d18b9b5f00 data/minecraft/tags/blocks/mineable/axe.json
+880fe838d51a02a4bedc026c3961fa0428d8c38b data/minecraft/tags/blocks/mineable/pickaxe.json
+fab94d9d6ae11e5aa9cd6da520e32fb5de9eb487 data/minecraft/tags/blocks/wither_immune.json

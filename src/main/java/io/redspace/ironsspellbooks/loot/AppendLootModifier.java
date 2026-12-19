@@ -20,7 +20,7 @@ public class AppendLootModifier extends LootModifier {
             .fieldOf("key").forGetter(m -> m.resourceLocationKey)).apply(inst, AppendLootModifier::new)));
     private final String resourceLocationKey;
 
-    protected AppendLootModifier(LootItemCondition[] conditionsIn, String resourceLocationKey) {
+    public AppendLootModifier(LootItemCondition[] conditionsIn, String resourceLocationKey) {
         super(conditionsIn);
         this.resourceLocationKey = resourceLocationKey;
     }

@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "B": {
+      "item": "irons_spellbooks:blood_vial"
+    },
+    "L": {
+      "item": "irons_spellbooks:lightning_bottle"
+    },
+    "N": {
+      "tag": "forge:ingots/netherite"
+    },
+    "R": {
+      "item": "irons_spellbooks:ruined_book"
+    },
+    "T": {
+      "item": "irons_spellbooks:magic_cloth"
+    }
+  },
+  "pattern": [
+    "TNT",
+    "BRB",
+    "TLT"
+  ],
+  "result": {
+    "item": "irons_spellbooks:netherite_spell_book"
+  },
+  "show_notification": true
+}

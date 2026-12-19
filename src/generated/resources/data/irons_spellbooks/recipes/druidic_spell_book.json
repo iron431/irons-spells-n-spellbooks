@@ -1,0 +1,33 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "A": {
+      "item": "minecraft:amethyst_cluster"
+    },
+    "C": {
+      "item": "irons_spellbooks:magic_cloth"
+    },
+    "G": {
+      "item": "minecraft:glow_ink_sac"
+    },
+    "H": {
+      "item": "minecraft:honey_bottle"
+    },
+    "R": {
+      "item": "irons_spellbooks:rotten_spell_book"
+    },
+    "S": {
+      "item": "minecraft:spore_blossom"
+    }
+  },
+  "pattern": [
+    " SC",
+    "HRA",
+    "CG "
+  ],
+  "result": {
+    "item": "irons_spellbooks:druidic_spell_book"
+  },
+  "show_notification": true
+}

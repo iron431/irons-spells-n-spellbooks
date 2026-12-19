@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "A": {
+      "tag": "forge:gems/amethyst"
+    },
+    "C": {
+      "item": "minecraft:crimson_planks"
+    },
+    "G": {
+      "tag": "forge:ingots/gold"
+    }
+  },
+  "pattern": [
+    " AC",
+    " CG",
+    "CG "
+  ],
+  "result": {
+    "item": "irons_spellbooks:artificer_cane"
+  },
+  "show_notification": true
+}

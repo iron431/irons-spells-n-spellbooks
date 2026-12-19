@@ -1,0 +1,59 @@
+{
+  "elements": [
+    {
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "irons_spellbooks:evoker_fort/halves/medium_decorations",
+        "processors": "irons_spellbooks:evoker_fort_randomizer",
+        "projection": "terrain_matching"
+      },
+      "weight": 5
+    },
+    {
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "irons_spellbooks:evoker_fort/halves/small_decorations",
+        "processors": "irons_spellbooks:evoker_fort_randomizer",
+        "projection": "terrain_matching"
+      },
+      "weight": 3
+    },
+    {
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "irons_spellbooks:evoker_fort/halves/tree",
+        "processors": "irons_spellbooks:evoker_fort_randomizer",
+        "projection": "terrain_matching"
+      },
+      "weight": 2
+    },
+    {
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "irons_spellbooks:evoker_fort/halves/villager_cage",
+        "processors": "irons_spellbooks:evoker_fort_randomizer",
+        "projection": "rigid"
+      },
+      "weight": 3
+    },
+    {
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "irons_spellbooks:evoker_fort/halves/gallows",
+        "processors": "irons_spellbooks:evoker_fort_randomizer",
+        "projection": "rigid"
+      },
+      "weight": 1
+    },
+    {
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "irons_spellbooks:evoker_fort/halves/campsite",
+        "processors": "irons_spellbooks:evoker_fort_randomizer",
+        "projection": "rigid"
+      },
+      "weight": 2
+    }
+  ],
+  "fallback": "minecraft:empty"
+}

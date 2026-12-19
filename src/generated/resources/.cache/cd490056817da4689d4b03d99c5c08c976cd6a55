@@ -1,0 +1,9 @@
+// 1.20.1	2026-12-18T18:39:23.4622964	Tags for minecraft:worldgen/biome mod id irons_spellbooks
+ebcc9efc5eb6d30cdfd580bcba4fe7cda81dd775 data/irons_spellbooks/tags/worldgen/biome/has_structure/catacombs.json
+60c3ca2490dc63ee6e65da50776f3571df4b8da8 data/irons_spellbooks/tags/worldgen/biome/has_structure/evoker_fort.json
+95dd11a7ec3da4ec516820102b0d234e934e5846 data/irons_spellbooks/tags/worldgen/biome/has_structure/ice_spider_den.json
+efee123717ff0664370d704f774abfbe55509626 data/irons_spellbooks/tags/worldgen/biome/has_structure/impaled_icebreaker.json
+2baf25447b6e6be292fa28c96583cdcde3854de8 data/irons_spellbooks/tags/worldgen/biome/has_structure/mangrove_hut.json
+022cccca79bf62ccac515375105cb72081cd33d4 data/irons_spellbooks/tags/worldgen/biome/has_structure/mountain_tower.json
+f1fa2c4a80ea0432ada453176d6b79983cde7cdf data/irons_spellbooks/tags/worldgen/biome/has_structure/pyromancer_tower.json
+1b40b95c8d6a4c077148ff1450af5430cd6d5e81 data/irons_spellbooks/tags/worldgen/biome/ice_spider_patrols.json

@@ -1,0 +1,38 @@
+{
+  "parent": "irons_spellbooks:irons_spellbooks/root",
+  "criteria": {
+    "inscription_table": {
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "irons_spellbooks:wayward_compass"
+            ]
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "announce_to_chat": true,
+    "description": {
+      "translate": "advancements.irons_spellbooks.make_wayward_compass.description"
+    },
+    "frame": "goal",
+    "hidden": false,
+    "icon": {
+      "item": "irons_spellbooks:wayward_compass"
+    },
+    "show_toast": true,
+    "title": {
+      "translate": "advancements.irons_spellbooks.make_wayward_compass.title"
+    }
+  },
+  "requirements": [
+    [
+      "inscription_table"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

@@ -16,6 +16,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.Predicate;
 
 public class SpellFilter {
@@ -57,6 +58,16 @@ public class SpellFilter {
 //
 //    private static final Codec<SpellFilter> NO_FILTER_CODEC = Codec.unit(new SpellFilter());
 //    public static final Codec<SpellFilter> CODEC = CodecHelper.withAlternative(SCHOOL_CODEC, SPELLS_CODEC);
+
+    @Override
+    public boolean equals(Object other) {
+        return other instanceof SpellFilter filter && force == filter.force && Objects.equals(schoolType, filter.schoolType) && spells.equals(filter.spells);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(force, schoolType, spells);
+    }
 
     private boolean isSpellAllowed(AbstractSpell spell) {
         return spell.isEnabled() && (force || spell.allowLooting());
@@ -137,7 +148,10 @@ public class SpellFilter {
 
             filter.add("spells", elements);
         }
-        if (!filter.isEmpty()) {
+        if (force) {
+            filter.addProperty("force", true);
+        }
+        if (filter.size() > 0) {
             json.add("spell_filter", filter);
         }
     }

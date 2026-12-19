@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "M": {
+      "item": "minecraft:smooth_stone_slab"
+    },
+    "P": {
+      "tag": "forge:ingots/pyrium"
+    },
+    "S": {
+      "item": "minecraft:stone"
+    }
+  },
+  "pattern": [
+    "SSS",
+    " S ",
+    "MPM"
+  ],
+  "result": {
+    "item": "irons_spellbooks:tyros_statue"
+  },
+  "show_notification": true
+}

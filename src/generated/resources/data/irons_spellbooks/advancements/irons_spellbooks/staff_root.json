@@ -1,0 +1,41 @@
+{
+  "parent": "irons_spellbooks:irons_spellbooks/root",
+  "criteria": {
+    "requirement": {
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "irons_spellbooks:graybeard_staff",
+              "irons_spellbooks:ice_staff",
+              "irons_spellbooks:artificer_cane",
+              "irons_spellbooks:blood_staff"
+            ]
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "announce_to_chat": true,
+    "description": {
+      "translate": "advancements.irons_spellbooks.staff_root.description"
+    },
+    "frame": "task",
+    "hidden": false,
+    "icon": {
+      "item": "irons_spellbooks:graybeard_staff"
+    },
+    "show_toast": true,
+    "title": {
+      "translate": "advancements.irons_spellbooks.staff_root.title"
+    }
+  },
+  "requirements": [
+    [
+      "requirement"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

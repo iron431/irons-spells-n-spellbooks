@@ -1,0 +1,39 @@
+{
+  "parent": "irons_spellbooks:irons_spellbooks/spell_book_diamond",
+  "criteria": {
+    "requirement": {
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "irons_spellbooks:cursed_doll_spell_book"
+            ]
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.irons_spellbooks.spell_book_blood.description"
+    },
+    "frame": "challenge",
+    "hidden": false,
+    "icon": {
+      "item": "irons_spellbooks:cursed_doll_spell_book",
+      "nbt": "{\"irons_spellbooks:affinity_data\":{bonuses:{\"irons_spellbooks:blood_slash\":1,\"irons_spellbooks:blood_step\":1}},\"irons_spellbooks:spell_container\":{data:[],maxSpells:10,mustEquip:1b,spellWheel:1b}}"
+    },
+    "show_toast": true,
+    "title": {
+      "translate": "advancements.irons_spellbooks.spell_book_blood.title"
+    }
+  },
+  "requirements": [
+    [
+      "requirement"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

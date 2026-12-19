@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "E": {
+      "item": "minecraft:ender_pearl"
+    },
+    "I": {
+      "item": "irons_spellbooks:arcane_ingot"
+    },
+    "M": {
+      "tag": "forge:ingots/mithril"
+    }
+  },
+  "pattern": [
+    "MEM",
+    "I I",
+    "I I"
+  ],
+  "result": {
+    "count": 2,
+    "item": "irons_spellbooks:portal_frame"
+  },
+  "show_notification": true
+}

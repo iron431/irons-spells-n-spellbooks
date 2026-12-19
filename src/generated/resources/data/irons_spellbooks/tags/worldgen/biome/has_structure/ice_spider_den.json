@@ -1,0 +1,9 @@
+{
+  "remove": [
+    "#forge:is_mountain",
+    "#minecraft:is_ocean"
+  ],
+  "values": [
+    "#forge:is_snowy"
+  ]
+}

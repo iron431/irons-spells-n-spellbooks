@@ -1,0 +1,33 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "irons_spellbooks:plagued_helmet_crafting"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    },
+    "unlocked": {
+      "conditions": {
+        "items": [
+          {
+            "tag": "irons_spellbooks:wizard_base_helmet"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "requirements": [
+    [
+      "unlocked",
+      "has_the_recipe"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "irons_spellbooks:plagued_helmet_crafting"
+    ]
+  },
+  "sends_telemetry_event": false
+}

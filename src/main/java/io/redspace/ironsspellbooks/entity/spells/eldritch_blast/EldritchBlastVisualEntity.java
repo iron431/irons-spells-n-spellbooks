@@ -37,7 +37,7 @@ public class EldritchBlastVisualEntity extends Entity implements IEntityAddition
     public EldritchBlastVisualEntity(Level level, Vec3 start, Vec3 end, LivingEntity owner) {
         super(EntityRegistry.ELDRITCH_BLAST_VISUAL_ENTITY.get(), level);
         this.setPos(start);
-        this.distance = (float) start.distanceTo(end);
+        this.distance = Math.min((float) start.distanceTo(end), 128f);
         this.setRot(owner.getYRot(), owner.getXRot());
     }
 

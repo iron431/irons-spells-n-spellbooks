@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "F": {
+      "item": "minecraft:soul_campfire"
+    },
+    "I": {
+      "tag": "forge:nuggets/iron"
+    }
+  },
+  "pattern": [
+    "IFI",
+    " I "
+  ],
+  "result": {
+    "item": "irons_spellbooks:brazier_soul"
+  },
+  "show_notification": true
+}

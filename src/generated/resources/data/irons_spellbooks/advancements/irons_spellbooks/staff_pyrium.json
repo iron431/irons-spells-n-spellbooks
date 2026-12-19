@@ -1,0 +1,38 @@
+{
+  "parent": "irons_spellbooks:irons_spellbooks/staff_root",
+  "criteria": {
+    "requirement": {
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "irons_spellbooks:pyrium_staff"
+            ]
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "announce_to_chat": true,
+    "description": {
+      "translate": "advancements.irons_spellbooks.pyrium_staff.description"
+    },
+    "frame": "challenge",
+    "hidden": false,
+    "icon": {
+      "item": "irons_spellbooks:pyrium_staff"
+    },
+    "show_toast": true,
+    "title": {
+      "translate": "advancements.irons_spellbooks.pyrium_staff.title"
+    }
+  },
+  "requirements": [
+    [
+      "requirement"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

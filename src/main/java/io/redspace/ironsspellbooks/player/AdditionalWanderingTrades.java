@@ -260,7 +260,7 @@ public class AdditionalWanderingTrades {
                 if (!trader.level.isClientSide) {
                     LootTable loottable = trader.level.getServer().getLootData().getLootTable(IronsSpellbooks.id("magic_items/basic_curios"));
                     var context = new LootParams.Builder((ServerLevel) trader.level).create(LootContextParamSets.EMPTY);
-                    var items = loottable.getRandomItems(context);
+                    var items = loottable.getRandomItems(context, random.nextLong());
                     if (!items.isEmpty()) {
                         ItemStack forSale = items.get(0);
                         ItemStack cost = new ItemStack(Items.EMERALD, 64);
@@ -278,7 +278,7 @@ public class AdditionalWanderingTrades {
                 if (!trader.level.isClientSide) {
                     LootTable loottable = trader.level.getServer().getLootData().getLootTable(IronsSpellbooks.id("magic_items/scroll_pouch"));
                     var context = new LootParams.Builder((ServerLevel) trader.level).create(LootContextParamSets.EMPTY);
-                    var items = loottable.getRandomItems(context);
+                    var items = loottable.getRandomItems(context, random.nextLong());
                     if (!items.isEmpty()) {
                         int quality = 0;
                         ItemStack forSale = new ItemStack(Items.BUNDLE).setHoverName(Component.translatable("item.irons_spellbooks.scroll_pouch"));

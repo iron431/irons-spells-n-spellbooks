@@ -1,0 +1,28 @@
+{
+  "pools": [
+    {
+      "bonus_rolls": 0.0,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "functions": [
+            {
+              "function": "irons_spellbooks:randomize_spell",
+              "quality": {
+                "max": 1.0,
+                "min": 0.0
+              },
+              "spell_filter": {
+                "force": true,
+                "school": "irons_spellbooks:eldritch"
+              }
+            }
+          ],
+          "name": "irons_spellbooks:scroll"
+        }
+      ],
+      "rolls": 1.0
+    }
+  ],
+  "random_sequence": "irons_spellbooks:test/scroll_gen_force_eldritch"
+}

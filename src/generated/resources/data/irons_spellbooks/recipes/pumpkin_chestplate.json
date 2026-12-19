@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "C": {
+      "item": "irons_spellbooks:magic_cloth"
+    },
+    "H": {
+      "item": "minecraft:hay_block"
+    },
+    "L": {
+      "item": "minecraft:leather"
+    }
+  },
+  "pattern": [
+    "H H",
+    "CLC",
+    "CLC"
+  ],
+  "result": {
+    "item": "irons_spellbooks:pumpkin_chestplate"
+  },
+  "show_notification": true
+}

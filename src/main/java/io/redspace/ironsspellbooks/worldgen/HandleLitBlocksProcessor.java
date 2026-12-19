@@ -28,7 +28,7 @@ public class HandleLitBlocksProcessor extends StructureProcessor {
     public final double chanceLit;
     public final Map<ResourceLocation, Double> byBlock;
 
-    private HandleLitBlocksProcessor(double chanceLit, Map<ResourceLocation, Double> byBlock) {
+    public HandleLitBlocksProcessor(double chanceLit, Map<ResourceLocation, Double> byBlock) {
         this.chanceLit = chanceLit;
         this.byBlock = byBlock;
     }

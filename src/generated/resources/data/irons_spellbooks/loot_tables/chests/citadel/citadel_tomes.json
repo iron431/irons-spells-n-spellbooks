@@ -1,0 +1,216 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "bonus_rolls": 0.0,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "functions": [
+            {
+              "function": "minecraft:set_name",
+              "name": {
+                "italic": false,
+                "translate": "lore.citadel_book.title"
+              }
+            },
+            {
+              "function": "minecraft:set_nbt",
+              "tag": "{author:\"\",pages:['{\"italic\":true,\"color\":\"dark_gray\",\"translate\":\"lore.citadel_book.construction_ledger\"}'],title:\"\"}"
+            }
+          ],
+          "name": "minecraft:written_book"
+        },
+        {
+          "type": "minecraft:item",
+          "functions": [
+            {
+              "function": "minecraft:set_name",
+              "name": {
+                "italic": false,
+                "translate": "lore.citadel_book.title"
+              }
+            },
+            {
+              "function": "minecraft:set_nbt",
+              "tag": "{author:\"\",pages:['{\"italic\":true,\"color\":\"dark_gray\",\"translate\":\"lore.citadel_book.soul_research\"}'],title:\"\"}"
+            }
+          ],
+          "name": "minecraft:written_book"
+        },
+        {
+          "type": "minecraft:item",
+          "functions": [
+            {
+              "function": "minecraft:set_name",
+              "name": {
+                "italic": false,
+                "translate": "lore.citadel_book.title"
+              }
+            },
+            {
+              "function": "minecraft:set_nbt",
+              "tag": "{author:\"\",pages:['{\"italic\":true,\"color\":\"dark_gray\",\"translate\":\"lore.citadel_book.planar_travel\"}'],title:\"\"}"
+            }
+          ],
+          "name": "minecraft:written_book"
+        },
+        {
+          "type": "minecraft:item",
+          "functions": [
+            {
+              "function": "minecraft:set_name",
+              "name": {
+                "italic": false,
+                "translate": "lore.citadel_book.title"
+              }
+            },
+            {
+              "function": "minecraft:set_nbt",
+              "tag": "{author:\"\",pages:['{\"italic\":true,\"color\":\"dark_gray\",\"translate\":\"lore.citadel_book.legion_war_journal\"}'],title:\"\"}"
+            }
+          ],
+          "name": "minecraft:written_book"
+        },
+        {
+          "type": "minecraft:item",
+          "functions": [
+            {
+              "function": "minecraft:set_name",
+              "name": {
+                "italic": false,
+                "translate": "lore.citadel_book.title"
+              }
+            },
+            {
+              "function": "minecraft:set_nbt",
+              "tag": "{author:\"\",pages:['{\"italic\":true,\"color\":\"dark_gray\",\"translate\":\"lore.citadel_book.armory_ledger\"}'],title:\"\"}"
+            }
+          ],
+          "name": "minecraft:written_book"
+        },
+        {
+          "type": "minecraft:item",
+          "functions": [
+            {
+              "function": "minecraft:set_name",
+              "name": {
+                "italic": false,
+                "translate": "lore.citadel_book.title"
+              }
+            },
+            {
+              "function": "minecraft:set_nbt",
+              "tag": "{author:\"\",pages:['{\"italic\":true,\"color\":\"dark_gray\",\"translate\":\"lore.citadel_book.training_manual\"}'],title:\"\"}"
+            }
+          ],
+          "name": "minecraft:written_book"
+        },
+        {
+          "type": "minecraft:item",
+          "functions": [
+            {
+              "function": "minecraft:set_name",
+              "name": {
+                "italic": false,
+                "translate": "lore.citadel_book.title"
+              }
+            },
+            {
+              "function": "minecraft:set_nbt",
+              "tag": "{author:\"\",pages:['{\"italic\":true,\"color\":\"dark_gray\",\"translate\":\"lore.citadel_book.cinderous_rituals\"}'],title:\"\"}"
+            }
+          ],
+          "name": "minecraft:written_book"
+        },
+        {
+          "type": "minecraft:item",
+          "functions": [
+            {
+              "function": "minecraft:set_name",
+              "name": {
+                "italic": false,
+                "translate": "lore.citadel_book.title"
+              }
+            },
+            {
+              "function": "minecraft:set_nbt",
+              "tag": "{author:\"\",pages:['{\"italic\":true,\"color\":\"dark_gray\",\"translate\":\"lore.citadel_book.architectural_diagrams\"}'],title:\"\"}"
+            }
+          ],
+          "name": "minecraft:written_book"
+        },
+        {
+          "type": "minecraft:item",
+          "functions": [
+            {
+              "function": "minecraft:set_name",
+              "name": {
+                "italic": false,
+                "translate": "lore.citadel_book.title"
+              }
+            },
+            {
+              "function": "minecraft:set_nbt",
+              "tag": "{author:\"\",pages:['{\"italic\":true,\"color\":\"dark_gray\",\"translate\":\"lore.citadel_book.fire_notes\"}'],title:\"\"}"
+            }
+          ],
+          "name": "minecraft:written_book"
+        },
+        {
+          "type": "minecraft:item",
+          "functions": [
+            {
+              "function": "minecraft:set_name",
+              "name": {
+                "italic": false,
+                "translate": "lore.citadel_book.title"
+              }
+            },
+            {
+              "function": "minecraft:set_nbt",
+              "tag": "{author:\"\",pages:['{\"italic\":true,\"color\":\"dark_gray\",\"translate\":\"lore.citadel_book.quarry\"}'],title:\"\"}"
+            }
+          ],
+          "name": "minecraft:written_book"
+        },
+        {
+          "type": "minecraft:item",
+          "functions": [
+            {
+              "function": "minecraft:set_name",
+              "name": {
+                "italic": false,
+                "translate": "lore.citadel_book.title"
+              }
+            },
+            {
+              "function": "minecraft:set_nbt",
+              "tag": "{author:\"\",pages:['{\"italic\":true,\"color\":\"dark_gray\",\"translate\":\"lore.citadel_book.complaint\"}'],title:\"\"}"
+            }
+          ],
+          "name": "minecraft:written_book"
+        },
+        {
+          "type": "minecraft:item",
+          "functions": [
+            {
+              "function": "minecraft:set_name",
+              "name": {
+                "italic": false,
+                "translate": "lore.citadel_book.title"
+              }
+            },
+            {
+              "function": "minecraft:set_nbt",
+              "tag": "{author:\"\",pages:['{\"italic\":true,\"color\":\"dark_gray\",\"translate\":\"lore.citadel_book.soul_warning\"}'],title:\"\"}"
+            }
+          ],
+          "name": "minecraft:written_book"
+        }
+      ],
+      "rolls": 1.0
+    }
+  ],
+  "random_sequence": "irons_spellbooks:chests/citadel/citadel_tomes"
+}

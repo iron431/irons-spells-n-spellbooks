@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "B": {
+      "item": "irons_spellbooks:bloody_vellum"
+    },
+    "I": {
+      "item": "irons_spellbooks:arcane_ingot"
+    },
+    "R": {
+      "item": "irons_spellbooks:ruined_book"
+    }
+  },
+  "pattern": [
+    "IB ",
+    "BRB",
+    " BI"
+  ],
+  "result": {
+    "item": "irons_spellbooks:cursed_doll_spell_book"
+  },
+  "show_notification": true
+}

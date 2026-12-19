@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "A": {
+      "tag": "forge:gems/amethyst"
+    },
+    "L": {
+      "item": "minecraft:leather"
+    }
+  },
+  "pattern": [
+    " L ",
+    "L L",
+    "AL "
+  ],
+  "result": {
+    "item": "irons_spellbooks:amethyst_resonance_charm"
+  },
+  "show_notification": true
+}

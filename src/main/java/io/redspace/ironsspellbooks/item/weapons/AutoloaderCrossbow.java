@@ -64,6 +64,11 @@ public class AutoloaderCrossbow extends CrossbowItem {
     }
 
     @Override
+    public boolean shouldCauseReequipAnimation(ItemStack oldStack, ItemStack newStack, boolean slotChanged) {
+        return slotChanged;
+    }
+
+    @Override
     public void inventoryTick(ItemStack itemstack, Level pLevel, Entity pEntity, int pSlotId, boolean pIsSelected) {
         handleTicking(itemstack, pLevel, pEntity);
         super.inventoryTick(itemstack, pLevel, pEntity, pSlotId, pIsSelected);

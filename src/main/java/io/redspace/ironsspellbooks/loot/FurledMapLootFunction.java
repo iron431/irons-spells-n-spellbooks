@@ -51,6 +51,10 @@ public class FurledMapLootFunction extends LootItemConditionalFunction {
         this.dimension = dimension;
     }
 
+    public static LootItemConditionalFunction.Builder<?> builder(String destination, String translation, Optional<String> dimension) {
+        return simpleBuilder(conditions -> new FurledMapLootFunction(conditions, destination, translation, dimension));
+    }
+
     @Override
     protected ItemStack run(ItemStack itemStack, LootContext lootContext) {
         if (itemStack.getItem() instanceof FurledMapItem) {
@@ -73,7 +77,8 @@ public class FurledMapLootFunction extends LootItemConditionalFunction {
         public void serialize(JsonObject json, FurledMapLootFunction scrollFunction, JsonSerializationContext jsonDeserializationContext) {
             super.serialize(json, scrollFunction, jsonDeserializationContext);
             json.addProperty("destination", scrollFunction.destination);
-            json.addProperty("translation", scrollFunction.translation);
+            json.addProperty("description_translation", scrollFunction.translation);
+            scrollFunction.dimension.ifPresent(dimension -> json.addProperty("dimension", dimension));
         }
 
         public FurledMapLootFunction deserialize(JsonObject json, JsonDeserializationContext jsonDeserializationContext, LootItemCondition[] lootConditions) {

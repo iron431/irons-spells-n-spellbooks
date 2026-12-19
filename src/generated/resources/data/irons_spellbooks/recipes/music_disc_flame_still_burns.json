@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "F": {
+      "item": "irons_spellbooks:disc_fragment_flame_still_burns"
+    },
+    "P": {
+      "tag": "forge:ingots/pyrium"
+    }
+  },
+  "pattern": [
+    "FFF",
+    "FPF",
+    "FFF"
+  ],
+  "result": {
+    "item": "irons_spellbooks:music_disc_flame_still_burns"
+  },
+  "show_notification": true
+}

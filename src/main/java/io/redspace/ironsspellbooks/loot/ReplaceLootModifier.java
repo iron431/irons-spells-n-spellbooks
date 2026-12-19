@@ -30,7 +30,7 @@
 //    private final String resourceLocationKey;
 //    private final double chanceToReplace;
 //
-//    protected ReplaceLootModifier(LootItemCondition[] conditionsIn, String resourceLocationKey, double chanceToReplace) {
+//    public ReplaceLootModifier(LootItemCondition[] conditionsIn, String resourceLocationKey, double chanceToReplace) {
 //        super(conditionsIn);
 //        this.resourceLocationKey = resourceLocationKey;
 //        this.chanceToReplace = Mth.clamp(chanceToReplace, 0, 1.0);

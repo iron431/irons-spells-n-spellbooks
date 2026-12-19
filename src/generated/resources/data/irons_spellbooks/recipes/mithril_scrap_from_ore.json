@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:blasting",
+  "category": "misc",
+  "cookingtime": 200,
+  "experience": 40.0,
+  "ingredient": {
+    "item": "irons_spellbooks:raw_mithril"
+  },
+  "result": "irons_spellbooks:mithril_scrap"
+}

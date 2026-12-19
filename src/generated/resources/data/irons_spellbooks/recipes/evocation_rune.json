@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "F": {
+      "tag": "irons_spellbooks:evocation_focus"
+    },
+    "R": {
+      "item": "irons_spellbooks:blank_rune"
+    }
+  },
+  "pattern": [
+    "FFF",
+    "FRF",
+    "FFF"
+  ],
+  "result": {
+    "item": "irons_spellbooks:evocation_rune"
+  },
+  "show_notification": true
+}

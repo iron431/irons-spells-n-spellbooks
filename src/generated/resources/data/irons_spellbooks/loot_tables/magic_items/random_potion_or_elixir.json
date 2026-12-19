@@ -1,0 +1,20 @@
+{
+  "pools": [
+    {
+      "bonus_rolls": 0.0,
+      "entries": [
+        {
+          "type": "minecraft:loot_table",
+          "name": "irons_spellbooks:magic_items/random_potion",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:loot_table",
+          "name": "irons_spellbooks:magic_items/random_elixir"
+        }
+      ],
+      "rolls": 1.0
+    }
+  ],
+  "random_sequence": "irons_spellbooks:magic_items/random_potion_or_elixir"
+}

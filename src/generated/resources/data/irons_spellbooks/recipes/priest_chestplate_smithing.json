@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:smithing_transform",
+  "addition": {
+    "item": "irons_spellbooks:arcane_essence"
+  },
+  "base": {
+    "tag": "irons_spellbooks:wizard_base_chestplate"
+  },
+  "result": {
+    "item": "irons_spellbooks:priest_chestplate"
+  },
+  "template": {
+    "item": "irons_spellbooks:holy_rune"
+  }
+}

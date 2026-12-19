@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "F": {
+      "tag": "irons_spellbooks:lightning_focus"
+    },
+    "R": {
+      "item": "minecraft:copper_block"
+    }
+  },
+  "pattern": [
+    "FFF",
+    "FRF",
+    "FFF"
+  ],
+  "result": {
+    "item": "irons_spellbooks:energized_core"
+  },
+  "show_notification": true
+}

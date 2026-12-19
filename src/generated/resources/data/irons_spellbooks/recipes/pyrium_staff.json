@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "C": {
+      "item": "irons_spellbooks:magic_cloth"
+    },
+    "N": {
+      "tag": "forge:ingots/netherite"
+    },
+    "P": {
+      "tag": "forge:ingots/pyrium"
+    }
+  },
+  "pattern": [
+    " P ",
+    " CP",
+    "N  "
+  ],
+  "result": {
+    "item": "irons_spellbooks:pyrium_staff"
+  },
+  "show_notification": true
+}

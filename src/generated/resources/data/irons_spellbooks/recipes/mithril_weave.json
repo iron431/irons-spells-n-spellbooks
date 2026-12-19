@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "C": {
+      "item": "minecraft:chain"
+    },
+    "M": {
+      "tag": "forge:ingots/mithril"
+    }
+  },
+  "pattern": [
+    "MCM",
+    "CMC",
+    "MCM"
+  ],
+  "result": {
+    "item": "irons_spellbooks:mithril_weave"
+  },
+  "show_notification": true
+}

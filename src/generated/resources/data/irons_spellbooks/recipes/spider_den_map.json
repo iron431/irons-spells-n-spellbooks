@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "C": {
+      "item": "irons_spellbooks:magic_cloth"
+    },
+    "S": {
+      "item": "irons_spellbooks:frozen_bone"
+    },
+    "W": {
+      "item": "minecraft:cobweb"
+    }
+  },
+  "pattern": [
+    "SW ",
+    "WCW",
+    " WS"
+  ],
+  "result": {
+    "item": "irons_spellbooks:furled_map_ice_spider_den"
+  },
+  "show_notification": true
+}

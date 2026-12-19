@@ -1,0 +1,42 @@
+{
+  "parent": "irons_spellbooks:irons_spellbooks/make_wayward_compass",
+  "criteria": {
+    "in_catacombs": {
+      "conditions": {
+        "player": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "location": {
+                "structure": "irons_spellbooks:catacombs"
+              }
+            }
+          }
+        ]
+      },
+      "trigger": "minecraft:location"
+    }
+  },
+  "display": {
+    "announce_to_chat": true,
+    "description": {
+      "translate": "advancements.irons_spellbooks.enter_catacombs.description"
+    },
+    "frame": "task",
+    "hidden": true,
+    "icon": {
+      "item": "minecraft:skeleton_skull"
+    },
+    "show_toast": true,
+    "title": {
+      "translate": "advancements.irons_spellbooks.enter_catacombs.title"
+    }
+  },
+  "requirements": [
+    [
+      "in_catacombs"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

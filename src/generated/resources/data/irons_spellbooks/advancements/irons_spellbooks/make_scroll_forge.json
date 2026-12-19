@@ -1,0 +1,38 @@
+{
+  "parent": "irons_spellbooks:irons_spellbooks/make_inscription_table",
+  "criteria": {
+    "scroll_forge": {
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "irons_spellbooks:scroll_forge"
+            ]
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "announce_to_chat": true,
+    "description": {
+      "translate": "advancements.irons_spellbooks.make_scroll_forge.description"
+    },
+    "frame": "goal",
+    "hidden": false,
+    "icon": {
+      "item": "irons_spellbooks:scroll_forge"
+    },
+    "show_toast": true,
+    "title": {
+      "translate": "advancements.irons_spellbooks.make_scroll_forge.title"
+    }
+  },
+  "requirements": [
+    [
+      "scroll_forge"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

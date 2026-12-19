@@ -74,9 +74,13 @@ public abstract class LecternBlockEntityMixin extends BlockEntity {
         }
     }
 
-    @Override
-    public void setChanged() {
-        super.setChanged();
+    @Inject(
+            method = {
+                    "setBook(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/player/Player;)V",
+                    "setPage(I)V"
+            },
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/block/entity/LecternBlockEntity;setChanged()V", shift = At.Shift.AFTER))
+    private void irons_spellbooks$syncToClients(CallbackInfo ci) {
         if (level != null) {
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
         }

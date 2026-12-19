@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "A": {
+      "item": "minecraft:amethyst_shard"
+    },
+    "C": {
+      "item": "minecraft:chain"
+    },
+    "W": {
+      "item": "irons_spellbooks:weapon_parts"
+    }
+  },
+  "pattern": [
+    "  A",
+    "CA ",
+    "WC "
+  ],
+  "result": {
+    "item": "irons_spellbooks:amethyst_rapier"
+  },
+  "show_notification": true
+}

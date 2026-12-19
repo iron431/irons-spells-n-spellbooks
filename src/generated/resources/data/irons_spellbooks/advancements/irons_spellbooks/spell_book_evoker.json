@@ -1,0 +1,39 @@
+{
+  "parent": "irons_spellbooks:irons_spellbooks/spell_book_equip",
+  "criteria": {
+    "requirement": {
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "irons_spellbooks:evoker_spell_book"
+            ]
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "announce_to_chat": true,
+    "description": {
+      "translate": "advancements.irons_spellbooks.spell_book_evoker.description"
+    },
+    "frame": "challenge",
+    "hidden": true,
+    "icon": {
+      "item": "irons_spellbooks:evoker_spell_book",
+      "nbt": "{\"irons_spellbooks:spell_container\":{data:[{id:\"irons_spellbooks:fang_strike\",index:0,level:6,locked:1b},{id:\"irons_spellbooks:fang_ward\",index:1,level:4,locked:1b},{id:\"irons_spellbooks:summon_vex\",index:2,level:4,locked:1b}],maxSpells:10,mustEquip:1b,spellWheel:1b}}"
+    },
+    "show_toast": true,
+    "title": {
+      "translate": "advancements.irons_spellbooks.spell_book_evoker.title"
+    }
+  },
+  "requirements": [
+    [
+      "requirement"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "A": {
+      "item": "minecraft:amethyst_block"
+    },
+    "D": {
+      "tag": "forge:gems/diamond"
+    },
+    "S": {
+      "item": "minecraft:polished_deepslate"
+    },
+    "V": {
+      "item": "minecraft:anvil"
+    }
+  },
+  "pattern": [
+    "AAA",
+    " D ",
+    "SVS"
+  ],
+  "result": {
+    "item": "irons_spellbooks:arcane_anvil"
+  },
+  "show_notification": true
+}

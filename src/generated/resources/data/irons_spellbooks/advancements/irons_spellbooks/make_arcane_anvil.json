@@ -1,0 +1,38 @@
+{
+  "parent": "irons_spellbooks:irons_spellbooks/make_scroll_forge",
+  "criteria": {
+    "arcane_anvil": {
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "irons_spellbooks:arcane_anvil"
+            ]
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "announce_to_chat": true,
+    "description": {
+      "translate": "advancements.irons_spellbooks.make_arcane_anvil.description"
+    },
+    "frame": "challenge",
+    "hidden": false,
+    "icon": {
+      "item": "irons_spellbooks:arcane_anvil"
+    },
+    "show_toast": true,
+    "title": {
+      "translate": "advancements.irons_spellbooks.make_arcane_anvil.title"
+    }
+  },
+  "requirements": [
+    [
+      "arcane_anvil"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

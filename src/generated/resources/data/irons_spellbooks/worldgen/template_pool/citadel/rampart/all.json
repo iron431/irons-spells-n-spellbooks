@@ -1,0 +1,59 @@
+{
+  "elements": [
+    {
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "irons_spellbooks:citadel/rampart/straight",
+        "processors": "irons_spellbooks:citadel_randomization",
+        "projection": "rigid"
+      },
+      "weight": 2
+    },
+    {
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "irons_spellbooks:citadel/rampart/straight_destroyed_01",
+        "processors": "irons_spellbooks:citadel_randomization",
+        "projection": "rigid"
+      },
+      "weight": 2
+    },
+    {
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "irons_spellbooks:citadel/rampart/straight_destroyed_02",
+        "processors": "irons_spellbooks:citadel_randomization",
+        "projection": "rigid"
+      },
+      "weight": 2
+    },
+    {
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "irons_spellbooks:citadel/rampart/junction_four_tower",
+        "processors": "irons_spellbooks:citadel_randomization",
+        "projection": "rigid"
+      },
+      "weight": 2
+    },
+    {
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "irons_spellbooks:citadel/rampart/tower",
+        "processors": "irons_spellbooks:citadel_randomization",
+        "projection": "rigid"
+      },
+      "weight": 2
+    },
+    {
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "irons_spellbooks:citadel/rampart/straight_overgrown",
+        "processors": "irons_spellbooks:citadel_randomization",
+        "projection": "rigid"
+      },
+      "weight": 1
+    }
+  ],
+  "fallback": "minecraft:empty"
+}

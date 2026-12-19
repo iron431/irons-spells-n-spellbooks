@@ -130,7 +130,7 @@ public class PyromancerEntity extends NeutralWizard implements IMerchantWizard {
 
     @Override
     protected InteractionResult mobInteract(Player pPlayer, InteractionHand pHand) {
-        boolean preventTrade = isAggressive() || (!this.level.isClientSide && this.getOffers().isEmpty());
+        boolean preventTrade = isTrading() || isAggressive() || (!this.level.isClientSide && this.getOffers().isEmpty());
         if (!preventTrade) {
             if (!this.level.isClientSide && !this.getOffers().isEmpty()) {
                 if (shouldRestock()) {

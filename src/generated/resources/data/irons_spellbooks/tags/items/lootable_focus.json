@@ -1,0 +1,9 @@
+{
+  "remove": [
+    "#irons_spellbooks:eldritch_focus",
+    "minecraft:blaze_rod"
+  ],
+  "values": [
+    "#irons_spellbooks:school_focus"
+  ]
+}

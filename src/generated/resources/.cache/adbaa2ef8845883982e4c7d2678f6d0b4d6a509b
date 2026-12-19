@@ -1,4 +1,4 @@
-// 1.20.1	2026-11-18T12:13:48.0832662	Tags for minecraft:damage_type mod id irons_spellbooks
+// 1.20.1	2026-12-18T18:39:23.4652971	Tags for minecraft:damage_type mod id irons_spellbooks
 3dc0dbd0c904c58b17060f2abb8815db72c39675 data/irons_spellbooks/tags/damage_type/blood_magic.json
 ddcb6113ce5f506b78f9cf4fef0f0a55c0a693db data/irons_spellbooks/tags/damage_type/bypass_evasion.json
 25e13978a61cb08b6fa4c558aee37ef68fe0f437 data/irons_spellbooks/tags/damage_type/eldritch_magic.json
@@ -10,3 +10,4 @@ ce256e399161078f499f4e70abc56c1b3b78d930 data/irons_spellbooks/tags/damage_type/
 4792bf5179fdfe91dd7407bedd5d207287dd3aa1 data/irons_spellbooks/tags/damage_type/lightning_magic.json
 e4b04b2e6bdb878f701671b4bc0ab7b3b73cd748 data/irons_spellbooks/tags/damage_type/long_cast_ignore.json
 44c30ec42a1dbad1c93a49ac5376266c516b7527 data/irons_spellbooks/tags/damage_type/nature_magic.json
+8d626a5dfe1ce936c28be3a76da45378d59f0585 data/minecraft/tags/damage_type/no_knockback.json
