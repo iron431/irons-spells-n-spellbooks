@@ -11,8 +11,7 @@ import net.neoforged.neoforge.event.entity.EntityAttributeModificationEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
-// fixme(skillcasting): host mod id literal until skillcasting is its own mod (use Skillcasting.MODID then)
-@EventBusSubscriber(modid = "irons_spellbooks")
+@EventBusSubscriber(modid = Skillcasting.MODID)
 public final class SkillcastingAttributes {
     private static final DeferredRegister<Attribute> ATTRIBUTES =
             DeferredRegister.create(BuiltInRegistries.ATTRIBUTE, Skillcasting.NAMESPACE);

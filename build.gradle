@@ -98,6 +98,9 @@ dependencies {
     // LIB *****************************************************************************************************
     implementation "io.redspace:irons_lib:${irons_lib_version}"
 
+    // SKILLCASTING ***********************************************************************************************
+    implementation "io.redspace:skillcasting:${skillcasting_version}"
+
     // JEI ********************************************************************************************************
     compileOnly "mezz.jei:jei-${jei_mc_version}-common-api:${jei_version}"
     compileOnly "mezz.jei:jei-${jei_mc_version}-neoforge-api:${jei_version}"
@@ -147,6 +150,7 @@ tasks.withType(ProcessResources).configureEach {
             loader_version_range   : loader_version_range,
             geckolib_version       : geckolib_version,
             player_animator_version: player_animator_version,
+            skillcasting_version_range: skillcasting_version_range,
             mod_id                 : mod_id,
             mod_name               : mod_name,
             mod_version            : mod_version,

@@ -16,8 +16,6 @@ enumExtensions = "META-INF/enumextensions.json"
 
 [[mixins]]
 config = "irons_spellbooks.mixins.json"
-[[mixins]]
-config = "skillcasting.mixins.json"
 [[accessTransformers]]
 ## The file is relative to the output directory of the resources, or the root path inside the jar when compiled
 ## The 'resources' directory represents the root output directory of the resources
@@ -69,6 +67,12 @@ side = "BOTH"
     # This version range declares a minimum of the current minecraft version up to but not including the next major version
     versionRange = "[9.0.5+1.21.0,)"
     ordering = "NONE"
+    side = "BOTH"
+[[dependencies.${mod_id}]]
+    modId = "skillcasting"
+    type = "required"
+    versionRange = "${skillcasting_version_range}"
+    ordering = "AFTER"
     side = "BOTH"
 [[dependencies.${mod_id}]]
     modId="irons_lib"

@@ -160,8 +160,8 @@ public class AbstractSkillProjectile extends Projectile implements ISkillProject
     public Entity getHomingTarget() {
         if (this.cachedHomingTarget != null && !this.cachedHomingTarget.isRemoved()) {
             return this.cachedHomingTarget;
-        } else if (this.homingTargetUUID != null && this.level instanceof ServerLevel) {
-            this.cachedHomingTarget = ((ServerLevel) this.level).getEntity(this.homingTargetUUID);
+        } else if (this.homingTargetUUID != null && this.level() instanceof ServerLevel) {
+            this.cachedHomingTarget = ((ServerLevel) this.level()).getEntity(this.homingTargetUUID);
             return this.cachedHomingTarget;
         } else {
             return null;
@@ -224,7 +224,7 @@ public class AbstractSkillProjectile extends Projectile implements ISkillProject
 
     @Override
     public void checkDespawn() {
-        if (this.level instanceof ServerLevel serverLevel && !serverLevel.getChunkSource().chunkMap.getDistanceManager().inEntityTickingRange(this.chunkPosition().toLong())) {
+        if (this.level() instanceof ServerLevel serverLevel && !serverLevel.getChunkSource().chunkMap.getDistanceManager().inEntityTickingRange(this.chunkPosition().toLong())) {
             // prevent projectiles shot off into the distance from being saved to disk. i think.
             this.discard();
         }
@@ -237,7 +237,7 @@ public class AbstractSkillProjectile extends Projectile implements ISkillProject
             discard();
             return;
         }
-        if (level.isClientSide) {
+        if (level().isClientSide) {
             trailParticles();
         }
         handleEntityHoming();
@@ -286,7 +286,7 @@ public class AbstractSkillProjectile extends Projectile implements ISkillProject
     public void handleHitDetection() {
         Vec3 position = position();
         Vec3 destination = position.add(getDeltaMovement());
-        HitResult blockCollision = level.clip(new ClipContext(position, destination, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
+        HitResult blockCollision = level().clip(new ClipContext(position, destination, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
         if (collidesWithBlocks() && blockCollision.getType() != HitResult.Type.MISS) {
             destination = blockCollision.getLocation();
         }
@@ -314,7 +314,7 @@ public class AbstractSkillProjectile extends Projectile implements ISkillProject
         AABB range = this.getBoundingBox().expandTowards(destination.subtract(position)).inflate(0.1);
         List<HitResult> hits = new ArrayList<>();
         List<Entity> hitEntities = new ArrayList<>(); // prevents large hitbox entities from registering multiple hits in one tick
-        List<? extends Entity> entities = level.getEntities(this, range, this::canHitEntity);
+        List<? extends Entity> entities = level().getEntities(this, range, this::canHitEntity);
         for (Entity target : entities) {
             if (hitEntities.contains(target)) {
                 continue;
@@ -383,7 +383,7 @@ public class AbstractSkillProjectile extends Projectile implements ISkillProject
         }
         Vec3 start = owner.getEyePosition();
         Vec3 end = start.add(owner.getForward().scale(maxRange));
-        HitResult hitresult = RaycastBuilder.begin(level, owner)
+        HitResult hitresult = RaycastBuilder.begin(level(), owner)
                 .start(start)
                 .end(end)
                 .checkForBlocks(true)
@@ -421,11 +421,11 @@ public class AbstractSkillProjectile extends Projectile implements ISkillProject
     @Override
     protected void onHit(@NotNull HitResult hitresult) {
         super.onHit(hitresult);
-        if (!level.isClientSide && hitresult.getType() != HitResult.Type.MISS) {
+        if (!level().isClientSide && hitresult.getType() != HitResult.Type.MISS) {
             if (hitresult.getType() != HitResult.Type.BLOCK || collidesWithBlocks()) {
                 var vec = hitresult.getLocation();
                 impactParticles(vec.x, vec.y, vec.z);
-                getImpactSound().ifPresent(sound -> level.playSound(null, vec.x, vec.y, vec.z, sound.soundEventHolder(), SoundSource.NEUTRAL, sound.volume(), sound.samplePitch(level.random)));
+                getImpactSound().ifPresent(sound -> level().playSound(null, vec.x, vec.y, vec.z, sound.soundEventHolder(), SoundSource.NEUTRAL, sound.volume(), sound.samplePitch(level().random)));
             }
         }
     }
@@ -553,7 +553,7 @@ public class AbstractSkillProjectile extends Projectile implements ISkillProject
         Vec3 deltaMovement = getDeltaMovement();
         Entity owner = getOwner();
         Entity hit = entityHitResult.getEntity();
-        Optional<Vec3> ricochetDirection = findRicochetDirection(level, this.position(), this.getDeltaMovement().normalize(), 16,
+        Optional<Vec3> ricochetDirection = findRicochetDirection(level(), this.position(), this.getDeltaMovement().normalize(), 16,
                 entity -> entity != hit && Allyship.canHurt(this, entity) && (entity.getClass() == hit.getClass() || Allyship.allyshipBetween(this, entity) == Allyship.HOSTILE),
                 owner);
         if (ricochetDirection.isEmpty()) {
@@ -598,11 +598,11 @@ public class AbstractSkillProjectile extends Projectile implements ISkillProject
 
     @Override
     public void readSpawnData(RegistryFriendlyByteBuf additionalData) {
-        Entity owner = this.level.getEntity(additionalData.readInt());
+        Entity owner = this.level().getEntity(additionalData.readInt());
         if (owner != null) {
             this.setOwner(owner);
         }
-        Entity homingTarget = this.level.getEntity(additionalData.readInt());
+        Entity homingTarget = this.level().getEntity(additionalData.readInt());
         if (homingTarget != null) {
             this.cachedHomingTarget = homingTarget;
             this.homingTargetUUID = homingTarget.getUUID();

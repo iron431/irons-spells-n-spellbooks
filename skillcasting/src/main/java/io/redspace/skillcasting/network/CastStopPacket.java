@@ -38,7 +38,7 @@ public record CastStopPacket(CasterId casterId, Holder<AbstractSkill> skill, Cas
                 return;
             }
             SkillcastingData data = caster.skillcastingData();
-            var level = context.player().level;
+            var level = context.player().level();
             CastContext castContext = new CastContext(packet.skill(), caster, level);
             castContext.components().applyFrom(packet.components);
             packet.skill().value().onClientCastComplete(castContext, packet.castEndReason);
