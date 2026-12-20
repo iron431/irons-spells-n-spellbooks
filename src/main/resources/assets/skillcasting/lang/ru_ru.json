@@ -1,3 +1,7 @@
 {
-  "ui.skillcasting.summon_despawn_message": "%s растворился из этого мира."
+  "ui.skillcasting.summon_despawn_message": "%s растворился из этого мира.",
+  "tooltip.skillcasting.press_to_cast_active": "[%s] для вызова заклинания",
+  "ui.skillcasting.cast_error_target": "Заклинанию нужна цель.",
+  "ui.skillcasting.spell_target_success": "%s выбран целью заклинания %s",
+  "ui.skillcasting.spell_target_warning": "%s направляет на вас заклинание %s!"
 }

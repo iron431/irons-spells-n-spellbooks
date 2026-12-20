@@ -1,4 +1,4 @@
-package io.redspace.ironsspellbooks.mixin.skillcasting;
+package io.redspace.skillcasting.mixin;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.redspace.skillcasting.client.render.SkillTargetingLayer;

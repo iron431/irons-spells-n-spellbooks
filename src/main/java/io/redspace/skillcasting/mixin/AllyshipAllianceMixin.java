@@ -1,4 +1,4 @@
-package io.redspace.ironsspellbooks.mixin.skillcasting;
+package io.redspace.skillcasting.mixin;
 
 import io.redspace.skillcasting.relation.Allyship;
 import net.minecraft.world.entity.Entity;

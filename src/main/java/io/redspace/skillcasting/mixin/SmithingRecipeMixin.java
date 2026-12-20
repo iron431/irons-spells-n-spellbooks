@@ -1,4 +1,4 @@
-package io.redspace.ironsspellbooks.mixin.skillcasting;
+package io.redspace.skillcasting.mixin;
 
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;

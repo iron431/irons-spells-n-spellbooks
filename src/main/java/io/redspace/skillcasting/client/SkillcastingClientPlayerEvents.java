@@ -64,6 +64,6 @@ public final class SkillcastingClientPlayerEvents {
     }
 
     private static void handleCastingImplementTooltip(ItemStack stack, LocalPlayer player, List<Component> lines, boolean advanced) {
-        lines.add(1, Component.literal(" ").append(Component.translatable("tooltip.irons_spellbooks.press_to_cast_active", Component.keybind("key.use")).withStyle(ChatFormatting.GOLD)));
+        lines.add(1, Component.literal(" ").append(Component.translatable("tooltip.skillcasting.press_to_cast_active", Component.keybind("key.use")).withStyle(ChatFormatting.GOLD)));
     }
 }

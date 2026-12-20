@@ -259,7 +259,6 @@
   "tooltip.irons_spellbooks.spellbook_unique": "Độc Đáo",
   "tooltip.irons_spellbooks.spellbook_spell_count": "%s Khe Phép",
   "tooltip.irons_spellbooks.press_to_cast": "Nhấn [%s] để phóng",
-  "tooltip.irons_spellbooks.press_to_cast_active": "[%s] để phóng",
   "tooltip.irons_spellbooks.cast_continuous": "Thời Gian Phóng %s",
   "tooltip.irons_spellbooks.cast_long": "Thời Gian Phóng %s",
   "tooltip.irons_spellbooks.cast_charge": "Thời Gian Nạp %s",

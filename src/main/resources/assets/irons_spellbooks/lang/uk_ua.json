@@ -272,7 +272,6 @@
   "tooltip.irons_spellbooks.spellbook_unique": "Унікальна",
   "tooltip.irons_spellbooks.spellbook_spell_count": "%s слотів для заклинань",
   "tooltip.irons_spellbooks.press_to_cast": "Натисніть [%s], щоб чаклувати",
-  "tooltip.irons_spellbooks.press_to_cast_active": "[%s], щоб чаклувати",
   "tooltip.irons_spellbooks.cast_continuous": "Чаклується %s",
   "tooltip.irons_spellbooks.cast_long": "Чаклується %s",
   "tooltip.irons_spellbooks.cast_charge": "Заряджається %s",

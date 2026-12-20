@@ -3,6 +3,7 @@ package io.redspace.skillcasting.client.render;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
+import io.redspace.skillcasting.Skillcasting;
 import io.redspace.skillcasting.data.cast.CasterRef;
 import io.redspace.skillcasting.data.cast.EntityCasterRef;
 import io.redspace.skillcasting.data.recast.RecastInstance;
@@ -25,8 +26,7 @@ import org.joml.Vector3f;
 import java.util.Optional;
 
 public final class SkillTargetingLayer {
-    public static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(
-            "irons_spellbooks", "textures/entity/target/heal.png");
+    public static final ResourceLocation TEXTURE = Skillcasting.id("textures/entity/target/heal.png");
 
     public static Optional<Vector3f> shouldRender(@NotNull Entity target) {
         if (Minecraft.getInstance().player == null || target == Minecraft.getInstance().player) {

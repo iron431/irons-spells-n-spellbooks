@@ -23,9 +23,7 @@
     "PlayerMixin",
     "SmithingRecipeMixin",
     "TridentItemMixin",
-    "VaultServerDataAccessor",
-    "skillcasting.AllyshipAllianceMixin",
-    "skillcasting.SmithingRecipeMixin"
+    "VaultServerDataAccessor"
   ],
   "client": [
     "ClientBookAccessMixin",
@@ -38,8 +36,7 @@
     "playeranimator.PlayerAnimationRegistryMixin",
     "SimpleTextureMixin",
     "SpellParticleProviderMixin",
-    "SpinAttackEffectLayerMixin",
-    "skillcasting.EntityRenderDispatcherMixin"
+    "SpinAttackEffectLayerMixin"
   ],
   "injectors": {
     "defaultRequire": 1

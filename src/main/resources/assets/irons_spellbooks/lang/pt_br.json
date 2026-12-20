@@ -349,7 +349,6 @@
   "tooltip.irons_spellbooks.spellbook_unique": "Único",
   "tooltip.irons_spellbooks.spellbook_spell_count": "%s Espaços de Feitiço",
   "tooltip.irons_spellbooks.press_to_cast": "Pressione [%s] para conjurar",
-  "tooltip.irons_spellbooks.press_to_cast_active": "[%s] para conjurar",
   "tooltip.irons_spellbooks.cast_continuous": "%s Duração da Conjuração",
   "tooltip.irons_spellbooks.cast_long": "%s Tempo de Conjuração",
   "tooltip.irons_spellbooks.cast_charge": "%s Tempo de Carga",

@@ -335,7 +335,6 @@
   "tooltip.irons_spellbooks.spellbook_unique": "Unikatowa",
   "tooltip.irons_spellbooks.spellbook_spell_count": "%s Miejsc na Zaklęcia",
   "tooltip.irons_spellbooks.press_to_cast": "Kliknij [%s], aby rzucić Zaklęcie",
-  "tooltip.irons_spellbooks.press_to_cast_active": "[%s], aby rzucić Zaklęcie",
   "tooltip.irons_spellbooks.cast_continuous": "%s Czas działania Zaklęcia",
   "tooltip.irons_spellbooks.cast_long": "%s Czas rzucania Zaklęcia",
   "tooltip.irons_spellbooks.cast_charge": "%s Czas Ładowania Zaklęcia",
