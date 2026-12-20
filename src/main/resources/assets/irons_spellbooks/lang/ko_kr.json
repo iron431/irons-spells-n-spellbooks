@@ -243,7 +243,6 @@
   "tooltip.irons_spellbooks.spellbook_unique": "유니크",
   "tooltip.irons_spellbooks.spellbook_spell_count": "%s 주문 슬롯",
   "tooltip.irons_spellbooks.press_to_cast": "[%s]를 눌러 시전",
-  "tooltip.irons_spellbooks.press_to_cast_active": "[%s] 시전",
   "tooltip.irons_spellbooks.cast_continuous": "%s 시전 시간",
   "tooltip.irons_spellbooks.cast_long": "%s 시전 시간",
   "tooltip.irons_spellbooks.cast_charge": "%s 충전 시간",

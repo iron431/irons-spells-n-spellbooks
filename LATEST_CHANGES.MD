@@ -86,7 +86,8 @@
 - [Breaking] `getCastStartAnimation()` and `getCastFinishAnimation()` are now `provideCastStartAnimation(CastContext)` and `provideCastFinishAnimation(CastContext)` on `AbstractSkill`; `AbstractSkill` defaults are pass/stop, `AbstractSpell` keeps the cast-type defaults
 - [Breaking] `AbstractSkill#getCastStartSound` and `getOnCastSound` renamed to `provideCastStartSound` and `provideOnCastSound`. Convention: `provide*` hooks compute a base value that is stored into the cast context during context build; `get*` helpers only read stored components
 - [Breaking] Removed `MagicData#getCachedCastingEquipmentSlot`; use `SkillcastingData#lastCastSource`
-- [Breaking] `Skillcasting.init` now takes the `ModContainer`
+- [Breaking] Skillcasting ships as its own mod, `skillcasting`, which Iron's Spells requires; `Skillcasting.init` is gone because the mod starts itself
+- Skillcasting's cast and target messages use `skillcasting` lang keys (`tooltip.skillcasting.press_to_cast_active`, `ui.skillcasting.cast_error_target`, `ui.skillcasting.skill_target_*`), and its target overlay texture is `skillcasting:textures/entity/target/heal.png`
 - [Breaking] Animation resource ids moved to the `skillcasting` namespace: player animation layer `skillcasting:animation` (was `irons_spellbooks:animation`), packets `skillcasting:sync_animation` and `skillcasting:play_player_animation`, components `skillcasting:cast_start_animation`, `skillcasting:cast_finish_animation`, `skillcasting:animation_speed`
 - `showFirstPersonArms` and `showFirstPersonItems` moved from `irons_spellbooks-client.toml` to `skillcasting-client.toml` (existing values reset to defaults)
 - `canAttackOwnSummons` moved from `irons_spellbooks-server.toml` to `skillcasting-server.toml`; a value set in the old file does not carry over

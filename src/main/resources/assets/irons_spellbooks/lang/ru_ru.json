@@ -426,7 +426,6 @@
   "tooltip.irons_spellbooks.spellbook_unique": "Уникальная",
   "tooltip.irons_spellbooks.spellbook_spell_count": "Вмещает %s заклинаний",
   "tooltip.irons_spellbooks.press_to_cast": "Нажмите [%s] для вызова заклинания",
-  "tooltip.irons_spellbooks.press_to_cast_active": "[%s] для вызова заклинания",
   "tooltip.irons_spellbooks.cast_continuous": "Время действия: %s",
   "tooltip.irons_spellbooks.cast_long": "Время прочтения: %s",
   "tooltip.irons_spellbooks.cast_charge": "Время зарядки: %s",

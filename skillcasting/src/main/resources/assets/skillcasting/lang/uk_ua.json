@@ -1,0 +1,7 @@
+{
+  "ui.skillcasting.summon_despawn_message": "%s стерся з реальності.",
+  "tooltip.skillcasting.press_to_cast_active": "[%s], щоб чаклувати",
+  "ui.skillcasting.cast_error_target": "Для цієї навички необхідна ціль.",
+  "ui.skillcasting.skill_target_success": "%s був поцілений з «%s»",
+  "ui.skillcasting.skill_target_warning": "%s цілиться у тебе з «%s»!"
+}

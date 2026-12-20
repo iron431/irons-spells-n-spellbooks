@@ -12,3 +12,5 @@ plugins {
 }
 
 rootProject.name = "${mod_name}"
+
+includeBuild 'skillcasting'

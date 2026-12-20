@@ -352,7 +352,6 @@
   "tooltip.irons_spellbooks.spellbook_unique": "ユニーク",
   "tooltip.irons_spellbooks.spellbook_spell_count": "スペルスロットの数: %s ",
   "tooltip.irons_spellbooks.press_to_cast": "[%s] を押してキャストします",
-  "tooltip.irons_spellbooks.press_to_cast_active": "[%s] をキャストする",
   "tooltip.irons_spellbooks.cast_continuous": "呪文の持続時間: %s ",
   "tooltip.irons_spellbooks.cast_long": "詠唱に必要な時間: %s ",
   "tooltip.irons_spellbooks.cast_charge": "チャージに必要な時間: %s ",

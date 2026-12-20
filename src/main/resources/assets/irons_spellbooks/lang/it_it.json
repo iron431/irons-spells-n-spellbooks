@@ -236,7 +236,6 @@
   "tooltip.irons_spellbooks.spellbook_unique": "Unico",
   "tooltip.irons_spellbooks.spellbook_spell_count": "%s slot per incantesimi",
   "tooltip.irons_spellbooks.press_to_cast": "Premi [%s] per trasmettere",
-  "tooltip.irons_spellbooks.press_to_cast_active": "[%s] da trasmettere",
   "tooltip.irons_spellbooks.cast_continuous": "%s durata di trasmissione",
   "tooltip.irons_spellbooks.cast_long": "%s tempo di lancio",
   "tooltip.irons_spellbooks.cast_charge": "%s tempo di ricarica",

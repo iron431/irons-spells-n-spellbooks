@@ -1,0 +1,7 @@
+{
+  "ui.skillcasting.summon_despawn_message": "%s đã biến mất khỏi thế giới này.",
+  "tooltip.skillcasting.press_to_cast_active": "[%s] để phóng",
+  "ui.skillcasting.cast_error_target": "Kỹ năng này cần mục tiêu.",
+  "ui.skillcasting.skill_target_success": "Đã nhắm mục tiêu %s với %s",
+  "ui.skillcasting.skill_target_warning": "%s đang nhắm mục tiêu bạn với %s!"
+}

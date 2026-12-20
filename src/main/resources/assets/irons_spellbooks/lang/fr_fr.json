@@ -336,7 +336,6 @@
   "tooltip.irons_spellbooks.spellbook_unique": "Unique",
   "tooltip.irons_spellbooks.spellbook_spell_count": "%s Emplacements de Sort",
   "tooltip.irons_spellbooks.press_to_cast": "Appuyer sur [%s] pour lancer",
-  "tooltip.irons_spellbooks.press_to_cast_active": "[%s] pour lancer",
   "tooltip.irons_spellbooks.cast_continuous": "%s Durée d'Incantation",
   "tooltip.irons_spellbooks.cast_long": "%s Temps d'Incantation",
   "tooltip.irons_spellbooks.cast_charge": "%s Temps de Chargement",

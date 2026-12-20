@@ -1,0 +1,7 @@
+{
+  "ui.skillcasting.summon_despawn_message": "%s è scomparso da questo mondo.",
+  "tooltip.skillcasting.press_to_cast_active": "[%s] da trasmettere",
+  "ui.skillcasting.cast_error_target": "Questa abilità richiede un bersaglio.",
+  "ui.skillcasting.skill_target_success": "%s preso di mira con %s",
+  "ui.skillcasting.skill_target_warning": "%s ti sta prendendo di mira con %s!"
+}

@@ -352,7 +352,6 @@
   "tooltip.irons_spellbooks.spellbook_unique": "独特",
   "tooltip.irons_spellbooks.spellbook_spell_count": "%s个法术槽位",
   "tooltip.irons_spellbooks.press_to_cast": "按[%s]施放",
-  "tooltip.irons_spellbooks.press_to_cast_active": "[%s]施放",
   "tooltip.irons_spellbooks.cast_continuous": "持续时间：%s",
   "tooltip.irons_spellbooks.cast_long": "吟唱时间：%s",
   "tooltip.irons_spellbooks.cast_charge": "引导时间：%s",
