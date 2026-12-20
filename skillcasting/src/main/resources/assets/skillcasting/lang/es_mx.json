@@ -1,6 +1,0 @@
-{
-  "ui.skillcasting.summon_despawn_message": "%s desapareció de este mundo.",
-  "ui.skillcasting.cast_error_target": "Esta habilidad requiere un Objetivo (Animal, Enemigo, etc)",
-  "ui.skillcasting.skill_target_success": "%s Apuntado con %s",
-  "ui.skillcasting.skill_target_warning": "%s Te está apuntando con %s!"
-}

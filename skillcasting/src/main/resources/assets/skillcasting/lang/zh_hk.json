@@ -1,7 +1,0 @@
-{
-  "ui.skillcasting.summon_despawn_message": "%s已經喺呢個世界上消失。",
-  "tooltip.skillcasting.press_to_cast_active": "[%s]施放",
-  "ui.skillcasting.cast_error_target": "呢個技能需要選定目標。",
-  "ui.skillcasting.skill_target_success": "%s被%s選定",
-  "ui.skillcasting.skill_target_warning": "%s對你施放了%s！"
-}

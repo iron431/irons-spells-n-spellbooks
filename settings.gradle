@@ -13,4 +13,7 @@ plugins {
 
 rootProject.name = "${mod_name}"
 
-includeBuild 'skillcasting'
+def skillcastingDir = providers.gradleProperty('skillcasting_dir').getOrElse('../skillcasting-1.21.1')
+if (file(skillcastingDir).exists()) {
+    includeBuild skillcastingDir
+}

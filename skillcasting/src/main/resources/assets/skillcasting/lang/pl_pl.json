@@ -1,7 +1,0 @@
-{
-  "ui.skillcasting.summon_despawn_message": "%s zniknął z tego świata.",
-  "tooltip.skillcasting.press_to_cast_active": "[%s], aby użyć umiejętności",
-  "ui.skillcasting.cast_error_target": "Ta umiejętność wymaga celu.",
-  "ui.skillcasting.skill_target_success": "%s wybrany jako cel umiejętności %s",
-  "ui.skillcasting.skill_target_warning": "%s chce użyć na Tobie umiejętności %s!"
-}
