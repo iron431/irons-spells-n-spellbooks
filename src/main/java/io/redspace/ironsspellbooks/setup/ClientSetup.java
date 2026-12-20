@@ -2,15 +2,14 @@ package io.redspace.ironsspellbooks.setup;
 
 import io.redspace.ironslib.statue.block.statue_block.decorative.DecorativeStatueItemClientExtensions;
 import io.redspace.ironsspellbooks.IronsSpellbooks;
-import io.redspace.ironsspellbooks.api.registry.SchoolRegistry;
-import io.redspace.ironsspellbooks.api.spells.SchoolType;
+import io.redspace.ironsspellbooks.registries.SchoolRegistry;
+import io.redspace.ironsspellbooks.spells.SchoolType;
 import io.redspace.ironsspellbooks.block.alchemist_cauldron.AlchemistCauldronRenderer;
 import io.redspace.ironsspellbooks.block.pedestal.PedestalRenderer;
 import io.redspace.ironsspellbooks.block.portal_frame.PortalFrameRenderer;
 import io.redspace.ironsspellbooks.block.scroll_forge.ScrollForgeRenderer;
 import io.redspace.ironsspellbooks.block.statue.tyros_statue.TyrosStatueBlockRenderer;
 import io.redspace.ironsspellbooks.effect.PlanarSightEffect;
-import io.redspace.ironsspellbooks.entity.VisualFallingBlockRenderer;
 import io.redspace.ironsspellbooks.entity.mobs.dead_king_boss.DeadKingRenderer;
 import io.redspace.ironsspellbooks.entity.mobs.dead_king_boss.DeadKingSoulRenderer;
 import io.redspace.ironsspellbooks.entity.mobs.dead_king_boss.undead_spawner.UndeadRiftRenderer;
@@ -42,7 +41,6 @@ import io.redspace.ironsspellbooks.entity.spells.echoing_strikes.EchoingMagicArr
 import io.redspace.ironsspellbooks.entity.spells.echoing_strikes.EchoingSwordModel;
 import io.redspace.ironsspellbooks.entity.spells.echoing_strikes.MagicSwordRenderer;
 import io.redspace.ironsspellbooks.entity.spells.eldritch_blast.EldritchBlastRenderer;
-import io.redspace.ironsspellbooks.entity.spells.electrocute.ElectrocuteRenderer;
 import io.redspace.ironsspellbooks.entity.spells.ender_chain.ArcaneShackleRenderer;
 import io.redspace.ironsspellbooks.entity.spells.ender_chain.EnderChainRenderer;
 import io.redspace.ironsspellbooks.entity.spells.fiery_dagger.FieryDaggerRenderer;
@@ -50,7 +48,6 @@ import io.redspace.ironsspellbooks.entity.spells.fire_arrow.FireArrowRenderer;
 import io.redspace.ironsspellbooks.entity.spells.fireball.FireballRenderer;
 import io.redspace.ironsspellbooks.entity.spells.firebolt.FireboltRenderer;
 import io.redspace.ironsspellbooks.entity.spells.guiding_bolt.GuidingBoltRenderer;
-import io.redspace.ironsspellbooks.entity.spells.gust.GustRenderer;
 import io.redspace.ironsspellbooks.entity.spells.ice_block.IceBlockRenderer;
 import io.redspace.ironsspellbooks.entity.spells.ice_spike.IceSpikeRenderer;
 import io.redspace.ironsspellbooks.entity.spells.ice_tomb.IceTombRenderer;
@@ -115,11 +112,13 @@ import io.redspace.ironsspellbooks.particle.FireflyParticle;
 import io.redspace.ironsspellbooks.particle.FlameStrikeParticle;
 import io.redspace.ironsspellbooks.particle.FogParticle;
 import io.redspace.ironsspellbooks.particle.PortalFrameParticle;
+import io.redspace.ironsspellbooks.particle.RayOfFrostParticle;
 import io.redspace.ironsspellbooks.particle.RingSmokeParticle;
 import io.redspace.ironsspellbooks.particle.ShockwaveParticle;
 import io.redspace.ironsspellbooks.particle.SiphonParticle;
 import io.redspace.ironsspellbooks.particle.SnowDustParticle;
 import io.redspace.ironsspellbooks.particle.SnowflakeParticle;
+import io.redspace.ironsspellbooks.particle.GustParticle;
 import io.redspace.ironsspellbooks.particle.SoulfireRayParticle;
 import io.redspace.ironsspellbooks.particle.SparkParticle;
 import io.redspace.ironsspellbooks.particle.SwirlingParticle;
@@ -141,7 +140,6 @@ import io.redspace.ironsspellbooks.render.AffinityRingRenderer;
 import io.redspace.ironsspellbooks.render.AngelWingsLayer;
 import io.redspace.ironsspellbooks.render.AngelWingsModel;
 import io.redspace.ironsspellbooks.render.ArmorCapeLayer;
-import io.redspace.ironsspellbooks.render.ChargeSpellLayer;
 import io.redspace.ironsspellbooks.render.ClientStaffItemExtensions;
 import io.redspace.ironsspellbooks.render.EchoingStrikesHologramLayer;
 import io.redspace.ironsspellbooks.render.EnergySwirlLayer;
@@ -151,8 +149,6 @@ import io.redspace.ironsspellbooks.render.ReplacedFireballRenderer;
 import io.redspace.ironsspellbooks.render.ScrollModel;
 import io.redspace.ironsspellbooks.render.SpectralItemModel;
 import io.redspace.ironsspellbooks.render.SpellBookCurioRenderer;
-import io.redspace.ironsspellbooks.render.SpellTargetingLayer;
-import io.redspace.ironsspellbooks.render.animation.AnimationHelper;
 import io.redspace.ironsspellbooks.util.IMinecraftInstanceHelper;
 import io.redspace.ironsspellbooks.util.MinecraftInstanceHelper;
 import net.minecraft.client.Minecraft;
@@ -258,7 +254,7 @@ public class ClientSetup {
 
         event.registerLayerDefinition(ShieldModel.LAYER_LOCATION, ShieldModel::createBodyLayer);
         event.registerLayerDefinition(AcidOrbRenderer.MODEL_LAYER_LOCATION, AcidOrbRenderer::createBodyLayer);
-        event.registerLayerDefinition(GustRenderer.MODEL_LAYER_LOCATION, GustRenderer::createBodyLayer);
+        event.registerLayerDefinition(GustParticle.MODEL_LAYER_LOCATION, GustParticle::createBodyLayer);
         event.registerLayerDefinition(RayOfFrostRenderer.MODEL_LAYER_LOCATION, RayOfFrostRenderer::createBodyLayer);
         event.registerLayerDefinition(EldritchBlastRenderer.MODEL_LAYER_LOCATION, EldritchBlastRenderer::createBodyLayer);
         event.registerLayerDefinition(FireballRenderer.MODEL_LAYER_LOCATION, FireballRenderer::createBodyLayer);
@@ -296,12 +292,6 @@ public class ClientSetup {
     public static void registerRenderers(final EntityRenderersEvent.AddLayers event) {
         addLayerToPlayerSkin(event, PlayerSkin.Model.SLIM);
         addLayerToPlayerSkin(event, PlayerSkin.Model.WIDE);
-        for (EntityType type : event.getEntityTypes()) {
-            var renderer = event.getRenderer(type);
-            if (renderer instanceof LivingEntityRenderer livingRenderer) {
-                livingRenderer.addLayer(new SpellTargetingLayer.Vanilla<>(livingRenderer));
-            }
-        }
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})
@@ -313,32 +303,16 @@ public class ClientSetup {
             livingRenderer.addLayer(new ArmorCapeLayer(livingRenderer));
             livingRenderer.addLayer(new EnergySwirlLayer.Vanilla(livingRenderer, EVASION_TEXTURE, MobEffectRegistry.EVASION));
             livingRenderer.addLayer(new EnergySwirlLayer.Vanilla(livingRenderer, CHARGE_TEXTURE, MobEffectRegistry.CHARGED));
-            livingRenderer.addLayer(new ChargeSpellLayer.Vanilla<>(livingRenderer));
             livingRenderer.addLayer(new GlowingEyesLayer.Vanilla<>(livingRenderer));
-            livingRenderer.addLayer(new SpellTargetingLayer.Vanilla<>(livingRenderer));
         }
-
-
-    /*.valu((entityType)->{
-            if(entityType. instanceof EntityType<LivingEntity> livingType)
-            if(event.getRenderer(entityType) instanceof EntityRenderer<? extends LivingEntity> livingRenderer)
-                livingRenderer.addlayer
-        });*/
-//        EntityRenderer<? extends LivingEntity> genericRender = event.getRenderer()
-        //EntityRenderer<? extends AbstractSpellCastingMob> renderer = event.getRenderer(EntityRegistry.PYROMANCER.get());
     }
 
     @SubscribeEvent
     public static void rendererRegister(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(EntityRegistry.MAGIC_MISSILE_PROJECTILE.get(), MagicMissileRenderer::new);
-        event.registerEntityRenderer(EntityRegistry.CONE_OF_COLD_PROJECTILE.get(), NoopRenderer::new);
         event.registerEntityRenderer(EntityRegistry.BLOOD_SLASH_PROJECTILE.get(), BloodSlashRenderer::new);
-        event.registerEntityRenderer(EntityRegistry.ELECTROCUTE_PROJECTILE.get(), ElectrocuteRenderer::new);
         event.registerEntityRenderer(EntityRegistry.FIREBOLT_PROJECTILE.get(), FireboltRenderer::new);
         event.registerEntityRenderer(EntityRegistry.ICICLE_PROJECTILE.get(), IcicleRenderer::new);
-        event.registerEntityRenderer(EntityRegistry.FIRE_BREATH_PROJECTILE.get(), NoopRenderer::new);
-        event.registerEntityRenderer(EntityRegistry.POISON_BREATH_PROJECTILE.get(), NoopRenderer::new);
-        event.registerEntityRenderer(EntityRegistry.DRAGON_BREATH_PROJECTILE.get(), NoopRenderer::new);
         event.registerEntityRenderer(EntityRegistry.DEBUG_WIZARD.get(), (renderManager) -> new DebugWizardRenderer(renderManager));
         event.registerEntityRenderer(EntityRegistry.PYROMANCER.get(), PyromancerRenderer::new);
         event.registerEntityRenderer(EntityRegistry.APOTHECARIST.get(), ApothecaristRenderer::new);
@@ -386,13 +360,11 @@ public class ClientSetup {
         event.registerEntityRenderer(EntityRegistry.HEALING_AOE.get(), NoopRenderer::new);
         event.registerEntityRenderer(EntityRegistry.PRIEST.get(), PriestRenderer::new);
         event.registerEntityRenderer(EntityRegistry.GUIDING_BOLT.get(), GuidingBoltRenderer::new);
-        event.registerEntityRenderer(EntityRegistry.GUST_COLLIDER.get(), GustRenderer::new);
         event.registerEntityRenderer(EntityRegistry.CHAIN_LIGHTNING.get(), NoopRenderer::new);
         event.registerEntityRenderer(EntityRegistry.DEVOUR_JAW.get(), DevourJawRenderer::new);
         event.registerEntityRenderer(EntityRegistry.FIREFLY_SWARM.get(), NoopRenderer::new);
         event.registerEntityRenderer(EntityRegistry.EARTHQUAKE_AOE.get(), NoopRenderer::new);
         event.registerEntityRenderer(EntityRegistry.BLIZZARD_AOE.get(), NoopRenderer::new);
-        event.registerEntityRenderer(EntityRegistry.FALLING_BLOCK.get(), VisualFallingBlockRenderer::new);
         event.registerEntityRenderer(EntityRegistry.RAY_OF_FROST_VISUAL_ENTITY.get(), RayOfFrostRenderer::new);
         event.registerEntityRenderer(EntityRegistry.ELDRITCH_BLAST_VISUAL_ENTITY.get(), EldritchBlastRenderer::new);
         event.registerEntityRenderer(EntityRegistry.PORTAL.get(), PortalRenderer::new);
@@ -464,11 +436,15 @@ public class ClientSetup {
         event.registerSpriteSet(ParticleRegistry.SOULFIRE_RAY_PARTICLE.get(), SoulfireRayParticle.Provider::new);
         event.registerSpriteSet(ParticleRegistry.SOUL_FIRE_PARTICLE.get(), DragonFireParticle.Provider::new);
         event.registerSpriteSet(ParticleRegistry.TINTED_BUBBLE_POP_PARTICLE.get(), TintedBubblePopParticle.Provider::new);
+        event.registerSpriteSet(ParticleRegistry.FALLING_SPARKLE_PARTICLE.get(), FallingSparkleParticle.Provider::new);
+        event.registerSpriteSet(ParticleRegistry.RAY_OF_FROST_OUTER_PARTICLE.get(), sprites -> new RayOfFrostParticle.Provider(sprites, false));
+        event.registerSpriteSet(ParticleRegistry.RAY_OF_FROST_INNER_PARTICLE.get(), sprites -> new RayOfFrostParticle.Provider(sprites, true));
         event.registerSpriteSet(ParticleRegistry.TINTED_SPLASH_PARTICLE.get(), TintedSplashParticle.Provider::new);
 
         event.registerSpecial(ParticleRegistry.FALLING_BLOCK_PARTICLE.get(), new FallingBlockParticle.Provider());
         event.registerSpecial(ParticleRegistry.SWIRLING_PARTICLE.get(), new SwirlingParticle.Provider());
-        event.registerSpriteSet(ParticleRegistry.FALLING_SPARKLE_PARTICLE.get(), FallingSparkleParticle.Provider::new);
+        event.registerSpecial(ParticleRegistry.GUST_PARTICLE.get(), new GustParticle.Provider());
+
     }
 
     @SubscribeEvent
@@ -502,8 +478,6 @@ public class ClientSetup {
             FogRenderer.MOB_EFFECT_FOG.add(new PlanarSightEffect.EcholocationBlindnessFogFunction());
             // Register Curio renderers for vanilla spellbooks
             ItemRegistry.getIronsItems().stream().filter(item -> item.get() instanceof SpellBook).forEach((item) -> CuriosRendererRegistry.register(item.get(), SpellBookCurioRenderer::new));
-            // Init player animation stuff
-            AnimationHelper.initializePlayerAnimationFactory();
         });
 
 

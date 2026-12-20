@@ -1,28 +1,26 @@
 package io.redspace.ironsspellbooks.spells.lightning;
 
-import io.redspace.ironsspellbooks.IronsSpellbooks;
-import io.redspace.ironsspellbooks.api.config.DefaultConfig;
-import io.redspace.ironsspellbooks.api.magic.MagicData;
-import io.redspace.ironsspellbooks.api.registry.SchoolRegistry;
-import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
-import io.redspace.ironsspellbooks.api.spells.CastSource;
-import io.redspace.ironsspellbooks.api.spells.CastType;
-import io.redspace.ironsspellbooks.api.spells.SpellRarity;
-import io.redspace.ironsspellbooks.api.util.RaycastBuilder;
-import io.redspace.ironsspellbooks.api.util.Utils;
+import io.redspace.ironsspellbooks.config.spell_config.DefaultConfig;
+import io.redspace.ironsspellbooks.registries.SchoolRegistry;
+import io.redspace.ironsspellbooks.spells.AbstractSpell;
+import io.redspace.ironsspellbooks.spells.SpellRarity;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.damage.DamageSources;
+import io.redspace.skillcasting.data.cast.PositionAnchor;
+import io.redspace.skillcasting.data.CastContext;
+import io.redspace.skillcasting.data.cast.CastType;
+import io.redspace.skillcasting.data.PlayableSound;
+import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
+import io.redspace.skillcasting.relation.Allyship;
+import io.redspace.skillcasting.util.RaycastBuilder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LightningBolt;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Creeper;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -32,12 +30,6 @@ import java.util.List;
 import java.util.Optional;
 
 public class LightningBoltSpell extends AbstractSpell {
-    private final ResourceLocation spellId = ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "lightning_bolt");
-
-    @Override
-    public List<MutableComponent> getUniqueInfo(int spellLevel, LivingEntity caster) {
-        return List.of(Component.translatable("ui.irons_spellbooks.damage", Utils.stringTruncation(getSpellPower(spellLevel, caster), 1)));
-    }
 
     private final DefaultConfig defaultConfig = new DefaultConfig()
             .setMinRarity(SpellRarity.EPIC)
@@ -55,6 +47,12 @@ public class LightningBoltSpell extends AbstractSpell {
     }
 
     @Override
+    public List<MutableComponent> getUniqueInfo(CastContext castContext) {
+        return List.of(Component.translatable("ui.irons_spellbooks.damage",
+                Utils.stringTruncation(castContext.getOrDefault(SkillcastingComponentTypes.DAMAGE, 0f), 1)));
+    }
+
+    @Override
     public CastType getCastType() {
         return CastType.INSTANT;
     }
@@ -65,51 +63,56 @@ public class LightningBoltSpell extends AbstractSpell {
     }
 
     @Override
-    public ResourceLocation getSpellResource() {
-        return spellId;
+    public Optional<PlayableSound> provideOnCastSound(CastContext castContext) {
+        return PlayableSound.standard(SoundEvents.ILLUSIONER_PREPARE_BLINDNESS).toOpt();
     }
 
     @Override
-    public Optional<SoundEvent> getCastFinishSound() {
-        return Optional.of(SoundEvents.ILLUSIONER_PREPARE_BLINDNESS);
+    public void buildContextComponents(CastContext castContext) {
+        super.buildContextComponents(castContext);
+        castContext.set(SkillcastingComponentTypes.DAMAGE, getSpellPower(castContext));
+        castContext.set(SkillcastingComponentTypes.CAST_RANGE, 64f);
+        castContext.set(SkillcastingComponentTypes.CAST_RADIUS, 4f);
     }
 
     @Override
-    public void onCast(Level level, int spellLevel, LivingEntity entity, CastSource castSource, MagicData playerMagicData) {
-        var result = RaycastBuilder.begin(level, entity)
-                .range(64)
+    public void onCast(ServerLevel level, CastContext castContext) {
+        HitResult hitResult = RaycastBuilder.fromCast(castContext, PositionAnchor.CASTING_POSITION)
                 .checkForBlocks(true)
-                .bbInflation(1f)
-                .build();
-        Vec3 pos = result.getLocation();
-        if (result.getType() == HitResult.Type.ENTITY) {
-            pos = ((EntityHitResult) result).getEntity().position();
+                .bbInflation(1f).build();
+        Vec3 pos = hitResult.getLocation();
+        if (hitResult instanceof EntityHitResult entityHitResult) {
+            pos = entityHitResult.getEntity().position();
         } else {
             pos = Utils.moveToRelativeGroundLevel(level, pos, 10);
         }
-        LightningBolt lightningBolt = EntityType.LIGHTNING_BOLT.create(level);
+
+
+        LightningBolt lightningBolt = new LightningBolt(EntityType.LIGHTNING_BOLT, level);
         lightningBolt.setVisualOnly(true);
         lightningBolt.setDamage(0);
         lightningBolt.setPos(pos);
         level.addFreshEntity(lightningBolt);
 
-        float radius = 4;
-        float damage = getSpellPower(spellLevel, entity);
-        var finalpos = pos;
-        level.getEntities(entity, AABB.ofSize(finalpos, radius * 2, radius * 2, radius * 2), (target) -> this.canHit(entity, target)).forEach(target -> {
-            double distance = target.distanceToSqr(finalpos);
-            if (distance < radius * radius && Utils.hasLineOfSight(level, finalpos.add(0, 2, 0), target.getBoundingBox().getCenter(), true)) {
-                float finalDamage = (float) (damage * (1 - distance / (radius * radius)));
-                DamageSources.applyDamage(target, finalDamage, getDamageSource(lightningBolt, entity));
-                if (target instanceof Creeper creeper) {
-                    creeper.thunderHit((ServerLevel) level, lightningBolt);
-                }
-            }
-        });
-        super.onCast(level, spellLevel, entity, castSource, playerMagicData);
+        float radius = castContext.getOrDefault(SkillcastingComponentTypes.CAST_RADIUS, 0f);
+        float damage = castContext.getOrDefault(SkillcastingComponentTypes.DAMAGE, 0f);
+        Entity caster = castContext.entityOwner();
+        Vec3 strikePos = pos;
+        float radiusSqr = radius * radius;
+        level.getEntities(caster, AABB.ofSize(strikePos, radius * 2, radius * 2, radius * 2), target -> canHit(caster, target))
+                .forEach(target -> {
+                    double distance = target.distanceToSqr(strikePos);
+                    if (distance < radiusSqr && Utils.hasLineOfSight(level, strikePos.add(0, 2, 0), target.getBoundingBox().getCenter(), true)) {
+                        float finalDamage = (float) (damage * (1 - distance / radiusSqr));
+                        DamageSources.applyDamage(target, finalDamage, getDamageSource(level, lightningBolt, caster));
+                        if (target instanceof Creeper creeper) {
+                            creeper.thunderHit(level, lightningBolt);
+                        }
+                    }
+                });
     }
 
-    private boolean canHit(Entity owner, Entity target) {
-        return target != owner && target.isAlive() && target.isPickable() && !target.isSpectator();
+    private static boolean canHit(Entity owner, Entity target) {
+        return target != owner && target.isAlive() && target.isPickable() && !target.isSpectator() && Allyship.canHurt(owner, target);
     }
 }

@@ -1,8 +1,10 @@
 package io.redspace.ironsspellbooks.entity.mobs.dead_king_boss.goals;
 
-import io.redspace.ironsspellbooks.api.util.Utils;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
-import io.redspace.ironsspellbooks.capabilities.magic.SummonManager;
+import io.redspace.skillcasting.summon.SummonHelper;
+import io.redspace.skillcasting.summon.SummonManager;
+import io.redspace.skillcasting.data.cast.CasterId;
 import io.redspace.ironsspellbooks.entity.mobs.dead_king_boss.DeadKingBoss;
 import io.redspace.ironsspellbooks.entity.mobs.dead_king_boss.undead_spawner.UndeadRiftEntity;
 import net.minecraft.core.particles.ParticleTypes;
@@ -47,7 +49,7 @@ public class CreateUndeadRiftGoal extends Goal {
             return false;
         }
         // limit summon count and delay next check if we cannot use
-        int summons = mob.level.getEntities(mob, mob.getBoundingBox().inflate(32), entity -> SummonManager.getOwner(entity) == mob).size();
+        int summons = mob.level.getEntities(mob, mob.getBoundingBox().inflate(32), entity -> SummonHelper.isOwnedBy(entity, CasterId.entity(mob))).size();
         if (summons < 12) {
             return true;
         } else {
@@ -74,7 +76,7 @@ public class CreateUndeadRiftGoal extends Goal {
         this.cooldown = summonCount * delay * 2;
 
         UndeadRiftEntity rift = new UndeadRiftEntity(level);
-        SummonManager.setOwner(rift, mob);
+        SummonManager.setOwner(rift, CasterId.entity(mob));
         rift.setDelay(delay);
         rift.setSummonsToSpawn(summonCount);
         Vec3 dir = new Vec3(0, 0, 1).yRot(

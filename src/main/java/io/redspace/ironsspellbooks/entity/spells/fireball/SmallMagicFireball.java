@@ -1,7 +1,7 @@
 package io.redspace.ironsspellbooks.entity.spells.fireball;
 
-import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
-import io.redspace.ironsspellbooks.api.util.Utils;
+import io.redspace.ironsspellbooks.registries.SpellRegistry;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
 import io.redspace.ironsspellbooks.config.ServerConfigs;
 import io.redspace.ironsspellbooks.damage.DamageSources;
@@ -9,13 +9,11 @@ import io.redspace.ironsspellbooks.entity.spells.AbstractMagicProjectile;
 import io.redspace.ironsspellbooks.registries.EntityRegistry;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
 import io.redspace.ironsspellbooks.util.ParticleHelper;
+import io.redspace.skillcasting.data.PlayableSound;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Holder;
-import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseFireBlock;
 import net.minecraft.world.phys.BlockHitResult;
@@ -27,21 +25,15 @@ import org.jetbrains.annotations.NotNull;
 import java.util.Optional;
 
 public class SmallMagicFireball extends AbstractMagicProjectile {
-    public SmallMagicFireball(EntityType<? extends Projectile> pEntityType, Level pLevel) {
+    public SmallMagicFireball(EntityType<? extends SmallMagicFireball> pEntityType, Level pLevel) {
         super(pEntityType, pLevel);
         this.setNoGravity(true);
+        this.fireTicks = 40;
     }
 
-    public SmallMagicFireball(Level pLevel, LivingEntity pShooter) {
+    public SmallMagicFireball(Level pLevel, Entity pShooter) {
         this(EntityRegistry.SMALL_FIREBALL_PROJECTILE.get(), pLevel);
         this.setOwner(pShooter);
-    }
-
-    public void shoot(Vec3 rotation, float inaccuracy) {
-        var speed = rotation.length();
-        Vec3 offset = Utils.getRandomVec3(1).normalize().scale(inaccuracy);
-        var motion = rotation.normalize().add(offset).normalize().scale(speed);
-        super.shoot(motion);
     }
 
     @Override
@@ -71,21 +63,15 @@ public class SmallMagicFireball extends AbstractMagicProjectile {
     }
 
     @Override
-    public float getSpeed() {
-        return 1.85f;
-    }
-
-    @Override
-    public Optional<Holder<SoundEvent>> getImpactSound() {
-        return Optional.of(SoundRegistry.FIRE_IMPACT);
+    public Optional<PlayableSound> getImpactSound() {
+        return impactSound(SoundRegistry.FIRE_IMPACT);
     }
 
     @Override
     protected void onHitEntity(@NotNull EntityHitResult pResult) {
         if (!this.level.isClientSide) {
             var target = pResult.getEntity();
-            var owner = getOwner();
-            DamageSources.applyDamage(target, damage, SpellRegistry.BLAZE_STORM_SPELL.get().getDamageSource(this, owner));
+            DamageSources.applyDamage(target, damage, SpellRegistry.BLAZE_STORM_SPELL.get().getDamageSource(this));
         }
     }
 

@@ -1,30 +1,31 @@
 package io.redspace.ironsspellbooks.spells.ice;
 
-import io.redspace.ironsspellbooks.IronsSpellbooks;
-import io.redspace.ironsspellbooks.api.config.DefaultConfig;
-import io.redspace.ironsspellbooks.api.magic.MagicData;
-import io.redspace.ironsspellbooks.api.registry.SchoolRegistry;
-import io.redspace.ironsspellbooks.api.spells.*;
-import io.redspace.ironsspellbooks.api.util.AnimationHolder;
-import io.redspace.ironsspellbooks.api.util.Utils;
+import io.redspace.ironsspellbooks.config.spell_config.DefaultConfig;
+import io.redspace.ironsspellbooks.registries.SchoolRegistry;
+import io.redspace.ironsspellbooks.spells.AbstractSpell;
+import io.redspace.ironsspellbooks.spells.SpellAnimations;
+import io.redspace.ironsspellbooks.spells.SpellRarity;
+import io.redspace.skillcasting.animation.AnimationHolder;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.entity.spells.ice_tomb.IceTombEntity;
+import io.redspace.skillcasting.data.CastContext;
+import io.redspace.skillcasting.data.cast.CastType;
+import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
+import io.redspace.skillcasting.util.SkillcastingUtils;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.level.Level;
+import net.minecraft.world.entity.Entity;
 
 import java.util.List;
 
 public class IceTombSpell extends AbstractSpell {
-    private final ResourceLocation spellId = ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "ice_tomb");
-
     @Override
-    public List<MutableComponent> getUniqueInfo(int spellLevel, LivingEntity caster) {
+    public List<MutableComponent> getUniqueInfo(CastContext castContext) {
         return List.of(
-                Component.translatable("ui.irons_spellbooks.healing", Utils.stringTruncation(getHealing(spellLevel, caster), 1)),
-                Component.translatable("ui.irons_spellbooks.duration", Utils.timeFromTicks(getDuration(spellLevel, caster), 1))
+                Component.translatable("ui.irons_spellbooks.healing", Utils.stringTruncation(castContext.getOrDefault(SkillcastingComponentTypes.HEALING, 0f), 1)),
+                Component.translatable("ui.irons_spellbooks.duration", Utils.timeFromTicks(castContext.getOrDefault(SkillcastingComponentTypes.EFFECT_DURATION_TICKS, 0), 1))
         );
     }
 
@@ -54,33 +55,37 @@ public class IceTombSpell extends AbstractSpell {
     }
 
     @Override
-    public ResourceLocation getSpellResource() {
-        return spellId;
+    public void buildContextComponents(CastContext castContext) {
+        super.buildContextComponents(castContext);
+        castContext.set(SkillcastingComponentTypes.HEALING, provideHealing(castContext));
+        castContext.set(SkillcastingComponentTypes.EFFECT_DURATION_TICKS, provideDuration(castContext));
     }
 
     @Override
-    public void onCast(Level world, int spellLevel, LivingEntity entity, CastSource castSource, MagicData playerMagicData) {
-        IceTombEntity iceTombEntity = new IceTombEntity(world, entity);
+    public void onCast(ServerLevel level, CastContext castContext) {
+        if (!(castContext.entityOwner() instanceof Entity entity)) {
+            return;
+        }
+        IceTombEntity iceTombEntity = new IceTombEntity(level, entity);
+        SkillcastingUtils.attachToContext(iceTombEntity, castContext);
         iceTombEntity.moveTo(entity.position());
         iceTombEntity.setDeltaMovement(entity.getDeltaMovement());
-        iceTombEntity.setHealing(getHealing(spellLevel, entity));
-        iceTombEntity.setLifetime((int) getDuration(spellLevel, entity));
-        world.addFreshEntity(iceTombEntity);
+        iceTombEntity.setHealing(castContext.getOrDefault(SkillcastingComponentTypes.HEALING, 0f));
+        iceTombEntity.setLifetime(castContext.getOrDefault(SkillcastingComponentTypes.EFFECT_DURATION_TICKS, 0));
+        level.addFreshEntity(iceTombEntity);
         entity.startRiding(iceTombEntity, true);
-
-        super.onCast(world, spellLevel, entity, castSource, playerMagicData);
     }
 
-    public float getDuration(int spellLevel, LivingEntity caster) {
-        return 80 + spellLevel * 20 * Mth.sqrt(getEntityPowerMultiplier(caster));
+    public int provideDuration(CastContext castContext) {
+        return (int) (80 + castContext.getSkillLevel() * 20 * Mth.sqrt(getSpellPowerMultiplier(castContext)));
     }
 
-    public float getHealing(int spellLevel, LivingEntity caster) {
-        return 1 * Mth.sqrt(getEntityPowerMultiplier(caster));
+    public float provideHealing(CastContext castContext) {
+        return 1 * Mth.sqrt(getSpellPowerMultiplier(castContext));
     }
 
     @Override
-    public AnimationHolder getCastStartAnimation() {
+    public AnimationHolder provideCastStartAnimation(CastContext castContext) {
         return SpellAnimations.SELF_CAST_TWO_HANDS;
     }
 }

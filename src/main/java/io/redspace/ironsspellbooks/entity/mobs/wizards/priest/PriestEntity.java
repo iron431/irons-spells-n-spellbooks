@@ -1,19 +1,30 @@
 package io.redspace.ironsspellbooks.entity.mobs.wizards.priest;
 
 import io.redspace.ironsspellbooks.IronsSpellbooks;
-import io.redspace.ironsspellbooks.api.registry.AttributeRegistry;
-import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
-import io.redspace.ironsspellbooks.api.util.Utils;
-import io.redspace.ironsspellbooks.entity.mobs.IMagicSummon;
+import io.redspace.ironsspellbooks.registries.SpellRegistry;
+import io.redspace.ironsspellbooks.util.Utils;
+import io.redspace.skillcasting.summon.SummonHelper;
 import io.redspace.ironsspellbooks.entity.mobs.SupportMob;
 import io.redspace.ironsspellbooks.entity.mobs.abstract_spell_casting_mob.AbstractSpellCastingMob;
 import io.redspace.ironsspellbooks.entity.mobs.abstract_spell_casting_mob.NeutralWizard;
-import io.redspace.ironsspellbooks.entity.mobs.goals.*;
+import io.redspace.ironsspellbooks.entity.mobs.goals.FindSupportableTargetGoal;
+import io.redspace.ironsspellbooks.entity.mobs.goals.FocusOnTradingPlayerGoal;
+import io.redspace.ironsspellbooks.entity.mobs.goals.GenericDefendVillageTargetGoal;
+import io.redspace.ironsspellbooks.entity.mobs.goals.GustDefenseGoal;
+import io.redspace.ironsspellbooks.entity.mobs.goals.HomeOwner;
+import io.redspace.ironsspellbooks.entity.mobs.goals.PatrolNearLocationGoal;
+import io.redspace.ironsspellbooks.entity.mobs.goals.ReturnToHomeAtNightGoal;
+import io.redspace.ironsspellbooks.entity.mobs.goals.RoamVillageGoal;
+import io.redspace.ironsspellbooks.entity.mobs.goals.WizardAttackGoal;
+import io.redspace.ironsspellbooks.entity.mobs.goals.WizardRecoverGoal;
+import io.redspace.ironsspellbooks.entity.mobs.goals.WizardSupportGoal;
 import io.redspace.ironsspellbooks.entity.mobs.wizards.IMerchantWizard;
 import io.redspace.ironsspellbooks.item.FurledMapItem;
 import io.redspace.ironsspellbooks.player.AdditionalWanderingTrades;
 import io.redspace.ironsspellbooks.registries.ItemRegistry;
 import io.redspace.ironsspellbooks.util.ModTags;
+import io.redspace.skillcasting.registry.SkillcastingAttributes;
+import io.redspace.skillcasting.relation.Allyship;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -28,7 +39,14 @@ import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.entity.*;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.SpawnGroupData;
+import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
@@ -92,7 +110,7 @@ public class PriestEntity extends NeutralWizard implements VillagerDataHolder, S
                         List.of(SpellRegistry.BLESSING_OF_LIFE_SPELL.get(), SpellRegistry.BLESSING_OF_LIFE_SPELL.get(), SpellRegistry.HEALING_CIRCLE_SPELL.get()),
                         List.of(SpellRegistry.FORTIFY_SPELL.get())
                 ));
-        this.goalSelector.addGoal(3, new WizardAttackGoal(this, 1.25f, 35, 70)
+        this.goalSelector.addGoal(3, new WizardAttackGoal<>(this, 1.25f, 35, 70)
                 .setSpells(
                         List.of(SpellRegistry.WISP_SPELL.get(), SpellRegistry.GUIDING_BOLT_SPELL.get()),
                         List.of(SpellRegistry.GUST_SPELL.get()),
@@ -104,7 +122,7 @@ public class PriestEntity extends NeutralWizard implements VillagerDataHolder, S
         this.goalSelector.addGoal(6, new ReturnToHomeAtNightGoal<>(this, 1f));
         this.goalSelector.addGoal(7, new PatrolNearLocationGoal(this, 30, 1f));
         this.goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 8.0F));
-        this.goalSelector.addGoal(10, new WizardRecoverGoal(this));
+        this.goalSelector.addGoal(10, new WizardRecoverGoal<>(this));
 
         this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
         this.targetSelector.addGoal(2, new GenericDefendVillageTargetGoal(this));
@@ -114,7 +132,9 @@ public class PriestEntity extends NeutralWizard implements VillagerDataHolder, S
 
         this.supportTargetSelector = new GoalSelector(this.level.getProfilerSupplier());
         this.supportTargetSelector.addGoal(0, new FindSupportableTargetGoal<>(this, LivingEntity.class, true,
-                (mob) -> !isAngryAt(mob) && mob.getHealth() * 1.25f < mob.getMaxHealth() && (mob.getType().is(ModTags.VILLAGE_ALLIES) || mob instanceof Player))
+                (mob) -> mob.getHealth() * 1.25f < mob.getMaxHealth()
+                        && !(mob instanceof Player && isAngryAt(mob))
+                        && (Allyship.allyshipBetween(this, mob) == Allyship.FRIEND || (mob instanceof Player && Allyship.canHeal(this, mob))))
         );
     }
 
@@ -142,7 +162,7 @@ public class PriestEntity extends NeutralWizard implements VillagerDataHolder, S
                 .add(Attributes.ATTACK_KNOCKBACK, 0.0)
                 .add(Attributes.MAX_HEALTH, 60.0)
                 .add(Attributes.FOLLOW_RANGE, 24.0)
-                .add(AttributeRegistry.CAST_TIME_REDUCTION, 1.5)
+                .add(SkillcastingAttributes.CAST_TIME_REDUCTION, 1.5)
                 .add(Attributes.MOVEMENT_SPEED, .23);
     }
 
@@ -224,6 +244,11 @@ public class PriestEntity extends NeutralWizard implements VillagerDataHolder, S
     }
 
     @Override
+    public boolean isAlliedTo(Entity entity) {
+        return super.isAlliedTo(entity) || entity.getType().is(ModTags.VILLAGE_ALLIES);
+    }
+
+    @Override
     protected void customServerAiStep() {
         super.customServerAiStep();
         if (shouldLookForPoi) {
@@ -238,7 +263,7 @@ public class PriestEntity extends NeutralWizard implements VillagerDataHolder, S
             this.supportTargetSelector.tick();
         }
         if (this.tickCount % 60 == 0) {
-            this.level.getEntities(this, this.getBoundingBox().inflate(this.getAttributeValue(Attributes.FOLLOW_RANGE)), (entity) -> entity instanceof Enemy && !(entity instanceof Creeper || entity instanceof IMagicSummon || entity instanceof TamableAnimal)).forEach((enemy) -> {
+            this.level.getEntities(this, this.getBoundingBox().inflate(this.getAttributeValue(Attributes.FOLLOW_RANGE)), (entity) -> entity instanceof Enemy && !(entity instanceof Creeper || SummonHelper.isSummon(entity) || entity instanceof TamableAnimal)).forEach((enemy) -> {
                 if (enemy instanceof Mob mob && mob.getTarget() == null && TargetingConditions.forCombat().test(mob, this)) {
                     mob.setTarget(this);
                 }

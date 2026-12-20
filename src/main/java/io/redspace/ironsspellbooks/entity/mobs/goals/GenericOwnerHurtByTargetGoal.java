@@ -1,6 +1,6 @@
 package io.redspace.ironsspellbooks.entity.mobs.goals;
 
-import io.redspace.ironsspellbooks.entity.mobs.IMagicSummon;
+import io.redspace.skillcasting.relation.Allyship;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -34,10 +34,10 @@ public class GenericOwnerHurtByTargetGoal extends TargetGoal {
             return false;
         } else {
             this.ownerLastHurtBy = owner.getLastHurtByMob();
-            if (ownerLastHurtBy == null || ownerLastHurtBy.isAlliedTo(mob))
+            if (ownerLastHurtBy == null)
                 return false;
             int i = owner.getLastHurtByMobTimestamp();
-            return i != this.timestamp && this.canAttack(this.ownerLastHurtBy, TargetingConditions.DEFAULT) && !(this.ownerLastHurtBy instanceof IMagicSummon summon && summon.getSummoner() == owner);
+            return i != this.timestamp && this.canAttack(this.ownerLastHurtBy, TargetingConditions.DEFAULT) && Allyship.canHurt(mob, this.ownerLastHurtBy);
         }
     }
 

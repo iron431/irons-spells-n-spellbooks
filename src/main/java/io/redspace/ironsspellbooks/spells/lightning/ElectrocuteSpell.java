@@ -1,36 +1,34 @@
 package io.redspace.ironsspellbooks.spells.lightning;
 
-import io.redspace.ironsspellbooks.IronsSpellbooks;
-import io.redspace.ironsspellbooks.api.config.DefaultConfig;
-import io.redspace.ironsspellbooks.api.magic.MagicData;
-import io.redspace.ironsspellbooks.api.registry.SchoolRegistry;
-import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
-import io.redspace.ironsspellbooks.api.spells.CastSource;
-import io.redspace.ironsspellbooks.api.spells.CastType;
-import io.redspace.ironsspellbooks.api.spells.SpellRarity;
-import io.redspace.ironsspellbooks.api.util.Utils;
-import io.redspace.ironsspellbooks.entity.spells.AbstractConeProjectile;
-import io.redspace.ironsspellbooks.entity.spells.electrocute.ElectrocuteProjectile;
+import io.redspace.ironsspellbooks.config.spell_config.DefaultConfig;
+import io.redspace.ironsspellbooks.registries.SchoolRegistry;
+import io.redspace.ironsspellbooks.spells.AbstractSpell;
+import io.redspace.ironsspellbooks.spells.SpellRarity;
+import io.redspace.ironsspellbooks.util.Utils;
+import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
+import io.redspace.ironsspellbooks.damage.DamageSources;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
-import io.redspace.ironsspellbooks.spells.EntityCastData;
+import io.redspace.ironsspellbooks.render.SpellRenderingHelper;
+import io.redspace.ironsspellbooks.util.ParticleHelper;
+import io.redspace.skillcasting.data.CastContext;
+import io.redspace.skillcasting.data.cast.CastType;
+import io.redspace.skillcasting.client.render.LevelRenderable;
+import io.redspace.skillcasting.data.PlayableSound;
+import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
+import io.redspace.skillcasting.relation.Allyship;
+import io.redspace.skillcasting.util.SkillcastingUtils;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.sounds.SoundEvent;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.level.Level;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 public class ElectrocuteSpell extends AbstractSpell {
-    private final ResourceLocation spellId = ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "electrocute");
-
-    @Override
-    public List<MutableComponent> getUniqueInfo(int spellLevel, LivingEntity caster) {
-        return List.of(Component.translatable("ui.irons_spellbooks.damage", Utils.stringTruncation(getDamage(spellLevel, caster), 2)));
-    }
 
     private final DefaultConfig defaultConfig = new DefaultConfig()
             .setMinRarity(SpellRarity.COMMON)
@@ -48,6 +46,15 @@ public class ElectrocuteSpell extends AbstractSpell {
     }
 
     @Override
+    public List<MutableComponent> getUniqueInfo(CastContext castContext) {
+        return List.of(
+                Component.translatable("ui.irons_spellbooks.damage", Utils.stringTruncation(castContext.getOrDefault(SkillcastingComponentTypes.DAMAGE, 0f), 2)),
+                Component.translatable("ui.irons_spellbooks.cast_range", Utils.stringTruncation(castContext.getOrDefault(SkillcastingComponentTypes.CAST_RANGE, 0f), 2))
+
+        );
+    }
+
+    @Override
     public CastType getCastType() {
         return CastType.CONTINUOUS;
     }
@@ -58,43 +65,51 @@ public class ElectrocuteSpell extends AbstractSpell {
     }
 
     @Override
-    public ResourceLocation getSpellResource() {
-        return spellId;
+    public Optional<PlayableSound> provideOnCastSound(CastContext castContext) {
+        return PlayableSound.standard(SoundRegistry.ELECTROCUTE_LOOP).toOpt();
     }
 
     @Override
-    public Optional<SoundEvent> getCastStartSound() {
-        return Optional.empty();
+    public void buildContextComponents(CastContext castContext) {
+        super.buildContextComponents(castContext);
+        castContext.set(SkillcastingComponentTypes.DAMAGE, 1 + getSpellPower(castContext) * 0.75f);
+        castContext.set(SkillcastingComponentTypes.CAST_RANGE, 10f);
     }
 
     @Override
-    public Optional<SoundEvent> getCastFinishSound() {
-        return Optional.of(SoundRegistry.ELECTROCUTE_LOOP.get());
+    public void onClientCastStart(CastContext castContext) {
+        castContext.set(SkillcastingComponentTypes.RANDOM_SEED, castContext.level().random.nextInt(Integer.MAX_VALUE));
+        super.onClientCastStart(castContext);
     }
 
     @Override
-    public void onCast(Level world, int spellLevel, LivingEntity entity, CastSource castSource, MagicData playerMagicData) {
-        if (playerMagicData.isCasting()
-                && playerMagicData.getCastingSpellId().equals(getSpellId())
-                && playerMagicData.getAdditionalCastData() instanceof EntityCastData entityCastData
-                && entityCastData.getCastingEntity() instanceof AbstractConeProjectile cone) {
-            cone.setDealDamageActive();
-        } else {
-            ElectrocuteProjectile electrocuteProjectile = new ElectrocuteProjectile(world, entity);
-            electrocuteProjectile.setPos(entity.position().add(0, entity.getEyeHeight() * .7, 0));
-            electrocuteProjectile.setDamage(getDamage(spellLevel, entity));
-            world.addFreshEntity(electrocuteProjectile);
-            playerMagicData.setAdditionalCastData(new EntityCastData(electrocuteProjectile));
-        }
-        super.onCast(world, spellLevel, entity, castSource, playerMagicData);
-    }
-
-    public float getDamage(int spellLevel, LivingEntity caster) {
-        return 1 + getSpellPower(spellLevel, caster) * .75f;
+    public Optional<LevelRenderable> createLevelRenderable(CastContext castContext) {
+        return Optional.of(LevelRenderable.inWorld((poseStack, buf, packedLight, partialTick, activeCast) -> {
+            float rangeMultiplier = activeCast.context().getOrDefault(SkillcastingComponentTypes.CAST_RANGE, 8f) / 9f;
+            SpellRenderingHelper.renderElectrocute(activeCast.context().caster().level(), poseStack, rangeMultiplier, buf, castContext.getOrDefault(SkillcastingComponentTypes.RANDOM_SEED, 0), partialTick);
+        }).rotateWithCast());
     }
 
     @Override
-    public boolean shouldAIStopCasting(int spellLevel, Mob mob, LivingEntity target) {
-        return mob.distanceToSqr(target) > (10 * 10) * 1.2;
+    public void onCast(ServerLevel level, CastContext castContext) {
+        Set<Entity> entities = SkillcastingUtils.collectConeTargets(castContext,
+                target -> target.canBeHitByProjectile() && Allyship.canHurt(castContext.entityOwner(), target));
+        float damage = castContext.getOrDefault(SkillcastingComponentTypes.DAMAGE, 0f);
+        entities.forEach(entity -> {
+            if (entity instanceof LivingEntity livingEntity) {
+                DamageSources.ignoreNextKnockback(livingEntity);
+            }
+            if (DamageSources.applyDamage(entity, damage, getDamageSource(level, null, castContext.entityOwner()))) {
+                MagicManager.spawnParticles(level, ParticleHelper.ELECTRICITY,
+                        entity.getX(), entity.getY() + entity.getBbHeight() / 2, entity.getZ(),
+                        10, entity.getBbWidth() / 3, entity.getBbHeight() / 3, entity.getBbWidth() / 3, 0.1, false);
+            }
+        });
+    }
+
+    @Override
+    public boolean shouldAIStopCasting(CastContext castContext, Mob mob, LivingEntity target) {
+        float range = castContext.getOrDefault(SkillcastingComponentTypes.CAST_RANGE, 0f);
+        return mob.distanceToSqr(target) > range * range * 1.2;
     }
 }

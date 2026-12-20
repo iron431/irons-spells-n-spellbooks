@@ -1,33 +1,32 @@
 package io.redspace.ironsspellbooks.spells.ice;
 
-import io.redspace.ironsspellbooks.IronsSpellbooks;
-import io.redspace.ironsspellbooks.api.config.DefaultConfig;
-import io.redspace.ironsspellbooks.api.magic.MagicData;
-import io.redspace.ironsspellbooks.api.registry.SchoolRegistry;
-import io.redspace.ironsspellbooks.api.spells.*;
-import io.redspace.ironsspellbooks.api.util.AnimationHolder;
-import io.redspace.ironsspellbooks.api.util.Utils;
+import io.redspace.ironsspellbooks.config.spell_config.DefaultConfig;
+import io.redspace.ironsspellbooks.registries.SchoolRegistry;
+import io.redspace.ironsspellbooks.spells.AbstractSpell;
+import io.redspace.ironsspellbooks.spells.SpellAnimations;
+import io.redspace.ironsspellbooks.spells.SpellRarity;
+import io.redspace.skillcasting.animation.AnimationHolder;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.entity.spells.snowball.Snowball;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
+import io.redspace.skillcasting.data.CastContext;
+import io.redspace.skillcasting.data.cast.CastType;
+import io.redspace.skillcasting.data.PlayableSound;
+import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.sounds.SoundEvent;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.level.Level;
 
 import java.util.List;
 import java.util.Optional;
 
 public class SnowballSpell extends AbstractSpell {
-    private final ResourceLocation spellId = ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "snowball");
-
     @Override
-    public List<MutableComponent> getUniqueInfo(int spellLevel, LivingEntity caster) {
+    public List<MutableComponent> getUniqueInfo(CastContext castContext) {
         return List.of(
-                Component.translatable("ui.irons_spellbooks.radius", Utils.stringTruncation(getRadius(spellLevel, caster), 1)),
-                Component.translatable("ui.irons_spellbooks.duration", Utils.timeFromTicks(getDuration(spellLevel, caster), 1))
+                Component.translatable("ui.irons_spellbooks.radius", Utils.stringTruncation(castContext.getOrDefault(SkillcastingComponentTypes.CAST_RADIUS, 0f), 1)),
+                Component.translatable("ui.irons_spellbooks.duration", Utils.timeFromTicks(castContext.getOrDefault(SkillcastingComponentTypes.EFFECT_DURATION_TICKS, 0), 1))
         );
     }
 
@@ -57,38 +56,30 @@ public class SnowballSpell extends AbstractSpell {
     }
 
     @Override
-    public ResourceLocation getSpellResource() {
-        return spellId;
+    public void buildContextComponents(CastContext castContext) {
+        super.buildContextComponents(castContext);
+        castContext.set(SkillcastingComponentTypes.FREEZE_TICKS, 5);
+        castContext.set(SkillcastingComponentTypes.CAST_RADIUS, 3.5f + castContext.getSkillLevel() * .5f);
+        castContext.set(SkillcastingComponentTypes.EFFECT_DURATION_TICKS, (int) (200 * Mth.sqrt(getSpellPowerMultiplier(castContext))));
+        castContext.set(SkillcastingComponentTypes.PROJECTILE_SPEED, 1f);
     }
 
     @Override
-    public Optional<SoundEvent> getCastStartSound() {
-        return Optional.of(SoundRegistry.FROSTWAVE_PREPARE.get());
+    public Optional<PlayableSound> provideCastStartSound(CastContext castContext) {
+        return PlayableSound.standard(SoundRegistry.FROSTWAVE_PREPARE).toOpt();
     }
 
     @Override
-    public void onCast(Level level, int spellLevel, LivingEntity entity, CastSource castSource, MagicData playerMagicData) {
-        Snowball orb = new Snowball(level, entity);
-        orb.setPos(entity.position().add(0, entity.getEyeHeight() - orb.getBoundingBox().getYsize() * .5f, 0).add(entity.getForward()));
-        orb.shoot(entity.getLookAngle());
+    public void onCast(ServerLevel level, CastContext castContext) {
+        Snowball orb = new Snowball(level, castContext.entityOwner());
+        orb.setPos(castContext.position().add(castContext.direction()));
+        orb.shootFromContext(orb, castContext);
         orb.setDeltaMovement(orb.getDeltaMovement().add(0, 0.2, 0));
-        orb.setExplosionRadius(getRadius(spellLevel, entity));
-        // use damage as duration
-        orb.setDamage(getDuration(spellLevel, entity));
         level.addFreshEntity(orb);
-        super.onCast(level, spellLevel, entity, castSource, playerMagicData);
-    }
-
-    public float getRadius(int spellLevel, LivingEntity caster) {
-        return 3.5f + spellLevel * .5f;
-    }
-
-    public float getDuration(int spellLevel, LivingEntity caster) {
-        return 200 * Mth.sqrt(getEntityPowerMultiplier(caster));
     }
 
     @Override
-    public AnimationHolder getCastStartAnimation() {
+    public AnimationHolder provideCastStartAnimation(CastContext castContext) {
         return SpellAnimations.ANIMATION_CHARGED_CAST;
     }
 }

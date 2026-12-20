@@ -28,26 +28,10 @@ public class IronEntityTypeTagsProvider extends EntityTypeTagsProvider {
                 EntityRegistry.FIRE_BOSS.get()
             );
 
-        tag(ModTags.ALWAYS_HEAL)
-            .add(
-                EntityType.IRON_GOLEM,
-                EntityType.VILLAGER,
-                EntityType.PIG,
-                EntityType.SHEEP,
-                EntityType.COW,
-                EntityType.CHICKEN,
-                EntityType.WOLF,
-                EntityType.CAT,
-                EntityType.WANDERING_TRADER
-            )
-            .addOptional(ResourceLocation.fromNamespaceAndPath("guardvillagers", "guard"));
-
         tag(ModTags.CANT_PARRY).add(EntityRegistry.BLACK_HOLE.get());
 
         tag(ModTags.CANT_PRODUCE_BLOOD)
             .addOptional(ResourceLocation.fromNamespaceAndPath("dummmmmmy", "target_dummy"));
-
-        tag(ModTags.CANT_RICOCHET);
 
         tag(ModTags.CANT_ROOT).addTag(Tags.EntityTypes.BOSSES);
 
@@ -66,15 +50,6 @@ public class IronEntityTypeTagsProvider extends EntityTypeTagsProvider {
                 EntityRegistry.FIRE_BOSS.get(),
                 EntityRegistry.CURSED_ARMOR_STAND.get(),
                 EntityRegistry.OMINOUS_FIRE_ORB.get()
-            );
-
-        tag(ModTags.SUMMONS)
-            .add(
-                EntityRegistry.SUMMONED_VEX.get(),
-                EntityRegistry.SUMMONED_ZOMBIE.get(),
-                EntityRegistry.SUMMONED_SKELETON.get(),
-                EntityRegistry.SUMMONED_POLAR_BEAR.get(),
-                EntityRegistry.SPECTRAL_STEED.get()
             );
 
         tag(ModTags.VILLAGE_ALLIES)

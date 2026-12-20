@@ -1,36 +1,33 @@
 package io.redspace.ironsspellbooks.spells.evocation;
 
-import io.redspace.ironsspellbooks.IronsSpellbooks;
-import io.redspace.ironsspellbooks.api.config.DefaultConfig;
-import io.redspace.ironsspellbooks.api.magic.MagicData;
-import io.redspace.ironsspellbooks.api.registry.SchoolRegistry;
-import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
-import io.redspace.ironsspellbooks.api.spells.CastSource;
-import io.redspace.ironsspellbooks.api.spells.CastType;
-import io.redspace.ironsspellbooks.api.spells.SpellRarity;
-import io.redspace.ironsspellbooks.api.util.RaycastBuilder;
-import io.redspace.ironsspellbooks.api.util.Utils;
+import io.redspace.ironsspellbooks.config.spell_config.DefaultConfig;
+import io.redspace.ironsspellbooks.registries.SchoolRegistry;
+import io.redspace.ironsspellbooks.spells.AbstractSpell;
+import io.redspace.ironsspellbooks.spells.SpellRarity;
+import io.redspace.ironsspellbooks.spells.SpellcastingComponentTypes;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.entity.spells.shield.ShieldEntity;
+import io.redspace.skillcasting.data.cast.PositionAnchor;
+import io.redspace.skillcasting.data.CastContext;
+import io.redspace.skillcasting.data.cast.CastType;
+import io.redspace.skillcasting.data.PlayableSound;
+import io.redspace.skillcasting.util.RaycastBuilder;
+import io.redspace.skillcasting.util.SkillcastingUtils;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.sounds.SoundEvent;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.level.Level;
+import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
 import java.util.Optional;
 
 public class ShieldSpell extends AbstractSpell {
-    private final ResourceLocation spellId = ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "shield");
 
     @Override
-    public List<MutableComponent> getUniqueInfo(int spellLevel, LivingEntity caster) {
-        return List.of(
-                Component.translatable("ui.irons_spellbooks.hp", Utils.stringTruncation(getShieldHP(spellLevel, caster), 1))
-        );
+    public List<MutableComponent> getUniqueInfo(CastContext castContext) {
+        return List.of(Component.translatable("ui.irons_spellbooks.hp", Utils.stringTruncation(castContext.getOrDefault(SpellcastingComponentTypes.CONSTRUCT_HEALTH, 0f), 1)));
     }
 
     private final DefaultConfig defaultConfig = new DefaultConfig()
@@ -59,40 +56,26 @@ public class ShieldSpell extends AbstractSpell {
     }
 
     @Override
-    public ResourceLocation getSpellResource() {
-        return spellId;
+    public Optional<PlayableSound> provideOnCastSound(CastContext castContext) {
+        return PlayableSound.standard(SoundEvents.ILLUSIONER_CAST_SPELL).toOpt();
     }
 
     @Override
-    public Optional<SoundEvent> getCastStartSound() {
-        return Optional.empty();
+    public void buildContextComponents(CastContext castContext) {
+        super.buildContextComponents(castContext);
+        castContext.set(SpellcastingComponentTypes.CONSTRUCT_HEALTH, 10 + getSpellPower(castContext));
     }
 
     @Override
-    public Optional<SoundEvent> getCastFinishSound() {
-        return Optional.of(SoundEvents.ILLUSIONER_CAST_SPELL);
-    }
-
-    @Override
-    public void onCast(Level level, int spellLevel, LivingEntity entity, CastSource castSource, MagicData playerMagicData) {
-        ShieldEntity shield = new ShieldEntity(level, getShieldHP(spellLevel, entity));
-        Vec3 spawn = RaycastBuilder.begin(level, entity)
-                .range(3)
+    public void onCast(ServerLevel level, CastContext castContext) {
+        ShieldEntity shield = new ShieldEntity(level, castContext.getOrDefault(SpellcastingComponentTypes.CONSTRUCT_HEALTH, 0f));
+        Vec3 spawn = RaycastBuilder.fromCast(castContext, PositionAnchor.CASTING_POSITION, 3f)
                 .checkForBlocks(true)
                 .build()
                 .getLocation();
+        SkillcastingUtils.attachToContext(shield, castContext);
         shield.setPos(spawn);
-        shield.setRotation(entity.getXRot(), entity.getYRot());
+        shield.setRotation(-castContext.getXRot() * Mth.RAD_TO_DEG, -castContext.getYRot() * Mth.RAD_TO_DEG);
         level.addFreshEntity(shield);
-        super.onCast(level, spellLevel, entity, castSource, playerMagicData);
     }
-
-    private float getShieldHP(int spellLevel, LivingEntity caster) {
-        return 10 + getSpellPower(spellLevel, caster);
-    }
-
-    //    @Override
-//    public MutableComponent getUniqueInfo() {
-//        return Component.translatable("ui.irons_spellbooks.distance", Utils.stringTruncation(getDistance(null), 1));
-//    }
 }

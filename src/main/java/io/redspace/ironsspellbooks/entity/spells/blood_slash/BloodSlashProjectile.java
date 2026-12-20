@@ -1,7 +1,7 @@
 package io.redspace.ironsspellbooks.entity.spells.blood_slash;
 
-import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
-import io.redspace.ironsspellbooks.api.util.Utils;
+import io.redspace.ironsspellbooks.registries.SpellRegistry;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
 import io.redspace.ironsspellbooks.damage.DamageSources;
 import io.redspace.ironsspellbooks.entity.spells.AbstractMagicProjectile;
@@ -9,16 +9,13 @@ import io.redspace.ironsspellbooks.entity.spells.AbstractShieldEntity;
 import io.redspace.ironsspellbooks.entity.spells.ShieldPart;
 import io.redspace.ironsspellbooks.registries.EntityRegistry;
 import io.redspace.ironsspellbooks.util.ParticleHelper;
-import net.minecraft.core.Holder;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.level.Level;
@@ -26,15 +23,14 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 import java.util.stream.Collectors;
 
 public class BloodSlashProjectile extends AbstractMagicProjectile {
     private static final EntityDataAccessor<Float> DATA_RADIUS = SynchedEntityData.defineId(BloodSlashProjectile.class, EntityDataSerializers.FLOAT);
-    private static final float SPEED = 1f;
     public final int animationSeed;
     private final float maxRadius;
     public AABB oldBB;
@@ -53,14 +49,12 @@ public class BloodSlashProjectile extends AbstractMagicProjectile {
         this.setNoGravity(true);
     }
 
-    public BloodSlashProjectile(EntityType<? extends BloodSlashProjectile> entityType, Level levelIn, LivingEntity shooter) {
+    public BloodSlashProjectile(EntityType<? extends BloodSlashProjectile> entityType, Level levelIn, @Nullable Entity shooter) {
         this(entityType, levelIn);
         setOwner(shooter);
-        setYRot(shooter.getYRot());
-        setXRot(shooter.getXRot());
     }
 
-    public BloodSlashProjectile(Level levelIn, LivingEntity shooter) {
+    public BloodSlashProjectile(Level levelIn, @Nullable Entity shooter) {
         this(EntityRegistry.BLOOD_SLASH_PROJECTILE.get(), levelIn, shooter);
     }
 
@@ -88,16 +82,6 @@ public class BloodSlashProjectile extends AbstractMagicProjectile {
     @Override
     public void impactParticles(double x, double y, double z) {
 
-    }
-
-    @Override
-    public float getSpeed() {
-        return SPEED;
-    }
-
-    @Override
-    public Optional<Holder<SoundEvent>> getImpactSound() {
-        return Optional.empty();
     }
 
     @Override
@@ -180,7 +164,7 @@ public class BloodSlashProjectile extends AbstractMagicProjectile {
 
     private void damageEntity(Entity entity) {
         if (!victims.contains(entity)) {
-            DamageSources.applyDamage(entity, damage, SpellRegistry.BLOOD_SLASH_SPELL.get().getDamageSource(this, getOwner()));
+            DamageSources.applyDamage(entity, damage, SpellRegistry.BLOOD_SLASH_SPELL.get().getDamageSource(this));
             victims.add(entity);
         }
     }

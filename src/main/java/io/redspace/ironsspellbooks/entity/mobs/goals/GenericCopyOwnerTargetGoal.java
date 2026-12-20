@@ -1,6 +1,6 @@
 package io.redspace.ironsspellbooks.entity.mobs.goals;
 
-import io.redspace.ironsspellbooks.entity.mobs.IMagicSummon;
+import io.redspace.skillcasting.relation.Allyship;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.PathfinderMob;
@@ -31,7 +31,7 @@ public class GenericCopyOwnerTargetGoal extends TargetGoal {
         if (target == null) {
             return false;
         }
-        return canAttack(target, TargetingConditions.DEFAULT) && !(target instanceof IMagicSummon summon && summon.getSummoner() == owner);
+        return canAttack(target, TargetingConditions.DEFAULT) && Allyship.canHurt(mob, target);
     }
 
     /**

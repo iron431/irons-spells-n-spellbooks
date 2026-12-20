@@ -1,27 +1,24 @@
 package io.redspace.ironsspellbooks.entity.spells.magic_arrow;
 
-import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
-import io.redspace.ironsspellbooks.api.util.Utils;
+import io.redspace.ironsspellbooks.registries.SpellRegistry;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
 import io.redspace.ironsspellbooks.damage.DamageSources;
 import io.redspace.ironsspellbooks.entity.spells.AbstractMagicProjectile;
 import io.redspace.ironsspellbooks.registries.EntityRegistry;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
 import io.redspace.ironsspellbooks.util.ParticleHelper;
+import io.redspace.skillcasting.data.PlayableSound;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Holder;
-import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -33,13 +30,13 @@ public class MagicArrowProjectile extends AbstractMagicProjectile {
     protected int blockHits;
     protected BlockPos lastHitBlock;
 
-    public MagicArrowProjectile(EntityType<? extends Projectile> pEntityType, Level pLevel) {
+    public MagicArrowProjectile(EntityType<? extends MagicArrowProjectile> pEntityType, Level pLevel) {
         super(pEntityType, pLevel);
         this.setNoGravity(true);
         this.setInfinitePiercing();
     }
 
-    public MagicArrowProjectile(Level levelIn, LivingEntity shooter) {
+    public MagicArrowProjectile(Level levelIn, @Nullable Entity shooter) {
         this(EntityRegistry.MAGIC_ARROW_PROJECTILE.get(), levelIn);
         setOwner(shooter);
     }
@@ -63,18 +60,8 @@ public class MagicArrowProjectile extends AbstractMagicProjectile {
     }
 
     @Override
-    public float getSpeed() {
-        return 2.7f;
-    }
-
-    @Override
-    public Optional<Holder<SoundEvent>> getImpactSound() {
-        return Optional.of(SoundRegistry.FORCE_IMPACT);
-    }
-
-    @Override
-    protected void doImpactSound(Holder<SoundEvent> sound) {
-        level.playSound(null, getX(), getY(), getZ(), sound, SoundSource.NEUTRAL, 2, .55f + Utils.random.nextFloat() * .1f);
+    public Optional<PlayableSound> getImpactSound() {
+        return impactSound(SoundRegistry.FORCE_IMPACT);
     }
 
     @Override
@@ -93,7 +80,7 @@ public class MagicArrowProjectile extends AbstractMagicProjectile {
     protected void onHitEntity(@NotNull EntityHitResult entityHitResult) {
         Entity entity = entityHitResult.getEntity();
         if (!victims.contains(entity.getUUID())) {
-            DamageSources.applyDamage(entity, damage, SpellRegistry.MAGIC_ARROW_SPELL.get().getDamageSource(this, getOwner()));
+            DamageSources.applyDamage(entity, damage, SpellRegistry.MAGIC_ARROW_SPELL.get().getDamageSource(this));
             victims.add(entity.getUUID());
         }
         consumeEntityImpact(entityHitResult, true);

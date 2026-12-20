@@ -10,7 +10,7 @@
   "quality": 1.5,
   "bonusParameters": {
     "irons_jewelry:attribute": {
-      "attribute": "irons_spellbooks:cooldown_reduction",
+      "attribute": "skillcasting:cooldown_reduction",
       "amount": 0.05,
       "operation": "add_multiplied_total"
     }

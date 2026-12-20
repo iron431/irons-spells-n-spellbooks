@@ -1,25 +1,24 @@
 package io.redspace.ironsspellbooks.entity.mobs.wizards.fire_boss.goals;
 
-import io.redspace.ironsspellbooks.IronsSpellbooks;
-import io.redspace.ironsspellbooks.api.registry.AttributeRegistry;
-import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
-import io.redspace.ironsspellbooks.api.util.Utils;
+import io.redspace.skillcasting.util.SkillcastingUtils;
+import io.redspace.ironsspellbooks.registries.SpellRegistry;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
-import io.redspace.ironsspellbooks.effect.ImmolateEffect;
-import io.redspace.ironsspellbooks.entity.mobs.goals.melee.AttackAnimationData;
-import io.redspace.ironsspellbooks.entity.mobs.goals.melee.AttackKeyframe;
+import io.redspace.skillcasting.animation.AttackAnimationData;
+import io.redspace.skillcasting.animation.AttackKeyframe;
 import io.redspace.ironsspellbooks.entity.mobs.wizards.GenericAnimatedWarlockAttackGoal;
 import io.redspace.ironsspellbooks.entity.mobs.wizards.fire_boss.FireBossEntity;
 import io.redspace.ironsspellbooks.particle.FlameStrikeParticleOptions;
 import io.redspace.ironsspellbooks.registries.MobEffectRegistry;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
+import io.redspace.skillcasting.data.SkillcastingData;
+import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.phys.Vec3;
 
 public class FireBossAttackGoal extends GenericAnimatedWarlockAttackGoal<FireBossEntity> {
-    private static final AttributeModifier MODIFIER_FIRE_BALLER = new AttributeModifier(IronsSpellbooks.id("fireballer"), 0.50, AttributeModifier.Operation.ADD_VALUE);
+    private static final int FIREBALLER = 20;
 
     public FireBossAttackGoal(FireBossEntity abstractSpellCastingMob, double pSpeedModifier, int minAttackInterval, int maxAttackInterval) {
         super(abstractSpellCastingMob, pSpeedModifier, minAttackInterval, maxAttackInterval);
@@ -27,7 +26,7 @@ public class FireBossAttackGoal extends GenericAnimatedWarlockAttackGoal<FireBos
 
     @Override
     protected void doMovement(double distanceSquared) {
-        double speed = (spellCastingMob.isCasting() ? .75f : 1f) * movementSpeed();
+        double speed = (SkillcastingData.get(mob).isCasting() ? .75f : 1f) * movementSpeed();
         mob.lookAt(target, 30, 30);
         var meleeRange = meleeRange();
         float strafeMultiplier = getStrafeMultiplier();
@@ -85,30 +84,20 @@ public class FireBossAttackGoal extends GenericAnimatedWarlockAttackGoal<FireBos
         }
     }
 
-    @Override
-    public void stop() {
-        super.stop();
-        mob.getAttribute(AttributeRegistry.CAST_TIME_REDUCTION).removeModifier(MODIFIER_FIRE_BALLER);
-    }
-
     public int fireballcooldown;
 
     @Override
     protected void handleAttackLogic(double distanceSquared) {
         var meleeRange = meleeRange();
         if (fireballcooldown > 0) {
-            // poor man's way to clean up the fireball attribute
-            if (fireballcooldown == 20 * 10 - 20) {
-                mob.getAttribute(AttributeRegistry.CAST_TIME_REDUCTION).removeModifier(MODIFIER_FIRE_BALLER);
-            }
             fireballcooldown--;
         } else {
             // if we are very ranged (and preferably high in the sky) launch down a fireball
             if (!mob.onGround() && distanceSquared > meleeRange * meleeRange * 2 * 2) {
                 if (!isActing()) {
-                    // insta-cast that fireball
-                    mob.getAttribute(AttributeRegistry.CAST_TIME_REDUCTION).addOrUpdateTransientModifier(MODIFIER_FIRE_BALLER);
-                    mob.initiateCastSpell(SpellRegistry.FIREBALL_SPELL.get(), mob.isSoulMode() ? 6 : 5);
+                    // insta-cast that fireball: override cast time via component instead of a mob attribute modifier
+                    SkillcastingUtils.initiateMobCast(mob, SpellRegistry.FIREBALL_SPELL, mob.isSoulMode() ? 6 : 5,
+                            castContext -> castContext.set(SkillcastingComponentTypes.CAST_TIME, FIREBALLER));
                     fireballcooldown = 20 * 10;
                     return;
                 }
@@ -125,7 +114,7 @@ public class FireBossAttackGoal extends GenericAnimatedWarlockAttackGoal<FireBos
             }
         }
         // delay attacking while the dagger is active (primarily to let parries play out)
-        // or sometimes if we are midair (reduce, but not remove, ariel attacks)
+        // or 50% of the time if we are midair (reduce, but not remove, ariel attacks)
         boolean delayNextAttack = mob.spectralDaggerActive() || (!mob.onGround() && mob.getRandom().nextBoolean());
         if (delayNextAttack) {
             meleeAttackDelay++;

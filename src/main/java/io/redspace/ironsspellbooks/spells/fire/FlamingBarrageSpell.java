@@ -1,26 +1,27 @@
 package io.redspace.ironsspellbooks.spells.fire;
 
-import io.redspace.ironsspellbooks.IronsSpellbooks;
-import io.redspace.ironsspellbooks.api.config.DefaultConfig;
-import io.redspace.ironsspellbooks.api.magic.MagicData;
-import io.redspace.ironsspellbooks.api.registry.SchoolRegistry;
-import io.redspace.ironsspellbooks.api.spells.*;
-import io.redspace.ironsspellbooks.api.util.Utils;
-import io.redspace.ironsspellbooks.capabilities.magic.MultiTargetEntityCastData;
-import io.redspace.ironsspellbooks.capabilities.magic.RecastInstance;
+import io.redspace.ironsspellbooks.config.spell_config.DefaultConfig;
+import io.redspace.ironsspellbooks.registries.SchoolRegistry;
+import io.redspace.ironsspellbooks.spells.AbstractSpell;
+import io.redspace.ironsspellbooks.spells.SpellRarity;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.entity.spells.fireball.SmallMagicFireball;
+import io.redspace.skillcasting.data.cast.PositionAnchor;
+import io.redspace.skillcasting.data.CastContext;
+import io.redspace.skillcasting.data.recast.RecastConfig;
+import io.redspace.skillcasting.data.cast.CastType;
+import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
+import io.redspace.skillcasting.util.SkillcastingUtils;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.level.Level;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Unit;
 import net.minecraft.world.phys.Vec3;
-import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import java.util.Optional;
 
 public class FlamingBarrageSpell extends AbstractSpell {
-    private final ResourceLocation spellId = ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "flaming_barrage");
     private final DefaultConfig defaultConfig = new DefaultConfig()
             .setMinRarity(SpellRarity.RARE)
             .setSchoolResource(SchoolRegistry.FIRE_RESOURCE)
@@ -28,20 +29,20 @@ public class FlamingBarrageSpell extends AbstractSpell {
             .setCooldownSeconds(15)
             .build();
 
-    @Override
-    public List<MutableComponent> getUniqueInfo(int spellLevel, LivingEntity caster) {
-        return List.of(
-                Component.translatable("ui.irons_spellbooks.damage", Utils.stringTruncation(getDamage(spellLevel, caster), 2)),
-                Component.translatable("ui.irons_spellbooks.projectile_count", (int) (getRecastCount(spellLevel, caster)))
-        );
-    }
-
     public FlamingBarrageSpell() {
         this.manaCostPerLevel = 5;
         this.baseSpellPower = 3;
         this.spellPowerPerLevel = 2;
         this.castTime = 0;
         this.baseManaCost = 80;
+    }
+
+    @Override
+    public List<MutableComponent> getUniqueInfo(CastContext castContext) {
+        return List.of(
+                Component.translatable("ui.irons_spellbooks.damage", Utils.stringTruncation(castContext.getOrDefault(SkillcastingComponentTypes.DAMAGE, 0f), 2)),
+                Component.translatable("ui.irons_spellbooks.projectile_count", castContext.find(SkillcastingComponentTypes.RECAST_CONFIG).map(RecastConfig::totalCasts).orElse(0))
+        );
     }
 
     @Override
@@ -55,39 +56,31 @@ public class FlamingBarrageSpell extends AbstractSpell {
     }
 
     @Override
-    public ResourceLocation getSpellResource() {
-        return spellId;
+    public Optional<RecastConfig> provideRecastConfig(CastContext castContext) {
+        // todo: should this scale? eldritch blast style?
+        return Optional.of(new RecastConfig(5, 120));
     }
 
     @Override
-    public int getRecastCount(int spellLevel, @Nullable LivingEntity entity) {
-        return 5;
+    public void buildContextComponents(CastContext castContext) {
+        super.buildContextComponents(castContext);
+        castContext.set(SkillcastingComponentTypes.FIRE_TICKS, 40);
+        castContext.set(SkillcastingComponentTypes.DAMAGE, getSpellPower(castContext));
+        castContext.set(SkillcastingComponentTypes.PROJECTILE_SPEED, 0.925f);
+        castContext.set(SkillcastingComponentTypes.CURSOR_HOMING, Unit.INSTANCE);
     }
 
     @Override
-    public void onCast(Level level, int spellLevel, LivingEntity entity, CastSource castSource, MagicData playerMagicData) {
-        var recasts = playerMagicData.getPlayerRecasts();
-        if (!recasts.hasRecastForSpell(getSpellId())) {
-            recasts.addRecast(new RecastInstance(getSpellId(), spellLevel, getRecastCount(spellLevel, entity), 120, castSource, null), playerMagicData);
-        }
-        Vec3 origin = entity.getEyePosition().add(entity.getForward().normalize().scale(.2f)).subtract(0, 0.15, 0);
-        SmallMagicFireball fireball = new SmallMagicFireball(level, entity);
+    public void onCast(ServerLevel level, CastContext castContext) {
+        Vec3 origin = castContext.position(PositionAnchor.CASTING_POSITION)
+                .add(castContext.direction().normalize().scale(0.2f))
+                .subtract(0, 0.15, 0);
+        SmallMagicFireball fireball = new SmallMagicFireball(level, castContext.entityOwner());
+        fireball.applyContext(castContext);
+        SkillcastingUtils.attachToContext(fireball, castContext);
         fireball.setPos(origin.subtract(0, fireball.getBbHeight(), 0));
-        var inaccuracy = 0.4f;
-        Vec3 vec = entity.getForward().add(0, 0.2, 0).normalize(); // adjust for inaccuracy sometimes hitting the ground
-        fireball.shoot(vec.scale(.5f), inaccuracy);
-        fireball.setDamage(getDamage(spellLevel, entity));
-        fireball.setCursorHoming(true);
+        Vec3 vec = castContext.direction().add(0, 0.2, 0).normalize();
+        fireball.shoot(vec.x, vec.y, vec.z, castContext.getOrDefault(SkillcastingComponentTypes.PROJECTILE_SPEED, 1f), 20f);
         level.addFreshEntity(fireball);
-        super.onCast(level, spellLevel, entity, castSource, playerMagicData);
-    }
-
-    private float getDamage(int spellLevel, LivingEntity caster) {
-        return getSpellPower(spellLevel, caster);
-    }
-
-    @Override
-    public ICastDataSerializable getEmptyCastData() {
-        return new MultiTargetEntityCastData();
     }
 }

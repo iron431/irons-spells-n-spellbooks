@@ -1,24 +1,28 @@
 package io.redspace.ironsspellbooks.entity.mobs;
 
-import io.redspace.ironsspellbooks.api.util.Utils;
+import io.redspace.ironsspellbooks.data.MagicData;
+import io.redspace.skillcasting.api.event.SummonEvent;
+import io.redspace.skillcasting.summon.ISummon;
+import io.redspace.skillcasting.summon.SummonManager;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
-import io.redspace.ironsspellbooks.capabilities.magic.SummonManager;
 import io.redspace.ironsspellbooks.entity.mobs.goals.GenericFollowOwnerGoal;
 import io.redspace.ironsspellbooks.registries.EntityRegistry;
-import io.redspace.ironsspellbooks.util.OwnerHelper;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.goal.*;
+import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.goal.PanicGoal;
+import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
+import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.animal.horse.AbstractHorse;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -26,27 +30,13 @@ import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
 
-public class SummonedHorse extends AbstractHorse implements IMagicSummon {
+public class SummonedHorse extends AbstractHorse implements ISummon, AntiMagicSusceptible {
     public SummonedHorse(EntityType<? extends AbstractHorse> pEntityType, Level pLevel) {
         super(pEntityType, pLevel);
-        //randomizeAttributes(Utils.random);
-
     }
 
     public SummonedHorse(Level pLevel) {
         this(EntityRegistry.SPECTRAL_STEED.get(), pLevel);
-        //randomizeAttributes(Utils.random);
-
-    }
-
-    /**
-     * @param owner THIS PARAMETER SHOULD BE DELETED, and fullfilled via {@link SummonManager#setOwner(Entity, Entity)}
-     */
-    @Deprecated(forRemoval = true)
-    public SummonedHorse(Level pLevel, LivingEntity owner) {
-        this(pLevel);
-        setOwnerUUID(owner.getUUID());
-        setSummoner(owner);
     }
 
     @Override
@@ -89,18 +79,16 @@ public class SummonedHorse extends AbstractHorse implements IMagicSummon {
         return SoundEvents.HORSE_DEATH;
     }
 
-    public void onUnSummon() {
+    @Override
+    public void onAntiMagic(MagicData playerMagicData) {
+        SummonManager.unsummon(this, SummonEvent.Ended.Reason.ANTI_MAGIC);
+    }
+
+    public void onUnsummon() {
         if (!level.isClientSide) {
             MagicManager.spawnParticles(level, ParticleTypes.POOF, getX(), getY(), getZ(), 25, .4, .8, .4, .03, false);
             setRemoved(RemovalReason.DISCARDED);
         }
-    }
-
-    @Override
-    public boolean hurt(DamageSource pSource, float pAmount) {
-        if (shouldIgnoreDamage(pSource))
-            return false;
-        return super.hurt(pSource, pAmount);
     }
 
     @Nullable
@@ -145,40 +133,6 @@ public class SummonedHorse extends AbstractHorse implements IMagicSummon {
         return InteractionResult.sidedSuccess(this.level.isClientSide);
     }
 
-    /**
-     * Setting owner should now be directly done via {@link io.redspace.ironsspellbooks.capabilities.magic.SummonManager#setOwner(Entity, Entity)}
-     * <br>This methods simply forwards the call there
-     */
-    @Deprecated(forRemoval = true)
-    public void setSummoner(@Nullable LivingEntity owner) {
-        if (owner == null) return;
-        SummonManager.setOwner(this, owner);
-    }
-
-    @Override
-    public void die(DamageSource pDamageSource) {
-        this.onDeathHelper();
-        super.die(pDamageSource);
-    }
-
-    @Override
-    public void onRemovedFromLevel() {
-        this.onRemovedHelper(this);
-        super.onRemovedFromLevel();
-    }
-
-    @Override
-    public void readAdditionalSaveData(CompoundTag compoundTag) {
-        super.readAdditionalSaveData(compoundTag);
-        setOwnerUUID(OwnerHelper.deserializeOwner(compoundTag));
-    }
-
-    @Override
-    public void addAdditionalSaveData(CompoundTag compoundTag) {
-        super.addAdditionalSaveData(compoundTag);
-        OwnerHelper.serializeOwner(compoundTag, getOwnerUUID());
-    }
-
     @Override
     public boolean canBeLeashed() {
         return false;
@@ -198,6 +152,5 @@ public class SummonedHorse extends AbstractHorse implements IMagicSummon {
     public boolean isTamed() {
         return true;
     }
-
 
 }

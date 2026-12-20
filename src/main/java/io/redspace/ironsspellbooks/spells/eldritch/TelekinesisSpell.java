@@ -1,44 +1,38 @@
 package io.redspace.ironsspellbooks.spells.eldritch;
 
-import io.redspace.ironsspellbooks.IronsSpellbooks;
-import io.redspace.ironsspellbooks.api.config.DefaultConfig;
-import io.redspace.ironsspellbooks.api.magic.MagicData;
-import io.redspace.ironsspellbooks.api.registry.SchoolRegistry;
-import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
-import io.redspace.ironsspellbooks.api.spells.CastSource;
-import io.redspace.ironsspellbooks.api.spells.CastType;
-import io.redspace.ironsspellbooks.api.spells.SpellAnimations;
-import io.redspace.ironsspellbooks.api.spells.SpellRarity;
-import io.redspace.ironsspellbooks.api.util.AnimationHolder;
-import io.redspace.ironsspellbooks.api.util.Utils;
-import io.redspace.ironsspellbooks.capabilities.magic.TargetEntityCastData;
+import io.redspace.ironsspellbooks.config.spell_config.DefaultConfig;
+import io.redspace.ironsspellbooks.registries.SchoolRegistry;
+import io.redspace.ironsspellbooks.spells.AbstractSpell;
+import io.redspace.ironsspellbooks.spells.SpellAnimations;
+import io.redspace.ironsspellbooks.spells.SpellRarity;
+import io.redspace.ironsspellbooks.spells.SpellcastingComponentTypes;
+import io.redspace.skillcasting.animation.AnimationHolder;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.capabilities.magic.TelekinesisData;
 import io.redspace.ironsspellbooks.registries.MobEffectRegistry;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
+import io.redspace.skillcasting.data.cast.PositionAnchor;
+import io.redspace.skillcasting.data.CastContext;
+import io.redspace.skillcasting.data.cast.CastEndReason;
+import io.redspace.skillcasting.data.cast.CastType;
+import io.redspace.skillcasting.data.PlayableSound;
+import io.redspace.skillcasting.lifecycle.SkillcastingManager;
+import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
+import io.redspace.skillcasting.util.SkillcastingUtils;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.level.Level;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.phys.Vec3;
-import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 
 import java.util.List;
 import java.util.Optional;
 
 public class TelekinesisSpell extends AbstractSpell {
-    private final ResourceLocation spellId = ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "telekinesis");
-
-    @Override
-    public List<MutableComponent> getUniqueInfo(int spellLevel, LivingEntity caster) {
-        return List.of(Component.translatable("ui.irons_spellbooks.distance", Utils.stringTruncation(getRange(spellLevel, caster), 1)));
-    }
 
     private final DefaultConfig defaultConfig = new DefaultConfig()
             .setMinRarity(SpellRarity.LEGENDARY)
@@ -56,8 +50,9 @@ public class TelekinesisSpell extends AbstractSpell {
     }
 
     @Override
-    public int getCastTime(int spellLevel) {
-        return castTime + 20 * (spellLevel - 1);
+    public List<MutableComponent> getUniqueInfo(CastContext castContext) {
+        return List.of(Component.translatable("ui.irons_spellbooks.distance",
+                Utils.stringTruncation(castContext.getOrDefault(SkillcastingComponentTypes.CAST_RANGE, 0f), 1)));
     }
 
     @Override
@@ -71,97 +66,117 @@ public class TelekinesisSpell extends AbstractSpell {
     }
 
     @Override
-    public ResourceLocation getSpellResource() {
-        return spellId;
+    public Optional<PlayableSound> provideCastStartSound(CastContext castContext) {
+        return PlayableSound.standard(SoundRegistry.TELEKINESIS_CAST).toOpt();
     }
 
     @Override
-    public Optional<SoundEvent> getCastStartSound() {
-        return Optional.of(SoundRegistry.TELEKINESIS_CAST.get());
+    public Optional<PlayableSound> provideOnCastSound(CastContext castContext) {
+        return PlayableSound.standard(SoundRegistry.TELEKINESIS_LOOP).toOpt();
     }
 
     @Override
-    public Optional<SoundEvent> getCastFinishSound() {
-        return Optional.of(SoundRegistry.TELEKINESIS_LOOP.get());
+    public AnimationHolder provideCastStartAnimation(CastContext castContext) {
+        return SpellAnimations.ANIMATION_CONTINUOUS_CAST_ONE_HANDED;
     }
 
     @Override
-    public boolean checkPreCastConditions(Level level, int spellLevel, LivingEntity entity, MagicData playerMagicData) {
-        if (Utils.preCastTargetHelper(level, entity, playerMagicData, this, getRange(spellLevel, entity), .15f)) {
-            var target = ((TargetEntityCastData) playerMagicData.getAdditionalCastData()).getTarget((ServerLevel) level);
-            if (target == null) {
-                return false;
-            }
-            playerMagicData.setAdditionalCastData(new TelekinesisData(entity.distanceTo(target), target, 6));
-            return true;
-        } else {
+    public Vector3f getAccentColor() {
+        return new Vector3f(1f, 0.24f, 0.95f);
+    }
+
+    @Override
+    public void buildContextComponents(CastContext castContext) {
+        super.buildContextComponents(castContext);
+        int level = castContext.getSkillLevel();
+        castContext.set(SkillcastingComponentTypes.CAST_RANGE, 12f + (level - 1) * 2f);
+    }
+
+    @Override
+    public int provideCastTimeTicks(CastContext castContext) {
+        return castTime + 20 * (castContext.getSkillLevel() - 1);
+    }
+
+    @Override
+    public boolean checkPreCastConditions(CastContext castContext) {
+        if (!SkillcastingUtils.preCastTargetHelper(castContext, 0.15f)) {
             return false;
         }
-    }
-
-    @Override
-    public void onCast(Level level, int spellLevel, LivingEntity entity, CastSource castSource, MagicData playerMagicData) {
-        super.onCast(level, spellLevel, entity, castSource, playerMagicData);
-    }
-
-    @Override
-    public void onServerCastTick(Level level, int spellLevel, LivingEntity entity, @Nullable MagicData playerMagicData) {
-        super.onServerCastTick(level, spellLevel, entity, playerMagicData);
-        if (playerMagicData != null && (playerMagicData.getCastDurationRemaining()) % 2 == 0) {
-            handleTelekinesis((ServerLevel) level, entity, playerMagicData, .6f);
+        LivingEntity target = SkillcastingUtils.getTargetedLivingEntity((ServerLevel) castContext.level(), castContext);
+        if (target == null) {
+            return false;
         }
+        float distance = (float) castContext.position(PositionAnchor.ORIGIN).distanceTo(target.position());
+        castContext.set(SpellcastingComponentTypes.TELEKINESIS_DATA, new TelekinesisData(distance, target, 6));
+        return true;
     }
 
-    private void handleTelekinesis(ServerLevel world, LivingEntity entity, MagicData playerMagicData, float strength) {
-        if (playerMagicData.getAdditionalCastData() instanceof TelekinesisData targetData) {
-            var targetEntity = targetData.getTarget(world);
-            if (targetEntity != null) {
-                if ((targetEntity.isRemoved() || targetEntity.isDeadOrDying()) && entity instanceof ServerPlayer serverPlayer) {
-                    Utils.serverSideCancelCast(serverPlayer);
-                    return;
-                }
-                float resistance = Utils.clampedKnockbackResistanceFactor(entity, .2f, 1f);
-                float lockedDistance = targetData.getDistance();
-                float actualDistance = entity.distanceTo(targetEntity);
-                float distance = Mth.lerp(actualDistance > lockedDistance ? .05f : .02f, lockedDistance, actualDistance);
-                targetData.setDistance(distance);
-                Vec3 force = (entity.getForward().normalize().scale(targetData.getDistance()).add(entity.position()).subtract(targetEntity.position())).scale(resistance * strength);
-                Vec3 travel = new Vec3(targetEntity.getX() - targetEntity.xOld, targetEntity.getY() - targetEntity.yOld, targetEntity.getZ() - targetEntity.zOld);
-                if (force.y > 0) {
-                    targetEntity.resetFallDistance();
-                }
-                if ((playerMagicData.getCastDurationRemaining()) % 10 == 0) {
-                    int airborne = (int) (travel.x * travel.x + travel.z * travel.z) / 2;
-                    targetEntity.addEffect(new MobEffectInstance(MobEffectRegistry.AIRBORNE, 31, airborne, false, false, true));
-                    targetEntity.addEffect(new MobEffectInstance(MobEffectRegistry.ANTIGRAVITY, 11, 0, false, false, true));
-                }
-                var deltaMovement = targetEntity.getDeltaMovement();
-                var newMotion = force.subtract(deltaMovement).scale(0.25).add(deltaMovement);
-                var delta = newMotion.subtract(deltaMovement);
-                var clampedMotion = new Vec3(
-                        Utils.signedMin(delta.x, force.x * 4),
-                        Utils.signedMin(delta.y, force.y * 4),
-                        Utils.signedMin(delta.z, force.z * 4)
-                );
-                targetEntity.setDeltaMovement(deltaMovement.add(clampedMotion));
-                targetEntity.hurtMarked = true;
-            }
+    @Override
+    public void onCast(ServerLevel level, CastContext castContext) {
+    }
+
+    @Override
+    public void onServerCastTick(CastContext castContext) {
+        if (!(castContext.level() instanceof ServerLevel serverLevel)) {
+            return;
         }
+        long gameTime = serverLevel.getGameTime();
+        int remaining = castContext.getSkillcastingData().castDurationRemaining(gameTime);
+        if (remaining % 2 != 0) {
+            return;
+        }
+        handleTelekinesis(castContext, 0.6f, remaining);
     }
 
+    private void handleTelekinesis(CastContext castContext, float strength, int castDurationRemaining) {
+        if (!(castContext.level() instanceof ServerLevel world)) {
+            return;
+        }
+        TelekinesisData targetData = castContext.getOrNull(SpellcastingComponentTypes.TELEKINESIS_DATA);
+        if (targetData == null) {
+            return;
+        }
+        LivingEntity targetEntity = targetData.getTarget(world);
+        if (targetEntity == null) {
+            return;
+        }
+        if (targetEntity.isRemoved() || targetEntity.isDeadOrDying()) {
+            SkillcastingManager.cancelCast(castContext.caster(), CastEndReason.INTERRUPTED);
+            return;
+        }
 
-    @Override
-    public Vector3f getTargetingColor() {
-        //color similar to the spell icon
-        return new Vector3f(1f, .24f, .95f);
-    }
+        Vec3 casterPos = castContext.position(PositionAnchor.ORIGIN);
+        Vec3 forward = castContext.direction();
 
-    private int getRange(int spellLevel, LivingEntity caster) {
-        return 12 + (spellLevel - 1) * 2;
-    }
+        float resistance = Mth.clamp(1 - (float) targetEntity.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE), 0.2f, 1f);
+        float lockedDistance = targetData.getDistance();
+        float actualDistance = (float) casterPos.distanceTo(targetEntity.position());
+        float distance = Mth.lerp(actualDistance > lockedDistance ? 0.05f : 0.02f, lockedDistance, actualDistance);
+        targetData.setDistance(distance);
 
-    @Override
-    public AnimationHolder getCastStartAnimation() {
-        return SpellAnimations.ANIMATION_CONTINUOUS_CAST_ONE_HANDED;
+        Vec3 force = forward.normalize()
+                .scale(targetData.getDistance())
+                .add(casterPos)
+                .subtract(targetEntity.position())
+                .scale(resistance * strength);
+        Vec3 travel = new Vec3(targetEntity.getX() - targetEntity.xOld, targetEntity.getY() - targetEntity.yOld, targetEntity.getZ() - targetEntity.zOld);
+        if (force.y > 0) {
+            targetEntity.resetFallDistance();
+        }
+        if (castDurationRemaining % 10 == 0) {
+            int airborne = (int) (travel.x * travel.x + travel.z * travel.z) / 2;
+            targetEntity.addEffect(new MobEffectInstance(MobEffectRegistry.AIRBORNE, 31, airborne, false, false, true));
+            targetEntity.addEffect(new MobEffectInstance(MobEffectRegistry.ANTIGRAVITY, 11, 0, false, false, true));
+        }
+        Vec3 deltaMovement = targetEntity.getDeltaMovement();
+        Vec3 newMotion = force.subtract(deltaMovement).scale(0.25).add(deltaMovement);
+        Vec3 delta = newMotion.subtract(deltaMovement);
+        Vec3 clampedMotion = new Vec3(
+                Utils.signedMin(delta.x, force.x * 4),
+                Utils.signedMin(delta.y, force.y * 4),
+                Utils.signedMin(delta.z, force.z * 4)
+        );
+        targetEntity.setDeltaMovement(deltaMovement.add(clampedMotion));
+        targetEntity.hurtMarked = true;
     }
 }

@@ -1,31 +1,34 @@
 package io.redspace.ironsspellbooks.spells.lightning;
 
-import io.redspace.ironsspellbooks.IronsSpellbooks;
-import io.redspace.ironsspellbooks.api.config.DefaultConfig;
-import io.redspace.ironsspellbooks.api.magic.MagicData;
-import io.redspace.ironsspellbooks.api.registry.SchoolRegistry;
-import io.redspace.ironsspellbooks.api.spells.*;
-import io.redspace.ironsspellbooks.api.util.AnimationHolder;
-import io.redspace.ironsspellbooks.api.util.Utils;
+import com.mojang.math.Axis;
+import io.redspace.ironsspellbooks.config.spell_config.DefaultConfig;
+import io.redspace.ironsspellbooks.registries.SchoolRegistry;
+import io.redspace.ironsspellbooks.spells.AbstractSpell;
+import io.redspace.ironsspellbooks.spells.SpellAnimations;
+import io.redspace.ironsspellbooks.spells.SpellRarity;
+import io.redspace.skillcasting.animation.AnimationHolder;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.entity.spells.lightning_lance.LightningLanceProjectile;
+import io.redspace.ironsspellbooks.entity.spells.lightning_lance.LightningLanceRenderer;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
+import io.redspace.skillcasting.client.render.LevelRenderable;
+import io.redspace.skillcasting.data.CastContext;
+import io.redspace.skillcasting.data.PlayableSound;
+import io.redspace.skillcasting.data.cast.CastType;
+import io.redspace.skillcasting.data.cast.PositionAnchor;
+import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.sounds.SoundEvent;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.level.Level;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
 import java.util.Optional;
 
 public class LightningLanceSpell extends AbstractSpell {
-    private final ResourceLocation spellId = ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "lightning_lance");
 
-    @Override
-    public List<MutableComponent> getUniqueInfo(int spellLevel, LivingEntity caster) {
-        return List.of(Component.translatable("ui.irons_spellbooks.damage", Utils.stringTruncation(getSpellPower(spellLevel, caster), 1)));
-    }
+    private static final float PROJECTILE_BASE_SPEED = 3f;
 
     private final DefaultConfig defaultConfig = new DefaultConfig()
             .setMinRarity(SpellRarity.UNCOMMON)
@@ -43,6 +46,12 @@ public class LightningLanceSpell extends AbstractSpell {
     }
 
     @Override
+    public List<MutableComponent> getUniqueInfo(CastContext castContext) {
+        return List.of(Component.translatable("ui.irons_spellbooks.damage",
+                Utils.stringTruncation(castContext.getOrDefault(SkillcastingComponentTypes.DAMAGE, 0f), 1)));
+    }
+
+    @Override
     public CastType getCastType() {
         return CastType.LONG;
     }
@@ -53,32 +62,48 @@ public class LightningLanceSpell extends AbstractSpell {
     }
 
     @Override
-    public ResourceLocation getSpellResource() {
-        return spellId;
+    public Optional<PlayableSound> provideCastStartSound(CastContext castContext) {
+        return PlayableSound.standard(SoundRegistry.LIGHTNING_LANCE_CAST).toOpt();
     }
 
     @Override
-    public Optional<SoundEvent> getCastStartSound() {
-        return Optional.of(SoundRegistry.LIGHTNING_LANCE_CAST.get());
+    public Optional<PlayableSound> provideOnCastSound(CastContext castContext) {
+        return PlayableSound.standard(SoundRegistry.LIGHTNING_WOOSH_01).toOpt();
     }
 
     @Override
-    public Optional<SoundEvent> getCastFinishSound() {
-        return Optional.of(SoundRegistry.LIGHTNING_WOOSH_01.get());
+    public void buildContextComponents(CastContext castContext) {
+        super.buildContextComponents(castContext);
+        castContext.set(SkillcastingComponentTypes.DAMAGE, getSpellPower(castContext));
+        castContext.set(SkillcastingComponentTypes.PROJECTILE_SPEED, PROJECTILE_BASE_SPEED);
     }
 
     @Override
-    public void onCast(Level level, int spellLevel, LivingEntity entity, CastSource castSource, MagicData playerMagicData) {
-        LightningLanceProjectile lance = new LightningLanceProjectile(level, entity);
-        lance.setPos(entity.position().add(0, entity.getEyeHeight(), 0).add(entity.getForward()));
-        lance.shoot(entity.getLookAngle());
-        lance.setDamage(getSpellPower(spellLevel, entity));
+    public void onCast(ServerLevel level, CastContext castContext) {
+        LightningLanceProjectile lance = new LightningLanceProjectile(level, castContext.entityOwner());
+        Vec3 origin = castContext.position(PositionAnchor.CASTING_POSITION);
+        lance.setPos(origin.add(0, lance.getBoundingBox().getYsize() * 0.25f, 0).add(castContext.direction()));
+        lance.shootFromContext(lance, castContext);
         level.addFreshEntity(lance);
-        super.onCast(level, spellLevel, entity, castSource, playerMagicData);
     }
 
     @Override
-    public AnimationHolder getCastStartAnimation() {
+    public Optional<LevelRenderable> createLevelRenderable(CastContext castContext) {
+        return Optional.of(LevelRenderable.atHand((poseStack, buf, packedLight, partialTick, activeCast) ->
+                        LightningLanceRenderer.renderModel(poseStack, buf, activeCast.elapsedTicks(activeCast.context().caster().level().getGameTime())))
+                .handTransform((poseStack, arm) -> {
+                    int side = arm == HumanoidArm.LEFT ? -1 : 1;
+                    poseStack.translate(side / 32f - .125f, .5f, 0);
+                    poseStack.mulPose(Axis.YP.rotationDegrees(180));
+                })
+                .rotateWithCast()
+                .worldTransform(poseStack -> poseStack.mulPose(Axis.YP.rotationDegrees(180)))
+                .hiddenInFirstPerson()
+                .growIn());
+    }
+
+    @Override
+    public AnimationHolder provideCastStartAnimation(CastContext castContext) {
         return SpellAnimations.ANIMATION_CHARGED_CAST;
     }
 }

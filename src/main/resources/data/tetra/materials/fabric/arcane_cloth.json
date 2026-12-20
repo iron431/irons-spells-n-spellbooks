@@ -15,7 +15,7 @@
     "texture": "d291ff"
   },
   "attributes": {
-    "**irons_spellbooks:cooldown_reduction": 0.15
+    "**skillcasting:cooldown_reduction": 0.15
   },
   "textures": [
     "crude",

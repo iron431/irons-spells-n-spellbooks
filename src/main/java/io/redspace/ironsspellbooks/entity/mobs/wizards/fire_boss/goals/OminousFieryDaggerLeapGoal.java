@@ -1,6 +1,6 @@
 package io.redspace.ironsspellbooks.entity.mobs.wizards.fire_boss.goals;
 
-import io.redspace.ironsspellbooks.api.util.Utils;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
 import io.redspace.ironsspellbooks.entity.mobs.wizards.fire_boss.FireBossEntity;
 import io.redspace.ironsspellbooks.entity.spells.fiery_dagger.FieryDaggerEntity;
@@ -85,7 +85,7 @@ public class OminousFieryDaggerLeapGoal extends AnimatedActionGoal<FireBossEntit
                 dagger.setPos(start);
                 dagger.delay = 0;
                 dagger.setDamage((float) (mob.getAttributeValue(Attributes.ATTACK_DAMAGE) * .75));
-                dagger.setExplosionRadius(radius);
+                dagger.setRadius(radius);
                 dagger.setNoGravity(false);
 
                 Vec3 horizontal = aim.subtract(start).multiply(1, 0, 1);

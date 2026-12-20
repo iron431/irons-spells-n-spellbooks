@@ -1,15 +1,12 @@
 package io.redspace.ironsspellbooks.entity.spells;
 
-import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
+import io.redspace.ironsspellbooks.registries.SpellRegistry;
 import io.redspace.ironsspellbooks.damage.DamageSources;
 import io.redspace.ironsspellbooks.registries.EntityRegistry;
-import net.minecraft.core.Holder;
+import io.redspace.skillcasting.data.PlayableSound;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
-import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -19,28 +16,15 @@ import java.util.Optional;
 
 
 public class WitherSkullProjectile extends AbstractMagicProjectile {
-    public WitherSkullProjectile(EntityType<? extends AbstractMagicProjectile> pEntityType, Level pLevel) {
+    public WitherSkullProjectile(EntityType<? extends WitherSkullProjectile> pEntityType, Level pLevel) {
         super(pEntityType, pLevel);
         this.setNoGravity(true);
-        this.setExplosionRadius(2);
+        this.setRadius(2);
     }
 
-    public float speed = 1f;
-
-    public WitherSkullProjectile(Level level, LivingEntity shooter) {
+    public WitherSkullProjectile(Level level, Entity shooter) {
         this(EntityRegistry.WITHER_SKULL_PROJECTILE.get(), level);
         setOwner(shooter);
-    }
-
-    @Deprecated(forRemoval = true)
-    public WitherSkullProjectile(LivingEntity shooter, Level level, float speed, float damage) {
-        super(EntityRegistry.WITHER_SKULL_PROJECTILE.get(), level);
-        setOwner(shooter);
-        this.speed = speed;
-        this.damage = damage;
-        this.explosionRadius = 2;
-        this.shoot(shooter.getLookAngle());
-        this.setNoGravity(true);
     }
 
     @Override
@@ -55,12 +39,7 @@ public class WitherSkullProjectile extends AbstractMagicProjectile {
     }
 
     @Override
-    public float getSpeed() {
-        return speed;
-    }
-
-    @Override
-    public Optional<Holder<SoundEvent>> getImpactSound() {
+    public Optional<PlayableSound> getImpactSound() {
         return Optional.empty();
     }
 
@@ -68,8 +47,9 @@ public class WitherSkullProjectile extends AbstractMagicProjectile {
     protected void onHit(@NotNull HitResult hitResult) {
         if (!this.level().isClientSide) {
             Entity directHit = hitResult instanceof EntityHitResult entityHitResult ? entityHitResult.getEntity() : null;
+            var explosionRadius = getRadius();
             var entities = level().getEntities(this, this.getBoundingBox().inflate(explosionRadius));
-            var damageSource = SpellRegistry.WITHER_SKULL_SPELL.get().getDamageSource(this, getOwner());
+            var damageSource = SpellRegistry.WITHER_SKULL_SPELL.get().getDamageSource(this);
             for (Entity entity : entities) {
                 if (entity == directHit) {
                     DamageSources.applyDamage(entity, damage, damageSource);
@@ -86,12 +66,5 @@ public class WitherSkullProjectile extends AbstractMagicProjectile {
             this.level.explode(this, this.getX(), this.getY(), this.getZ(), 0.0F, false, Level.ExplosionInteraction.NONE);
             this.discardHelper(hitResult);
         }
-    }
-
-    @Override
-    public void recreateFromPacket(ClientboundAddEntityPacket pPacket) {
-        super.recreateFromPacket(pPacket);
-        this.xRotO = this.getXRot();
-        this.yRotO = this.getYRot();
     }
 }

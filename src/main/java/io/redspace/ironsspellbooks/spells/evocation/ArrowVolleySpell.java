@@ -1,41 +1,48 @@
 package io.redspace.ironsspellbooks.spells.evocation;
 
-import io.redspace.ironsspellbooks.IronsSpellbooks;
-import io.redspace.ironsspellbooks.api.config.DefaultConfig;
-import io.redspace.ironsspellbooks.api.magic.MagicData;
-import io.redspace.ironsspellbooks.api.registry.SchoolRegistry;
-import io.redspace.ironsspellbooks.api.spells.*;
-import io.redspace.ironsspellbooks.api.util.AnimationHolder;
-import io.redspace.ironsspellbooks.api.util.RaycastBuilder;
-import io.redspace.ironsspellbooks.api.util.Utils;
-import io.redspace.ironsspellbooks.capabilities.magic.TargetEntityCastData;
-import io.redspace.ironsspellbooks.damage.SpellDamageSource;
+import io.redspace.ironsspellbooks.config.spell_config.DefaultConfig;
+import io.redspace.ironsspellbooks.registries.SchoolRegistry;
+import io.redspace.ironsspellbooks.spells.AbstractSpell;
+import io.redspace.ironsspellbooks.spells.SpellAnimations;
+import io.redspace.ironsspellbooks.spells.SpellDamageSource;
+import io.redspace.ironsspellbooks.spells.SpellRarity;
+import io.redspace.ironsspellbooks.spells.SpellcastingComponentTypes;
+import io.redspace.skillcasting.animation.AnimationHolder;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.entity.spells.ArrowVolleyEntity;
 import io.redspace.ironsspellbooks.registries.EntityRegistry;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
+import io.redspace.skillcasting.data.cast.PositionAnchor;
+import io.redspace.skillcasting.data.CastContext;
+import io.redspace.skillcasting.data.cast.CastType;
+import io.redspace.skillcasting.data.PlayableSound;
+import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
+import io.redspace.skillcasting.util.RaycastBuilder;
+import io.redspace.skillcasting.util.SkillcastingUtils;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.Optional;
 
 public class ArrowVolleySpell extends AbstractSpell {
-    private final ResourceLocation spellId = ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "arrow_volley");
 
     @Override
-    public List<MutableComponent> getUniqueInfo(int spellLevel, LivingEntity caster) {
-        return List.of(Component.translatable("ui.irons_spellbooks.damage", Utils.stringTruncation(getDamage(spellLevel, caster), 1)),
-                Component.translatable("ui.irons_spellbooks.projectile_count", getCount(spellLevel, caster)));
+    public List<MutableComponent> getUniqueInfo(CastContext castContext) {
+        int rows = castContext.getOrDefault(SpellcastingComponentTypes.RING_COUNT, 0);
+        int arrowsPerRow = castContext.getOrDefault(SkillcastingComponentTypes.PROJECTILE_COUNT, 0);
+        return List.of(
+                Component.translatable("ui.irons_spellbooks.damage", Utils.stringTruncation(castContext.getOrDefault(SkillcastingComponentTypes.DAMAGE, 0f), 1)),
+                Component.translatable("ui.irons_spellbooks.projectile_count", rows * arrowsPerRow)
+        );
     }
 
     private final DefaultConfig defaultConfig = new DefaultConfig()
@@ -47,7 +54,7 @@ public class ArrowVolleySpell extends AbstractSpell {
 
     public ArrowVolleySpell() {
         this.manaCostPerLevel = 10;
-        this.baseSpellPower = 8;
+        this.baseSpellPower = 2;
         this.spellPowerPerLevel = 0;
         this.castTime = 30;
         this.baseManaCost = 40;
@@ -64,85 +71,71 @@ public class ArrowVolleySpell extends AbstractSpell {
     }
 
     @Override
-    public ResourceLocation getSpellResource() {
-        return spellId;
+    public Optional<PlayableSound> provideCastStartSound(CastContext castContext) {
+        return PlayableSound.standard(SoundRegistry.ARROW_VOLLEY_PREPARE).toOpt();
     }
 
     @Override
-    public Optional<SoundEvent> getCastStartSound() {
-        return Optional.of(SoundRegistry.ARROW_VOLLEY_PREPARE.get());
+    public Optional<PlayableSound> provideOnCastSound(CastContext castContext) {
+        return PlayableSound.standard(SoundEvents.EVOKER_CAST_SPELL).toOpt();
     }
 
     @Override
-    public Optional<SoundEvent> getCastFinishSound() {
-        return Optional.of(SoundEvents.EVOKER_CAST_SPELL);
+    public AnimationHolder provideCastStartAnimation(CastContext castContext) {
+        return SpellAnimations.CHARGE_RAISED_HAND;
     }
 
     @Override
-    public boolean checkPreCastConditions(Level level, int spellLevel, LivingEntity entity, MagicData playerMagicData) {
-        Utils.preCastTargetHelper(level, entity, playerMagicData, this, 48, .25f, false);
+    public boolean checkPreCastConditions(CastContext castContext) {
+        SkillcastingUtils.preCastTargetHelper(castContext, 0.25f, false);
         return true;
     }
 
     @Override
-    public void onCast(Level level, int spellLevel, LivingEntity entity, CastSource castSource, MagicData playerMagicData) {
-        Vec3 targetLocation = null;
-        if (playerMagicData.getAdditionalCastData() instanceof TargetEntityCastData castTargetingData) {
-            targetLocation = castTargetingData.getTargetPosition((ServerLevel) level);
-        }
-        if (targetLocation == null) {
-            targetLocation = RaycastBuilder.begin(level, entity)
-                    .range(100)
-                    .checkForBlocks(true)
-                    .build()
-                    .getLocation();
-        }
-        Vec3 backward = new Vec3(targetLocation.x - entity.getX(), 0, targetLocation.z - entity.getZ()).normalize().scale(-4);
-        //Vec3 spawnLocation = Utils.moveToRelativeGroundLevel(level, Utils.moveToRelativeGroundLevel(level, targetLocation, 6).add(backward), 1, 2);
-        //spawnLocation = Utils.raycastForBlock(level, spawnLocation.add(0, 0.25, 0), spawnLocation.add(0, 6, 0), ClipContext.Fluid.NONE).getLocation().add(0, -1, 0);
+    public void buildContextComponents(CastContext castContext) {
+        super.buildContextComponents(castContext);
+        int level = castContext.getSkillLevel();
+        castContext.set(SkillcastingComponentTypes.CAST_RANGE, 48f);
+        castContext.set(SkillcastingComponentTypes.DAMAGE, getSpellPower(castContext));
+        castContext.set(SpellcastingComponentTypes.RING_COUNT, 4 + level);
+        castContext.set(SkillcastingComponentTypes.PROJECTILE_COUNT, 5 + level / 2);
+    }
+
+    @Override
+    public void onCast(ServerLevel level, CastContext castContext) {
+        Vec3 targetLocation = SkillcastingUtils.getTargetedEntityPosition(level, castContext)
+                .orElse(RaycastBuilder.fromCast(castContext, PositionAnchor.CASTING_POSITION, 100f)
+                        .checkForBlocks(true)
+                        .bbInflation(0.35f)
+                        .build()
+                        .getLocation());
+        Vec3 casterPos = castContext.position(PositionAnchor.ORIGIN);
+        double casterX = casterPos.x;
+        double casterZ = casterPos.z;
+        float casterYRot = -castContext.getYRot() * Mth.RAD_TO_DEG;
+
+        Vec3 backward = new Vec3(targetLocation.x - casterX, 0, targetLocation.z - casterZ).normalize().scale(-4);
         Vec3 raycastTarget = Utils.moveToRelativeGroundLevel(level, targetLocation.add(0, 2, 0), 4).add(backward).add(0, 6, 0);
         Vec3 spawnLocation = Utils.raycastForBlock(level, targetLocation, raycastTarget, ClipContext.Fluid.NONE).getLocation();
         spawnLocation = spawnLocation.subtract(targetLocation).scale(.9f).add(targetLocation);
         float dx = Mth.sqrt((float) ((spawnLocation.x - targetLocation.x) * (spawnLocation.x - targetLocation.x) + (spawnLocation.z - targetLocation.z) * (spawnLocation.z - targetLocation.z)));
         float arrowAngleX = dx == 0 ? 70 : (float) (Mth.atan2(dx, (spawnLocation.y - targetLocation.y)) * Mth.RAD_TO_DEG);
-        float arrowAngleY = entity.getX() == targetLocation.x && entity.getZ() == targetLocation.z ? (entity.getYRot() - 90) * Mth.DEG_TO_RAD : Utils.getAngle(entity.getX(), entity.getZ(), targetLocation.x, targetLocation.z);
+        float arrowAngleY = casterX == targetLocation.x && casterZ == targetLocation.z ? (casterYRot - 90) * Mth.DEG_TO_RAD : Utils.getAngle(casterX, casterZ, targetLocation.x, targetLocation.z);
 
         ArrowVolleyEntity arrowVolleyEntity = new ArrowVolleyEntity(EntityRegistry.ARROW_VOLLEY_ENTITY.get(), level);
+        SkillcastingUtils.attachToContext(arrowVolleyEntity, castContext);
         arrowVolleyEntity.moveTo(spawnLocation);
         arrowVolleyEntity.setYRot(arrowAngleY * Mth.RAD_TO_DEG + 90);
         arrowVolleyEntity.setXRot(arrowAngleX + 25);
-        arrowVolleyEntity.setDamage(getDamage(spellLevel, entity));
-        arrowVolleyEntity.setArrowsPerRow(getArrowsPerRow(spellLevel, entity));
-        arrowVolleyEntity.setRows(getRows(spellLevel, entity));
-        arrowVolleyEntity.setOwner(entity);
+        arrowVolleyEntity.setDamage(castContext.getOrDefault(SkillcastingComponentTypes.DAMAGE, 0f));
+        arrowVolleyEntity.setArrowsPerRow(castContext.getOrDefault(SkillcastingComponentTypes.PROJECTILE_COUNT, 0));
+        arrowVolleyEntity.setRows(castContext.getOrDefault(SpellcastingComponentTypes.RING_COUNT, 0));
+        arrowVolleyEntity.setOwner(castContext.entityOwner());
         level.addFreshEntity(arrowVolleyEntity);
-
-        super.onCast(level, spellLevel, entity, castSource, playerMagicData);
-    }
-
-    private int getCount(int spellLevel, LivingEntity entity) {
-        return getRows(spellLevel, entity) * getArrowsPerRow(spellLevel, entity);
-    }
-
-    private int getRows(int spellLevel, LivingEntity entity) {
-        return 4 + spellLevel;
-    }
-
-    private int getArrowsPerRow(int spellLevel, LivingEntity entity) {
-        return 5 + spellLevel / 2;
-    }
-
-    private float getDamage(int spellLevel, LivingEntity entity) {
-        return this.getSpellPower(spellLevel, entity) * .25f;
     }
 
     @Override
-    public SpellDamageSource getDamageSource(Entity projectile, Entity attacker) {
-        return super.getDamageSource(projectile, attacker).setIFrames(0);
-    }
-
-    @Override
-    public AnimationHolder getCastStartAnimation() {
-        return SpellAnimations.CHARGE_RAISED_HAND;
+    public SpellDamageSource getDamageSource(Level level, @Nullable Entity projectile, @Nullable Entity attacker) {
+        return super.getDamageSource(level, projectile, attacker).setIFrames(0);
     }
 }

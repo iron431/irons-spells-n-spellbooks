@@ -7,21 +7,6 @@
     "item": "irons_spellbooks:decrepit_scythe"
   },
   "result": {
-    "components": {
-      "irons_spellbooks:spell_container": {
-        "data": [
-          {
-            "id": "irons_spellbooks:raise_hell",
-            "index": 0,
-            "level": 3,
-            "locked": true
-          }
-        ],
-        "maxSpells": 1,
-        "mustEquip": false,
-        "spellWheel": true
-      }
-    },
     "count": 1,
     "id": "irons_spellbooks:hellrazor"
   },

@@ -19,14 +19,6 @@
     },
     "frame": "challenge",
     "icon": {
-      "components": {
-        "irons_spellbooks:spell_container": {
-          "data": [],
-          "maxSpells": 12,
-          "mustEquip": true,
-          "spellWheel": true
-        }
-      },
       "count": 1,
       "id": "irons_spellbooks:netherite_spell_book"
     },

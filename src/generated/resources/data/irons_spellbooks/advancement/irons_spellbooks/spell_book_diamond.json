@@ -19,14 +19,6 @@
     },
     "frame": "goal",
     "icon": {
-      "components": {
-        "irons_spellbooks:spell_container": {
-          "data": [],
-          "maxSpells": 10,
-          "mustEquip": true,
-          "spellWheel": true
-        }
-      },
       "count": 1,
       "id": "irons_spellbooks:diamond_spell_book"
     },

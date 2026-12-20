@@ -1,27 +1,24 @@
 package io.redspace.ironsspellbooks.spells.evocation;
 
-import io.redspace.ironsspellbooks.IronsSpellbooks;
-import io.redspace.ironsspellbooks.api.config.DefaultConfig;
-import io.redspace.ironsspellbooks.api.magic.MagicData;
-import io.redspace.ironsspellbooks.api.registry.SchoolRegistry;
-import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
-import io.redspace.ironsspellbooks.api.spells.CastSource;
-import io.redspace.ironsspellbooks.api.spells.CastType;
-import io.redspace.ironsspellbooks.api.spells.SpellRarity;
-import io.redspace.ironsspellbooks.api.util.RaycastBuilder;
-import io.redspace.ironsspellbooks.api.util.Utils;
-import io.redspace.ironsspellbooks.capabilities.magic.TargetEntityCastData;
+import io.redspace.ironsspellbooks.config.spell_config.DefaultConfig;
+import io.redspace.ironsspellbooks.registries.SchoolRegistry;
+import io.redspace.ironsspellbooks.spells.AbstractSpell;
+import io.redspace.ironsspellbooks.spells.SpellRarity;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.entity.spells.FangSwirlEntity;
 import io.redspace.ironsspellbooks.registries.EntityRegistry;
+import io.redspace.skillcasting.data.cast.PositionAnchor;
+import io.redspace.skillcasting.data.CastContext;
+import io.redspace.skillcasting.data.cast.CastType;
+import io.redspace.skillcasting.data.PlayableSound;
+import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
+import io.redspace.skillcasting.util.RaycastBuilder;
+import io.redspace.skillcasting.util.SkillcastingUtils;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -30,13 +27,12 @@ import java.util.List;
 import java.util.Optional;
 
 public class FangSwirlSpell extends AbstractSpell {
-    private final ResourceLocation spellId = ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "fang_swirl");
 
     @Override
-    public List<MutableComponent> getUniqueInfo(int spellLevel, LivingEntity caster) {
+    public List<MutableComponent> getUniqueInfo(CastContext castContext) {
         return List.of(
-                Component.translatable("ui.irons_spellbooks.damage", Utils.stringTruncation(getDamage(spellLevel, caster), 2)),
-                Component.translatable("ui.irons_spellbooks.radius", Utils.stringTruncation(getSwirlRadius(spellLevel, caster), 2))
+                Component.translatable("ui.irons_spellbooks.damage", Utils.stringTruncation(castContext.getOrDefault(SkillcastingComponentTypes.DAMAGE, 0f), 2)),
+                Component.translatable("ui.irons_spellbooks.radius", Utils.stringTruncation(castContext.getOrDefault(SkillcastingComponentTypes.CAST_RADIUS, 0f), 2))
         );
     }
 
@@ -50,15 +46,10 @@ public class FangSwirlSpell extends AbstractSpell {
 
     public FangSwirlSpell() {
         this.manaCostPerLevel = 8;
-        this.baseSpellPower = 6;
-        this.spellPowerPerLevel = 1;
+        this.baseSpellPower = 4.5f;
+        this.spellPowerPerLevel = 0.75f;
         this.castTime = 20;
         this.baseManaCost = 55;
-    }
-
-    @Override
-    public boolean allowLooting() {
-        return false;
     }
 
     @Override
@@ -72,72 +63,66 @@ public class FangSwirlSpell extends AbstractSpell {
     }
 
     @Override
-    public ResourceLocation getSpellResource() {
-        return spellId;
+    public Optional<PlayableSound> provideCastStartSound(CastContext castContext) {
+        return PlayableSound.standard(SoundEvents.EVOKER_PREPARE_ATTACK).toOpt();
     }
 
     @Override
-    public Optional<SoundEvent> getCastStartSound() {
-        return Optional.of(SoundEvents.EVOKER_PREPARE_ATTACK);
+    public boolean allowLooting() {
+        return false;
     }
 
     @Override
-    public boolean checkPreCastConditions(Level level, int spellLevel, LivingEntity entity, MagicData playerMagicData) {
-        Utils.preCastTargetHelper(level, entity, playerMagicData, this, (int) getRange(spellLevel, entity), 0.35f, false);
+    public boolean checkPreCastConditions(CastContext castContext) {
+        SkillcastingUtils.preCastTargetHelper(castContext, castContext.getOrDefault(SkillcastingComponentTypes.CAST_RANGE, 32f).intValue(), 0.35f, false);
         return true;
     }
 
     @Override
-    public void onCast(Level level, int spellLevel, LivingEntity entity, CastSource castSource, MagicData playerMagicData) {
+    public void buildContextComponents(CastContext castContext) {
+        super.buildContextComponents(castContext);
+        int level = castContext.getSkillLevel();
+        castContext.set(SkillcastingComponentTypes.CAST_RANGE, 32f);
+        castContext.set(SkillcastingComponentTypes.DAMAGE, getSpellPower(castContext));
+        castContext.set(SkillcastingComponentTypes.CAST_RADIUS, 4.5f + 0.5f * level * getSpellPowerMultiplier(castContext));
+        castContext.set(SkillcastingComponentTypes.EFFECT_DURATION_TICKS, 8 * 20);
+    }
+
+    @Override
+    public void onCast(ServerLevel level, CastContext castContext) {
         Vec3 dest = null;
-        if (playerMagicData.getAdditionalCastData() instanceof TargetEntityCastData castTargetingData) {
-            LivingEntity target = castTargetingData.getTarget((ServerLevel) level);
+        var targetData = castContext.getOrNull(SkillcastingComponentTypes.TARGETED_ENTITIES);
+        if (targetData != null && level instanceof ServerLevel serverLevel) {
+            var target = targetData.getFirstEntityTarget(serverLevel);
             if (target != null) {
                 dest = target.position();
             }
         }
         if (dest == null) {
-            HitResult raycast = RaycastBuilder.begin(level, entity)
-                    .range(getRange(spellLevel, entity))
+            HitResult raycast = RaycastBuilder.fromCast(castContext, PositionAnchor.CASTING_POSITION)
                     .checkForBlocks(true)
                     .bbInflation(0.35f)
                     .build();
             if (raycast.getType() == HitResult.Type.ENTITY) {
                 dest = ((EntityHitResult) raycast).getEntity().position();
             } else {
-                dest = raycast.getLocation().subtract(entity.getForward().normalize());
+                dest = raycast.getLocation().subtract(castContext.direction().normalize());
             }
         }
         dest = Utils.moveToRelativeGroundLevel(level, dest, 6);
-        Vec3 start = entity.position();
+        Vec3 start = castContext.position(PositionAnchor.ORIGIN);
         float horizontalDist = (float) dest.subtract(start).horizontalDistance();
-        int delay = Math.max(8, Math.min(40, Mth.ceil(horizontalDist * 1.5f))) * 2/ 3;
+        int delay = Math.max(8, Math.min(40, Mth.ceil(horizontalDist * 1.5f))) * 2 / 3;
 
         FangSwirlEntity swirl = new FangSwirlEntity(EntityRegistry.FANG_SWIRL.get(), level);
+        SkillcastingUtils.attachToContext(swirl, castContext);
         swirl.moveTo(dest.x, dest.y, dest.z);
         swirl.setStartPos(start);
         swirl.setDelay(delay);
-        swirl.setRadius(getSwirlRadius(spellLevel, entity));
-        swirl.setDuration(getSwirlDurationTicks(spellLevel, entity));
-        swirl.setOwner(entity);
-        swirl.setDamage(getDamage(spellLevel, entity));
+        swirl.setRadius(castContext.getOrDefault(SkillcastingComponentTypes.CAST_RADIUS, 0f));
+        swirl.setDuration(castContext.getOrDefault(SkillcastingComponentTypes.EFFECT_DURATION_TICKS, 160));
+        swirl.setOwner(castContext.entityOwner());
+        swirl.setDamage(castContext.getOrDefault(SkillcastingComponentTypes.DAMAGE, 0f));
         level.addFreshEntity(swirl);
-        super.onCast(level, spellLevel, entity, castSource, playerMagicData);
-    }
-
-    public float getRange(int spellLevel, LivingEntity caster) {
-        return 32;
-    }
-
-    private float getSwirlRadius(int spellLevel, LivingEntity caster) {
-        return 4.5f + 0.5f * spellLevel * getEntityPowerMultiplier(caster);
-    }
-
-    private int getSwirlDurationTicks(int spellLevel, LivingEntity caster) {
-        return 8 * 20;
-    }
-
-    private float getDamage(int spellLevel, LivingEntity caster) {
-        return getSpellPower(spellLevel, caster) * .75f;
     }
 }

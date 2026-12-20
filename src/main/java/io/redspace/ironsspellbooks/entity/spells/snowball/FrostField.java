@@ -1,10 +1,11 @@
 package io.redspace.ironsspellbooks.entity.spells.snowball;
 
-import io.redspace.ironsspellbooks.api.util.Utils;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.damage.DamageSources;
 import io.redspace.ironsspellbooks.entity.spells.AoeEntity;
 import io.redspace.ironsspellbooks.registries.EntityRegistry;
 import io.redspace.ironsspellbooks.util.ParticleHelper;
+import io.redspace.skillcasting.relation.Allyship;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -18,6 +19,7 @@ public class FrostField extends AoeEntity {
     public FrostField(EntityType<? extends Projectile> pEntityType, Level pLevel) {
         super(pEntityType, pLevel);
         reapplicationDelay = 1;
+        freezeTicks = 5;
     }
 
     public FrostField(Level level) {
@@ -26,8 +28,8 @@ public class FrostField extends AoeEntity {
 
     @Override
     public void applyEffect(LivingEntity target) {
-        if (!DamageSources.isFriendlyFireBetween(this.getOwner(), target)) {
-            Utils.addFreezeTicks(target, 10);
+        if (Allyship.canHurt(this.getOwner(), target)) {
+            Utils.addFreezeTicks(target, freezeTicks * DamageSources.FREEZE_THAW_RATE);
         }
     }
 

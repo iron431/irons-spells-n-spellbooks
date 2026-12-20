@@ -1,7 +1,7 @@
 package io.redspace.ironsspellbooks.entity.spells.ice_block;
 
-import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
-import io.redspace.ironsspellbooks.api.util.Utils;
+import io.redspace.ironsspellbooks.registries.SpellRegistry;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
 import io.redspace.ironsspellbooks.damage.DamageSources;
 import io.redspace.ironsspellbooks.entity.spells.AbstractMagicProjectile;
@@ -9,17 +9,14 @@ import io.redspace.ironsspellbooks.entity.spells.ice_tomb.IceTombEntity;
 import io.redspace.ironsspellbooks.registries.EntityRegistry;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
 import io.redspace.ironsspellbooks.util.ParticleHelper;
-import net.minecraft.core.Holder;
+import io.redspace.skillcasting.data.PlayableSound;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
-import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.HitResult;
@@ -43,14 +40,15 @@ public class IceBlockProjectile extends AbstractMagicProjectile implements GeoEn
     private Entity cachedTarget;
     private List<Entity> victims;
 
-    public IceBlockProjectile(EntityType<? extends Projectile> pEntityType, Level pLevel) {
+    public IceBlockProjectile(EntityType<? extends IceBlockProjectile> pEntityType, Level pLevel) {
         super(pEntityType, pLevel);
+        this.freezeTicks = 100;
         victims = new ArrayList<>();
 
         this.setNoGravity(true);
     }
 
-    public IceBlockProjectile(Level pLevel, LivingEntity owner, LivingEntity target) {
+    public IceBlockProjectile(Level pLevel, @Nullable Entity owner, @Nullable Entity target) {
         this(EntityRegistry.ICE_BLOCK_PROJECTILE.get(), pLevel);
         this.setOwner(owner);
         this.setTarget(target);
@@ -67,7 +65,6 @@ public class IceBlockProjectile extends AbstractMagicProjectile implements GeoEn
             this.targetUUID = pOwner.getUUID();
             this.cachedTarget = pOwner;
         }
-
     }
 
     @Nullable
@@ -120,7 +117,7 @@ public class IceBlockProjectile extends AbstractMagicProjectile implements GeoEn
             return;
         if (!canHitEntity(target) || victims.contains(target))
             return;
-        boolean flag = DamageSources.applyDamage(target, getDamage() / 2, SpellRegistry.ICE_BLOCK_SPELL.get().getDamageSource(this, getOwner()));
+        boolean flag = DamageSources.applyDamage(target, getDamage() / 2, SpellRegistry.ICE_BLOCK_SPELL.get().getDamageSource(this));
         if (flag) {
             victims.add(target);
         }
@@ -138,7 +135,7 @@ public class IceBlockProjectile extends AbstractMagicProjectile implements GeoEn
                     float damage = (float) (this.damage * p);
                     //Ironsspellbooks.logger.debug("IceBlockProjectile.doImpactDamage distance: {} p: {}", Math.sqrt(distance), p);
 
-                    DamageSources.applyDamage(entity, damage, SpellRegistry.ICE_BLOCK_SPELL.get().getDamageSource(this, getOwner()));
+                    DamageSources.applyDamage(entity, damage, SpellRegistry.ICE_BLOCK_SPELL.get().getDamageSource(this));
                 }
             }
 
@@ -247,13 +244,7 @@ public class IceBlockProjectile extends AbstractMagicProjectile implements GeoEn
     }
 
     @Override
-    public float getSpeed() {
-        //unused
-        return 0;
-    }
-
-    @Override
-    public Optional<Holder<SoundEvent>> getImpactSound() {
+    public Optional<PlayableSound> getImpactSound() {
         return Optional.empty();
     }
 

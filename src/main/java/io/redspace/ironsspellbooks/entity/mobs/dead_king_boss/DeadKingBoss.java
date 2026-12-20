@@ -1,20 +1,17 @@
 package io.redspace.ironsspellbooks.entity.mobs.dead_king_boss;
 
 import io.redspace.ironsspellbooks.IronsSpellbooks;
-import io.redspace.ironsspellbooks.api.entity.IMagicEntity;
-import io.redspace.ironsspellbooks.api.entity.IOminousEntity;
-import io.redspace.ironsspellbooks.api.events.SetSummonOwnerEvent;
-import io.redspace.ironsspellbooks.api.network.IClientEventEntity;
-import io.redspace.ironsspellbooks.api.registry.AttributeRegistry;
-import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
-import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
-import io.redspace.ironsspellbooks.api.util.BossbarManager;
-import io.redspace.ironsspellbooks.api.util.MusicManager;
-import io.redspace.ironsspellbooks.api.util.Utils;
+import io.redspace.ironsspellbooks.entity.mobs.IOminousEntity;
+import io.redspace.skillcasting.api.event.SummonEvent;
+import io.redspace.ironsspellbooks.entity.mobs.IClientEventEntity;
+import io.redspace.ironsspellbooks.registries.AttributeRegistry;
+import io.redspace.ironsspellbooks.registries.SpellRegistry;
+import io.redspace.ironsspellbooks.data.BossbarManager;
+import io.redspace.ironsspellbooks.data.MusicManager;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
 import io.redspace.ironsspellbooks.config.ServerConfigs;
-import io.redspace.ironsspellbooks.entity.mobs.IAnimatedAttacker;
-import io.redspace.ironsspellbooks.entity.mobs.IMagicSummon;
+import io.redspace.skillcasting.animation.IAnimatedAttacker;
 import io.redspace.ironsspellbooks.entity.mobs.abstract_spell_casting_mob.AbstractSpellCastingMob;
 import io.redspace.ironsspellbooks.entity.mobs.dead_king_boss.audio.DeadKingMusicHandler;
 import io.redspace.ironsspellbooks.entity.mobs.dead_king_boss.goals.CreateFangSwirlGoal;
@@ -23,8 +20,9 @@ import io.redspace.ironsspellbooks.entity.mobs.dead_king_boss.goals.DeadKingAnim
 import io.redspace.ironsspellbooks.entity.mobs.dead_king_boss.goals.NotIdioticFlyingMoveControl;
 import io.redspace.ironsspellbooks.entity.mobs.goals.MomentHurtByTargetGoal;
 import io.redspace.ironsspellbooks.entity.mobs.goals.PatrolNearLocationGoal;
+import io.redspace.ironsspellbooks.entity.mobs.goals.SingleUseSpellHandler;
 import io.redspace.ironsspellbooks.entity.mobs.goals.SpellBarrageGoal;
-import io.redspace.ironsspellbooks.entity.mobs.goals.melee.AttackAnimationData;
+import io.redspace.skillcasting.animation.AttackAnimationData;
 import io.redspace.ironsspellbooks.entity.mobs.wizards.fire_boss.ExtendedServerBossEvent;
 import io.redspace.ironsspellbooks.entity.mobs.wizards.fire_boss.FireBossEntity;
 import io.redspace.ironsspellbooks.entity.mobs.wizards.fire_boss.NotIdioticNavigation;
@@ -37,6 +35,10 @@ import io.redspace.ironsspellbooks.registries.MobEffectRegistry;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
 import io.redspace.ironsspellbooks.util.NBT;
 import io.redspace.ironsspellbooks.util.ParticleHelper;
+import io.redspace.skillcasting.data.cast.CastEndReason;
+import io.redspace.skillcasting.data.cast.CasterRef;
+import io.redspace.skillcasting.data.AbstractSkill;
+import io.redspace.skillcasting.lifecycle.SkillcastingManager;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -52,12 +54,18 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
-import net.minecraft.world.entity.*;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -81,8 +89,11 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.network.PacketDistributor;
-import software.bernie.geckolib.animation.*;
+import software.bernie.geckolib.animation.AnimatableManager;
+import software.bernie.geckolib.animation.AnimationController;
 import software.bernie.geckolib.animation.AnimationState;
+import software.bernie.geckolib.animation.PlayState;
+import software.bernie.geckolib.animation.RawAnimation;
 
 import javax.annotation.Nullable;
 import java.util.List;
@@ -98,7 +109,7 @@ public class DeadKingBoss extends AbstractSpellCastingMob implements Enemy, IAni
     public static final byte CLIENT_START_TRACKING = 1;
 
     @SubscribeEvent
-    public static void sacrificialMarkHandler(SetSummonOwnerEvent event) {
+    public static void sacrificialMarkHandler(SummonEvent.Bound event) {
         if (event.getOwner() instanceof DeadKingBoss boss && event.getSummon() instanceof LivingEntity living) {
             if (!boss.isOminous()) {
                 return;
@@ -202,20 +213,25 @@ public class DeadKingBoss extends AbstractSpellCastingMob implements Enemy, IAni
     }
 
     private DeadKingAnimatedWarlockAttackGoal getCombatGoal() {
-        return (DeadKingAnimatedWarlockAttackGoal) new DeadKingAnimatedWarlockAttackGoal(this, 1f, 55, 85).setMeleeAttackInverval(0, 20).setSpellQuality(.3f, .5f).setSpells(
-                List.of(
-                        SpellRegistry.RAY_OF_SIPHONING_SPELL.get(),
-                        SpellRegistry.BLOOD_SLASH_SPELL.get(), SpellRegistry.BLOOD_SLASH_SPELL.get(),
-                        SpellRegistry.WITHER_SKULL_SPELL.get(), SpellRegistry.WITHER_SKULL_SPELL.get(), SpellRegistry.WITHER_SKULL_SPELL.get(),
-                        SpellRegistry.FANG_STRIKE_SPELL.get(), SpellRegistry.FANG_STRIKE_SPELL.get(),
-                        SpellRegistry.POISON_ARROW_SPELL.get(), SpellRegistry.POISON_ARROW_SPELL.get(),
-                        SpellRegistry.BLIGHT_SPELL.get(),
-                        SpellRegistry.ACID_ORB_SPELL.get()
-                ),
-                List.of(SpellRegistry.FANG_WARD_SPELL.get(), SpellRegistry.BLOOD_STEP_SPELL.get()),
-                List.of(/*SpellType.BLOOD_STEP_SPELL*/),
-                List.of()
-        ).setMeleeBias(0.8f, 0.8f).setAllowFleeing(false);
+        return new DeadKingAnimatedWarlockAttackGoal(this, 1f, 55, 85)
+                .<DeadKingAnimatedWarlockAttackGoal>setMeleeAttackInverval(0, 20)
+                .<DeadKingAnimatedWarlockAttackGoal>setSpellQuality(.3f, .5f)
+                .<DeadKingAnimatedWarlockAttackGoal>setSpells(
+                        List.of(
+                                SpellRegistry.RAY_OF_SIPHONING_SPELL.get(),
+                                SpellRegistry.BLOOD_SLASH_SPELL.get(), SpellRegistry.BLOOD_SLASH_SPELL.get(),
+                                SpellRegistry.WITHER_SKULL_SPELL.get(), SpellRegistry.WITHER_SKULL_SPELL.get(), SpellRegistry.WITHER_SKULL_SPELL.get(),
+                                SpellRegistry.FANG_STRIKE_SPELL.get(), SpellRegistry.FANG_STRIKE_SPELL.get(),
+                                SpellRegistry.POISON_ARROW_SPELL.get(), SpellRegistry.POISON_ARROW_SPELL.get(),
+                                SpellRegistry.BLIGHT_SPELL.get(),
+                                SpellRegistry.ACID_ORB_SPELL.get()
+                        ),
+                        List.of(SpellRegistry.FANG_WARD_SPELL.get(), SpellRegistry.BLOOD_STEP_SPELL.get()),
+                        List.of(),
+                        List.of()
+                )
+                .setMeleeBias(0.8f, 0.8f)
+                .setAllowFleeing(false);
     }
 
     @Override
@@ -262,7 +278,7 @@ public class DeadKingBoss extends AbstractSpellCastingMob implements Enemy, IAni
         this.goalSelector.addGoal(2, new DeadKingBarrageGoal(this, SpellRegistry.SUMMON_VEX_SPELL.get(), 2, 4, 200, 400, 1));
         this.goalSelector.addGoal(3, new DeadKingBarrageGoal(this, SpellRegistry.BLOOD_STEP_SPELL.get(), 1, 1, 100, 180, 1));
         this.goalSelector.addGoal(4, getCombatGoal().setIsFlying().setSingleUseSpell(SpellRegistry.BLAZE_STORM_SPELL.get(), 10, 30, 10, 10));
-        this.hasUsedSingleAttack = false;
+        SingleUseSpellHandler.clearCooldown(this);
         this.moveControl = new NotIdioticFlyingMoveControl(this, 30, true);
         setGenericGoals();
     }
@@ -335,11 +351,6 @@ public class DeadKingBoss extends AbstractSpellCastingMob implements Enemy, IAni
         this.setDropChance(EquipmentSlot.OFFHAND, 0f);
     }
 
-    @Override
-    public boolean isAlliedTo(Entity pEntity) {
-        return super.isAlliedTo(pEntity) || (pEntity instanceof IMagicSummon summon && summon.getSummoner() == this);
-    }
-
     //Instead of being undead (smite is ridiculous)
     @Override
     public boolean isInvertedHealAndHarm() {
@@ -363,7 +374,7 @@ public class DeadKingBoss extends AbstractSpellCastingMob implements Enemy, IAni
                     playSound(SoundRegistry.DEAD_KING_FAKE_DEATH.get());
                     setInvulnerable(true);
                     this.getCombatGoal().stop();
-                    this.cancelCast();
+                    SkillcastingManager.cancelCast(CasterRef.entity(this), CastEndReason.INTERRUPTED);
                 }
             } else if (isPhase(Phases.Transitioning)) {
                 if (--transitionAnimationTime <= 0) {
@@ -491,6 +502,7 @@ public class DeadKingBoss extends AbstractSpellCastingMob implements Enemy, IAni
 
     public static AttributeSupplier.Builder prepareAttributes() {
         return LivingEntity.createLivingAttributes()
+                .add(Attributes.SCALE, 1.3)
                 .add(Attributes.ATTACK_DAMAGE, 10.0)
                 .add(AttributeRegistry.SPELL_POWER, 1.15)
                 .add(Attributes.ARMOR, 15)
@@ -643,7 +655,7 @@ public class DeadKingBoss extends AbstractSpellCastingMob implements Enemy, IAni
     }
 
     private class DeadKingBarrageGoal extends SpellBarrageGoal {
-        public DeadKingBarrageGoal(IMagicEntity abstractSpellCastingMob, AbstractSpell spell, int minLevel, int maxLevel, int pAttackIntervalMin, int pAttackIntervalMax, int projectileCount) {
+        public DeadKingBarrageGoal(Mob abstractSpellCastingMob, AbstractSkill spell, int minLevel, int maxLevel, int pAttackIntervalMin, int pAttackIntervalMax, int projectileCount) {
             super(abstractSpellCastingMob, spell, minLevel, maxLevel, pAttackIntervalMin, pAttackIntervalMax, projectileCount);
         }
 

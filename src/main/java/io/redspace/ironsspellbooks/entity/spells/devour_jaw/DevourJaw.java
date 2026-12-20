@@ -1,6 +1,6 @@
 package io.redspace.ironsspellbooks.entity.spells.devour_jaw;
 
-import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
+import io.redspace.ironsspellbooks.registries.SpellRegistry;
 import io.redspace.ironsspellbooks.damage.DamageSources;
 import io.redspace.ironsspellbooks.entity.spells.AoeEntity;
 import io.redspace.ironsspellbooks.registries.EntityRegistry;
@@ -10,6 +10,7 @@ import io.redspace.ironsspellbooks.util.ParticleHelper;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.Projectile;
@@ -25,7 +26,7 @@ public class DevourJaw extends AoeEntity {
 
     LivingEntity target;
 
-    public DevourJaw(Level level, LivingEntity owner, LivingEntity target) {
+    public DevourJaw(Level level, Entity owner, LivingEntity target) {
         this(EntityRegistry.DEVOUR_JAW.get(), level);
         setOwner(owner);
         this.target = target;
@@ -37,10 +38,10 @@ public class DevourJaw extends AoeEntity {
     @Override
     public void applyEffect(LivingEntity target) {
         if (target == this.target) {
-            if (DamageSources.applyDamage(target, getDamage(), SpellRegistry.DEVOUR_SPELL.get().getDamageSource(this, getOwner())) && getOwner() instanceof LivingEntity livingOwner) {
+            if (DamageSources.applyDamage(target, getDamage(), SpellRegistry.DEVOUR_SPELL.get().getDamageSource(this.level(), this, getOwner()))) {
                 target.setDeltaMovement(target.getDeltaMovement().add(0, .5f, 0));
                 target.hurtMarked = true;
-                if (target.isDeadOrDying()) {
+                if (getOwner() instanceof LivingEntity livingOwner && target.isDeadOrDying()) {
                     var oldVigor = livingOwner.getEffect(MobEffectRegistry.VIGOR);
                     var addition = 0;
                     if (oldVigor != null)

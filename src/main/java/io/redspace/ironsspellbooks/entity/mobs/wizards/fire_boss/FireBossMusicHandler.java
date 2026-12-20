@@ -1,7 +1,7 @@
 package io.redspace.ironsspellbooks.entity.mobs.wizards.fire_boss;
 
 import io.redspace.ironsspellbooks.IronsSpellbooks;
-import io.redspace.ironsspellbooks.api.util.IMusicHandler;
+import io.redspace.ironsspellbooks.data.IMusicHandler;
 import io.redspace.ironsspellbooks.entity.mobs.dead_king_boss.FadeableSoundInstance;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
 import net.minecraft.client.Minecraft;

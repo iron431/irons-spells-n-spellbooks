@@ -1,16 +1,15 @@
 package io.redspace.ironsspellbooks.effect;
 
-import io.redspace.ironsspellbooks.api.magic.MagicData;
-import io.redspace.ironsspellbooks.api.registry.AttributeRegistry;
+import io.redspace.ironsspellbooks.data.MagicData;
+import io.redspace.ironsspellbooks.data.ManaChangeSource;
+import io.redspace.ironsspellbooks.registries.AttributeRegistry;
 import io.redspace.ironsspellbooks.network.SyncManaPacket;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 public class InstantManaEffect extends CustomDescriptionMobEffect {
@@ -36,17 +35,12 @@ public class InstantManaEffect extends CustomDescriptionMobEffect {
 
     @Override
     public void applyInstantenousEffect(@Nullable Entity pSource, @Nullable Entity pIndirectSource, LivingEntity livingEntity, int pAmplifier, double pHealth) {
-        //IronsSpellbooks.LOGGER.debug("Instant mana applying effect");
         int i = pAmplifier + 1;
         int maxMana = (int) livingEntity.getAttributeValue(AttributeRegistry.MAX_MANA);
         int manaAdd = (int) (i * manaPerAmplifier + (maxMana * (i * manaPerAmplifierPercent)));
-        MagicData pmg = MagicData.getPlayerMagicData(livingEntity);
-        //IronsSpellbooks.LOGGER.debug("old mana: {}", pmg.getMana());
-        pmg.setMana(pmg.getMana() + manaAdd);
-        if (livingEntity instanceof ServerPlayer serverPlayer) {
-            PacketDistributor.sendToPlayer(serverPlayer, new SyncManaPacket(pmg));
-        }
-        //IronsSpellbooks.LOGGER.debug("new mana: {}", pmg.getMana());
+        MagicData pmg = MagicData.get(livingEntity);
+        pmg.addMana(manaAdd, ManaChangeSource.POTION);
+        SyncManaPacket.syncFor(livingEntity);
 
     }
 

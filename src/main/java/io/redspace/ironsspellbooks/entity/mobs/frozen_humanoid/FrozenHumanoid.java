@@ -1,12 +1,13 @@
 package io.redspace.ironsspellbooks.entity.mobs.frozen_humanoid;
 
-import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
-import io.redspace.ironsspellbooks.api.util.Utils;
+import io.redspace.ironsspellbooks.registries.SpellRegistry;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
 import io.redspace.ironsspellbooks.damage.DamageSources;
 import io.redspace.ironsspellbooks.entity.spells.icicle.IcicleProjectile;
 import io.redspace.ironsspellbooks.registries.EntityRegistry;
 import io.redspace.ironsspellbooks.util.ParticleHelper;
+import io.redspace.skillcasting.relation.Allyship;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -19,7 +20,16 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.entity.*;
+import net.minecraft.world.entity.AgeableMob;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.TraceableEntity;
+import net.minecraft.world.entity.WalkAnimationState;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Zombie;
@@ -33,10 +43,10 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Collections;
 import java.util.UUID;
 
-public class FrozenHumanoid extends LivingEntity implements IEntityWithComplexSpawn {
+public class FrozenHumanoid extends LivingEntity implements TraceableEntity, IEntityWithComplexSpawn {
     @Override
     public void writeSpawnData(RegistryFriendlyByteBuf buffer) {
-        var owner = getSummoner();
+        var owner = getOwner();
         buffer.writeInt(owner == null ? -1 : owner.getId());
         if (entityToCopy == null) {
             buffer.writeBoolean(false);
@@ -50,7 +60,7 @@ public class FrozenHumanoid extends LivingEntity implements IEntityWithComplexSp
     public void readSpawnData(RegistryFriendlyByteBuf additionalData) {
         Entity owner = this.level.getEntity(additionalData.readInt());
         if (owner instanceof LivingEntity livingEntity) {
-            this.setSummoner(livingEntity);
+            this.setOwner(livingEntity);
         }
         if (additionalData.readBoolean()) {
             setEntityTypeToCopy(BuiltInRegistries.ENTITY_TYPE.get(additionalData.readResourceLocation()));
@@ -92,8 +102,8 @@ public class FrozenHumanoid extends LivingEntity implements IEntityWithComplexSp
     float walkAnimPos;
     private float shatterProjectileDamage;
     private int deathTimer = -1;
-    private UUID summonerUUID;
-    private LivingEntity cachedSummoner;
+    private UUID ownerUUID;
+    private LivingEntity cachedOwner;
     @Nullable EntityType<?> entityToCopy;
 
     public FrozenHumanoid(EntityType<? extends LivingEntity> pEntityType, Level pLevel) {
@@ -168,7 +178,7 @@ public class FrozenHumanoid extends LivingEntity implements IEntityWithComplexSp
             setEntityTypeToCopy(entityToCopy.getType());
         }
         this.invulnerableTime = 1;
-        setSummoner(entityToCopy);
+        setOwner(entityToCopy);
     }
 
     @Override
@@ -181,20 +191,21 @@ public class FrozenHumanoid extends LivingEntity implements IEntityWithComplexSp
         return;
     }
 
-    public void setSummoner(@javax.annotation.Nullable LivingEntity owner) {
+    public void setOwner(@javax.annotation.Nullable LivingEntity owner) {
         if (owner != null) {
-            this.summonerUUID = owner.getUUID();
-            this.cachedSummoner = owner;
+            this.ownerUUID = owner.getUUID();
+            this.cachedOwner = owner;
         }
     }
 
-    public LivingEntity getSummoner() {
-        if (this.cachedSummoner != null && this.cachedSummoner.isAlive()) {
-            return this.cachedSummoner;
-        } else if (this.summonerUUID != null && this.level() instanceof ServerLevel) {
-            if (((ServerLevel) this.level()).getEntity(this.summonerUUID) instanceof LivingEntity livingEntity)
-                this.cachedSummoner = livingEntity;
-            return this.cachedSummoner;
+    @Override
+    public LivingEntity getOwner() {
+        if (this.cachedOwner != null && this.cachedOwner.isAlive()) {
+            return this.cachedOwner;
+        } else if (this.ownerUUID != null && this.level() instanceof ServerLevel) {
+            if (((ServerLevel) this.level()).getEntity(this.ownerUUID) instanceof LivingEntity livingEntity)
+                this.cachedOwner = livingEntity;
+            return this.cachedOwner;
         } else {
             return null;
         }
@@ -212,9 +223,9 @@ public class FrozenHumanoid extends LivingEntity implements IEntityWithComplexSp
     public void tick() {
         if (firstTick) {
             if (level.isClientSide) {
-                if (cachedSummoner != null) {
-                    this.walkAnimSpeed = cachedSummoner.walkAnimation.speed();
-                    this.walkAnimPos = cachedSummoner.walkAnimation.position();
+                if (cachedOwner != null) {
+                    this.walkAnimSpeed = cachedOwner.walkAnimation.speed();
+                    this.walkAnimPos = cachedOwner.walkAnimation.position();
                 }
             }
         }
@@ -282,8 +293,8 @@ public class FrozenHumanoid extends LivingEntity implements IEntityWithComplexSp
         var entities = level.getEntities(this, collider);
         for (Entity entity : entities) {
             double distanceSqr = entity.distanceToSqr(center);
-            if (distanceSqr < radius * radius && entity.canBeHitByProjectile() && !DamageSources.isFriendlyFireBetween(entity, getSummoner()) && Utils.hasLineOfSight(level, center, entity.getBoundingBox().getCenter(), true)) {
-                DamageSources.applyDamage(entity, damage, SpellRegistry.ICICLE_SPELL.get().getDamageSource(this, getSummoner()));
+            if (distanceSqr < radius * radius && entity.canBeHitByProjectile() && Allyship.canHurt(getOwner(), entity) && Utils.hasLineOfSight(level, center, entity.getBoundingBox().getCenter(), true)) {
+                DamageSources.applyDamage(entity, damage, SpellRegistry.ICICLE_SPELL.get().getDamageSource(this.level(), this, getOwner()).setFreezeTicks(80));
             }
         }
         MagicManager.spawnParticles(level, ParticleHelper.SNOW_DUST, getX(), getY() + 1, getZ(), 50, 0.2, 0.2, 0.2, 0.2, false);
@@ -300,7 +311,7 @@ public class FrozenHumanoid extends LivingEntity implements IEntityWithComplexSp
             motion = motion.yRot(offset * i * Mth.DEG_TO_RAD);
 
 
-            IcicleProjectile shard = new IcicleProjectile(level(), getSummoner());
+            IcicleProjectile shard = new IcicleProjectile(level(), getOwner());
             shard.setDamage(damage);
             shard.setDeltaMovement(motion);
             shard.setNoGravity(false);
@@ -336,7 +347,7 @@ public class FrozenHumanoid extends LivingEntity implements IEntityWithComplexSp
     public void readAdditionalSaveData(CompoundTag compoundTag) {
         super.readAdditionalSaveData(compoundTag);
         if (compoundTag.hasUUID("Summoner")) {
-            this.summonerUUID = compoundTag.getUUID("Summoner");
+            this.ownerUUID = compoundTag.getUUID("Summoner");
         }
         if (compoundTag.contains("entityToCopy")) {
             try {
@@ -350,8 +361,8 @@ public class FrozenHumanoid extends LivingEntity implements IEntityWithComplexSp
     @Override
     public void addAdditionalSaveData(CompoundTag compoundTag) {
         super.addAdditionalSaveData(compoundTag);
-        if (this.summonerUUID != null) {
-            compoundTag.putUUID("Summoner", this.summonerUUID);
+        if (this.ownerUUID != null) {
+            compoundTag.putUUID("Summoner", this.ownerUUID);
         }
         if (this.entityToCopy != null) {
             compoundTag.putString("entityToCopy", BuiltInRegistries.ENTITY_TYPE.getKey(entityToCopy).toString());

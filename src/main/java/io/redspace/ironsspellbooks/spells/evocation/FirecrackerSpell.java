@@ -1,38 +1,52 @@
 package io.redspace.ironsspellbooks.spells.evocation;
 
-import io.redspace.ironsspellbooks.IronsSpellbooks;
-import io.redspace.ironsspellbooks.api.config.DefaultConfig;
-import io.redspace.ironsspellbooks.api.magic.MagicData;
-import io.redspace.ironsspellbooks.api.registry.SchoolRegistry;
-import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
-import io.redspace.ironsspellbooks.api.spells.CastSource;
-import io.redspace.ironsspellbooks.api.spells.CastType;
-import io.redspace.ironsspellbooks.api.spells.SpellRarity;
-import io.redspace.ironsspellbooks.api.util.RaycastBuilder;
-import io.redspace.ironsspellbooks.api.util.Utils;
-import io.redspace.ironsspellbooks.entity.spells.ExtendedFireworkRocket;
+import io.redspace.ironsspellbooks.config.spell_config.DefaultConfig;
+import io.redspace.ironsspellbooks.registries.SchoolRegistry;
+import io.redspace.ironsspellbooks.spells.AbstractSpell;
+import io.redspace.ironsspellbooks.spells.SpellDamageSource;
+import io.redspace.ironsspellbooks.spells.SpellRarity;
+import io.redspace.ironsspellbooks.util.Utils;
+import io.redspace.ironsspellbooks.damage.DamageSources;
+import io.redspace.skillcasting.data.cast.PositionAnchor;
+import io.redspace.skillcasting.data.CastContext;
+import io.redspace.skillcasting.data.cast.CastType;
+import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
+import io.redspace.skillcasting.util.RaycastBuilder;
 import it.unimi.dsi.fastutil.ints.IntImmutableList;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.FireworkExplosion;
 import net.minecraft.world.item.component.Fireworks;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
-import java.util.Random;
 
 public class FirecrackerSpell extends AbstractSpell {
-    private final ResourceLocation spellId = ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "firecracker");
+
+    private static final int[] DYE_COLORS = {
+            11546150,
+            6192150,
+            3949738,
+            8991416,
+            1481884,
+            15961002,
+            8439583,
+            16701501,
+            3847130,
+            13061821,
+            16351261,
+            16383998
+    };
 
     @Override
-    public List<MutableComponent> getUniqueInfo(int spellLevel, LivingEntity caster) {
-        return List.of(Component.translatable("ui.irons_spellbooks.damage", Utils.stringTruncation(getSpellPower(spellLevel, caster), 1)));
+    public List<MutableComponent> getUniqueInfo(CastContext castContext) {
+        return List.of(Component.translatable("ui.irons_spellbooks.damage", Utils.stringTruncation(castContext.getOrDefault(SkillcastingComponentTypes.DAMAGE, 0f), 1)));
     }
 
     private final DefaultConfig defaultConfig = new DefaultConfig()
@@ -61,78 +75,75 @@ public class FirecrackerSpell extends AbstractSpell {
     }
 
     @Override
-    public ResourceLocation getSpellResource() {
-        return spellId;
+    public void buildContextComponents(CastContext castContext) {
+        super.buildContextComponents(castContext);
+        float spellPower = getSpellPower(castContext);
+        castContext.set(SkillcastingComponentTypes.DAMAGE, spellPower);
+        castContext.set(SkillcastingComponentTypes.CAST_RANGE, (float) (15 + (int) (spellPower * 2)));
+        castContext.set(SkillcastingComponentTypes.RANDOM_SEED, castContext.level().random.nextInt(Integer.MAX_VALUE));
     }
 
     @Override
-    public void onCast(Level world, int spellLevel, LivingEntity entity, CastSource castSource, MagicData playerMagicData) {
-        Vec3 shootAngle = entity.getLookAngle().normalize();
-        Vec3 spawn = RaycastBuilder.begin(world, entity)
-                .range(getRange(spellLevel, entity))
+    public void onCast(ServerLevel level, CastContext castContext) {
+        Vec3 direction = castContext.direction().normalize();
+        Vec3 spawn = RaycastBuilder.fromCast(castContext, PositionAnchor.CASTING_POSITION)
                 .checkForBlocks(true)
                 .build()
                 .getLocation()
-                .subtract(shootAngle.scale(.25f));
-        ExtendedFireworkRocket firework = new ExtendedFireworkRocket(world, randomFireworkRocket(), entity, spawn.x, spawn.y, spawn.z, true, getDamage(spellLevel, entity));
-        world.addFreshEntity(firework);
-        firework.shoot(shootAngle.x, shootAngle.y, shootAngle.z, 0, 0);
-        super.onCast(world, spellLevel, entity, castSource, playerMagicData);
+                .subtract(direction.scale(.25f));
+
+        float damage = castContext.getOrDefault(SkillcastingComponentTypes.DAMAGE, 0f);
+        Entity owner = castContext.entityOwner();
+        var damageSource = getDamageSource(level, null, owner);
+
+        dealFirecrackerDamage(level, spawn, damage, damageSource);
     }
 
-    private int getRange(int spellLevel, LivingEntity entity) {
-        return 15 + (int) (getSpellPower(spellLevel, entity) * 2);
+    @Override
+    public void onClientCastStart(CastContext castContext) {
+        super.onClientCastStart(castContext);
+        Vec3 direction = castContext.direction();
+        Vec3 spawn = RaycastBuilder.fromCast(castContext, PositionAnchor.CASTING_POSITION)
+                .checkForBlocks(true)
+                .build()
+                .getLocation()
+                .subtract(direction.scale(.25f));
+        RandomSource random = RandomSource.create(castContext.getOrDefault(SkillcastingComponentTypes.RANDOM_SEED, castContext.level().random.nextInt(Integer.MAX_VALUE)));
+        Fireworks fireworks = randomFireworkRocket(random);
+        castContext.level().createFireworks(spawn.x, spawn.y, spawn.z, direction.x, direction.y, direction.z, fireworks.explosions());
     }
 
-    private float getDamage(int spellLevel, LivingEntity entity) {
-        return getSpellPower(spellLevel, entity);
+    private static void dealFirecrackerDamage(Level level, Vec3 hitPos, float damage, SpellDamageSource damageSource) {
+        double explosionRadius = 2;
+        AABB area = new AABB(
+                hitPos.subtract(explosionRadius, explosionRadius, explosionRadius),
+                hitPos.add(explosionRadius, explosionRadius, explosionRadius));
+        for (LivingEntity living : level.getEntitiesOfClass(LivingEntity.class, area)) {
+            if (living.isAlive() && living.isPickable() && Utils.hasLineOfSight(level, hitPos, living.getBoundingBox().getCenter(), true)) {
+                DamageSources.applyDamage(living, damage, damageSource);
+            }
+        }
     }
 
-    private ItemStack randomFireworkRocket() {
-        Random random = new Random();
-        ItemStack rocket = new ItemStack(Items.FIREWORK_ROCKET);
-        FireworkExplosion.Shape shape;
-        byte type = (byte) (random.nextInt(3) * 2);
-        if (random.nextFloat() < .08f) { //8% chance for creeper face explosion
+    private static Fireworks randomFireworkRocket(RandomSource randomSource) {
+        byte type = (byte) (randomSource.nextInt(3) * 2);
+        if (randomSource.nextFloat() < .08f) {
             type = 3;
         }
-        shape = FireworkExplosion.Shape.values()[type];
-        var fireworks = new Fireworks(-1, List.of(new FireworkExplosion(shape, new IntImmutableList(randomColors()), new IntImmutableList(new int[0]), random.nextInt(3) == 0, random.nextInt(3) == 0)));
-        rocket.set(DataComponents.FIREWORKS, fireworks);
-        return rocket;
+        FireworkExplosion.Shape shape = FireworkExplosion.Shape.values()[type];
+        return new Fireworks(-1, List.of(new FireworkExplosion(
+                shape,
+                new IntImmutableList(randomColors(randomSource)),
+                new IntImmutableList(new int[0]),
+                randomSource.nextInt(3) == 0,
+                randomSource.nextInt(3) == 0)));
     }
 
-    private int[] randomColors() {
+    private static int[] randomColors(RandomSource randomSource) {
         int[] colors = new int[3];
-        Random random = new Random();
-
         for (int i = 0; i < colors.length; i++) {
-            colors[i] = DYE_COLORS[random.nextInt(DYE_COLORS.length)];
+            colors[i] = DYE_COLORS[randomSource.nextInt(DYE_COLORS.length)];
         }
         return colors;
     }
-
-    //https://minecraft.fandom.com/wiki/Dye#Color_values
-    private static final int[] DYE_COLORS = {
-            //1908001,
-            11546150,
-            6192150,
-            //8606770,
-            3949738,
-            8991416,
-            1481884,
-            //10329495,
-            //4673362,
-            15961002,
-            8439583,
-            16701501,
-            3847130,
-            13061821,
-            16351261,
-            16383998
-    };
-//    @Override
-//    public MutableComponent getUniqueInfo() {
-//        return uniqueText;
-//    }
 }

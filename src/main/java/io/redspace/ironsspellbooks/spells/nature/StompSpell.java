@@ -1,27 +1,29 @@
 package io.redspace.ironsspellbooks.spells.nature;
 
-
-import io.redspace.ironsspellbooks.IronsSpellbooks;
-import io.redspace.ironsspellbooks.api.config.DefaultConfig;
-import io.redspace.ironsspellbooks.api.magic.MagicData;
-import io.redspace.ironsspellbooks.api.registry.SchoolRegistry;
-import io.redspace.ironsspellbooks.api.spells.*;
-import io.redspace.ironsspellbooks.api.util.AnimationHolder;
-import io.redspace.ironsspellbooks.api.util.Utils;
+import io.redspace.ironsspellbooks.config.spell_config.DefaultConfig;
+import io.redspace.ironsspellbooks.registries.SchoolRegistry;
+import io.redspace.ironsspellbooks.spells.AbstractSpell;
+import io.redspace.ironsspellbooks.spells.SpellAnimations;
+import io.redspace.ironsspellbooks.spells.SpellRarity;
+import io.redspace.skillcasting.animation.AnimationHolder;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.entity.spells.StompAoe;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
+import io.redspace.skillcasting.data.cast.PositionAnchor;
+import io.redspace.skillcasting.data.CastContext;
+import io.redspace.skillcasting.data.cast.CastType;
+import io.redspace.skillcasting.data.PlayableSound;
+import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
+import io.redspace.skillcasting.util.SkillcastingUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvent;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -29,15 +31,6 @@ import java.util.List;
 import java.util.Optional;
 
 public class StompSpell extends AbstractSpell {
-    private final ResourceLocation spellId = ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "stomp");
-
-    @Override
-    public List<MutableComponent> getUniqueInfo(int spellLevel, LivingEntity caster) {
-        return List.of(
-                Component.translatable("ui.irons_spellbooks.damage", Utils.stringTruncation(getDamage(spellLevel, caster), 2)),
-                Component.translatable("ui.irons_spellbooks.distance", getRange(spellLevel, caster))
-        );
-    }
 
     private final DefaultConfig defaultConfig = new DefaultConfig()
             .setMinRarity(SpellRarity.UNCOMMON)
@@ -55,8 +48,13 @@ public class StompSpell extends AbstractSpell {
     }
 
     @Override
-    public Optional<SoundEvent> getCastFinishSound() {
-        return Optional.of(SoundRegistry.EARTHQUAKE_CAST.get());
+    public List<MutableComponent> getUniqueInfo(CastContext castContext) {
+        return List.of(
+                Component.translatable("ui.irons_spellbooks.damage",
+                        Utils.stringTruncation(castContext.getOrDefault(SkillcastingComponentTypes.DAMAGE, 0f), 2)),
+                Component.translatable("ui.irons_spellbooks.distance",
+                        castContext.getOrDefault(SkillcastingComponentTypes.CAST_RANGE, 0f).intValue())
+        );
     }
 
     @Override
@@ -65,63 +63,63 @@ public class StompSpell extends AbstractSpell {
     }
 
     @Override
-    public boolean canBeInterrupted(Player player) {
-        return false;
-    }
-
-    @Override
-    public int getEffectiveCastTime(int spellLevel, @Nullable LivingEntity entity) {
-        //due to animation timing, we do not want cast time attribute to affect this spell
-        return getCastTime(spellLevel);
-    }
-
-    @Override
     public DefaultConfig getDefaultConfig() {
         return defaultConfig;
     }
 
     @Override
-    public ResourceLocation getSpellResource() {
-        return spellId;
+    public Optional<PlayableSound> provideOnCastSound(CastContext castContext) {
+        return PlayableSound.standard(SoundRegistry.EARTHQUAKE_CAST).toOpt();
     }
 
     @Override
-    public void onCast(Level level, int spellLevel, LivingEntity entity, CastSource castSource, MagicData playerMagicData) {
-        Vec3 spawn = Utils.moveToRelativeGroundLevel(level, entity.getEyePosition().add(entity.getForward().multiply(1f, 0, 1f)), 1);
-        var bpos = BlockPos.containing(spawn);
-        ((ServerLevel) level).sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, level.getBlockState(bpos)).setPos(bpos), spawn.x, spawn.y, spawn.z, 40, 0.0D, 0.0D, 0.0D, (double) 0.20 + 0.05F * spellLevel);
+    public boolean canBeInterrupted(@Nullable LivingEntity livingEntity) {
+        return false;
+    }
 
-        var stomp = new StompAoe(level, getRange(spellLevel, entity), entity.getYRot());
+    @Override
+    public void buildContextComponents(CastContext castContext) {
+        super.buildContextComponents(castContext);
+        float powerMultiplier = getSpellPowerMultiplier(castContext);
+        castContext.set(SkillcastingComponentTypes.DAMAGE, getSpellPower(castContext));
+        // todo: range and radius okay for this context? i think so
+        castContext.set(SkillcastingComponentTypes.CAST_RANGE, 4 + castContext.getSkillLevel() * powerMultiplier);
+        castContext.set(SkillcastingComponentTypes.CAST_RADIUS, powerMultiplier);
+    }
+
+    @Override
+    public void onCast(ServerLevel level, CastContext castContext) {
+        Vec3 spawn = Utils.moveToRelativeGroundLevel(level,
+                castContext.position(PositionAnchor.CASTING_POSITION), 2);
+        BlockPos bpos = BlockPos.containing(spawn);
+        level.sendParticles(
+                new BlockParticleOption(ParticleTypes.BLOCK, level.getBlockState(bpos)).setPos(bpos),
+                spawn.x, spawn.y, spawn.z, 40, 0.0D, 0.0D, 0.0D, 0.20 + 0.05F * castContext.getSkillLevel());
+
+        float yRot = castContext.getYRot() * -Mth.RAD_TO_DEG;
+        int range = castContext.getOrDefault(SkillcastingComponentTypes.CAST_RANGE, 0f).intValue();
+        StompAoe stomp = new StompAoe(level, range, yRot);
+        SkillcastingUtils.attachToContext(stomp, castContext);
         stomp.moveTo(spawn);
-        stomp.setDamage(getDamage(spellLevel, entity));
-        //explosion radius used for knockback
-        stomp.setExplosionRadius(getEntityPowerMultiplier(entity));
-        stomp.setOwner(entity);
+        stomp.setDamage(castContext.getOrDefault(SkillcastingComponentTypes.DAMAGE, 0f));
+        stomp.setRadius(castContext.getOrDefault(SkillcastingComponentTypes.CAST_RADIUS, 1f));
+        stomp.setOwner(castContext.entityOwner());
         level.addFreshEntity(stomp);
-        super.onCast(level, spellLevel, entity, castSource, playerMagicData);
-    }
-
-    private float getDamage(int spellLevel, LivingEntity caster) {
-        return getSpellPower(spellLevel, caster);
-    }
-
-    private int getRange(int spellLevel, LivingEntity caster) {
-        return (int) (4 + spellLevel * getEntityPowerMultiplier(caster));
     }
 
     @Override
-    public AnimationHolder getCastStartAnimation() {
+    public AnimationHolder provideCastStartAnimation(CastContext castContext) {
         return SpellAnimations.STOMP;
     }
 
     @Override
-    public AnimationHolder getCastFinishAnimation() {
+    public AnimationHolder provideCastFinishAnimation(CastContext castContext) {
         return AnimationHolder.pass();
     }
 
     @Override
-    public boolean shouldAIStopCasting(int spellLevel, Mob mob, LivingEntity target) {
-        float f = getRange(spellLevel, mob);
-        return mob.distanceToSqr(target) > (f * f) * 1.2;
+    public boolean shouldAIStopCasting(CastContext castContext, Mob mob, LivingEntity target) {
+        float range = castContext.getOrDefault(SkillcastingComponentTypes.CAST_RANGE, 0f);
+        return mob.distanceToSqr(target) > range * range * 1.2;
     }
 }

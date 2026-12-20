@@ -1,40 +1,37 @@
 package io.redspace.ironsspellbooks.spells.evocation;
 
-import io.redspace.ironsspellbooks.IronsSpellbooks;
-import io.redspace.ironsspellbooks.api.config.DefaultConfig;
-import io.redspace.ironsspellbooks.api.magic.MagicData;
-import io.redspace.ironsspellbooks.api.registry.SchoolRegistry;
-import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
-import io.redspace.ironsspellbooks.api.spells.CastSource;
-import io.redspace.ironsspellbooks.api.spells.CastType;
-import io.redspace.ironsspellbooks.api.spells.SpellRarity;
-import io.redspace.ironsspellbooks.api.util.RaycastBuilder;
-import io.redspace.ironsspellbooks.api.util.Utils;
-import io.redspace.ironsspellbooks.capabilities.magic.TargetEntityCastData;
+import io.redspace.ironsspellbooks.config.spell_config.DefaultConfig;
+import io.redspace.ironsspellbooks.registries.SchoolRegistry;
+import io.redspace.ironsspellbooks.spells.AbstractSpell;
+import io.redspace.ironsspellbooks.spells.SpellRarity;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.entity.spells.creeper_head.CreeperHeadProjectile;
+import io.redspace.skillcasting.data.cast.PositionAnchor;
+import io.redspace.skillcasting.data.CastContext;
+import io.redspace.skillcasting.data.cast.CastType;
+import io.redspace.skillcasting.data.PlayableSound;
+import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
+import io.redspace.skillcasting.util.RaycastBuilder;
+import io.redspace.skillcasting.util.SkillcastingUtils;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.EntityHitResult;
-import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
 import java.util.Optional;
 
 public class ChainCreeperSpell extends AbstractSpell {
-    private final ResourceLocation spellId = ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "chain_creeper");
 
     @Override
-    public List<MutableComponent> getUniqueInfo(int spellLevel, LivingEntity caster) {
-        return List.of(Component.translatable("ui.irons_spellbooks.damage", Utils.stringTruncation(getSpellPower(spellLevel, caster), 1)),
-                Component.translatable("ui.irons_spellbooks.projectile_count", getCount(spellLevel, caster)));
+    public List<MutableComponent> getUniqueInfo(CastContext castContext) {
+        return List.of(
+                Component.translatable("ui.irons_spellbooks.damage", Utils.stringTruncation(castContext.getOrDefault(SkillcastingComponentTypes.DAMAGE, 0f), 1)),
+                Component.translatable("ui.irons_spellbooks.projectile_count", castContext.getOrDefault(SkillcastingComponentTypes.PROJECTILE_COUNT, 0))
+        );
     }
 
     private final DefaultConfig defaultConfig = new DefaultConfig()
@@ -63,77 +60,68 @@ public class ChainCreeperSpell extends AbstractSpell {
     }
 
     @Override
-    public ResourceLocation getSpellResource() {
-        return spellId;
+    public Optional<PlayableSound> provideCastStartSound(CastContext castContext) {
+        return PlayableSound.standard(SoundEvents.CREEPER_PRIMED).toOpt();
     }
 
     @Override
-    public Optional<SoundEvent> getCastStartSound() {
-        return Optional.of(SoundEvents.CREEPER_PRIMED);
+    public Optional<PlayableSound> provideOnCastSound(CastContext castContext) {
+        return PlayableSound.standard(SoundEvents.EVOKER_CAST_SPELL).toOpt();
     }
 
     @Override
-    public Optional<SoundEvent> getCastFinishSound() {
-        return Optional.of(SoundEvents.EVOKER_CAST_SPELL);
-    }
-
-    @Override
-    public boolean checkPreCastConditions(Level level, int spellLevel, LivingEntity entity, MagicData playerMagicData) {
-        Utils.preCastTargetHelper(level, entity, playerMagicData, this, 48, .25f, false);
+    public boolean checkPreCastConditions(CastContext castContext) {
+        SkillcastingUtils.preCastTargetHelper(castContext, 0.25f, false);
         return true;
     }
 
     @Override
-    public void onCast(Level level, int spellLevel, LivingEntity entity, CastSource castSource, MagicData playerMagicData) {
-        Vec3 spawn = null;
-        if (playerMagicData.getAdditionalCastData() instanceof TargetEntityCastData castTargetingData) {
-            spawn = castTargetingData.getTargetPosition((ServerLevel) level);
-        }
-        if (spawn == null) {
-            HitResult raycast = RaycastBuilder.begin(level, entity)
-                    .range(32)
-                    .checkForBlocks(true)
-                    .build();
-            if (raycast.getType() == HitResult.Type.ENTITY) {
-                spawn = ((EntityHitResult) raycast).getEntity().position();
-            } else {
-                spawn = Utils.moveToRelativeGroundLevel(level, raycast.getLocation().subtract(entity.getForward().normalize()).add(0, 2, 0), 5);
-            }
-        }
-        summonCreeperRing(level, entity, spawn.add(0, 0.5, 0), getDamage(spellLevel, entity), getCount(spellLevel, entity));
-
-        super.onCast(level, spellLevel, entity, castSource, playerMagicData);
+    public void buildContextComponents(CastContext castContext) {
+        super.buildContextComponents(castContext);
+        int level = castContext.getSkillLevel();
+        castContext.set(SkillcastingComponentTypes.CAST_RANGE, 48f);
+        castContext.set(SkillcastingComponentTypes.DAMAGE, getSpellPower(castContext));
+        castContext.set(SkillcastingComponentTypes.PROJECTILE_COUNT, 3 + level - 1);
     }
 
-    public static void summonCreeperRing(Level level, LivingEntity owner, Vec3 origin, float damage, int count) {
+    @Override
+    public void onCast(ServerLevel level, CastContext castContext) {
+        Vec3 spawn = SkillcastingUtils.getTargetedEntityPosition(level, castContext)
+                .orElseGet(() -> {
+                    var raycast = RaycastBuilder.fromCast(castContext, PositionAnchor.CASTING_POSITION)
+                            .checkForBlocks(true)
+                            .bbInflation(0.35f)
+                            .build();
+                    return Utils.moveToRelativeGroundLevel(level,
+                            raycast.getLocation().subtract(castContext.direction()).add(0, 2, 0), 5);
+                });
+
+        int count = castContext.getOrDefault(SkillcastingComponentTypes.PROJECTILE_COUNT, 0);
+        summonCreeperRing(level, spawn.add(0, 0.5, 0), castContext, count);
+    }
+
+    public static void summonCreeperRing(Level level, Vec3 origin, CastContext castContext, int count) {
         if (count < 3) {
             count = 3;
         }
         int degreesPerCreeper = 360 / count;
         for (int i = 0; i < count; i++) {
-
             Vec3 motion = new Vec3(0, 0, .4 + count * .015f);
             motion = motion.xRot(75 * Mth.DEG_TO_RAD);
             motion = motion.yRot(degreesPerCreeper * i * Mth.DEG_TO_RAD);
 
-            CreeperHeadProjectile head = new CreeperHeadProjectile(level, owner);
-            head.setDeltaMovement(motion);
+            CreeperHeadProjectile head = new CreeperHeadProjectile(level, castContext.entityOwner());
+            head.applyContext(castContext);
+            SkillcastingUtils.attachToContext(head, castContext);
             head.setChainOnKill(true);
+            head.setContextSnapshot(castContext);
             head.setChainCount(count - 2);
-            head.setDamage(damage);
+            head.setDeltaMovement(motion);
             Vec3 spawn = origin.add(motion.multiply(1, 0, 1).normalize().scale(.6f));
             var angle = Utils.rotationFromDirection(motion);
 
             head.moveTo(spawn.x, spawn.y - head.getBoundingBox().getYsize() / 2, spawn.z, angle.y, angle.x);
             level.addFreshEntity(head);
         }
-    }
-
-    private int getCount(int spellLevel, LivingEntity entity) {
-        return 3 + spellLevel - 1;
-    }
-
-    private float getDamage(int spellLevel, LivingEntity entity) {
-        return this.getSpellPower(spellLevel, entity);
     }
 }

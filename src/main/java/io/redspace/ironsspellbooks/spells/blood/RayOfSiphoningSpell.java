@@ -1,39 +1,46 @@
 package io.redspace.ironsspellbooks.spells.blood;
 
-import io.redspace.ironsspellbooks.IronsSpellbooks;
-import io.redspace.ironsspellbooks.api.config.DefaultConfig;
-import io.redspace.ironsspellbooks.api.magic.MagicData;
-import io.redspace.ironsspellbooks.api.registry.SchoolRegistry;
-import io.redspace.ironsspellbooks.api.spells.*;
-import io.redspace.ironsspellbooks.api.util.RaycastBuilder;
-import io.redspace.ironsspellbooks.api.util.Utils;
-import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
+import com.mojang.math.Axis;
+import io.redspace.ironsspellbooks.config.spell_config.DefaultConfig;
+import io.redspace.ironsspellbooks.registries.SchoolRegistry;
+import io.redspace.ironsspellbooks.spells.AbstractSpell;
+import io.redspace.ironsspellbooks.spells.SpellDamageSource;
+import io.redspace.ironsspellbooks.spells.SpellRarity;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.damage.DamageSources;
-import io.redspace.ironsspellbooks.damage.SpellDamageSource;
-import io.redspace.ironsspellbooks.network.casting.SyncCastingMobAimingDataPacket;
 import io.redspace.ironsspellbooks.network.particles.BloodSiphonParticlesPacket;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
-import io.redspace.ironsspellbooks.spells.CastingMobAimingData;
+import io.redspace.ironsspellbooks.render.SpellRenderingHelper;
 import io.redspace.ironsspellbooks.util.ParticleHelper;
+import io.redspace.skillcasting.client.render.ClientSkillTicker;
+import io.redspace.skillcasting.client.render.LevelRenderable;
+import io.redspace.skillcasting.data.CastContext;
+import io.redspace.skillcasting.data.PlayableSound;
+import io.redspace.skillcasting.data.cast.CastType;
+import io.redspace.skillcasting.data.cast.PositionAnchor;
+import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
+import io.redspace.skillcasting.relation.Allyship;
+import io.redspace.skillcasting.util.RaycastBuilder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.sounds.SoundEvent;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.network.PacketDistributor;
-import org.jetbrains.annotations.Nullable;
 
+import javax.annotation.Nullable;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
 public class RayOfSiphoningSpell extends AbstractSpell {
-    private final ResourceLocation spellId = ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "ray_of_siphoning");
+
     private final DefaultConfig defaultConfig = new DefaultConfig()
             .setMinRarity(SpellRarity.COMMON)
             .setSchoolResource(SchoolRegistry.BLOOD_RESOURCE)
@@ -41,18 +48,20 @@ public class RayOfSiphoningSpell extends AbstractSpell {
             .setCooldownSeconds(15)
             .build();
 
-    @Override
-    public List<MutableComponent> getUniqueInfo(int spellLevel, LivingEntity caster) {
-        return List.of(Component.translatable("ui.irons_spellbooks.damage", Utils.stringTruncation(getTickDamage(spellLevel, caster), 2)),
-                Component.translatable("ui.irons_spellbooks.distance", Utils.stringTruncation(getRange(spellLevel), 1)));
-    }
-
     public RayOfSiphoningSpell() {
         this.manaCostPerLevel = 1;
-        this.baseSpellPower = 4;
-        this.spellPowerPerLevel = 1;
+        this.baseSpellPower = 1;
+        this.spellPowerPerLevel = 0.25f;
         this.castTime = 100;
         this.baseManaCost = 8;
+    }
+
+    @Override
+    public List<MutableComponent> getUniqueInfo(CastContext castContext) {
+        return List.of(
+                Component.translatable("ui.irons_spellbooks.damage", Utils.stringTruncation(castContext.getOrDefault(SkillcastingComponentTypes.DAMAGE, 0f), 2)),
+                Component.translatable("ui.irons_spellbooks.distance", Utils.stringTruncation(castContext.getOrDefault(SkillcastingComponentTypes.CAST_RANGE, 0f), 1))
+        );
     }
 
     @Override
@@ -66,77 +75,101 @@ public class RayOfSiphoningSpell extends AbstractSpell {
     }
 
     @Override
-    public ResourceLocation getSpellResource() {
-        return spellId;
+    public Optional<PlayableSound> provideOnCastSound(CastContext castContext) {
+        return PlayableSound.standard(SoundRegistry.RAY_OF_SIPHONING).toOpt();
     }
 
     @Override
-    public Optional<SoundEvent> getCastStartSound() {
-        return Optional.empty();
+    public void buildContextComponents(CastContext castContext) {
+        super.buildContextComponents(castContext);
+        castContext.set(SkillcastingComponentTypes.DAMAGE, getSpellPower(castContext));
+        castContext.set(SkillcastingComponentTypes.CAST_RANGE, 12f);
     }
 
     @Override
-    public Optional<SoundEvent> getCastFinishSound() {
-        return Optional.of(SoundRegistry.RAY_OF_SIPHONING.get());
-    }
-
-    @Override
-    public ICastDataSerializable getEmptyCastData() {
-        return new CastingMobAimingData();
-    }
-
-    @Override
-    public void onServerCastTick(Level level, int spellLevel, LivingEntity entity, @Nullable MagicData playerMagicData) {
-        super.onServerCastTick(level, spellLevel, entity, playerMagicData);
-        if (playerMagicData != null && playerMagicData.getAdditionalCastData() instanceof CastingMobAimingData aimData && entity instanceof Mob mob) {
-            var target = mob.getTarget();
-            if (target != null) {
-                aimData.updateAim(target, .15f);
+    public Optional<LevelRenderable> createLevelRenderable(CastContext castContext) {
+        return Optional.of(LevelRenderable.inWorld((poseStack, buf, packedLight, partialTick, activeCast) -> {
+            List<HitResult> hitResults = RaycastBuilder.fromCast(castContext, PositionAnchor.CASTING_POSITION)
+                    .end(castContext.direction(partialTick), castContext.getOrDefault(SkillcastingComponentTypes.CAST_RANGE, 0f))
+                    .checkForBlocks(true)
+                    .bbInflation(0.15f)
+                    .performRaycastWithPiercingAndRicochet(castContext, true);
+            List<Vec3> rayInflectionPoints = new ArrayList<>(List.of(new Vec3(0, -.2, 0)));
+            hitResults.stream().map(r -> r.getLocation().subtract(castContext.position(PositionAnchor.CASTING_POSITION_CENTER))).forEach(rayInflectionPoints::add);
+            for (int i = rayInflectionPoints.size() - 2; i >= 0; i--) {
+                // backwards iteration for alpha clipping
+                poseStack.pushPose();
+                Vec3 start = rayInflectionPoints.get(i);
+                Vec3 end = rayInflectionPoints.get(i + 1);
+                Vec3 ray = end.subtract(start);
+                Vec3 direction = ray.normalize();
+                Vec2 rotation = Utils.rotationFromDirection(direction);
+                poseStack.translate(start.x, start.y, start.z);
+                poseStack.mulPose(Axis.YP.rotation(rotation.y));
+                poseStack.mulPose(Axis.XP.rotation(-rotation.x));
+                SpellRenderingHelper.renderRayOfSiphoning(activeCast.context().caster().level(), poseStack, start, ray, buf, partialTick);
+                poseStack.popPose();
             }
-            PacketDistributor.sendToPlayersTrackingEntity(entity, new SyncCastingMobAimingDataPacket(entity.getId(), aimData));
-        }
+        }));
     }
 
     @Override
-    public void onCast(Level level, int spellLevel, LivingEntity entity, CastSource castSource, MagicData playerMagicData) {
-        Vec3 forward = entity.getForward();
-        if (playerMagicData.getAdditionalCastData() instanceof CastingMobAimingData aimData && entity instanceof Mob mob) {
-            forward = aimData.getForward(entity);
-        }
-        var hitResult = RaycastBuilder.begin(level, entity)
-                .start(entity.getEyePosition())
-                .end(entity.getEyePosition().add(forward.scale(getRange(spellLevel))))
+    public void onCast(ServerLevel level, CastContext castContext) {
+        List<HitResult> hitResults = RaycastBuilder.fromCast(castContext, PositionAnchor.CASTING_POSITION)
                 .checkForBlocks(true)
-                .bbInflation(.15f)
-                .filter(Utils::canHitWithRaycast)
-                .build();
-
-        if (hitResult.getType() == HitResult.Type.ENTITY) {
-            Entity target = ((EntityHitResult) hitResult).getEntity();
-            if (target.canBeHitByProjectile()) {
-                if (DamageSources.applyDamage(target, getTickDamage(spellLevel, entity), getDamageSource(entity))) {
-                    PacketDistributor.sendToPlayersTrackingEntityAndSelf(entity, new BloodSiphonParticlesPacket(target.position().add(0, target.getBbHeight() / 2, 0), entity.position().add(0, entity.getBbHeight() / 2, 0)));
+                .bbInflation(0.15f)
+                .performRaycastWithPiercingAndRicochet(castContext, true);
+        for (HitResult hitResult : hitResults) {
+            if (hitResult instanceof EntityHitResult entityHitResult) {
+                Entity target = entityHitResult.getEntity();
+                if (target.canBeHitByProjectile()) {
+                    if (target instanceof LivingEntity livingEntity && Allyship.canHurt(castContext.entityOwner(), target)) {
+                        DamageSources.ignoreNextKnockback(livingEntity);
+                    }
+                    if (DamageSources.applyDamage(target, castContext.getOrDefault(SkillcastingComponentTypes.DAMAGE, 0f),
+                            getDamageSource(castContext, false))) {
+                        Vec3 targetPos = target.position().add(0, target.getBbHeight() / 2, 0);
+                        Vec3 casterPos = castContext.position(PositionAnchor.CENTER);
+                        castContext.caster().distributeToClients(new BloodSiphonParticlesPacket(targetPos, casterPos));
+                    }
                 }
             }
         }
-        super.onCast(level, spellLevel, entity, castSource, playerMagicData);
     }
 
     @Override
-    public SpellDamageSource getDamageSource(@Nullable Entity projectile, Entity attacker) {
-        return super.getDamageSource(projectile, attacker).setLifestealPercent(1f).indirect();
-    }
-
-    public static float getRange(int level) {
-        return 12;
-    }
-
-    private float getTickDamage(int spellLevel, LivingEntity caster) {
-        return getSpellPower(spellLevel, caster) * .25f;
+    public Optional<ClientSkillTicker> createClientTicker(CastContext startContext) {
+        return Optional.of((caster, data, cast) -> {
+                    var castContext = cast.context();
+                    List<HitResult> hitResults = RaycastBuilder.fromCast(castContext, PositionAnchor.CASTING_POSITION)
+                            .checkForBlocks(true)
+                            .bbInflation(0.15f)
+                            .performRaycastWithPiercingAndRicochet(castContext, true);
+                    for (var hit : hitResults) {
+                        if (hit instanceof BlockHitResult blockHitResult) {
+                            Vec3 impact = hit.getLocation().subtract(0, .25, 0);
+                            for (int i = 0; i < 8; i++) {
+                                Vec3 motion = new Vec3(
+                                        Utils.getRandomScaled(.2f),
+                                        Utils.getRandomScaled(.2f),
+                                        Utils.getRandomScaled(.2f)
+                                );
+                                caster.level().addParticle(ParticleHelper.SIPHON, impact.x + motion.x, impact.y + motion.y + .2, impact.z + motion.z, motion.x, motion.y, motion.z);
+                            }
+                        }
+                    }
+                }
+        );
     }
 
     @Override
-    public boolean shouldAIStopCasting(int spellLevel, Mob mob, LivingEntity target) {
-        return mob.distanceToSqr(target) > (getRange(spellLevel) * getRange(spellLevel)) * 1.2;
+    public SpellDamageSource getDamageSource(Level level, @Nullable Entity projectile, @Nullable Entity attacker) {
+        return super.getDamageSource(level, projectile, attacker).setLifestealPercent(1f);
+    }
+
+    @Override
+    public boolean shouldAIStopCasting(CastContext castContext, Mob mob, LivingEntity target) {
+        float range = castContext.getOrDefault(SkillcastingComponentTypes.CAST_RANGE, 0f);
+        return mob.distanceToSqr(target) > range * range * 1.2;
     }
 }

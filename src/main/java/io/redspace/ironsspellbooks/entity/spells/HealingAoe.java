@@ -1,12 +1,12 @@
 package io.redspace.ironsspellbooks.entity.spells;
 
-import io.redspace.ironsspellbooks.api.events.SpellHealEvent;
-import io.redspace.ironsspellbooks.api.magic.MagicData;
-import io.redspace.ironsspellbooks.api.registry.SchoolRegistry;
-import io.redspace.ironsspellbooks.api.util.Utils;
+import io.redspace.ironsspellbooks.events.SpellHealEvent;
+import io.redspace.ironsspellbooks.data.MagicData;
+import io.redspace.ironsspellbooks.registries.SpellRegistry;
 import io.redspace.ironsspellbooks.entity.mobs.AntiMagicSusceptible;
 import io.redspace.ironsspellbooks.player.ClientSpellCastHelper;
 import io.redspace.ironsspellbooks.registries.EntityRegistry;
+import io.redspace.skillcasting.relation.Allyship;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
@@ -32,10 +32,10 @@ public class HealingAoe extends AoeEntity implements AntiMagicSusceptible {
 
     @Override
     public void applyEffect(LivingEntity target) {
-        if (getOwner() instanceof LivingEntity owner && Utils.shouldHealEntity(owner, target)) {
+        LivingEntity owner = getOwner() instanceof LivingEntity living ? living : null;
+        if (Allyship.canHeal(owner, target)) {
             float healAmount = getDamage();
-            NeoForge.EVENT_BUS.post(new SpellHealEvent((LivingEntity) getOwner(), target, healAmount, SchoolRegistry.HOLY.get()));
-            target.heal(healAmount);
+            target.heal(NeoForge.EVENT_BUS.post(new SpellHealEvent(owner, target, healAmount, SpellRegistry.HEALING_CIRCLE_SPELL.get())).getHealAmount());
         }
     }
 

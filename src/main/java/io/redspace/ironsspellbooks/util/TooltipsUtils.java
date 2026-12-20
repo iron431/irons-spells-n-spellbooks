@@ -1,17 +1,23 @@
 package io.redspace.ironsspellbooks.util;
 
+import io.redspace.ironslib.internal.client.ClientInputEvents;
 import io.redspace.ironsspellbooks.IronsSpellbooks;
-import io.redspace.ironsspellbooks.api.events.CustomizeScrollModNameEvent;
-import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
-import io.redspace.ironsspellbooks.api.spells.CastSource;
-import io.redspace.ironsspellbooks.api.spells.CastType;
-import io.redspace.ironsspellbooks.api.spells.ISpellContainer;
-import io.redspace.ironsspellbooks.api.spells.SpellData;
-import io.redspace.ironsspellbooks.api.util.Utils;
-import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
 import io.redspace.ironsspellbooks.config.ServerConfigs;
-import io.redspace.ironsspellbooks.item.Scroll;
-import io.redspace.ironsspellbooks.player.ClientInputEvents;
+import io.redspace.ironsspellbooks.events.CustomizeScrollModNameEvent;
+import io.redspace.ironsspellbooks.spells.AbstractSpell;
+import io.redspace.ironsspellbooks.spells.SpellCastSources;
+import io.redspace.ironsspellbooks.spells.SpellcastingComponentTypes;
+import io.redspace.ironsspellbooks.item.spell_containers.ScrollContainer;
+import io.redspace.skillcasting.data.CastContext;
+import io.redspace.skillcasting.data.cast.CasterRef;
+import io.redspace.skillcasting.data.cast.CastType;
+import io.redspace.skillcasting.data.cast.CastSource;
+import io.redspace.skillcasting.data.skill.SkillData;
+import io.redspace.skillcasting.data.skill.SkillSlot;
+import io.redspace.skillcasting.data.SkillcastingData;
+import io.redspace.skillcasting.lifecycle.SkillcastingManager;
+import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
+import io.redspace.skillcasting.data.selection.SkillSelectionManager;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.player.LocalPlayer;
@@ -22,7 +28,6 @@ import net.minecraft.network.chat.Style;
 import net.minecraft.network.chat.contents.PlainTextContents;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.util.FormattedCharSequence;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.NotNull;
@@ -30,7 +35,9 @@ import org.jetbrains.annotations.NotNull;
 import javax.annotation.Nonnull;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
 
 public class TooltipsUtils {
 
@@ -41,7 +48,6 @@ public class TooltipsUtils {
     }
 
     public static int indexOfComponentRegex(List<Component> lines, String regex) {
-        //IronsSpellbooks.LOGGER.debug("TooltipsUtils.indexOfComponentRegex: {}", regex);
         return indexOfInternal(lines, (string -> string.matches(regex)));
     }
 
@@ -54,12 +60,10 @@ public class TooltipsUtils {
         for (int i = 0; i < size; i++) {
             var component = lines.get(i);
             if (component.getContents() instanceof TranslatableContents translatableContents) {
-                //IronsSpellbooks.LOGGER.debug("TooltipsUtils.indexOfInternal {}: {}: {}", i, translatableContents.getKey(), comparator.test(translatableContents.getKey()));
                 if (comparator.test(translatableContents.getKey())) {
                     return i;
                 }
             } else if (component.getContents() instanceof PlainTextContents.LiteralContents literalContents) {
-                //IronsSpellbooks.LOGGER.debug("TooltipsUtils.indexOfInternal {}: {}: {}", i, literalContents.text(), comparator.test(literalContents.text()));
                 if (comparator.test(literalContents.text())) {
                     return i;
                 }
@@ -68,79 +72,73 @@ public class TooltipsUtils {
         return -1;
     }
 
-    public static List<MutableComponent> formatActiveSpellTooltip(ItemStack stack, SpellData spellData, CastSource castSource, @Nonnull LocalPlayer player) {
-        var spell = spellData.getSpell();
-        var spellLevel = spell.getLevelFor(spellData.getLevel(), player);
-        var title = getTitleComponent(spellData, player);
-        var uniqueInfo = spell.getUniqueInfo(spellLevel, player);
-        var manaCost = getManaCostComponent(spell.getCastType(), spell.getManaCost(spellLevel)).withStyle(ChatFormatting.BLUE);
-        var cooldownTime = Component.translatable("tooltip.irons_spellbooks.cooldown_length_seconds", Utils.timeFromTicks(MagicManager.getEffectiveSpellCooldown(spell, player, castSource), 2)).withStyle(ChatFormatting.BLUE);
+    public static List<MutableComponent> formatActiveSpellTooltip(ItemStack stack, SkillData spellData, CastSource castSource, @Nonnull LocalPlayer player) {
+        if (!(spellData.getSkill() instanceof AbstractSpell spell)) {
+            return new ArrayList<>();
+        }
+        // todo: move tooltip generation logic and helpers to expose as skillcasting helpers
+        var context = SkillcastingManager.buildCastContext(CasterRef.entity(player), spell.holder(), spellData.getLevel(), castSource);
+        var title = getTitleComponent(spellData, player, context);
+        var uniqueInfo = spell.getUniqueInfo(context);
+        int castTimeTicks = context.getOrDefault(SkillcastingComponentTypes.CAST_TIME, 0);
 
         List<MutableComponent> lines = new ArrayList<>();
         lines.add(Component.empty());
         lines.add(title);
         uniqueInfo.forEach((line) -> lines.add(Component.literal(" ").append(line.withStyle(getStyleFor(player, spell)))));
         if (spell.getCastType() != CastType.INSTANT) {
-            lines.add(Component.literal(" ").append(getCastTimeComponent(spell.getCastType(), Utils.timeFromTicks(spell.getEffectiveCastTime(spellLevel, player), 2)).withStyle(ChatFormatting.BLUE)));
+            lines.add(Component.literal(" ").append(getCastTimeComponent(spell.getCastType(), Utils.timeFromTicks(castTimeTicks, 2)).withStyle(ChatFormatting.BLUE)));
         }
-        if ((castSource != CastSource.SWORD || ServerConfigs.SWORDS_CONSUME_MANA.get()) && spell.getManaCost(spellLevel) > 0) {
-            lines.add(manaCost);
-        }
-        if ((castSource != CastSource.SWORD || ServerConfigs.SWORDS_CD_MULTIPLIER.get().floatValue() > 0) && spell.getSpellCooldown() > 0) {
-            lines.add(cooldownTime);
-        }
+        TooltipsUtils.getManaCostComponent(context).ifPresent(
+                component -> lines.add(component.withStyle(ChatFormatting.BLUE))
+        );
+        TooltipsUtils.getCooldownComponent(context).ifPresent(
+                component -> lines.add(component.withStyle(ChatFormatting.BLUE))
+        );
         return lines;
     }
 
     public static List<Component> formatScrollTooltip(ItemStack stack, Player player) {
-        if (stack.getItem() instanceof Scroll && ISpellContainer.isSpellContainer(stack)) {
-            var spellList = ISpellContainer.get(stack);
-            if (spellList.isEmpty()) {
-                return List.of();
-            }
-
-            var spellData = spellList.getSpellAtIndex(0);
-            var spell = spellData.getSpell();
-            var spellLevel = spell.getLevelFor(spellData.getLevel(), player);
-
-
-            var levelText = getLevelComponenet(spellData, player);
-            var title = Component.translatable("tooltip.irons_spellbooks.level", levelText)
-                    .append(" ")
-                    .append(Component.translatable("tooltip.irons_spellbooks.rarity", spell.getRarity(spellData.getLevel()).getDisplayName()).withStyle(spell.getRarity(spellData.getLevel()).getDisplayName().getStyle()))
-                    .withStyle(ChatFormatting.GRAY);
-            var uniqueInfo = spell.getUniqueInfo(spellLevel, player);
-            var whenInSpellBook = Component.translatable("tooltip.irons_spellbooks.scroll_tooltip").withStyle(ChatFormatting.GRAY);
-            var manaCost = getManaCostComponent(spell.getCastType(), spell.getManaCost(spellLevel)).withStyle(ChatFormatting.BLUE);
-            var cooldownTime = Component.translatable("tooltip.irons_spellbooks.cooldown_length_seconds", Utils.timeFromTicks(MagicManager.getEffectiveSpellCooldown(spell, player, CastSource.SCROLL), 2)).withStyle(ChatFormatting.BLUE);
-            MutableComponent castType = null;
-            if (spell.getCastType() != CastType.INSTANT) {
-                castType = (Component.literal(" ").append(getCastTimeComponent(spell.getCastType(), Utils.timeFromTicks(spell.getEffectiveCastTime(spellLevel, player), 2)).withStyle(ChatFormatting.BLUE)));
-            }
-            List<Component> lines = new ArrayList<>();
-            String parentModId = spell.getSpellResource().getNamespace();
-            if (!parentModId.equals(IronsSpellbooks.MODID)) {
-                CustomizeScrollModNameEvent.resolveModLabel(parentModId).ifPresent(lines::add);
-            }
-            lines.add(Component.literal(" ").append(title));
-            uniqueInfo.forEach((line) -> lines.add(Component.literal(" ").append(line.withStyle(line.getStyle().applyTo(getStyleFor(player, spell))))));
-            if (castType != null) {
-                lines.add(castType);
-            }
-
-            lines.add(Component.empty());
-            lines.add(whenInSpellBook);
-            if (spell.getManaCost(spellLevel) > 0) {
-                lines.add(manaCost);
-            }
-            if (spell.getSpellCooldown() > 0) {
-                lines.add(cooldownTime);
-            }
-            lines.add(spell.getSchoolType().getDisplayName().copy());
-
-            return lines;
+        SkillData spellData = ScrollContainer.getScrollData(stack);
+        if (spellData == null || !(spellData.getSkill() instanceof AbstractSpell spell)) {
+            return List.of();
         }
-        return List.of();
+        CastContext context = SkillcastingManager.buildCastContext(CasterRef.entity(player), spell.holder(), spellData.getLevel(), CastSource.of(SpellCastSources.SCROLL, ""));
+        int castTimeTicks = context.getOrDefault(SkillcastingComponentTypes.CAST_TIME, 0);
+
+        MutableComponent levelText = getLevelNumberComponent(spellData, context);
+        MutableComponent title = Component.translatable("tooltip.irons_spellbooks.level", levelText)
+                .append(" ")
+                .append(Component.translatable("tooltip.irons_spellbooks.rarity", spell.getRarity(spellData.getLevel()).getDisplayName()).withStyle(spell.getRarity(spellData.getLevel()).getDisplayName().getStyle()))
+                .withStyle(ChatFormatting.GRAY);
+        List<MutableComponent> uniqueInfo = spell.getUniqueInfo(context);
+        MutableComponent whenInSpellBook = Component.translatable("tooltip.irons_spellbooks.scroll_tooltip").withStyle(ChatFormatting.GRAY);
+        MutableComponent castType = null;
+        if (spell.getCastType() != CastType.INSTANT) {
+            castType = (Component.literal(" ").append(getCastTimeComponent(spell.getCastType(), Utils.timeFromTicks(castTimeTicks, 2)).withStyle(ChatFormatting.BLUE)));
+        }
+        List<Component> lines = new ArrayList<>();
+        String parentModId = spell.getSkillId().getNamespace();
+        if (!parentModId.equals(IronsSpellbooks.MODID)) {
+            CustomizeScrollModNameEvent.resolveModLabel(parentModId).ifPresent(lines::add);
+        }
+        lines.add(Component.literal(" ").append(title));
+        uniqueInfo.forEach((line) -> lines.add(Component.literal(" ").append(line.withStyle(line.getStyle().applyTo(getStyleFor(player, spell))))));
+        if (castType != null) {
+            lines.add(castType);
+        }
+
+        lines.add(Component.empty());
+        lines.add(whenInSpellBook);
+        TooltipsUtils.getManaCostComponent(context).ifPresent(
+                component -> lines.add(component.withStyle(ChatFormatting.BLUE))
+        );
+        TooltipsUtils.getCooldownComponent(context).ifPresent(
+                component -> lines.add(component.withStyle(ChatFormatting.BLUE))
+        );
+        lines.add(spell.getSchoolType().getDisplayName().copy());
+
+        return lines;
     }
 
     public static void addShiftTooltip(List<Component> currentTooltip, List<Component> tooltipToAdd) {
@@ -157,9 +155,10 @@ public class TooltipsUtils {
 
     private static final Style INFO_STYLE = Style.EMPTY.withColor(ChatFormatting.DARK_GREEN);
 
-    public static MutableComponent getLevelComponenet(SpellData spellData, LivingEntity caster) {
-        int levelTotal = spellData.getSpell().getLevelFor(spellData.getLevel(), caster);
-        int diff = levelTotal - spellData.getLevel();
+    public static MutableComponent getLevelNumberComponent(SkillData spellData, CastContext context) {
+        int baseLevel = spellData.getLevel();
+        int levelTotal = context.getSkillLevel();
+        int diff = levelTotal - baseLevel;
         if (diff > 0) {
             return Component.translatable("tooltip.irons_spellbooks.level_plus", levelTotal, diff);
         } else if (diff < 0) {
@@ -177,30 +176,45 @@ public class TooltipsUtils {
         };
     }
 
-//    public static MutableComponent getSpellNameComponent(AbstractSpell spell, Player caster) {
-//        return spell.obfuscateStats(caster) ? Component.translatable("ui.irons_spellbooks.unlearned_spell") : spell.getDisplayName();
-//    }
-
-    public static MutableComponent getManaCostComponent(CastType castType, int manaCost) {
-        if (castType == CastType.CONTINUOUS) {
-            return Component.translatable("tooltip.irons_spellbooks.mana_cost_per_second", manaCost * (20 / MagicManager.CONTINUOUS_CAST_TICK_INTERVAL));
-        } else {
-            return Component.translatable("tooltip.irons_spellbooks.mana_cost", manaCost);
+    public static Optional<MutableComponent> getManaCostComponent(CastContext castContext) {
+        // we do not respect IGNORE_MANA, because that is a gameplay effect, whereas we want definitive statistics returned
+        if (castContext.getCastSource().isType(SpellCastSources.IMBUE) && !ServerConfigs.IMBUES_CONSUME_MANA.get()) {
+            return Optional.empty();
         }
+        int manaCost = castContext.getOrDefault(SpellcastingComponentTypes.MANA_COST, 0);
+        var spell = castContext.skill().value();
+        if (manaCost > 0) {
+            if (spell.getCastType() == CastType.CONTINUOUS) {
+                return Optional.of(Component.translatable("tooltip.irons_spellbooks.mana_cost_per_second", manaCost * 20 / spell.continuousInterval()));
+            } else {
+                return Optional.of(Component.translatable("tooltip.irons_spellbooks.mana_cost", manaCost));
+            }
+        }
+        return Optional.empty();
     }
 
-    public static MutableComponent getTitleComponent(SpellData spellData, @NotNull LocalPlayer player) {
-        var levelText = getLevelComponenet(spellData, player);
-        var spell = spellData.getSpell();
+    public static Optional<MutableComponent> getCooldownComponent(CastContext castContext) {
+        // we do not respect IGNORE_COOLDOWN, because that is a gameplay effect, whereas we want definitive statistics returned
+        int cooldownTicks = castContext.getOrDefault(SkillcastingComponentTypes.COOLDOWN_TICKS, 0);
+        if (cooldownTicks > 0) {
+            return Optional.of(Component.translatable("tooltip.irons_spellbooks.cooldown_length_seconds", Utils.timeFromTicks(cooldownTicks, 2)));
+        }
+        return Optional.empty();
+    }
+
+    public static MutableComponent getTitleComponent(SkillData spellData, @NotNull LocalPlayer player, CastContext context) {
+        var levelText = getLevelNumberComponent(spellData, context);
+        var skill = spellData.getSkill();
+        Style schoolStyle = skill instanceof AbstractSpell spell ? spell.getSchoolType().getDisplayName().getStyle() : Style.EMPTY;
         return Component.translatable("tooltip.irons_spellbooks.selected_spell",
-                spell.getDisplayName(player),
-                levelText).withStyle(spell.getSchoolType().getDisplayName().getStyle());
+                skill.getDisplayName(player),
+                levelText).withStyle(schoolStyle);
     }
 
     public static List<FormattedCharSequence> createSpellDescriptionTooltip(AbstractSpell spell, Font font) {
         Player player = MinecraftInstanceHelper.instance.player();
         var name = spell.getDisplayName(player);
-        var description = font.split(Component.translatable(String.format("%s.guide", spell.getComponentId())).withStyle(ChatFormatting.GRAY), 180);
+        var description = font.split(Component.translatable(String.format("%s.guide", spell.getDescriptionId())).withStyle(ChatFormatting.GRAY), 180);
         var hoverText = new ArrayList<FormattedCharSequence>();
         hoverText.add(FormattedCharSequence.forward(name.getString(), name.getStyle().withUnderlined(true)));
         if (!spell.obfuscateStats(player)) {
@@ -213,8 +227,30 @@ public class TooltipsUtils {
         return spell.obfuscateStats(player) ? spell.getObfuscatedStyle().applyTo(INFO_STYLE) : INFO_STYLE;
     }
 
-//    private static void obfuscateStat(MutableComponent component) {
-//        var style = Style.EMPTY.withObfuscated(true).withFont(RUNIC_FONT);
-//        component.setStyle(style);
-//    }
+    public static List<Component> createSpellAccordion(@NotNull ItemStack itemStack, CastSource castSource, Player player, List<SkillSlot> activeSpellSlots) {
+        SkillSelectionManager spellSelectionManager = SkillcastingData.get(player).selectionManager();
+        ArrayList<Component> lines = new ArrayList<>();
+        SkillSelectionManager.SelectionOption playerSelection = spellSelectionManager.getOptionAt(spellSelectionManager.getSelectionIndex());
+
+        for (int i = 0; i < activeSpellSlots.size(); i++) {
+            var spellData = activeSpellSlots.get(i).skillData();
+            var spellText = getTitleComponent(spellData, (LocalPlayer) player, SkillcastingManager.buildCastContext(CasterRef.entity(player), spellData.getHolder(), spellData.getLevel(), castSource)).setStyle(Style.EMPTY);
+            if (playerSelection != null &&
+                    castSource.equipmentSlot().equals(playerSelection.castSource().equipmentSlot()) &&
+                    playerSelection.localIndex() == activeSpellSlots.get(i).index()) {
+                var shiftMessage = formatActiveSpellTooltip(itemStack, playerSelection.skillData(), castSource, (LocalPlayer) player);
+                if (!shiftMessage.isEmpty()) {
+                    shiftMessage.remove(0); // remove buffering empty line
+                }
+                addShiftTooltip(
+                        lines,
+                        Component.literal("> ").append(spellText).withStyle(ChatFormatting.YELLOW),
+                        shiftMessage.stream().map(component -> Component.literal(" ").append(component)).collect(Collectors.toList())
+                );
+            } else {
+                lines.add(Component.literal(" ").append(spellText.withStyle(Style.EMPTY.withColor(0x8888fe))));
+            }
+        }
+        return lines;
+    }
 }

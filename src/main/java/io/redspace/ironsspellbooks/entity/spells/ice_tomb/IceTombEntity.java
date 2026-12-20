@@ -1,21 +1,27 @@
 package io.redspace.ironsspellbooks.entity.spells.ice_tomb;
 
-import io.redspace.ironsspellbooks.api.events.SpellHealEvent;
-import io.redspace.ironsspellbooks.api.magic.MagicData;
-import io.redspace.ironsspellbooks.api.registry.SchoolRegistry;
+import io.redspace.ironsspellbooks.events.SpellHealEvent;
+import io.redspace.ironsspellbooks.data.MagicData;
+import io.redspace.ironsspellbooks.registries.SpellRegistry;
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
-import io.redspace.ironsspellbooks.damage.DamageSources;
 import io.redspace.ironsspellbooks.entity.mobs.AntiMagicSusceptible;
 import io.redspace.ironsspellbooks.entity.mobs.ice_spider.ICritablePartEntity;
-import io.redspace.ironsspellbooks.entity.spells.root.PreventDismount;
+import io.redspace.skillcasting.data.cast.PreventDismount;
 import io.redspace.ironsspellbooks.registries.EntityRegistry;
 import io.redspace.ironsspellbooks.util.ParticleHelper;
+import io.redspace.skillcasting.relation.Allyship;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.entity.*;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.TraceableEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
@@ -25,7 +31,7 @@ import org.jetbrains.annotations.NotNull;
 import javax.annotation.Nullable;
 import java.util.UUID;
 
-public class IceTombEntity extends Entity implements PreventDismount, AntiMagicSusceptible, ICritablePartEntity {
+public class IceTombEntity extends Entity implements TraceableEntity, PreventDismount, AntiMagicSusceptible, ICritablePartEntity {
     @Nullable
     private Entity cachedOwner;
     @Nullable
@@ -84,6 +90,7 @@ public class IceTombEntity extends Entity implements PreventDismount, AntiMagicS
         return evil;
     }
 
+    @Override
     @Nullable
     public Entity getOwner() {
         if (this.cachedOwner != null && !this.cachedOwner.isRemoved()) {
@@ -125,8 +132,7 @@ public class IceTombEntity extends Entity implements PreventDismount, AntiMagicS
 
     public void doPositiveEffects(Entity entity) {
         if (entity instanceof LivingEntity livingEntity) {
-            NeoForge.EVENT_BUS.post(new SpellHealEvent(livingEntity, livingEntity, this.healing, SchoolRegistry.ICE.get()));
-            livingEntity.heal(this.healing);
+            livingEntity.heal(NeoForge.EVENT_BUS.post(new SpellHealEvent(livingEntity, livingEntity, this.healing, SpellRegistry.ICE_TOMB_SPELL.get())).getHealAmount());
         }
     }
 
@@ -137,7 +143,7 @@ public class IceTombEntity extends Entity implements PreventDismount, AntiMagicS
     @Override
     public boolean hurt(DamageSource source, float amount) {
         if (!level.isClientSide && health > 0) {
-            if (DamageSources.isFriendlyFireBetween(source.getEntity(), this.getFirstPassenger())) {
+            if (getFirstPassenger() != null && !Allyship.canHurt(source, getFirstPassenger())) {
                 return false;
             }
             if (!isInvulnerableTo(source) && (source.getEntity() == null || !isPassengerOfSameVehicle(source.getEntity()))) {

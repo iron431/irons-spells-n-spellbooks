@@ -1,6 +1,5 @@
 package io.redspace.ironsspellbooks.entity.mobs.abstract_spell_casting_mob;
 
-import io.redspace.ironsspellbooks.IronsSpellbooks;
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
 import it.unimi.dsi.fastutil.objects.Object2IntArrayMap;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
@@ -143,17 +142,6 @@ public class NeutralWizard extends AbstractSpellCastingMob implements NeutralMob
         }
         if (anger >= getAngerThreshold()) {
             setPersistentAngerTarget(angryAt.getUUID());
-        }
-    }
-
-    @Deprecated
-    public void increaseAngerLevel(int levels, boolean showParticles) {
-        IronsSpellbooks.LOGGER.warn("Warning! Use of deprecated NeutralWizard#increaseAngerLevel");
-        ObjectIterator<Object2IntMap.Entry<UUID>> it = angerLevels.object2IntEntrySet().iterator();
-        while (it.hasNext()) {
-            Object2IntMap.Entry<UUID> entry = it.next();
-            int newLevel = entry.getIntValue() + 1;
-            entry.setValue(newLevel);
         }
     }
 

@@ -1,7 +1,10 @@
 package io.redspace.ironsspellbooks.item.armor;
 
+import io.redspace.ironsspellbooks.item.spell_containers.ImbuedContainer;
+import io.redspace.ironsspellbooks.registries.ComponentRegistry;
+import net.minecraft.world.item.Item;
 import com.google.common.base.Suppliers;
-import io.redspace.ironsspellbooks.api.registry.AttributeRegistry;
+import io.redspace.ironsspellbooks.registries.AttributeRegistry;
 import io.redspace.ironsspellbooks.item.weapons.AttributeContainer;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.core.Holder;
@@ -21,7 +24,11 @@ import net.neoforged.api.distmarker.OnlyIn;
 import software.bernie.geckolib.animatable.GeoItem;
 import software.bernie.geckolib.animatable.client.GeoRenderProvider;
 import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.*;
+import software.bernie.geckolib.animation.AnimatableManager;
+import software.bernie.geckolib.animation.AnimationController;
+import software.bernie.geckolib.animation.AnimationState;
+import software.bernie.geckolib.animation.PlayState;
+import software.bernie.geckolib.animation.RawAnimation;
 import software.bernie.geckolib.renderer.GeoArmorRenderer;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
@@ -30,6 +37,13 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 public abstract class ExtendedArmorItem extends ArmorItem implements GeoItem {
+    /**
+     * Marks an armor piece as imbuable by baking an empty, must-equip, single-slot {@link ComponentRegistry#IMBUED_SPELL_CONTAINER} into its default components.
+     */
+    public static Item.Properties imbuable(Item.Properties properties) {
+        return properties.component(ComponentRegistry.IMBUED_SPELL_CONTAINER, ImbuedContainer.create(true, 1));
+    }
+
     private final Supplier<ItemAttributeModifiers> defaultModifiers;
 
     public ExtendedArmorItem(Holder<ArmorMaterial> pMaterial, Type pType, Properties pProperties, AttributeContainer... attributes) {

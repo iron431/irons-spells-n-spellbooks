@@ -1,10 +1,10 @@
 package io.redspace.ironsspellbooks.jei;
 
-import io.redspace.ironsspellbooks.api.registry.SchoolRegistry;
-import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
-import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
-import io.redspace.ironsspellbooks.api.spells.ISpellContainer;
-import io.redspace.ironsspellbooks.api.spells.SchoolType;
+import io.redspace.ironsspellbooks.registries.SchoolRegistry;
+import io.redspace.ironsspellbooks.registries.SpellRegistry;
+import io.redspace.ironsspellbooks.spells.AbstractSpell;
+import io.redspace.ironsspellbooks.spells.SchoolType;
+import io.redspace.ironsspellbooks.item.spell_containers.ScrollContainer;
 import io.redspace.ironsspellbooks.registries.ItemRegistry;
 import mezz.jei.api.recipe.vanilla.IVanillaRecipeFactory;
 import net.minecraft.world.item.Item;
@@ -46,7 +46,7 @@ public final class ScrollForgeRecipeMaker {
                         for (AbstractSpell spell : spells) {
                             if (spell.isEnabled() && spell.allowCrafting()) {
                                 var spellLevel = spell.getMinLevelForRarity(ink.getRarity());
-                                if (spellLevel > 0 && spell != SpellRegistry.none()) {
+                                if (spellLevel > 0) {
                                     inkOutputs.add(new ItemStack(ink));
                                     scrollOutputs.add(getScrollStack(spell, spellLevel));
                                 }
@@ -62,7 +62,7 @@ public final class ScrollForgeRecipeMaker {
 
     private static ItemStack getScrollStack(AbstractSpell spell, int spellLevel) {
         var scrollStack = new ItemStack(ItemRegistry.SCROLL.get());
-        ISpellContainer.createScrollContainer(spell, spellLevel, scrollStack);
+        ScrollContainer.set(scrollStack, spell, spellLevel);
         return scrollStack;
     }
 }

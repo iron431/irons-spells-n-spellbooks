@@ -1,7 +1,7 @@
 package io.redspace.ironsspellbooks.entity.spells;
 
-import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
-import io.redspace.ironsspellbooks.api.util.Utils;
+import io.redspace.ironsspellbooks.registries.SpellRegistry;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.damage.DamageSources;
 import io.redspace.ironsspellbooks.registries.EntityRegistry;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
@@ -10,6 +10,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.util.Mth;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -18,15 +19,20 @@ import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.Optional;
 
 public class FireEruptionAoe extends AoeEntity {
 
+    @Nullable
+    private DamageSource damageSourceOverride;
+
     public FireEruptionAoe(EntityType<? extends Projectile> pEntityType, Level pLevel) {
         super(pEntityType, pLevel);
         this.reapplicationDelay = 25;
+        this.fireTicks = 100;
         this.setCircular();
     }
 
@@ -35,13 +41,19 @@ public class FireEruptionAoe extends AoeEntity {
         this.setRadius(radius);
     }
 
+    public void setDamageSource(DamageSource damageSource) {
+        this.damageSourceOverride = damageSource;
+    }
+
     @Override
     public void applyEffect(LivingEntity target) {
-        //todo: real damage source
-        var damageSource = SpellRegistry.RAISE_HELL_SPELL.get().getDamageSource(this.getOwner() == null ? this : this.getOwner());
+        var owner = this.getOwner() == null ? this : this.getOwner();
+        var damageSource = damageSourceOverride != null
+                ? damageSourceOverride
+                : SpellRegistry.RAISE_HELL_SPELL.get().getDamageSource(this.level(), owner, owner);
         DamageSources.ignoreNextKnockback(target);
         if (target.hurt(damageSource, getDamage())) {
-            target.igniteForSeconds(5);
+            target.igniteForTicks(fireTicks);
             target.setDeltaMovement(target.getDeltaMovement().add(0, .65, 0));
             target.hurtMarked = true;
         }

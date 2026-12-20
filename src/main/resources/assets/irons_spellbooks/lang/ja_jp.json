@@ -452,7 +452,6 @@
   "ui.irons_spellbooks.cast_error_adventure": "アドベンチャーモードではこの呪文は使えない!",
   "ui.irons_spellbooks.cast_error_dimension": "この呪文はこのディメンションでは唱えられない",
   "ui.irons_spellbooks.error_place_block_dimension": "このブロックはこのディメンションには配置できない",
-  "ui.irons_spellbooks.summon_despawn_message": "%sはこの世から消えてしまった",
   "ui.irons_spellbooks.spell_target_warning": "%sはあなたを%sでターゲットにしている!",
   "ui.irons_spellbooks.spell_target_success": "%sを%sでターゲットにした",
   "ui.irons_spellbooks.portal_target_failure": "接続を完了するためについとなるポータルフレームをターゲットしよう",

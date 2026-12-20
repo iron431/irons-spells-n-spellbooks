@@ -1,6 +1,6 @@
 package io.redspace.ironsspellbooks.item.armor;
 
-import io.redspace.ironsspellbooks.api.registry.AttributeRegistry;
+import io.redspace.ironsspellbooks.registries.AttributeRegistry;
 import io.redspace.ironsspellbooks.entity.armor.GenericCustomArmorRenderer;
 import io.redspace.ironsspellbooks.entity.armor.PaladinArmorModel;
 import io.redspace.ironsspellbooks.item.weapons.AttributeContainer;
@@ -10,7 +10,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import software.bernie.geckolib.renderer.GeoArmorRenderer;
 
-public class PaladinArmorItem extends ImbuableChestplateArmorItem {
+public class PaladinArmorItem extends ExtendedArmorItem {
     public PaladinArmorItem(Type type, Properties settings) {
         super(ArmorMaterialRegistry.PALADIN, type, settings,
                 new AttributeContainer(AttributeRegistry.MAX_MANA, 150, AttributeModifier.Operation.ADD_VALUE),

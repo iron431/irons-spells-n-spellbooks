@@ -1,22 +1,19 @@
 package io.redspace.ironsspellbooks.entity.spells.fireball;
 
-import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
-import io.redspace.ironsspellbooks.api.util.Utils;
+import io.redspace.ironsspellbooks.registries.SpellRegistry;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.config.ServerConfigs;
 import io.redspace.ironsspellbooks.damage.DamageSources;
 import io.redspace.ironsspellbooks.entity.spells.AbstractMagicProjectile;
 import io.redspace.ironsspellbooks.network.particles.FieryExplosionParticlesPacket;
 import io.redspace.ironsspellbooks.registries.EntityRegistry;
 import io.redspace.ironsspellbooks.util.ParticleHelper;
-import net.minecraft.core.Holder;
+import io.redspace.skillcasting.data.PlayableSound;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
@@ -27,15 +24,16 @@ import net.neoforged.neoforge.event.level.ExplosionEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.NotNull;
 
+import javax.annotation.Nullable;
 import java.util.Optional;
 
 public class MagicFireball extends AbstractMagicProjectile {
-    public MagicFireball(EntityType<? extends Projectile> pEntityType, Level pLevel) {
+    public MagicFireball(EntityType<? extends MagicFireball> pEntityType, Level pLevel) {
         super(pEntityType, pLevel);
         this.setNoGravity(true);
     }
 
-    public MagicFireball(Level pLevel, LivingEntity pShooter) {
+    public MagicFireball(Level pLevel, @Nullable Entity pShooter) {
         this(EntityRegistry.MAGIC_FIREBALL.get(), pLevel);
         this.setOwner(pShooter);
     }
@@ -64,20 +62,15 @@ public class MagicFireball extends AbstractMagicProjectile {
     }
 
     @Override
-    public float getSpeed() {
-        return 1.15f;
-    }
-
-    @Override
-    public Optional<Holder<SoundEvent>> getImpactSound() {
-        return Optional.of(SoundEvents.GENERIC_EXPLODE);
+    public Optional<PlayableSound> getImpactSound() {
+        return impactSound(SoundEvents.GENERIC_EXPLODE);
     }
 
     @Override
     protected void onHit(@NotNull HitResult hitResult) {
         if (!this.level.isClientSide) {
             impactParticles(xOld, yOld, zOld);
-            float explosionRadius = getExplosionRadius();
+            float explosionRadius = getRadius();
             var explosionRadiusSqr = explosionRadius * explosionRadius;
             var entities = level.getEntities(this, this.getBoundingBox().inflate(explosionRadius));
             Vec3 losPoint = Utils.raycastForBlock(level, this.position(), this.position().add(0, 2, 0), ClipContext.Fluid.NONE).getLocation();
@@ -86,17 +79,17 @@ public class MagicFireball extends AbstractMagicProjectile {
                 if (distanceSqr < explosionRadiusSqr && canHitEntity(entity) && Utils.hasLineOfSight(level, losPoint, entity.getBoundingBox().getCenter(), true)) {
                     double p = (1 - distanceSqr / explosionRadiusSqr);
                     float damage = (float) (this.damage * p);
-                    DamageSources.applyDamage(entity, damage, SpellRegistry.FIREBALL_SPELL.get().getDamageSource(this, getOwner()));
+                    DamageSources.applyDamage(entity, damage, SpellRegistry.FIREBALL_SPELL.get().getDamageSource(this));
                 }
             }
             if (ServerConfigs.SPELL_GREIFING.get()) {
                 Explosion explosion = new Explosion(
                         level,
                         null,
-                        SpellRegistry.FIREBALL_SPELL.get().getDamageSource(this, getOwner()),
+                        SpellRegistry.FIREBALL_SPELL.get().getDamageSource(this),
                         null,
                         this.getX(), this.getY(), this.getZ(),
-                        this.getExplosionRadius() / 2,
+                        this.getRadius() / 2,
                         true,
                         Explosion.BlockInteraction.DESTROY,
                         ParticleTypes.EXPLOSION,
@@ -107,7 +100,7 @@ public class MagicFireball extends AbstractMagicProjectile {
                     explosion.finalizeExplosion(false);
                 }
             }
-            PacketDistributor.sendToPlayersTrackingEntity(this, new FieryExplosionParticlesPacket(hitResult.getLocation().subtract(getDeltaMovement().scale(0.5)), getExplosionRadius()));
+            PacketDistributor.sendToPlayersTrackingEntity(this, new FieryExplosionParticlesPacket(hitResult.getLocation().subtract(getDeltaMovement().scale(0.5)), getRadius()));
             playSound(SoundEvents.GENERIC_EXPLODE.value(), 4.0F, (1.0F + (this.level.random.nextFloat() - this.level.random.nextFloat()) * 0.2F) * 0.7F);
             this.discardHelper(hitResult);
         }

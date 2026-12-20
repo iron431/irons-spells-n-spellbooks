@@ -1,14 +1,15 @@
 package io.redspace.ironsspellbooks.gui.inscription_table;
 
-import io.redspace.ironsspellbooks.api.events.InscribeSpellEvent;
-import io.redspace.ironsspellbooks.api.spells.ISpellContainer;
-import io.redspace.ironsspellbooks.api.spells.SpellData;
-import io.redspace.ironsspellbooks.api.util.Utils;
-import io.redspace.ironsspellbooks.item.Scroll;
+import io.redspace.ironsspellbooks.events.InscribeSpellEvent;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.item.SpellBook;
+import io.redspace.ironsspellbooks.item.spell_containers.ScrollContainer;
+import io.redspace.ironsspellbooks.item.spell_containers.SpellbookContainer;
 import io.redspace.ironsspellbooks.registries.BlockRegistry;
 import io.redspace.ironsspellbooks.registries.ItemRegistry;
 import io.redspace.ironsspellbooks.registries.MenuRegistry;
+import io.redspace.ironsspellbooks.item.spell_containers.SpellbookSkillContainer;
+import io.redspace.skillcasting.data.skill.SkillData;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
@@ -25,31 +26,22 @@ import net.neoforged.neoforge.common.NeoForge;
 
 
 public class InscriptionTableMenu extends AbstractContainerMenu {
-    //    public final InscriptionTableTile blockEntity;
     private final Player player;
     private final Level level;
-    private final Slot spellBookSlot;
-    private final Slot scrollSlot;
-    private final Slot resultSlot;
+    public final Slot spellBookSlot;
+    public final Slot scrollSlot;
+    public final Slot resultSlot;
     private int selectedSpellIndex = -1;
     private boolean fromCurioSlot = false;
 
     protected final ResultContainer resultContainer = new ResultContainer();
     protected final Container scrollContainer = new SimpleContainer(1) {
-        /**
-         * For block entities, ensures the chunk containing the block entity is saved to disk later - the game won't think
-         * it hasn't changed and skip it.
-         */
         public void setChanged() {
             super.setChanged();
             InscriptionTableMenu.this.slotsChanged(this);
         }
     };
     protected final Container spellbookContainer = new SimpleContainer(1) {
-        /**
-         * For block entities, ensures the chunk containing the block entity is saved to disk later - the game won't think
-         * it hasn't changed and skip it.
-         */
         public void setChanged() {
             super.setChanged();
             InscriptionTableMenu.this.slotsChanged(this);
@@ -114,11 +106,10 @@ public class InscriptionTableMenu extends AbstractContainerMenu {
 
             @Override
             public void onTake(Player player, ItemStack stack) {
-                //Ironsspellbooks.logger.debug("InscriptionTableMenu.take spell!");
                 var spellBookStack = spellBookSlot.getItem();
-                var spellList = ISpellContainer.get(spellBookStack).mutableCopy();
-                spellList.removeSpellAtIndex(selectedSpellIndex);
-                ISpellContainer.set(spellBookStack, spellList.toImmutable());
+                var spellList = SpellbookContainer.get(spellBookStack).mutableCopy();
+                spellList.removeSkillAtIndex(selectedSpellIndex);
+                SpellbookContainer.set(spellBookStack, spellList.toImmutable());
                 super.onTake(player, spellBookStack);
             }
         };
@@ -126,11 +117,6 @@ public class InscriptionTableMenu extends AbstractContainerMenu {
         this.addSlot(spellBookSlot);
         this.addSlot(scrollSlot);
         this.addSlot(resultSlot);
-//        this.blockEntity.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY).ifPresent(handler -> {
-//            this.addSlot(new SlotItemHandler(handler, 0, 17, 21));
-//            this.addSlot(new SlotItemHandler(handler, 1, 17, 53));
-//            this.addSlot(new ScrollExtractionSlot(handler, 2, 208, 136));
-//        });
 
         var spellbookStack = Utils.getPlayerSpellbookStack(inv.player);
         if (spellbookStack != null) {
@@ -165,18 +151,16 @@ public class InscriptionTableMenu extends AbstractContainerMenu {
     }
 
     public void doInscription(int selectedIndex) {
-        // This method is called by the inscription packet
         ItemStack spellBookItemStack = getSpellBookSlot().getItem();
         ItemStack scrollItemStack = getScrollSlot().getItem();
-
-        if (spellBookItemStack.getItem() instanceof SpellBook && scrollItemStack.getItem() instanceof Scroll) {
-            var bookContainer = ISpellContainer.get(spellBookItemStack);
-            var scrollContainer = ISpellContainer.get(scrollItemStack);
-            var scrollSlot = scrollContainer.getSpellAtIndex(0);
+        if (SpellbookContainer.has(spellBookItemStack) && ScrollContainer.has(scrollItemStack)) {
+            SpellbookSkillContainer bookContainer = SpellbookContainer.get(spellBookItemStack);
+            SkillData scrollSlot = ScrollContainer.getScrollData(scrollItemStack);
             var mutableBookContainer = bookContainer.mutableCopy();
-            if (mutableBookContainer.addSpellAtIndex(scrollSlot.getSpell(), scrollSlot.getLevel(), selectedIndex, false)) {
+            if (scrollSlot != null && bookContainer.getSkillAtIndex(selectedIndex) == null && mutableBookContainer.setSkillAtIndex(scrollSlot, selectedIndex)) {
                 getScrollSlot().remove(1);
-                ISpellContainer.set(spellBookItemStack, mutableBookContainer.toImmutable());
+                SpellbookContainer.set(spellBookItemStack, mutableBookContainer.toImmutable());
+                setupResultSlot();
             }
         }
     }
@@ -186,10 +170,11 @@ public class InscriptionTableMenu extends AbstractContainerMenu {
         //Called whenever the client clicks on a button. The ID passed in is the spell slot index or -1. If it is positive, it is to select that slot. If it is negative, it is to inscribe
         if (pId < 0) {
             var scrollStack = getScrollSlot().getItem();
-            if (selectedSpellIndex >= 0 && scrollStack.getItem() instanceof Scroll scroll) {
-                SpellData spellData = ISpellContainer.get(scrollStack).getSpellAtIndex(0);
-                if (NeoForge.EVENT_BUS.post(new InscribeSpellEvent(pPlayer, spellData)).isCanceled())
+            if (selectedSpellIndex >= 0 && ScrollContainer.has(scrollStack)) {
+                SkillData spellData = ScrollContainer.get(scrollStack).getSkillAtIndex(0);
+                if (NeoForge.EVENT_BUS.post(new InscribeSpellEvent(pPlayer, getSpellBookSlot().getItem(), scrollStack, spellData)).isCanceled()) {
                     return false;
+                }
                 doInscription(selectedSpellIndex);
             }
         } else {
@@ -199,21 +184,18 @@ public class InscriptionTableMenu extends AbstractContainerMenu {
     }
 
     private void setupResultSlot() {
-        //Ironsspellbooks.logger.debug("InscriptionTableMenu.setupResultSlot");
-        //Ironsspellbooks.logger.debug("InscriptionTableMenu.selected spell index: {}", selectedSpellIndex);
-
         ItemStack resultStack = ItemStack.EMPTY;
         ItemStack spellBookStack = spellBookSlot.getItem();
 
-        if (spellBookStack.getItem() instanceof SpellBook) {
-            var spellList = ISpellContainer.get(spellBookStack);
+        if (SpellbookContainer.has(spellBookStack)) {
+            var spellList = SpellbookContainer.get(spellBookStack);
             if (selectedSpellIndex >= 0) {
-                var spellData = spellList.getSpellAtIndex(selectedSpellIndex);
+                var spellData = spellList.getSkillAtIndex(selectedSpellIndex);
 
-                if (spellData != SpellData.EMPTY && spellData.canRemove()) {
+                if (spellData != null && spellData.canRemove()) {
                     resultStack = new ItemStack(ItemRegistry.SCROLL.get());
                     resultStack.setCount(1);
-                    ISpellContainer.createScrollContainer(spellData.getSpell(), spellData.getLevel(), resultStack);
+                    ScrollContainer.set(resultStack, ScrollContainer.create(spellData));
                 }
             }
         }
@@ -274,8 +256,6 @@ public class InscriptionTableMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player pPlayer) {
-//        return stillValid(ContainerLevelAccess.create(level, blockEntity.getBlockPos()),
-//                pPlayer, INSCRIPTION_TABLE_BLOCK.get());
         return this.access.evaluate((level, blockPos) -> {
             return !level.getBlockState(blockPos).is(BlockRegistry.INSCRIPTION_TABLE_BLOCK.get()) ? false : pPlayer.distanceToSqr((double) blockPos.getX() + 0.5D, (double) blockPos.getY() + 0.5D, (double) blockPos.getZ() + 0.5D) <= 64.0D;
         }, true);

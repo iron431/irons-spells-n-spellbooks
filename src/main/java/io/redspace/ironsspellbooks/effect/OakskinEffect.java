@@ -1,6 +1,7 @@
 package io.redspace.ironsspellbooks.effect;
 
-import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
+import io.redspace.skillcasting.data.cast.CasterRef;
+import io.redspace.ironsspellbooks.registries.SpellRegistry;
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
 import io.redspace.ironsspellbooks.registries.MobEffectRegistry;
 import io.redspace.ironsspellbooks.util.ParticleHelper;
@@ -49,10 +50,10 @@ public class OakskinEffect extends CustomDescriptionMobEffect {
     }
 
     public static float getReductionAmount(int amplifier, @Nullable LivingEntity livingEntity) {
-        float multiplier = SpellRegistry.OAKSKIN_SPELL.get().getEntityPowerMultiplier(livingEntity);
-        if (livingEntity != null && OakskinData.hasFromElixir(livingEntity)) {
-            // prevent elixir from scaling with spell power
-            multiplier = 1;
+        float multiplier = 1;
+        if (livingEntity != null && !OakskinData.hasFromElixir(livingEntity)) {
+            // if we did not get from elixir, factor in spell power multiplier
+            multiplier = SpellRegistry.OAKSKIN_SPELL.get().getSpellPowerMultiplier(CasterRef.entity(livingEntity));
         }
         return Math.min(0.75f, (BASE_REDUCTION + REDUCTION_PER_LEVEL * amplifier) * multiplier);
     }

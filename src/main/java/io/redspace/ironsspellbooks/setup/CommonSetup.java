@@ -1,8 +1,8 @@
 package io.redspace.ironsspellbooks.setup;
 
 import io.redspace.ironsspellbooks.IronsSpellbooks;
-import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
-import io.redspace.ironsspellbooks.api.util.Utils;
+import io.redspace.ironsspellbooks.registries.SpellRegistry;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.config.ClientConfigs;
 import io.redspace.ironsspellbooks.config.ServerConfigs;
 import io.redspace.ironsspellbooks.entity.mobs.SummonedHorse;
@@ -34,6 +34,7 @@ import io.redspace.ironsspellbooks.entity.spells.wisp.WispEntity;
 import io.redspace.ironsspellbooks.registries.BlockRegistry;
 import io.redspace.ironsspellbooks.registries.EntityRegistry;
 import net.minecraft.world.entity.SpawnPlacementTypes;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.PolarBear;
 import net.minecraft.world.entity.monster.Vindicator;
 import net.minecraft.world.entity.monster.Zombie;
@@ -41,7 +42,6 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
@@ -55,10 +55,10 @@ public class CommonSetup {
     @SubscribeEvent
     public static void onModConfigLoadingEvent(ModConfigEvent.Loading event) {
         //IronsSpellbooks.LOGGER.debug("onModConfigLoadingEvent");
-        if (event.getConfig().getType() == ModConfig.Type.SERVER) {
+        if (event.getConfig().getSpec() == ServerConfigs.SPEC) {
             SpellRegistry.onConfigReload();
             ServerConfigs.onConfigReload();
-        } else if (event.getConfig().getType() == ModConfig.Type.CLIENT) {
+        } else if (event.getConfig().getSpec() == ClientConfigs.SPEC) {
             ClientConfigs.onConfigReload();
         }
     }
@@ -66,10 +66,10 @@ public class CommonSetup {
     @SubscribeEvent
     public static void onModConfigReloadingEvent(ModConfigEvent.Reloading event) {
         //IronsSpellbooks.LOGGER.debug("onModConfigReloadingEvent");
-        if (event.getConfig().getType() == ModConfig.Type.SERVER) {
+        if (event.getConfig().getSpec() == ServerConfigs.SPEC) {
             SpellRegistry.onConfigReload();
             ServerConfigs.onConfigReload();
-        } else if (event.getConfig().getType() == ModConfig.Type.CLIENT) {
+        } else if (event.getConfig().getSpec() == ClientConfigs.SPEC) {
             ClientConfigs.onConfigReload();
         }
     }
@@ -107,7 +107,7 @@ public class CommonSetup {
         event.put(EntityRegistry.FROZEN_HUMANOID.get(), FrozenHumanoid.prepareAttributes().build());
         event.put(EntityRegistry.SUMMONED_POLAR_BEAR.get(), PolarBear.createAttributes().build());
         event.put(EntityRegistry.DEAD_KING.get(), DeadKingBoss.prepareAttributes().build());
-        event.put(EntityRegistry.DEAD_KING_CORPSE.get(), DeadKingBoss.prepareAttributes().build());
+        event.put(EntityRegistry.DEAD_KING_CORPSE.get(), DeadKingBoss.prepareAttributes().add(Attributes.SCALE, 1).build());
         event.put(EntityRegistry.CATACOMBS_ZOMBIE.get(), Zombie.createAttributes().build());
         event.put(EntityRegistry.MAGEHUNTER_VINDICATOR.get(), Vindicator.createAttributes().build());
         event.put(EntityRegistry.ARCHEVOKER.get(), ArchevokerEntity.prepareAttributes().build());

@@ -1,24 +1,22 @@
 package io.redspace.ironsspellbooks.entity.spells.creeper_head;
 
-import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
-import io.redspace.ironsspellbooks.api.util.Utils;
+import io.redspace.ironsspellbooks.registries.SpellRegistry;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
 import io.redspace.ironsspellbooks.damage.DamageSources;
 import io.redspace.ironsspellbooks.entity.spells.AbstractMagicProjectile;
 import io.redspace.ironsspellbooks.particle.BlastwaveParticleOptions;
 import io.redspace.ironsspellbooks.registries.EntityRegistry;
 import io.redspace.ironsspellbooks.spells.evocation.ChainCreeperSpell;
-import net.minecraft.core.Holder;
+import io.redspace.skillcasting.data.CastContext;
+import io.redspace.skillcasting.data.PlayableSound;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
-import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.HitResult;
-import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -27,13 +25,13 @@ import java.util.Optional;
 
 public class CreeperHeadProjectile extends AbstractMagicProjectile {
     protected boolean chainOnKill;
+    protected @Nullable CastContext contextSnapshot;
 
     protected int chainCount;
-    protected float speed;
 
     public CreeperHeadProjectile(EntityType<? extends CreeperHeadProjectile> pEntityType, Level pLevel) {
         super(pEntityType, pLevel);
-        setExplosionRadius(5);
+        setRadius(5);
         chainOnKill = false;
 
     }
@@ -43,24 +41,8 @@ public class CreeperHeadProjectile extends AbstractMagicProjectile {
         setOwner(owner);
     }
 
-    @Deprecated(forRemoval = true)
-    public CreeperHeadProjectile(LivingEntity shooter, Level level, float speed, float damage) {
-        super(EntityRegistry.CREEPER_HEAD_PROJECTILE.get(), level);
-        setOwner(shooter);
-        this.speed = speed;
-        this.damage = damage;
-        this.explosionRadius = 5f;
-        this.shoot(shooter.getLookAngle());
-    }
-
-    @Deprecated(forRemoval = true)
-    public CreeperHeadProjectile(LivingEntity shooter, Level level, Vec3 speed, float damage) {
-        super(EntityRegistry.CREEPER_HEAD_PROJECTILE.get(), level);
-        setOwner(shooter);
-        this.damage = damage;
-        this.explosionRadius = 5f;
-        this.speed = (float) speed.length();
-        this.shoot(speed);
+    public void setContextSnapshot(CastContext castContext) {
+        this.contextSnapshot = castContext;
     }
 
     public void setChainOnKill(boolean chain) {
@@ -83,18 +65,14 @@ public class CreeperHeadProjectile extends AbstractMagicProjectile {
     }
 
     @Override
-    public float getSpeed() {
-        return speed;
-    }
-
-    @Override
-    public Optional<Holder<SoundEvent>> getImpactSound() {
+    public Optional<PlayableSound> getImpactSound() {
         return Optional.empty();
     }
 
     @Override
     protected void onHit(@NotNull HitResult hitResult) {
         if (!this.level().isClientSide) {
+            float explosionRadius = getRadius();
             var entities = level().getEntities(this, this.getBoundingBox().inflate(explosionRadius));
             for (Entity entity : entities) {
                 double distance = entity.position().distanceTo(hitResult.getLocation());
@@ -104,9 +82,9 @@ public class CreeperHeadProjectile extends AbstractMagicProjectile {
                         break;
                     }
                     float damage = (float) (this.damage * (1 - Math.pow(distance / (explosionRadius), 2)));
-                    DamageSources.applyDamage(entity, damage, SpellRegistry.LOB_CREEPER_SPELL.get().getDamageSource(this, getOwner()));
-                    if (chainOnKill && entity instanceof LivingEntity livingEntity && livingEntity.isDeadOrDying()) {
-                        ChainCreeperSpell.summonCreeperRing(this.level(), this.getOwner() instanceof LivingEntity livingOwner ? livingOwner : null, livingEntity.getEyePosition(), this.damage * .85f, this.chainCount);
+                    DamageSources.applyDamage(entity, damage, SpellRegistry.LOB_CREEPER_SPELL.get().getDamageSource(this));
+                    if (chainOnKill && contextSnapshot != null && entity instanceof LivingEntity livingEntity && livingEntity.isDeadOrDying()) {
+                        ChainCreeperSpell.summonCreeperRing(this.level(), livingEntity.getEyePosition(), contextSnapshot, this.chainCount);
                     }
                 }
             }
@@ -118,12 +96,5 @@ public class CreeperHeadProjectile extends AbstractMagicProjectile {
             this.playSound(SoundEvents.GENERIC_EXPLODE.value(), 3, Utils.random.nextFloat() * .2f + .9f);
             this.discardHelper(hitResult);
         }
-    }
-
-    @Override
-    public void recreateFromPacket(ClientboundAddEntityPacket pPacket) {
-        super.recreateFromPacket(pPacket);
-        this.xRotO = this.getXRot();
-        this.yRotO = this.getYRot();
     }
 }

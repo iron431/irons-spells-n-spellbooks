@@ -1,31 +1,32 @@
 package io.redspace.ironsspellbooks.spells.blood;
 
-import io.redspace.ironsspellbooks.IronsSpellbooks;
-import io.redspace.ironsspellbooks.api.config.DefaultConfig;
-import io.redspace.ironsspellbooks.api.magic.MagicData;
-import io.redspace.ironsspellbooks.api.registry.SchoolRegistry;
-import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
-import io.redspace.ironsspellbooks.api.spells.CastSource;
-import io.redspace.ironsspellbooks.api.spells.CastType;
-import io.redspace.ironsspellbooks.api.spells.SpellRarity;
-import io.redspace.ironsspellbooks.api.util.RaycastBuilder;
-import io.redspace.ironsspellbooks.api.util.Utils;
-import io.redspace.ironsspellbooks.damage.SpellDamageSource;
+import io.redspace.ironsspellbooks.config.spell_config.DefaultConfig;
+import io.redspace.ironsspellbooks.registries.SchoolRegistry;
+import io.redspace.ironsspellbooks.spells.AbstractSpell;
+import io.redspace.ironsspellbooks.spells.SpellDamageSource;
+import io.redspace.ironsspellbooks.spells.SpellRarity;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.entity.spells.blood_needle.BloodNeedle;
+import io.redspace.skillcasting.data.cast.PositionAnchor;
+import io.redspace.skillcasting.data.CastContext;
+import io.redspace.skillcasting.data.cast.CastType;
+import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
+import io.redspace.skillcasting.util.RaycastBuilder;
+import io.redspace.skillcasting.util.SkillcastingUtils;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
-import org.jetbrains.annotations.Nullable;
 
+import javax.annotation.Nullable;
 import java.util.List;
 
 public class BloodNeedlesSpell extends AbstractSpell {
-    private final ResourceLocation spellId = ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "blood_needles");
+
     private final DefaultConfig defaultConfig = new DefaultConfig()
             .setMinRarity(SpellRarity.UNCOMMON)
             .setSchoolResource(SchoolRegistry.BLOOD_RESOURCE)
@@ -33,18 +34,20 @@ public class BloodNeedlesSpell extends AbstractSpell {
             .setCooldownSeconds(10)
             .build();
 
-    @Override
-    public List<MutableComponent> getUniqueInfo(int spellLevel, LivingEntity caster) {
-        return List.of(Component.translatable("ui.irons_spellbooks.damage", Utils.stringTruncation(getDamage(spellLevel, caster), 2)),
-                Component.translatable("ui.irons_spellbooks.projectile_count", getCount(spellLevel)));
-    }
-
     public BloodNeedlesSpell() {
         this.manaCostPerLevel = 5;
-        this.baseSpellPower = 8;
-        this.spellPowerPerLevel = 1;
+        this.baseSpellPower = 2;
+        this.spellPowerPerLevel = 0.25f;
         this.castTime = 0;
         this.baseManaCost = 25;
+    }
+
+    @Override
+    public List<MutableComponent> getUniqueInfo(CastContext castContext) {
+        return List.of(
+                Component.translatable("ui.irons_spellbooks.damage", Utils.stringTruncation(castContext.getOrDefault(SkillcastingComponentTypes.DAMAGE, 0f), 2)),
+                Component.translatable("ui.irons_spellbooks.projectile_count", castContext.getOrDefault(SkillcastingComponentTypes.PROJECTILE_COUNT, 0))
+        );
     }
 
     @Override
@@ -58,42 +61,39 @@ public class BloodNeedlesSpell extends AbstractSpell {
     }
 
     @Override
-    public ResourceLocation getSpellResource() {
-        return spellId;
+    public void buildContextComponents(CastContext castContext) {
+        super.buildContextComponents(castContext);
+        castContext.set(SkillcastingComponentTypes.DAMAGE, getSpellPower(castContext));
+        castContext.set(SkillcastingComponentTypes.CAST_RANGE, 32f);
+        castContext.set(SkillcastingComponentTypes.PROJECTILE_COUNT, 5);
+        castContext.set(SkillcastingComponentTypes.PROJECTILE_SPEED, 2.5f);
     }
 
     @Override
-    public void onCast(Level world, int spellLevel, LivingEntity entity, CastSource castSource, MagicData playerMagicData) {
-        int count = getCount(spellLevel);
-        float damage = getDamage(spellLevel, entity);
+    public void onCast(ServerLevel level, CastContext castContext) {
+        int count = castContext.getOrDefault(SkillcastingComponentTypes.PROJECTILE_COUNT, 5);
         int degreesPerNeedle = 360 / count;
-        var raycast = RaycastBuilder.begin(world, entity)
-                .range(32)
+        var raycast = RaycastBuilder.fromCast(castContext, PositionAnchor.CASTING_POSITION)
                 .checkForBlocks(true)
                 .build();
         for (int i = 0; i < count; i++) {
-            BloodNeedle needle = new BloodNeedle(world, entity);
+            BloodNeedle needle = new BloodNeedle(level, castContext.entityOwner());
             int rotation = degreesPerNeedle * i - (degreesPerNeedle / 2);
-            needle.setDamage(damage);
             needle.setZRot(rotation);
-            Vec3 spawn = entity.getEyePosition().add(new Vec3(0, 1.5, 0).zRot(rotation * Mth.DEG_TO_RAD).xRot(-entity.getXRot() * Mth.DEG_TO_RAD).yRot(-entity.getYRot() * Mth.DEG_TO_RAD));
+            // fixme: hardcoded y offset
+            Vec2 direction = castContext.rotation();
+            Vec3 spawn = castContext.position().add(0,0.25,0).add(new Vec3(0, 1.5, 0).zRot(rotation * Mth.DEG_TO_RAD).xRot(direction.x).yRot(direction.y));
             needle.moveTo(spawn);
-            needle.shoot(raycast.getLocation().subtract(spawn).normalize());
-            world.addFreshEntity(needle);
+            needle.applyContext(castContext);
+            SkillcastingUtils.attachToContext(needle, castContext);
+            // fixme: speed handling
+            needle.setDeltaMovement(raycast.getLocation().subtract(spawn).normalize().scale(castContext.getOrDefault(SkillcastingComponentTypes.PROJECTILE_SPEED, 2.5f)));
+            level.addFreshEntity(needle);
         }
-        super.onCast(world, spellLevel, entity, castSource, playerMagicData);
     }
 
     @Override
-    public SpellDamageSource getDamageSource(@Nullable Entity projectile, Entity attacker) {
-        return super.getDamageSource(projectile, attacker).setLifestealPercent(.25f).setIFrames(0);
-    }
-
-    private int getCount(int spellLevel) {
-        return 5;
-    }
-
-    private float getDamage(int spellLevel, LivingEntity caster) {
-        return getSpellPower(spellLevel, caster) * .25f;
+    public SpellDamageSource getDamageSource(Level level, @Nullable Entity projectile, @Nullable Entity attacker) {
+        return super.getDamageSource(level, projectile, attacker).setLifestealPercent(0.25f).setIFrames(0);
     }
 }

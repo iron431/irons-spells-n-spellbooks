@@ -17,14 +17,6 @@
       "translate": "advancements.irons_spellbooks.spell_book_equip.description"
     },
     "icon": {
-      "components": {
-        "irons_spellbooks:spell_container": {
-          "data": [],
-          "maxSpells": 5,
-          "mustEquip": true,
-          "spellWheel": true
-        }
-      },
       "count": 1,
       "id": "irons_spellbooks:copper_spell_book"
     },

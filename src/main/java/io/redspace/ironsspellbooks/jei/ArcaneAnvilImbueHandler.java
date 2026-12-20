@@ -1,8 +1,8 @@
 package io.redspace.ironsspellbooks.jei;
 
-import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
-import io.redspace.ironsspellbooks.api.spells.ISpellContainer;
+import io.redspace.ironsspellbooks.registries.SpellRegistry;
 import io.redspace.ironsspellbooks.item.Scroll;
+import io.redspace.ironsspellbooks.item.spell_containers.ScrollContainer;
 import mezz.jei.api.constants.VanillaTypes;
 import mezz.jei.api.ingredients.ITypedIngredient;
 import mezz.jei.api.recipe.advanced.ISimpleRecipeManagerPlugin;
@@ -67,10 +67,10 @@ public class ArcaneAnvilImbueHandler implements ISimpleRecipeManagerPlugin<Arcan
 
     private Optional<ItemStack> findScroll(ITypedIngredient<?> ingredient) {
         var stack = ingredient.getCastIngredient(VanillaTypes.ITEM_STACK);
-        if (stack == null || !(stack.getItem() instanceof Scroll) || !ISpellContainer.isSpellContainer(stack)) {
+        if (stack == null || !(stack.getItem() instanceof Scroll) || !ScrollContainer.has(stack)) {
             return Optional.empty();
         }
-        var container = ISpellContainer.get(stack);
-        return scrolls.stream().filter(scroll -> container.equals(ISpellContainer.get(scroll))).findFirst();
+        var container = ScrollContainer.get(stack);
+        return scrolls.stream().filter(scroll -> container.equals(ScrollContainer.get(scroll))).findFirst();
     }
 }

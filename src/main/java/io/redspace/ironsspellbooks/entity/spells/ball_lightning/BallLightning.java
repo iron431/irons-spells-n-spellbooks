@@ -1,19 +1,17 @@
 package io.redspace.ironsspellbooks.entity.spells.ball_lightning;
 
-import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
-import io.redspace.ironsspellbooks.api.util.Utils;
+import io.redspace.ironsspellbooks.registries.SpellRegistry;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
 import io.redspace.ironsspellbooks.damage.DamageSources;
 import io.redspace.ironsspellbooks.entity.spells.AbstractMagicProjectile;
 import io.redspace.ironsspellbooks.registries.EntityRegistry;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
 import io.redspace.ironsspellbooks.util.ParticleHelper;
-import net.minecraft.core.Holder;
-import net.minecraft.sounds.SoundEvent;
+import io.redspace.skillcasting.data.PlayableSound;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
@@ -31,13 +29,13 @@ public class BallLightning extends AbstractMagicProjectile {
     int bounces;
     HashMap<UUID, Integer> victims;
 
-    public BallLightning(EntityType<? extends Projectile> pEntityType, Level pLevel) {
+    public BallLightning(EntityType<? extends BallLightning> pEntityType, Level pLevel) {
         super(pEntityType, pLevel);
         this.victims = new HashMap<>();
         this.setNoGravity(true);
     }
 
-    public BallLightning(Level level, LivingEntity shooter) {
+    public BallLightning(Level level, @org.jetbrains.annotations.Nullable Entity shooter) {
         this(EntityRegistry.BALL_LIGHTNING.get(), level);
         setOwner(shooter);
     }
@@ -55,11 +53,6 @@ public class BallLightning extends AbstractMagicProjectile {
     @Override
     public void impactParticles(double x, double y, double z) {
         MagicManager.spawnParticles(level, ParticleHelper.ELECTRIC_SPARKS, x, y, z, 12, .08, .08, .08, 0.3, false);
-    }
-
-    @Override
-    public float getSpeed() {
-        return 0.6f;
     }
 
     @Override
@@ -108,7 +101,7 @@ public class BallLightning extends AbstractMagicProjectile {
         if (target instanceof LivingEntity livingEntity) {
             DamageSources.ignoreNextKnockback(livingEntity);
         }
-        DamageSources.applyDamage(target, getDamage(), SpellRegistry.BALL_LIGHTNING_SPELL.get().getDamageSource(this, getOwner()));
+        DamageSources.applyDamage(target, getDamage(), SpellRegistry.BALL_LIGHTNING_SPELL.get().getDamageSource(this));
         victims.put(target.getUUID(), target.tickCount);
     }
 
@@ -127,8 +120,8 @@ public class BallLightning extends AbstractMagicProjectile {
     }
 
     @Override
-    public Optional<Holder<SoundEvent>> getImpactSound() {
-        return Optional.of(SoundRegistry.CHAIN_LIGHTNING_CHAIN);
+    public Optional<PlayableSound> getImpactSound() {
+        return impactSound(SoundRegistry.CHAIN_LIGHTNING_CHAIN);
     }
 
 }

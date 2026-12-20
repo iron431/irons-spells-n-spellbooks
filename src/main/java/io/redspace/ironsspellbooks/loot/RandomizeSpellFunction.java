@@ -2,12 +2,12 @@ package io.redspace.ironsspellbooks.loot;
 
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
-import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
-import io.redspace.ironsspellbooks.api.spells.ISpellContainer;
-import io.redspace.ironsspellbooks.api.spells.SpellRarity;
-import io.redspace.ironsspellbooks.api.util.Utils;
+import io.redspace.ironsspellbooks.spells.AbstractSpell;
+import io.redspace.ironsspellbooks.spells.SpellRarity;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.item.Scroll;
+import io.redspace.ironsspellbooks.item.spell_containers.ImbuedContainer;
+import io.redspace.ironsspellbooks.item.spell_containers.ScrollContainer;
 import io.redspace.ironsspellbooks.registries.LootRegistry;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.loot.LootContext;
@@ -53,7 +53,7 @@ public class RandomizeSpellFunction extends LootItemConditionalFunction {
             var spellList = getWeightedSpellList(applicableSpells);
             int total = spellList.floorKey(Integer.MAX_VALUE);
             AbstractSpell spell = spellList.higherEntry(lootContext.getRandom().nextInt(total)).getValue();
-            if (spell.equals(SpellRegistry.none())) {
+            if (spell == null) {
                 return fallback;
             }
 
@@ -63,9 +63,9 @@ public class RandomizeSpellFunction extends LootItemConditionalFunction {
             //quality = quality * Mth.sin(Mth.HALF_PI * quality);
             int spellLevel = 1 + Math.round(quality * (maxLevel - 1));
             if (itemStack.getItem() instanceof Scroll) {
-                ISpellContainer.createScrollContainer(spell, spellLevel, itemStack);
+                ScrollContainer.set(itemStack, spell, spellLevel);
             } else {
-                ISpellContainer.createImbuedContainer(spell, spellLevel, itemStack);
+                ImbuedContainer.applyImbue(itemStack, spell, spellLevel);
             }
         }
         return itemStack;
@@ -76,7 +76,7 @@ public class RandomizeSpellFunction extends LootItemConditionalFunction {
         NavigableMap<Integer, AbstractSpell> weightedSpells = new TreeMap<>();
 
         for (AbstractSpell entry : entries) {
-            total += getWeightFromRarity(SpellRarity.values()[entry.getMinRarity()]);
+            total += getWeightFromRarity(entry.getMinRarity());
             weightedSpells.put(total, entry);
 
         }

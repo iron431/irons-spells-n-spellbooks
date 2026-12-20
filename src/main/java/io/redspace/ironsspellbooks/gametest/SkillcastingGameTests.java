@@ -1,0 +1,583 @@
+package io.redspace.ironsspellbooks.gametest;
+
+import io.redspace.skillcasting.data.cast.EntityCasterRef;
+import io.redspace.skillcasting.data.cast.CastResult;
+import net.minecraft.network.chat.Component;
+import io.redspace.skillcasting.data.cast.PositionAnchor;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.minecraft.world.level.ChunkPos;
+import java.util.UUID;
+import org.jetbrains.annotations.Nullable;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.entity.Entity;
+import io.redspace.ironsspellbooks.entity.spells.fireball.MagicFireball;
+import io.redspace.ironsspellbooks.registries.MobEffectRegistry;
+import io.redspace.skillcasting.util.SkillcastingUtils;
+import io.redspace.skillcasting.lifecycle.VirtualCasterManager;
+import io.redspace.skillcasting.data.cast.VirtualCasterRef;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.util.Unit;
+import net.minecraft.core.BlockPos;
+import io.redspace.skillcasting.data.cast.BlockCasterRef;
+import io.redspace.skillcasting.api.event.SkillCastEvent;
+import io.redspace.ironsspellbooks.spells.SpellcastingComponentTypes;
+import io.redspace.ironsspellbooks.spells.SpellCastSources;
+import com.google.gson.JsonObject;
+import com.mojang.serialization.JsonOps;
+import io.redspace.ironsspellbooks.IronsSpellbooks;
+import io.redspace.ironsspellbooks.data.UpgradeData;
+import io.redspace.ironsspellbooks.data.MagicData;
+import io.redspace.ironsspellbooks.data.ManaChangeSource;
+import io.redspace.ironsspellbooks.events.ChangeManaEvent;
+import io.redspace.ironsspellbooks.registries.AttributeRegistry;
+import io.redspace.ironsspellbooks.registries.SpellRegistry;
+import io.redspace.ironsspellbooks.damage.DamageSources;
+import io.redspace.ironsspellbooks.item.armor.UpgradeOrbType;
+import io.redspace.ironsspellbooks.registries.UpgradeOrbTypeRegistry;
+import io.redspace.skillcasting.api.event.BuildCooldownEvent;
+import io.redspace.skillcasting.api.event.GatherSkillSelectionEvent;
+import io.redspace.skillcasting.api.event.SkillRecastEvent;
+import io.redspace.skillcasting.data.AbstractSkill;
+import io.redspace.skillcasting.data.CastContext;
+import io.redspace.skillcasting.data.cast.CastEndReason;
+import io.redspace.skillcasting.data.cast.CastSource;
+import io.redspace.skillcasting.data.cast.CasterRef;
+import io.redspace.skillcasting.data.component.CastComponentMap;
+import io.redspace.skillcasting.data.recast.RecastInstance;
+import io.redspace.skillcasting.data.recast.RecastManager;
+import io.redspace.skillcasting.data.selection.SkillSelection;
+import io.redspace.skillcasting.data.selection.SkillSelectionManager;
+import io.redspace.skillcasting.data.selection.SkillSelectionPriority;
+import io.redspace.skillcasting.data.skill.SkillContainer;
+import io.redspace.skillcasting.data.skill.SkillData;
+import io.redspace.skillcasting.data.skill.SkillSlot;
+import io.redspace.skillcasting.lifecycle.SkillcastingManager;
+import io.redspace.skillcasting.registry.SkillRegistry;
+import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.RegistryOps;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.TickTask;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.registries.DeferredHolder;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.BiConsumer;
+import java.util.function.Consumer;
+
+@GameTestHolder(IronsSpellbooks.MODID)
+@PrefixGameTestTemplate(false)
+public class SkillcastingGameTests {
+
+    @GameTest(template = "empty")
+    public static void equalPrioritySortsBySource(GameTestHelper helper) {
+        var container = SkillContainer.fromSerialized(1, false, false, List.of());
+        var b = new GatherSkillSelectionEvent.Source(container, CastSource.of("b", "head"), SkillSelectionPriority.ARMOR);
+        var a = new GatherSkillSelectionEvent.Source(container, CastSource.of("a", "chest"), SkillSelectionPriority.ARMOR);
+
+        var forward = new ArrayList<>(List.of(b, a));
+        var reversed = new ArrayList<>(List.of(a, b));
+        forward.sort(GatherSkillSelectionEvent.Source.ORDER);
+        reversed.sort(GatherSkillSelectionEvent.Source.ORDER);
+
+        helper.assertTrue(forward.equals(List.of(a, b)), "[b, a] should sort to [a, b]");
+        helper.assertTrue(reversed.equals(List.of(a, b)), "[a, b] should stay [a, b]");
+
+        var feet = new GatherSkillSelectionEvent.Source(container, CastSource.of("same", "feet"), SkillSelectionPriority.ARMOR);
+        var head = new GatherSkillSelectionEvent.Source(container, CastSource.of("same", "head"), SkillSelectionPriority.ARMOR);
+        var feetFirst = new ArrayList<>(List.of(feet, head));
+        var headFirst = new ArrayList<>(List.of(head, feet));
+        feetFirst.sort(GatherSkillSelectionEvent.Source.ORDER);
+        headFirst.sort(GatherSkillSelectionEvent.Source.ORDER);
+        helper.assertTrue(feetFirst.equals(List.of(head, feet)) && headFirst.equals(List.of(head, feet)), "head should sort before feet");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void managerCopyDoesNotShareSelection(GameTestHelper helper) {
+        var original = new SkillSelectionManager(new SkillSelection("mainhand", 0));
+        var copy = original.copy();
+
+        copy.getSkillSelection().makeSelection("offhand", 3);
+
+        helper.assertTrue(original.getSkillSelection().index() == 0, "original index changed to " + original.getSkillSelection().index());
+        helper.assertTrue("mainhand".equals(original.getSkillSelection().equipmentSlot()), "original slot changed to " + original.getSkillSelection().equipmentSlot());
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void recastExhaustCooldownOnce(GameTestHelper helper) {
+        assertRecastFinishCooldownOnce(helper, (caster, skill) -> {
+            RecastManager recasts = caster.skillcastingData().recasts();
+            startRecast(caster, skill);
+            for (int i = 0; i < 100 && recasts.handleRecastConsumption(recastableContext(caster, skill)); i++) {
+            }
+        });
+    }
+
+    @GameTest(template = "empty")
+    public static void recastTimeoutCooldownOnce(GameTestHelper helper) {
+        assertRecastFinishCooldownOnce(helper, (caster, skill) -> {
+            RecastManager recasts = caster.skillcastingData().recasts();
+            startRecast(caster, skill);
+            for (int i = 0; i < 1000 && recasts.hasRecast(skill); i++) {
+                recasts.tick(caster);
+            }
+        });
+    }
+
+    @GameTest(template = "empty")
+    public static void recastExhaustByCastingCooldownOnce(GameTestHelper helper) {
+        assertRecastFinishCooldownOnce(helper, (caster, skill) -> {
+            RecastManager recasts = caster.skillcastingData().recasts();
+            for (int i = 0; i < 100 && (i == 0 || recasts.hasRecast(skill)); i++) {
+                SkillcastingManager.initiateCast(caster, recastableContext(caster, skill));
+                SkillcastingManager.cancelCast(caster, CastEndReason.COMPLETED);
+            }
+        });
+    }
+
+    @GameTest(template = "empty")
+    public static void attributesModifyCastComponents(GameTestHelper helper) {
+        Zombie zombie = helper.spawn(EntityType.ZOMBIE, 1, 1, 1);
+        CasterRef caster = CasterRef.entity(zombie);
+        Holder<AbstractSkill> firebolt = SkillRegistry.holder(SpellRegistry.FIREBOLT_SPELL.get());
+
+        CastContext unmodified = fireboltContext(caster, firebolt);
+        helper.assertTrue(unmodified.getOrNull(SkillcastingComponentTypes.PROJECTILE_SPEED) == 1.75f, "firebolt speed should be 1.75");
+        helper.assertFalse(unmodified.has(SkillcastingComponentTypes.CAST_RANGE), "firebolt should not set a range");
+        helper.assertFalse(unmodified.has(SkillcastingComponentTypes.PROJECTILE_PIERCE), "firebolt should not set pierce");
+
+        addModifier(helper, zombie, AttributeRegistry.SPELL_PROJECTILE_SPEED, modifier("speed", 0.2, AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
+        addModifier(helper, zombie, AttributeRegistry.SPELL_RANGE, modifier("range_base", 0.5, AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
+        CastContext percentOnly = fireboltContext(caster, firebolt);
+        helper.assertTrue(Math.abs(percentOnly.getOrNull(SkillcastingComponentTypes.PROJECTILE_SPEED) - 2.1f) < 1e-5, "speed 1.75 with +20% should be 2.1");
+        helper.assertFalse(percentOnly.has(SkillcastingComponentTypes.CAST_RANGE), "percent alone should not create a range");
+
+        addModifier(helper, zombie, AttributeRegistry.SPELL_RANGE, modifier("range_flat", 1, AttributeModifier.Operation.ADD_VALUE));
+        addModifier(helper, zombie, AttributeRegistry.SPELL_RANGE, modifier("range_total", 1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+        addModifier(helper, zombie, AttributeRegistry.SPELL_PIERCING, modifier("pierce", 2, AttributeModifier.Operation.ADD_VALUE));
+        CastContext withFlat = fireboltContext(caster, firebolt);
+        helper.assertTrue(Math.abs(withFlat.getOrNull(SkillcastingComponentTypes.CAST_RANGE) - 3f) < 1e-5, "range (0 + 1) * 1.5 * 2 should be 3");
+        helper.assertTrue(withFlat.getOrNull(SkillcastingComponentTypes.PROJECTILE_PIERCE) == 2, "pierce 0 + 2 should be 2");
+
+        attribute(helper, zombie, AttributeRegistry.SPELL_PIERCING).removeModifier(IronsSpellbooks.id("test_pierce"));
+        CastContext flatRemoved = fireboltContext(caster, firebolt);
+        helper.assertFalse(flatRemoved.has(SkillcastingComponentTypes.PROJECTILE_PIERCE), "a removed flat modifier should not create pierce");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void contextFireAndFreezeTicksReachTarget(GameTestHelper helper) {
+        Zombie zombie = helper.spawn(EntityType.ZOMBIE, 1, 1, 1);
+        CasterRef caster = CasterRef.entity(zombie);
+        Holder<AbstractSkill> firebolt = SkillRegistry.holder(SpellRegistry.FIREBOLT_SPELL.get());
+        CastContext context = fireboltContext(caster, firebolt);
+        context.set(SkillcastingComponentTypes.FIRE_TICKS, 100);
+        context.set(SkillcastingComponentTypes.FREEZE_TICKS, 30);
+        Zombie target = helper.spawn(EntityType.ZOMBIE, 2, 1, 2);
+
+        DamageSources.applyDamage(target, 1, SpellRegistry.FIREBOLT_SPELL.get().getDamageSource(context, false));
+
+        helper.assertTrue(target.getRemainingFireTicks() == 100, "burn should be 100, was " + target.getRemainingFireTicks());
+        helper.assertTrue(target.getTicksFrozen() == 30 * DamageSources.FREEZE_THAW_RATE, "frozen ticks should be 60, was " + target.getTicksFrozen());
+        zombie.discard();
+        target.discard();
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void unknownIdsDropOnlyTheirEntry(GameTestHelper helper) {
+        var registryAccess = helper.getLevel().registryAccess();
+        var ops = RegistryOps.create(JsonOps.INSTANCE, registryAccess);
+
+        var container = SkillContainer.fromSerialized(2, true, false, List.of(
+                SkillSlot.of(new SkillData(SpellRegistry.FIREBOLT_SPELL.get(), 1), 0),
+                SkillSlot.of(new SkillData(SpellRegistry.FIREBALL_SPELL.get(), 1), 1)));
+        JsonObject containerJson = SkillContainer.CODEC.encodeStart(ops, container).getOrThrow().getAsJsonObject();
+        containerJson.getAsJsonArray("data").get(1).getAsJsonObject().getAsJsonObject("skill").addProperty("skill", "irons_spellbooks:missing");
+        var slots = SkillContainer.CODEC.parse(ops, containerJson).getOrThrow().getActiveSkills();
+        helper.assertTrue(slots.size() == 1 && slots.get(0).getSkill() == SpellRegistry.FIREBOLT_SPELL.get(), "container should keep only firebolt, kept " + slots);
+
+        var components = new CastComponentMap();
+        components.set(SkillcastingComponentTypes.SKILL_LEVEL.get(), 3);
+        JsonObject componentsJson = CastComponentMap.COMPONENT_CODEC.encodeStart(ops, components).getOrThrow().getAsJsonObject();
+        componentsJson.addProperty("skillcasting:missing", 1);
+        componentsJson.addProperty(SkillcastingComponentTypes.CAST_START_ANIMATION.getId().toString(), 1);
+        var decodedComponents = CastComponentMap.COMPONENT_CODEC.parse(ops, componentsJson).getOrThrow();
+        helper.assertTrue(Integer.valueOf(3).equals(decodedComponents.getOrNull(SkillcastingComponentTypes.SKILL_LEVEL.get())), "skill level should survive unknown and non-persisted components");
+
+        Holder<UpgradeOrbType> fire = registryAccess.registryOrThrow(UpgradeOrbTypeRegistry.UPGRADE_ORB_REGISTRY_KEY).getHolderOrThrow(UpgradeOrbTypeRegistry.FIRE_SPELL_POWER);
+        JsonObject upgradeJson = UpgradeData.REAL_CODEC.encodeStart(ops, new UpgradeData(Map.of(fire, 2), "chest")).getOrThrow().getAsJsonObject();
+        upgradeJson.getAsJsonObject("upgrades").addProperty("irons_spellbooks:missing", 1);
+        var upgrades = UpgradeData.CODEC.parse(ops, upgradeJson).getOrThrow().upgrades();
+        helper.assertTrue(upgrades.size() == 1 && upgrades.get(fire) == 2, "upgrades should keep only fire power, kept " + upgrades);
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void continuousCastPulsesEveryInterval(GameTestHelper helper) {
+        Zombie inTick = stillZombie(helper);
+        Zombie betweenTicks = stillZombie(helper);
+        Map<Entity, Long> starts = new HashMap<>();
+        Map<Entity, List<Long>> pulses = new HashMap<>(Map.of(inTick, new ArrayList<>(), betweenTicks, new ArrayList<>()));
+        Consumer<SkillCastEvent.PostCast> onPulse = event -> {
+            if (event.getCastContext().caster() instanceof EntityCasterRef entity && pulses.containsKey(entity.entity())) {
+                pulses.get(entity.entity()).add(helper.getLevel().getGameTime());
+            }
+        };
+        NeoForge.EVENT_BUS.addListener(SkillCastEvent.PostCast.class, onPulse);
+        Consumer<Zombie> startCast = caster -> {
+            CasterRef ref = CasterRef.entity(caster);
+            CastContext context = SkillcastingManager.buildCastContext(ref, SkillRegistry.holder(SpellRegistry.CLOUD_OF_REGENERATION_SPELL.get()), 1, CastSource.of("test", ""));
+            context.set(SkillcastingComponentTypes.CAST_TIME, 35);
+            starts.put(caster, helper.getLevel().getGameTime());
+            helper.assertTrue(SkillcastingManager.initiateCast(ref, context), "continuous cast should start");
+        };
+        startCast.accept(inTick);
+        MinecraftServer server = helper.getLevel().getServer();
+        server.tell(new TickTask(server.getTickCount(), () -> startCast.accept(betweenTicks)));
+        helper.runAfterDelay(45, () -> {
+            NeoForge.EVENT_BUS.unregister(onPulse);
+            pulses.forEach((caster, times) -> {
+                helper.assertTrue(times.size() == 4, "35 ticks at interval 10 should pulse 4 times, got " + times);
+                helper.assertTrue(times.get(0).equals(starts.get(caster)), "first pulse should read the start game time, started " + starts.get(caster) + ", pulsed " + times);
+                for (int i = 1; i < times.size(); i++) {
+                    helper.assertTrue(times.get(i) - times.get(i - 1) == 10, "pulses should be 10 ticks apart, got " + times);
+                }
+            });
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void mobCastAimsAtTargetNotFacing(GameTestHelper helper) {
+        Zombie caster = stillZombie(helper);
+        Zombie target = stillZombie(helper);
+        target.moveTo(helper.absoluteVec(new Vec3(4.5, 2, 1.5)));
+        caster.setYRot(90);
+        caster.setTarget(target);
+        CasterRef ref = CasterRef.entity(caster);
+        boolean started = SkillcastingUtils.initiateMobCast(caster, fireball(), 1, context -> context.set(SkillcastingComponentTypes.CAST_TIME, 200));
+        helper.assertTrue(started, "mob cast should start");
+        assertAimsAt(helper, ref.skillcastingData().getActiveCast().context(), target, "cast should aim at the target, not where the mob faces");
+        target.moveTo(helper.absoluteVec(new Vec3(1.5, 2, 4.5)));
+        helper.runAfterDelay(30, () -> {
+            assertAimsAt(helper, ref.skillcastingData().getActiveCast().context(), target, "aim should follow a moving target");
+            SkillcastingManager.cancelCast(ref, CastEndReason.INTERRUPTED);
+            helper.succeed();
+        });
+    }
+
+    private static void assertAimsAt(GameTestHelper helper, CastContext context, Entity target, String message) {
+        Vec3 wanted = target.getBoundingBox().getCenter().subtract(context.position(PositionAnchor.CASTING_POSITION)).normalize();
+        double alignment = context.direction().dot(wanted);
+        helper.assertTrue(alignment > 0.99, message + ", alignment " + alignment);
+    }
+
+    @GameTest(template = "empty")
+    public static void brokenDispenserEndsCast(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1, 2, 1);
+        helper.setBlock(pos, Blocks.DISPENSER);
+        BlockEntity dispenser = helper.getBlockEntity(pos);
+        CasterRef caster = CasterRef.block(dispenser);
+        CastContext context = SkillcastingManager.buildCastContext(caster, SkillRegistry.holder(SpellRegistry.FIREBALL_SPELL.get()), 1, CastSource.of(SpellCastSources.DISPENSER, ""));
+        context.set(SkillcastingComponentTypes.IGNORE_COOLDOWN, Unit.INSTANCE);
+        context.set(SpellcastingComponentTypes.IGNORE_MANA, Unit.INSTANCE);
+        List<CastEndReason> reasons = new ArrayList<>();
+        Consumer<SkillCastEvent.Complete> onComplete = event -> {
+            if (event.getCastContext().caster() instanceof BlockCasterRef block && block.blockEntity() == dispenser) {
+                reasons.add(event.getCastEndReason());
+            }
+        };
+        NeoForge.EVENT_BUS.addListener(SkillCastEvent.Complete.class, onComplete);
+        helper.assertTrue(SkillcastingManager.initiateCast(caster, context), "dispenser cast should start");
+        helper.setBlock(pos, Blocks.AIR);
+        helper.runAfterDelay(2, () -> {
+            NeoForge.EVENT_BUS.unregister(onComplete);
+            helper.assertTrue(reasons.equals(List.of(CastEndReason.INTERRUPTED)), "broken dispenser cast should end interrupted, got " + reasons);
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void castAtFireballOwnedByOwner(GameTestHelper helper) {
+        Zombie owner = stillZombie(helper);
+        Vec3 point = helper.absoluteVec(new Vec3(4, 5, 4));
+        VirtualCasterRef ref = SkillcastingUtils.castAt(helper.getLevel(), point, DOWN, fireball(), 1, CastSource.of("test", ""), owner, null).orElseThrow();
+        helper.succeedWhen(() -> {
+            helper.assertFalse(fireballsNear(helper, point, owner).isEmpty(), "no owned fireball yet");
+            helper.assertTrue(VirtualCasterManager.get(helper.getLevel(), ref.caster().id()) == null, "virtual caster should be discarded after its cast");
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void castAtSameTickBothRun(GameTestHelper helper) {
+        Zombie owner = stillZombie(helper);
+        Vec3 point = helper.absoluteVec(new Vec3(4, 5, 4));
+        List<MagicFireball> spawned = new ArrayList<>();
+        Consumer<EntityJoinLevelEvent> onJoin = event -> {
+            if (event.getEntity() instanceof MagicFireball fireball && fireball.getOwner() == owner) {
+                spawned.add(fireball);
+            }
+        };
+        NeoForge.EVENT_BUS.addListener(EntityJoinLevelEvent.class, onJoin);
+        SkillcastingUtils.castAt(helper.getLevel(), point, DOWN, fireball(), 1, CastSource.of("test", ""), owner, null);
+        SkillcastingUtils.castAt(helper.getLevel(), point.add(0, 0, 2), DOWN, fireball(), 1, CastSource.of("test", ""), owner, null);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(spawned.size() == 2, "expected two owned fireballs, got " + spawned.size());
+            NeoForge.EVENT_BUS.unregister(onJoin);
+        });
+    }
+
+    @GameTest(template = "empty")
+    public static void castAtKeepsOwnerCast(GameTestHelper helper) {
+        Zombie owner = stillZombie(helper);
+        CasterRef ownerCaster = CasterRef.entity(owner);
+        CastContext ownCast = SkillcastingManager.buildCastContext(ownerCaster, fireball(), 1, CastSource.of("test", ""));
+        ownCast.set(SpellcastingComponentTypes.IGNORE_MANA, Unit.INSTANCE);
+        helper.assertTrue(SkillcastingManager.initiateCast(ownerCaster, ownCast), "owner cast should start");
+        SkillcastingUtils.castAt(helper.getLevel(), helper.absoluteVec(new Vec3(4, 5, 4)), DOWN, fireball(), 1, CastSource.of("test", ""), owner, null);
+        helper.runAfterDelay(1, () -> {
+            helper.assertTrue(ownerCaster.skillcastingData().getActiveCast() != null, "virtual cast should not interrupt the owner's cast");
+            owner.discard();
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void castAtHasteBuffsOwner(GameTestHelper helper) {
+        Zombie owner = stillZombie(helper);
+        SkillcastingUtils.castAt(helper.getLevel(), helper.absoluteVec(new Vec3(4, 5, 4)), new Vec3(1, 0, 0),
+                SkillRegistry.holder(SpellRegistry.HASTE_SPELL.get()), 1, CastSource.of("test", ""), owner, null);
+        helper.succeedWhen(() -> helper.assertTrue(owner.hasEffect(MobEffectRegistry.HASTENED), "owner should be hastened"));
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void castAtWithoutOwner(GameTestHelper helper) {
+        Vec3 point = helper.absoluteVec(new Vec3(4, 5, 4));
+        helper.assertTrue(SkillcastingUtils.castAt(helper.getLevel(), point, DOWN, fireball(), 1, CastSource.of("test", ""), null, null).isPresent(), "ownerless cast should start");
+        helper.succeedWhen(() -> helper.assertFalse(fireballsNear(helper, point, null).isEmpty(), "no ownerless fireball yet"));
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void castAtOwnerRemovedMidCast(GameTestHelper helper) {
+        Zombie owner = stillZombie(helper);
+        Vec3 point = helper.absoluteVec(new Vec3(4, 5, 4));
+        SkillcastingUtils.castAt(helper.getLevel(), point, DOWN, fireball(), 1, CastSource.of("test", ""), owner, null);
+        owner.discard();
+        helper.succeedWhen(() -> helper.assertFalse(fireballsNear(helper, point, null).isEmpty(), "cast should finish without its owner"));
+    }
+
+    @GameTest(template = "empty")
+    public static void castAtPreCastCancelled(GameTestHelper helper) {
+        List<UUID> seen = new ArrayList<>();
+        Consumer<SkillCastEvent.PreCast> cancel = event -> {
+            if (event.getCastContext().caster() instanceof VirtualCasterRef ref && ref.level() == helper.getLevel()) {
+                seen.add(ref.caster().id());
+                event.setCanceled(true);
+            }
+        };
+        NeoForge.EVENT_BUS.addListener(SkillCastEvent.PreCast.class, cancel);
+        try {
+            var result = SkillcastingUtils.castAt(helper.getLevel(), helper.absoluteVec(new Vec3(4, 5, 4)), DOWN, fireball(), 1, CastSource.of("test", ""), null, null);
+            helper.assertTrue(result.isEmpty(), "cancelled cast should return empty");
+        } finally {
+            NeoForge.EVENT_BUS.unregister(cancel);
+        }
+        helper.assertTrue(seen.size() == 1, "PreCast should have seen the virtual cast");
+        helper.assertTrue(VirtualCasterManager.get(helper.getLevel(), seen.get(0)) == null, "cancelled virtual caster should be discarded");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void failedAttemptKeepsRunningCast(GameTestHelper helper) {
+        Zombie zombie = stillZombie(helper);
+        CasterRef caster = CasterRef.entity(zombie);
+        Holder<AbstractSkill> running = SkillRegistry.holder(SpellRegistry.CLOUD_OF_REGENERATION_SPELL.get());
+        CastContext context = SkillcastingManager.buildCastContext(caster, running, 1, CastSource.of("test", ""));
+        context.set(SkillcastingComponentTypes.CAST_TIME, 100);
+        helper.assertTrue(SkillcastingManager.initiateCast(caster, context), "continuous cast should start");
+
+        Consumer<SkillCastEvent.Check> failCheck = event -> {
+            if (event.getCastContext().caster().equals(caster)) {
+                event.setResult(CastResult.failure(Component.literal("test")));
+            }
+        };
+        NeoForge.EVENT_BUS.addListener(SkillCastEvent.Check.class, failCheck);
+        try {
+            helper.assertFalse(SkillcastingManager.attemptInitiateCast(caster, fireball(), 1, CastSource.of("test", "")), "failed check should not start a cast");
+        } finally {
+            NeoForge.EVENT_BUS.unregister(failCheck);
+        }
+        helper.assertTrue(caster.skillcastingData().getActiveCast() != null, "failed check should keep the running cast");
+
+        Consumer<SkillCastEvent.PreCast> cancel = event -> {
+            if (event.getCastContext().caster().equals(caster)) {
+                event.setCanceled(true);
+            }
+        };
+        NeoForge.EVENT_BUS.addListener(SkillCastEvent.PreCast.class, cancel);
+        try {
+            helper.assertFalse(SkillcastingManager.initiateCast(caster, SkillcastingManager.buildCastContext(caster, fireball(), 1, CastSource.of("test", ""))), "cancelled cast should not start");
+        } finally {
+            NeoForge.EVENT_BUS.unregister(cancel);
+        }
+        helper.assertTrue(caster.skillcastingData().getActiveCast() != null, "cancelled cast should keep the running cast");
+
+        helper.assertFalse(SkillcastingManager.attemptInitiateCast(caster, running, 1, CastSource.of("test", "")), "pressing the running skill should not start a cast");
+        helper.assertTrue(caster.skillcastingData().getActiveCast() == null, "pressing the running skill should stop it");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void castSpendPostsChangeManaEvent(GameTestHelper helper) {
+        ServerPlayer player = MockPlayers.inLevel(helper);
+        MagicData magicData = MagicData.get(player);
+        magicData.setMana(100);
+        addModifier(helper, player, AttributeRegistry.MANA_REGEN, modifier("no_regen", -1, AttributeModifier.Operation.ADD_VALUE));
+        player.moveTo(helper.absoluteVec(new Vec3(1.5, 2, 1.5)), 0, 90);
+        Holder<AbstractSkill> firebolt = SkillRegistry.holder(SpellRegistry.FIREBOLT_SPELL.get());
+        CasterRef caster = CasterRef.entity(player);
+        CastContext context = SkillcastingManager.buildCastContext(caster, firebolt, 1, CastSource.of("test", EquipmentSlot.MAINHAND));
+        int manaCost = context.getOrDefault(SpellcastingComponentTypes.MANA_COST, 0);
+        Consumer<ChangeManaEvent> halveCastSpend = event -> {
+            if (event.getSource() == ManaChangeSource.SPELL_CAST) {
+                event.setAmount(event.getAmount() / 2);
+            }
+        };
+        NeoForge.EVENT_BUS.addListener(ChangeManaEvent.class, halveCastSpend);
+        helper.assertTrue(SkillcastingManager.initiateCast(caster, context), "firebolt cast should start");
+        helper.runAfterDelay(2, () -> {
+            try {
+                helper.assertTrue(Math.abs(magicData.getMana() - (100 - manaCost / 2f)) < 1e-5,
+                        "halved cast should leave " + (100 - manaCost / 2f) + " mana, left " + magicData.getMana());
+            } finally {
+                NeoForge.EVENT_BUS.unregister(halveCastSpend);
+                player.discard();
+            }
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "empty")
+    public static void dropInChunkForgetsVirtualCasters(GameTestHelper helper) {
+        // far from the other tests: dropping a shared chunk would discard their casters too
+        Vec3 point = helper.absoluteVec(new Vec3(4, 5, 4)).add(4096, 0, 4096);
+        VirtualCasterRef ref = VirtualCasterManager.create(helper.getLevel(), point, new Vec3(1, 0, 0), null);
+        VirtualCasterManager.dropInChunk(helper.getLevel(), new ChunkPos(BlockPos.containing(point)));
+        helper.assertTrue(VirtualCasterManager.get(helper.getLevel(), ref.caster().id()) == null, "casters in a dropped chunk should be forgotten");
+        helper.assertFalse(ref.isValid(), "a dropped caster should be invalid");
+        helper.succeed();
+    }
+
+    private static Zombie stillZombie(GameTestHelper helper) {
+        Zombie zombie = helper.spawn(EntityType.ZOMBIE, 1, 2, 1);
+        zombie.setNoAi(true);
+        // stray explosions from neighbouring tests must not kill an owner mid-cast
+        zombie.setInvulnerable(true);
+        return zombie;
+    }
+
+    // fired straight down, test fireballs explode in their own test area
+    private static final Vec3 DOWN = new Vec3(0, -1, 0);
+
+    private static Holder<AbstractSkill> fireball() {
+        return SkillRegistry.holder(SpellRegistry.FIREBALL_SPELL.get());
+    }
+
+    private static List<MagicFireball> fireballsNear(GameTestHelper helper, Vec3 point, @Nullable Entity owner) {
+        return helper.getLevel().getEntitiesOfClass(MagicFireball.class, new AABB(point, point).inflate(24), fireball -> fireball.getOwner() == owner);
+    }
+
+    private static CastContext fireboltContext(CasterRef caster, Holder<AbstractSkill> firebolt) {
+        return SkillcastingManager.buildCastContext(caster, firebolt, 1, CastSource.of("test", EquipmentSlot.MAINHAND));
+    }
+
+    private static AttributeModifier modifier(String name, double amount, AttributeModifier.Operation operation) {
+        return new AttributeModifier(IronsSpellbooks.id("test_" + name), amount, operation);
+    }
+
+    private static void addModifier(GameTestHelper helper, LivingEntity entity, DeferredHolder<Attribute, Attribute> attribute, AttributeModifier modifier) {
+        attribute(helper, entity, attribute).addTransientModifier(modifier);
+    }
+
+    private static AttributeInstance attribute(GameTestHelper helper, LivingEntity entity, DeferredHolder<Attribute, Attribute> attribute) {
+        Holder<Attribute> holder = helper.getLevel().registryAccess().registryOrThrow(Registries.ATTRIBUTE).getHolderOrThrow(attribute.getKey());
+        return entity.getAttribute(holder);
+    }
+
+    private static void assertRecastFinishCooldownOnce(GameTestHelper helper, BiConsumer<CasterRef, Holder<AbstractSkill>> finishRecast) {
+        Zombie zombie = helper.spawn(EntityType.ZOMBIE, 1, 1, 1);
+        try {
+            assertRecastFinishCooldownOnce(helper, finishRecast, zombie);
+        } finally {
+            zombie.discard();
+        }
+    }
+
+    private static void assertRecastFinishCooldownOnce(GameTestHelper helper, BiConsumer<CasterRef, Holder<AbstractSkill>> finishRecast, Zombie zombie) {
+        CasterRef caster = CasterRef.entity(zombie);
+        Holder<AbstractSkill> skill = SkillRegistry.holder(SpellRegistry.FLAMING_BARRAGE_SPELL.get());
+        RecastManager recasts = caster.skillcastingData().recasts();
+
+        AtomicInteger cooldowns = new AtomicInteger();
+        List<Boolean> recastPresentOnPost = new ArrayList<>();
+        Consumer<BuildCooldownEvent> onCooldown = event -> {
+            if (event.context().entityOwner() == zombie) {
+                cooldowns.incrementAndGet();
+            }
+        };
+        Consumer<SkillRecastEvent.Finish> onRecastPost = event -> {
+            if (event.getCastContext().entityOwner() == zombie) {
+                recastPresentOnPost.add(recasts.hasRecast(skill));
+            }
+        };
+        NeoForge.EVENT_BUS.addListener(BuildCooldownEvent.class, onCooldown);
+        NeoForge.EVENT_BUS.addListener(SkillRecastEvent.Finish.class, onRecastPost);
+        try {
+            finishRecast.accept(caster, skill);
+        } finally {
+            NeoForge.EVENT_BUS.unregister(onCooldown);
+            NeoForge.EVENT_BUS.unregister(onRecastPost);
+        }
+
+        helper.assertFalse(recasts.hasRecast(skill), "recast still active");
+        helper.assertTrue(cooldowns.get() == 1, "expected one cooldown, got " + cooldowns.get());
+        helper.assertTrue(recastPresentOnPost.equals(List.of(false)), "Recast.Post saw hasRecast " + recastPresentOnPost);
+        helper.succeed();
+    }
+
+    private static void startRecast(CasterRef caster, Holder<AbstractSkill> skill) {
+        CastContext context = recastableContext(caster, skill);
+        caster.skillcastingData().recasts().addRecast(new RecastInstance(context.getOrNull(SkillcastingComponentTypes.RECAST_CONFIG), context));
+    }
+
+    private static CastContext recastableContext(CasterRef caster, Holder<AbstractSkill> skill) {
+        CastContext context = SkillcastingManager.buildCastContext(caster, skill, 1, CastSource.of("test", EquipmentSlot.MAINHAND));
+        if (context.has(SkillcastingComponentTypes.IGNORE_COOLDOWN) || context.getOrDefault(SkillcastingComponentTypes.COOLDOWN_TICKS, 0) <= 0
+                || !context.has(SkillcastingComponentTypes.RECAST_CONFIG)) {
+            throw new IllegalStateException("test spell must be recastable with a cooldown");
+        }
+        return context;
+    }
+}

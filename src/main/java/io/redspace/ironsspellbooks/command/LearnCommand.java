@@ -3,11 +3,17 @@ package io.redspace.ironsspellbooks.command;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import io.redspace.ironsspellbooks.IronsSpellbooks;
-import io.redspace.ironsspellbooks.api.magic.MagicData;
-import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
-import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
+import io.redspace.ironsspellbooks.data.MagicData;
+import io.redspace.ironsspellbooks.registries.SpellRegistry;
+import io.redspace.ironsspellbooks.spells.AbstractSpell;
+import io.redspace.ironsspellbooks.registries.DataAttachmentRegistry;
+import io.redspace.skillcasting.data.AbstractSkill;
+import io.redspace.skillcasting.registry.SkillRegistry;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.resources.ResourceLocation;
+
+import java.util.Objects;
 
 public class LearnCommand {
 
@@ -26,7 +32,8 @@ public class LearnCommand {
     }
 
     private static int forgetAll(CommandSourceStack source) {
-        MagicData.getPlayerMagicData(source.getPlayer()).getSyncedData().forgetAllSpells();
+        MagicData.get(source.getPlayer()).getLearnedSpellData().clear();
+        source.getPlayer().syncData(DataAttachmentRegistry.MAGIC_DATA);
         return 1;
     }
 
@@ -34,10 +41,10 @@ public class LearnCommand {
         int i = 0;
         for (AbstractSpell spell : SpellRegistry.getEnabledSpells()) {
             if (spell.requiresLearning() && !spell.isLearned(source.getPlayer())) {
-                MagicData.getPlayerMagicData(source.getPlayer()).getSyncedData().learnSpell(spell, false);
+                MagicData.get(source.getPlayer()).getLearnedSpellData().learnedSpells.add(spell.getSkillId());
             }
         }
-        MagicData.getPlayerMagicData(source.getPlayer()).getSyncedData().doSync();
+        source.getPlayer().syncData(DataAttachmentRegistry.MAGIC_DATA);
         return i;
     }
 
@@ -45,8 +52,9 @@ public class LearnCommand {
         if (!spellId.contains(":")) {
             spellId = IronsSpellbooks.MODID + ":" + spellId;
         }
-        AbstractSpell spell = SpellRegistry.getSpell(spellId);
-        MagicData.getPlayerMagicData(source.getPlayer()).getSyncedData().learnSpell(spell);
+        AbstractSkill spell = Objects.requireNonNull(SkillRegistry.get(ResourceLocation.parse(spellId)), "unknown spell: " + spellId);
+        MagicData.get(source.getPlayer()).getLearnedSpellData().learnedSpells.add(spell.getSkillId());
+        source.getPlayer().syncData(DataAttachmentRegistry.MAGIC_DATA);
         return 1;
     }
 }

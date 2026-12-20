@@ -356,7 +356,6 @@
   "ui.irons_spellbooks.cast_error_target": "Для цього заклинання необхідна ціль.",
   "ui.irons_spellbooks.cast_error_spectral_hammer": "Націльтесь на необхідний блок.",
   "ui.irons_spellbooks.cast_error_adventure": "Це заклинання не можна чаклувати в режимі пригод!",
-  "ui.irons_spellbooks.summon_despawn_message": "%s стерся з реальності.",
   "ui.irons_spellbooks.spell_target_warning": "%s цілиться у тебе з «%s»!",
   "ui.irons_spellbooks.spell_target_success": "%s був поцілений з «%s»",
   "ui.irons_spellbooks.portal_target_failure": "Націльтеся на іншу порожнію рамку порталу, щоб завершити поєднання.",

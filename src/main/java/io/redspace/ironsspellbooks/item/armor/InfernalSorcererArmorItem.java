@@ -1,7 +1,7 @@
 package io.redspace.ironsspellbooks.item.armor;
 
-import io.redspace.ironsspellbooks.api.registry.AttributeRegistry;
-import io.redspace.ironsspellbooks.api.util.Utils;
+import io.redspace.ironsspellbooks.registries.AttributeRegistry;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.effect.ImmolateEffect;
 import io.redspace.ironsspellbooks.entity.armor.GenericCustomArmorRenderer;
 import io.redspace.ironsspellbooks.entity.armor.InfernalSorcererArmorModel;
@@ -19,7 +19,7 @@ import software.bernie.geckolib.renderer.GeoArmorRenderer;
 
 import java.util.List;
 
-public class InfernalSorcererArmorItem extends ImbuableChestplateArmorItem {
+public class InfernalSorcererArmorItem extends ExtendedArmorItem {
     public static final int COOLDOWN_TICKS = 1 * 20;
 
     public InfernalSorcererArmorItem(Type type, Properties settings) {

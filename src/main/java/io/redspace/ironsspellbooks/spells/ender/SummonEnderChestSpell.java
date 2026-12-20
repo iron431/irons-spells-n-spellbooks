@@ -1,23 +1,30 @@
 package io.redspace.ironsspellbooks.spells.ender;
 
-import io.redspace.ironsspellbooks.IronsSpellbooks;
-import io.redspace.ironsspellbooks.api.config.DefaultConfig;
-import io.redspace.ironsspellbooks.api.magic.MagicData;
-import io.redspace.ironsspellbooks.api.registry.SchoolRegistry;
-import io.redspace.ironsspellbooks.api.spells.*;
-import io.redspace.ironsspellbooks.api.util.AnimationHolder;
-import io.redspace.ironsspellbooks.item.Scroll;
+import io.redspace.ironsspellbooks.config.spell_config.DefaultConfig;
+import io.redspace.ironsspellbooks.registries.SchoolRegistry;
+import io.redspace.ironsspellbooks.spells.AbstractSpell;
+import io.redspace.ironsspellbooks.spells.SpellAnimations;
+import io.redspace.ironsspellbooks.spells.SpellRarity;
+import io.redspace.skillcasting.animation.AnimationHolder;
+import io.redspace.skillcasting.data.CastContext;
+import io.redspace.skillcasting.data.cast.CastType;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.SimpleMenuProvider;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.inventory.PlayerEnderChestContainer;
-import net.minecraft.world.level.Level;
 
 public class SummonEnderChestSpell extends AbstractSpell {
-    private final ResourceLocation spellId = ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "summon_ender_chest");
+
+    private static final Component CONTAINER_TITLE = Component.translatable("container.enderchest");
+
+    private final DefaultConfig defaultConfig = new DefaultConfig()
+            .setMinRarity(SpellRarity.RARE)
+            .setSchoolResource(SchoolRegistry.ENDER_RESOURCE)
+            .setMaxLevel(1)
+            .setCooldownSeconds(5)
+            .build();
 
     public SummonEnderChestSpell() {
         this.manaCostPerLevel = 1;
@@ -26,13 +33,6 @@ public class SummonEnderChestSpell extends AbstractSpell {
         this.castTime = 0;
         this.baseManaCost = 25;
     }
-
-    private final DefaultConfig defaultConfig = new DefaultConfig()
-            .setMinRarity(SpellRarity.RARE)
-            .setSchoolResource(SchoolRegistry.ENDER_RESOURCE)
-            .setMaxLevel(1)
-            .setCooldownSeconds(5)
-            .build();
 
     @Override
     public CastType getCastType() {
@@ -45,26 +45,18 @@ public class SummonEnderChestSpell extends AbstractSpell {
     }
 
     @Override
-    public ResourceLocation getSpellResource() {
-        return spellId;
-    }
-
-    private static final Component CONTAINER_TITLE = Component.translatable("container.enderchest");
-
-    @Override
-    public void onCast(Level world, int spellLevel, LivingEntity entity, CastSource castSource, MagicData playerMagicData) {
-        if (entity instanceof ServerPlayer player) {
-            Scroll.attemptRemoveScrollAfterCast(player); // Manually call this because opening the screen causes the cast to cancel, short-circuiting the scroll consumption
-            PlayerEnderChestContainer playerenderchestcontainer = player.getEnderChestInventory();
-            player.openMenu(new SimpleMenuProvider((p_53124_, p_53125_, p_53126_) -> {
-                return ChestMenu.threeRows(p_53124_, p_53125_, playerenderchestcontainer);
-            }, CONTAINER_TITLE));
+    public void onCast(ServerLevel level, CastContext castContext) {
+        if (castContext.entityOwner() instanceof ServerPlayer player) {
+//            Scroll.attemptRemoveScrollAfterCast(player);
+            PlayerEnderChestContainer enderChest = player.getEnderChestInventory();
+            player.openMenu(new SimpleMenuProvider(
+                    (containerId, inventory, ignored) -> ChestMenu.threeRows(containerId, inventory, enderChest),
+                    CONTAINER_TITLE));
         }
-        super.onCast(world, spellLevel, entity, castSource, playerMagicData);
     }
 
     @Override
-    public AnimationHolder getCastStartAnimation() {
+    public AnimationHolder provideCastFinishAnimation(CastContext castContext) {
         return SpellAnimations.SELF_CAST_ANIMATION;
     }
 }

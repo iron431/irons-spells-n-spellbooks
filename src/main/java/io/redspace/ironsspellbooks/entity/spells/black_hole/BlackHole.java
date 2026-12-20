@@ -1,8 +1,8 @@
 package io.redspace.ironsspellbooks.entity.spells.black_hole;
 
-import io.redspace.ironsspellbooks.api.magic.MagicData;
-import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
-import io.redspace.ironsspellbooks.api.util.Utils;
+import io.redspace.ironsspellbooks.data.MagicData;
+import io.redspace.ironsspellbooks.registries.SpellRegistry;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
 import io.redspace.ironsspellbooks.config.ServerConfigs;
 import io.redspace.ironsspellbooks.damage.DamageSources;
@@ -10,6 +10,7 @@ import io.redspace.ironsspellbooks.entity.mobs.AntiMagicSusceptible;
 import io.redspace.ironsspellbooks.registries.EntityRegistry;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
 import io.redspace.ironsspellbooks.util.ParticleHelper;
+import io.redspace.skillcasting.relation.Allyship;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -17,7 +18,6 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.entity.projectile.Projectile;
@@ -29,6 +29,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.Tags;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -40,7 +41,7 @@ public class BlackHole extends Projectile implements AntiMagicSusceptible {
         super(pEntityType, pLevel);
     }
 
-    public BlackHole(Level pLevel, LivingEntity owner) {
+    public BlackHole(Level pLevel, @Nullable Entity owner) {
         this(EntityRegistry.BLACK_HOLE.get(), pLevel);
         setOwner(owner);
     }
@@ -158,7 +159,7 @@ public class BlackHole extends Projectile implements AntiMagicSusceptible {
 
     private void handleGravity(Vec3 center, float radius, boolean hitTick) {
         for (Entity entity : trackingEntities) {
-            if (entity != getOwner() && !DamageSources.isFriendlyFireBetween(getOwner(), entity) && !entity.isSpectator() && !(entity instanceof BlackHole)) {
+            if (entity != getOwner() && Allyship.canHurt(getOwner(), entity) && !entity.isSpectator() && !(entity instanceof BlackHole)) {
                 float distance = (float) center.distanceTo(entity.position());
                 if (distance > radius) {
                     continue;
@@ -171,7 +172,7 @@ public class BlackHole extends Projectile implements AntiMagicSusceptible {
                 entity.push(diff.x, diff.y, diff.z);
                 double dmgRadius = Math.min(2.0, radius / 5.0);
                 if (damage > 0 && hitTick && distance < dmgRadius * dmgRadius && canHitEntity(entity)) {
-                    DamageSources.applyDamage(entity, damage, SpellRegistry.BLACK_HOLE_SPELL.get().getDamageSource(this, getOwner()));
+                    DamageSources.applyDamage(entity, damage, SpellRegistry.BLACK_HOLE_SPELL.get().getDamageSource(this.level(), this, getOwner()));
                 }
                 entity.fallDistance = 0;
             }

@@ -445,7 +445,6 @@
   "ui.irons_spellbooks.cast_error_adventure": "Este feitiço não pode ser conjurado no Modo Aventura!",
   "ui.irons_spellbooks.cast_error_dimension": "Este feitiço não pode ser conjurado nesta dimensão.",
   "ui.irons_spellbooks.error_place_block_dimension": "Este bloco não pode ser colocado nesta dimensão.",
-  "ui.irons_spellbooks.summon_despawn_message": "%s desapareceu deste mundo.",
   "ui.irons_spellbooks.spell_target_warning": "%s está mirando em você com %s!",
   "ui.irons_spellbooks.spell_target_success": "%s mirado com %s",
   "ui.irons_spellbooks.portal_target_failure": "Mire em outra Estrutura de Portal vazia para finalizar a conexão.",

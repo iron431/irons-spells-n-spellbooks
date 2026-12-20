@@ -7,11 +7,12 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import io.redspace.ironsspellbooks.IronsSpellbooks;
-import io.redspace.ironsspellbooks.api.config.SpellConfigManager;
-import io.redspace.ironsspellbooks.api.config.SpellConfigParameter;
-import io.redspace.ironsspellbooks.api.registry.SchoolRegistry;
-import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
-import io.redspace.ironsspellbooks.api.spells.SpellRarity;
+import io.redspace.ironsspellbooks.config.spell_config.SpellConfigManager;
+import io.redspace.ironsspellbooks.config.spell_config.SpellConfigParameter;
+import io.redspace.ironsspellbooks.registries.SchoolRegistry;
+import io.redspace.ironsspellbooks.registries.SpellRegistry;
+import io.redspace.ironsspellbooks.spells.AbstractSpell;
+import io.redspace.ironsspellbooks.spells.SpellRarity;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -114,7 +115,7 @@ public class LegacyConfigConverter {
             Config config = entry.getValue();
             Map<String, Object> jsonEntry = new HashMap<>();
 //            jsonEntry.put(SpellConfigManager.ID_FIELD, spellId.toString());
-            if (SpellRegistry.getSpell(spellId) == SpellRegistry.none()) {
+            if (!(SpellRegistry.getSpell(spellId) instanceof AbstractSpell)) {
                 IronsSpellbooks.LOGGER.info("[Config Converter] Skipping spell {}, not a valid spell", spellId);
                 continue;
             }
@@ -172,6 +173,9 @@ public class LegacyConfigConverter {
                 throw new RuntimeException("Failed to read rarity entry for spell " + spellId.toString());
             }
         }
-        return toCompare.equals(SpellConfigManager.getSpellDefaultConfigValue(SpellRegistry.getSpell(spellId), param));
+        if (!(SpellRegistry.getSpell(spellId) instanceof AbstractSpell spellSkill)) {
+            return false;
+        }
+        return toCompare.equals(SpellConfigManager.getSpellDefaultConfigValue(spellSkill, param));
     }
 }

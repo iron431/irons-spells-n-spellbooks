@@ -3,8 +3,8 @@ package io.redspace.ironsspellbooks.render;
 import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.redspace.ironsspellbooks.IronsSpellbooks;
-import io.redspace.ironsspellbooks.api.item.curios.AffinityData;
-import io.redspace.ironsspellbooks.api.spells.SchoolType;
+import io.redspace.ironsspellbooks.data.AffinityData;
+import io.redspace.ironsspellbooks.spells.SchoolType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.EntityModelSet;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
@@ -35,10 +35,11 @@ public class AffinityRingRenderer extends BlockEntityWithoutLevelRenderer {
         poseStack.translate(0.5f, 0.5f, 0.5f);
 
         BakedModel model;
-        if (!AffinityData.hasAffinityData(itemStack)) {
+        var affinityData = AffinityData.getAffinityData(itemStack);
+        if (!AffinityData.hasAffinityData(itemStack) || affinityData.getFirstSpell() == null) {
             model = renderer.getItemModelShaper().getModelManager().getModel(defaultModel);
         } else {
-            var modelResource = ModelResourceLocation.standalone(getAffinityRingModelLocation(AffinityData.getAffinityData(itemStack).getSpell().getSchoolType()));
+            var modelResource = ModelResourceLocation.standalone(getAffinityRingModelLocation(affinityData.getFirstSpell().getSchoolType()));
             model = renderer.getItemModelShaper().getModelManager().getModel(modelResource);
         }
 
