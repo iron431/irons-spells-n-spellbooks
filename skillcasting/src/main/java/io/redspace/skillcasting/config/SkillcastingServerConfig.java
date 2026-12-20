@@ -8,7 +8,7 @@ public final class SkillcastingServerConfig {
     public static final ModConfigSpec.ConfigValue<Boolean> CAN_ATTACK_OWN_SUMMONS;
 
     static {
-        BUILDER.comment("Lets owners and their spells hurt their own summons.");
+        BUILDER.comment("Lets owners and their casts hurt their own summons.");
         CAN_ATTACK_OWN_SUMMONS = BUILDER.define("canAttackOwnSummons", false);
         SPEC = BUILDER.build();
     }

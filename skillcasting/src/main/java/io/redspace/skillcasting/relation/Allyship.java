@@ -40,8 +40,8 @@ public enum Allyship {
             if (!canAttackOwnSummons() || recipient == actorRoot || recipientRoot != actorRoot) {
                 return FRIEND;
             }
-            // owners and their spells may strike what they own when configured, never the reverse
-            boolean actsAsOwner = actor == actorRoot || (actor instanceof TraceableEntity spell && spell.getOwner() == actorRoot);
+            // owners and their casts may strike what they own when configured, never the reverse
+            boolean actsAsOwner = actor == actorRoot || (actor instanceof TraceableEntity cast && cast.getOwner() == actorRoot);
             if (!actsAsOwner) {
                 return FRIEND;
             }

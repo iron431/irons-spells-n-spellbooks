@@ -255,7 +255,7 @@ public final class SkillcastingUtils {
     public static void sendTargetSuccessMessage(Entity caster, Entity livingTarget, AbstractSkill skill) {
         if (caster instanceof ServerPlayer serverPlayer) {
             serverPlayer.connection.send(new ClientboundSetActionBarTextPacket(
-                    Component.translatable("ui.skillcasting.spell_target_success",
+                    Component.translatable("ui.skillcasting.skill_target_success",
                             livingTarget.getDisplayName().getString(),
                             Component.translatable(skill.getDescriptionId())
                     ).withStyle(ChatFormatting.GREEN)));
@@ -265,8 +265,8 @@ public final class SkillcastingUtils {
     public static void sendTargetedMessage(Entity target, Entity caster, AbstractSkill skill) {
         if (target instanceof ServerPlayer serverPlayer) {
             MutableComponent message = caster == null ?
-                    Component.translatable("ui.skillcasting.spell_target_warning_no_source", Component.translatable(skill.getDescriptionId())) :
-                    Component.translatable("ui.skillcasting.spell_target_warning", caster.getDisplayName().getString(), Component.translatable(skill.getDescriptionId()));
+                    Component.translatable("ui.skillcasting.skill_target_warning_no_source", Component.translatable(skill.getDescriptionId())) :
+                    Component.translatable("ui.skillcasting.skill_target_warning", caster.getDisplayName().getString(), Component.translatable(skill.getDescriptionId()));
             serverPlayer.connection.send(new ClientboundSetActionBarTextPacket(message.withStyle(ChatFormatting.LIGHT_PURPLE)));
         }
     }

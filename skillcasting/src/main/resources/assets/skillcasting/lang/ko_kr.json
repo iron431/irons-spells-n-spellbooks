@@ -1,7 +1,7 @@
 {
   "ui.skillcasting.summon_despawn_message": "%s이(가) 이 세계에서 사라졌습니다.",
   "tooltip.skillcasting.press_to_cast_active": "[%s] 시전",
-  "ui.skillcasting.cast_error_target": "이 주문은 대상이 필요합니다.",
-  "ui.skillcasting.spell_target_success": "%s이(가) %s 주문으로 대상을 지정했습니다",
-  "ui.skillcasting.spell_target_warning": "%s이(가) %s 주문을 사용해 당신을 대상으로 지정했습니다!"
+  "ui.skillcasting.cast_error_target": "이 스킬은 대상이 필요합니다.",
+  "ui.skillcasting.skill_target_success": "%s이(가) %s 스킬로 대상을 지정했습니다",
+  "ui.skillcasting.skill_target_warning": "%s이(가) %s 스킬을 사용해 당신을 대상으로 지정했습니다!"
 }

@@ -33,8 +33,8 @@
   "commands.skillcasting.cast.no_block_entity": "No block entity at %s, %s, %s",
   "commands.skillcasting.cast.unknown_skill": "Unknown skill: %s",
   "tooltip.skillcasting.press_to_cast_active": "[%s] to cast",
-  "ui.skillcasting.spell_target_warning_no_source": "You are targeted with %s!",
-  "ui.skillcasting.cast_error_target": "This spell requires a target.",
-  "ui.skillcasting.spell_target_success": "%s targeted with %s",
-  "ui.skillcasting.spell_target_warning": "%s is targeting you with %s!"
+  "ui.skillcasting.skill_target_warning_no_source": "You are targeted with %s!",
+  "ui.skillcasting.cast_error_target": "This skill requires a target.",
+  "ui.skillcasting.skill_target_success": "%s targeted with %s",
+  "ui.skillcasting.skill_target_warning": "%s is targeting you with %s!"
 }

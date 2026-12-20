@@ -1,7 +1,7 @@
 {
   "ui.skillcasting.summon_despawn_message": "%s desapareceu deste mundo.",
   "tooltip.skillcasting.press_to_cast_active": "[%s] para conjurar",
-  "ui.skillcasting.cast_error_target": "Este feitiço requer um alvo.",
-  "ui.skillcasting.spell_target_success": "%s mirado com %s",
-  "ui.skillcasting.spell_target_warning": "%s está mirando em você com %s!"
+  "ui.skillcasting.cast_error_target": "Esta habilidade requer um alvo.",
+  "ui.skillcasting.skill_target_success": "%s mirado com %s",
+  "ui.skillcasting.skill_target_warning": "%s está mirando em você com %s!"
 }

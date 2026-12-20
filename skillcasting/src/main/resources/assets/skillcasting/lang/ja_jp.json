@@ -1,7 +1,7 @@
 {
   "ui.skillcasting.summon_despawn_message": "%sはこの世から消えてしまった",
   "tooltip.skillcasting.press_to_cast_active": "[%s] をキャストする",
-  "ui.skillcasting.cast_error_target": "この呪文にはターゲットが必要だ。",
-  "ui.skillcasting.spell_target_success": "%sを%sでターゲットにした",
-  "ui.skillcasting.spell_target_warning": "%sはあなたを%sでターゲットにしている!"
+  "ui.skillcasting.cast_error_target": "このスキルにはターゲットが必要だ。",
+  "ui.skillcasting.skill_target_success": "%sを%sでターゲットにした",
+  "ui.skillcasting.skill_target_warning": "%sはあなたを%sでターゲットにしている!"
 }

@@ -1,7 +1,7 @@
 {
   "ui.skillcasting.summon_despawn_message": "%s s'est dissipé de ce monde.",
   "tooltip.skillcasting.press_to_cast_active": "[%s] pour lancer",
-  "ui.skillcasting.cast_error_target": "Ce sort nécessite une cible.",
-  "ui.skillcasting.spell_target_success": "%s ciblé avec %s",
-  "ui.skillcasting.spell_target_warning": "%s vous cible avec %s !"
+  "ui.skillcasting.cast_error_target": "Cette compétence nécessite une cible.",
+  "ui.skillcasting.skill_target_success": "%s ciblé avec %s",
+  "ui.skillcasting.skill_target_warning": "%s vous cible avec %s !"
 }

@@ -49,10 +49,10 @@ public class CastCommand {
                 .requires(source -> source.hasPermission(2))
                 .then(Commands.literal("entity")
                         .then(Commands.argument("casters", EntityArgument.entities())
-                                .then(withSpell(CastCommand::castFromEntities))))
+                                .then(withSkill(CastCommand::castFromEntities))))
                 .then(Commands.literal("block")
                         .then(Commands.argument("pos", BlockPosArgument.blockPos())
-                                .then(withSpell(CastCommand::castFromBlock))))
+                                .then(withSkill(CastCommand::castFromBlock))))
                 // position and facing come from the command source, so /execute positioned/rotated places it
                 .then(Commands.literal("virtual")
                         .then(Commands.argument("skill", ResourceLocationArgument.id()).suggests(SKILLS)
@@ -63,7 +63,7 @@ public class CastCommand {
                                                 .executes(context -> castVirtual(context, skill(context), IntegerArgumentType.getInteger(context, "level"), EntityArgument.getEntity(context, "owner"))))))));
     }
 
-    private static ArgumentBuilder<CommandSourceStack, ?> withSpell(Cast cast) {
+    private static ArgumentBuilder<CommandSourceStack, ?> withSkill(Cast cast) {
         // rotation is rasterized by the command chain; we can't tell whether it was set by the chain, relative, etc, so we rely on the "absolute" flag for whether to listen
         return Commands.argument("skill", ResourceLocationArgument.id()).suggests(SKILLS)
                 .executes(context -> cast.run(context, skill(context), 1, false))
