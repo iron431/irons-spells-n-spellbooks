@@ -70,7 +70,7 @@ public class FieryDaggerSwarmAbilityGoal extends AnimatedActionGoal<FireBossEnti
                 dagger.setOwner(mob);
                 dagger.ownerTrack = offset;
                 dagger.setTarget(mob.getTarget());
-                dagger.setPos(pos.add(offset.yRot(mob.getYRot())));
+                dagger.setPos(pos.add(offset));
                 dagger.delay = delay + i * 2;
                 dagger.setDamage((float) (mob.getAttributeValue(Attributes.ATTACK_DAMAGE) * .75));
                 mob.level.addFreshEntity(dagger);
