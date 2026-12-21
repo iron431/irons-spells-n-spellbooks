@@ -6,7 +6,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.WalkAnimationState;
-import net.minecraft.world.phys.Vec3;
 import org.joml.Vector2f;
 import software.bernie.geckolib.animatable.GeoReplacedEntity;
 import software.bernie.geckolib.animation.AnimationState;
@@ -15,6 +14,18 @@ import software.bernie.geckolib.constant.DataTickets;
 import software.bernie.geckolib.model.DefaultedEntityGeoModel;
 
 public abstract class AbstractSpellCastingMobModel extends DefaultedEntityGeoModel<AbstractSpellCastingMob> {
+    private static final float WALK_RATE = 0.6662F;
+    private static final float STANCE_FRACTION = 0.6F;
+    private static final float STRIDE_PITCH = 1.05F;
+    private static final float STRIDE_SLIDE = 4;
+    private static final float SIDE_ROLL = 0.3F;
+    private static final float SIDE_SLIDE = 1.4F;
+    private static final float STANCE_SINK = -2;
+    private static final float SWING_LIFT = 3;
+    private static final float BOB_HEIGHT = 1.5F;
+
+    private record BodyTravel(float forward, float right) {
+    }
 
     public AbstractSpellCastingMobModel(/*ResourceLocation assetSubpath*/) {
         super(IronsSpellbooks.id("spellcastingmob"));
@@ -97,30 +108,21 @@ public abstract class AbstractSpellCastingMobModel extends DefaultedEntityGeoMod
                     0.07853982F
             );
         } else if (!entity.isAnimating() || entity.shouldAlwaysAnimateLegs()) {
-            float strength = .75f;
-            Vec3 facing = entity.getForward().multiply(1, 0, 1).normalize();
-            Vec3 momentum = entity.getDeltaMovement().multiply(1, 0, 1).normalize();
-            Vec3 facingOrth = new Vec3(-facing.z, 0, facing.x);
-            float directionForward = (float) facing.dot(momentum);
-            float directionSide = (float) facingOrth.dot(momentum) * .35f; //scale side to side movement so they dont rip off thier own legs
-            float rightLateral = -Mth.sin(limbSwingSpeed * 0.6662F) * 4 * limbSwingAmount;
-            float leftLateral = -Mth.sin(limbSwingSpeed * 0.6662F - Mth.PI) * 4 * limbSwingAmount;
-            transformStack.pushPosition(rightLeg, rightLateral * directionSide, Mth.cos(limbSwingSpeed * 0.6662F) * 4 * strength * limbSwingAmount, rightLateral * directionForward);
-            transformStack.pushRotation(rightLeg, Mth.cos(limbSwingSpeed * 0.6662F) * 1.4F * limbSwingAmount * strength, 0, 0);
-
-            transformStack.pushPosition(leftLeg, leftLateral * directionSide, Mth.cos(limbSwingSpeed * 0.6662F - Mth.PI) * 4 * strength * limbSwingAmount, leftLateral * directionForward);
-            transformStack.pushRotation(leftLeg, Mth.cos(limbSwingSpeed * 0.6662F + (float) Math.PI) * 1.4F * limbSwingAmount * strength, 0, 0);
-
+            BodyTravel travel = getBodyTravel(entity, partialTick);
+            float stepPhase = limbSwingSpeed * WALK_RATE / Mth.TWO_PI;
+            animateLeg(rightLeg, stepPhase, 1, travel, limbSwingAmount);
+            animateLeg(leftLeg, stepPhase + 0.5F, -1, travel, limbSwingAmount);
             if (entity.bobBodyWhileWalking()) {
-                transformStack.pushPosition(body, 0, Mth.abs(Mth.cos((limbSwingSpeed * 1.2662F - Mth.PI * .5f) * .5f)) * 2 * strength * limbSwingAmount, 0);
+                float bob = (1 - Mth.cos(stepPhase * 2 * Mth.TWO_PI)) / 2;
+                transformStack.pushPosition(body, 0, bob * BOB_HEIGHT * limbSwingAmount, 0);
             }
         }
         /*
             Arm Controls
          */
         if (!entity.isAnimating()) {
-            transformStack.pushRotation(rightArm, Mth.cos(limbSwingSpeed * 0.6662F + (float) Math.PI) * 2.0F * limbSwingAmount * 0.5F, 0, 0);
-            transformStack.pushRotation(leftArm, Mth.cos(limbSwingSpeed * 0.6662F) * 2.0F * limbSwingAmount * 0.5F, 0, 0);
+            transformStack.pushRotation(rightArm, Mth.cos(limbSwingSpeed * WALK_RATE + (float) Math.PI) * 2.0F * limbSwingAmount * 0.5F, 0, 0);
+            transformStack.pushRotation(leftArm, Mth.cos(limbSwingSpeed * WALK_RATE) * 2.0F * limbSwingAmount * 0.5F, 0, 0);
             bobBone(rightArm, entity.tickCount + partialTick, 1);
             bobBone(leftArm, entity.tickCount + partialTick, -1);
             if (entity.isDrinkingPotion()) {
@@ -131,6 +133,42 @@ public abstract class AbstractSpellCastingMobModel extends DefaultedEntityGeoMod
                 );
             }
         }
+    }
+
+    private static BodyTravel getBodyTravel(AbstractSpellCastingMob entity, float partialTick) {
+        double dx = entity.getX() - entity.xo;
+        double dz = entity.getZ() - entity.zo;
+        double length = Math.sqrt(dx * dx + dz * dz);
+        if (length < 1.0E-4) {
+            return new BodyTravel(1, 0);
+        }
+        float yaw = Mth.lerp(partialTick, entity.yBodyRotO, entity.yBodyRot) * Mth.DEG_TO_RAD;
+        float sin = Mth.sin(yaw);
+        float cos = Mth.cos(yaw);
+        return new BodyTravel(
+                (float) ((-sin * dx + cos * dz) / length),
+                (float) ((-cos * dx - sin * dz) / length));
+    }
+
+    private void animateLeg(GeoBone leg, float phase, int sideSign, BodyTravel travel, float amount) {
+        float step = Mth.frac(phase);
+        float offset;
+        float lift = 0;
+        if (step < STANCE_FRACTION) {
+            offset = 1 - 2 * step / STANCE_FRACTION;
+        } else {
+            float swing = (step - STANCE_FRACTION) / (1 - STANCE_FRACTION);
+            offset = -1 + 2 * swing * swing * (3 - 2 * swing);
+            lift = Mth.sin(swing * Mth.PI);
+        }
+        float footForward = offset * travel.forward();
+        float footOutward = (offset * travel.right() * sideSign + Math.abs(travel.right())) / 2;
+        float footRight = footOutward * sideSign;
+        float height = STANCE_SINK + (SWING_LIFT - STANCE_SINK) * lift;
+
+        transformStack.pushRotation(leg, footForward * STRIDE_PITCH * amount, 0, footRight * SIDE_ROLL * amount);
+        // GeckoLib mirrors bone position x, and the model faces -Z
+        transformStack.pushPosition(leg, -footRight * SIDE_SLIDE * amount, height * amount, -footForward * STRIDE_SLIDE * amount);
     }
 
     protected void bobBone(GeoBone bone, float offset, float multiplier) {
