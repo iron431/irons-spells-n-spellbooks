@@ -1,4 +1,5 @@
 ### Changes
+- Alchemist Cauldron water takes its biome's water color instead of turning purple in modded biomes, and cauldron particles take each fluid's texture color, so blood and other texture-colored fluids tint them without hard-coded colors
 - Tyros now uses cast components instead of attribute modifier hack to quickly channel his midair fireballs
 - Cast animations now play at the speed of the final cast time, including cast-time changes from `BuildCastContextEvent.Post` listeners and mob component patches such as Tyros' quick fireball
 - Hand-held imbues (swords, staves, wands) now rank with armor imbues in the skill bar and wheel instead of after them

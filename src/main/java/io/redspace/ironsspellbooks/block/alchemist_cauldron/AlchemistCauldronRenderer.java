@@ -1,8 +1,10 @@
 package io.redspace.ironsspellbooks.block.alchemist_cauldron;
 
+import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
+import io.redspace.ironsspellbooks.IronsSpellbooks;
 import io.redspace.ironsspellbooks.gui.overlays.ScreenTooltipOverlay;
 import it.unimi.dsi.fastutil.objects.ObjectIntImmutablePair;
 import net.minecraft.ChatFormatting;
@@ -14,10 +16,12 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.renderer.texture.SpriteContents;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.FastColor;
 import net.minecraft.util.Mth;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.item.ItemDisplayContext;
@@ -25,6 +29,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.TextureAtlasStitchedEvent;
 import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
 import net.neoforged.neoforge.fluids.FluidStack;
 import org.joml.Matrix4f;
@@ -32,11 +40,15 @@ import org.joml.Vector2i;
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
-import java.util.function.Function;
+import java.util.Map;
 
 
+@EventBusSubscriber(modid = IronsSpellbooks.MODID, value = Dist.CLIENT)
 public class AlchemistCauldronRenderer implements BlockEntityRenderer<AlchemistCauldronTile> {
+    private static final Map<TextureAtlasSprite, Integer> SPRITE_AVERAGE_COLORS = new HashMap<>();
+
     ItemRenderer itemRenderer;
 
     public AlchemistCauldronRenderer(BlockEntityRendererProvider.Context context) {
@@ -126,11 +138,8 @@ public class AlchemistCauldronRenderer implements BlockEntityRenderer<AlchemistC
             int skylight = packedLight >> 4 & 15;
             int luminosity = Math.max(skylight, fluid.getFluidType().getLightLevel(fluid));
             int fluidlight = packedLight & 0xF00000 | luminosity << 4;
-            IClientFluidTypeExtensions clientFluid = IClientFluidTypeExtensions.of(fluid.getFluid());
-            Function<ResourceLocation, TextureAtlasSprite> spriteAtlas = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS);
-            TextureAtlasSprite texture = spriteAtlas.apply(clientFluid.getStillTexture(fluid.getFluid().defaultFluidState(), cauldron.getLevel(), cauldron.getBlockPos()));
-            VertexConsumer consumer = texture.wrap(bufferSource.getBuffer(RenderType.translucent()));
-            var rgb = colorFromLong(clientFluid.getTintColor(fluid) & clientFluid.getTintColor(fluid.getFluid().defaultFluidState(), cauldron.getLevel(), cauldron.getBlockPos())); // if either returns 0xFFFFFF (white) the bitwise and will choose the one that doesnt. if they return the same, we get the same
+            VertexConsumer consumer = getStillSprite(cauldron, fluid).wrap(bufferSource.getBuffer(RenderType.translucent()));
+            var rgb = colorFromLong(getTintColor(cauldron, fluid));
             float opacity = runningFluid / totalFluid; // creates naturally weighted sum for the opacity of proceeding layers
             runningFluid -= fluid.getAmount();
             consumer.addVertex(pose, 1 - padding, waterOffset + f, 0 + padding).setColor(rgb.x(), rgb.y(), rgb.z(), opacity).setUv(1 - padding, 0 + padding).setOverlay(OverlayTexture.NO_OVERLAY).setLight(fluidlight).setNormal(0, 1, 0);
@@ -138,6 +147,73 @@ public class AlchemistCauldronRenderer implements BlockEntityRenderer<AlchemistC
             consumer.addVertex(pose, 0 + padding, waterOffset + f, 1 - padding).setColor(rgb.x(), rgb.y(), rgb.z(), opacity).setUv(0 + padding, 1 - padding).setOverlay(OverlayTexture.NO_OVERLAY).setLight(fluidlight).setNormal(0, 1, 0);
             consumer.addVertex(pose, 1 - padding, waterOffset + f, 1 - padding).setColor(rgb.x(), rgb.y(), rgb.z(), opacity).setUv(1 - padding, 1 - padding).setOverlay(OverlayTexture.NO_OVERLAY).setLight(fluidlight).setNormal(0, 1, 0);
             f += 0.001f;
+        }
+    }
+
+    private static TextureAtlasSprite getStillSprite(AlchemistCauldronTile cauldron, FluidStack fluid) {
+        ResourceLocation texture = IClientFluidTypeExtensions.of(fluid.getFluid()).getStillTexture(fluid.getFluid().defaultFluidState(), cauldron.getLevel(), cauldron.getBlockPos());
+        return Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(texture);
+    }
+
+    private static int getTintColor(AlchemistCauldronTile cauldron, FluidStack fluid) {
+        IClientFluidTypeExtensions clientFluid = IClientFluidTypeExtensions.of(fluid.getFluid());
+        if (!fluid.isComponentsPatchEmpty()) {
+            // a fluid state cannot hold data components, such as a potion's contents
+            return clientFluid.getTintColor(fluid);
+        }
+        return clientFluid.getTintColor(fluid.getFluid().defaultFluidState(), cauldron.getLevel(), cauldron.getBlockPos());
+    }
+
+    public static int getAverageFluidColor(AlchemistCauldronTile cauldron) {
+        var fluids = cauldron.fluidInventory.fluids();
+        int totalAmount = cauldron.getFluidAmount();
+        if (fluids.isEmpty() || totalAmount == 0) {
+            return 0xFFFFFFFF;
+        }
+        long red = 0;
+        long green = 0;
+        long blue = 0;
+        for (FluidStack fluid : fluids) {
+            int color = FastColor.ARGB32.multiply(getAverageColor(getStillSprite(cauldron, fluid)), getTintColor(cauldron, fluid));
+            int weight = fluid.getAmount();
+            red += (long) FastColor.ARGB32.red(color) * weight;
+            green += (long) FastColor.ARGB32.green(color) * weight;
+            blue += (long) FastColor.ARGB32.blue(color) * weight;
+        }
+        return FastColor.ARGB32.color((int) (red / totalAmount), (int) (green / totalAmount), (int) (blue / totalAmount));
+    }
+
+    private static int getAverageColor(TextureAtlasSprite sprite) {
+        return SPRITE_AVERAGE_COLORS.computeIfAbsent(sprite, AlchemistCauldronRenderer::computeAverageColor);
+    }
+
+    private static int computeAverageColor(TextureAtlasSprite sprite) {
+        SpriteContents contents = sprite.contents();
+        NativeImage image = contents.getOriginalImage();
+        long red = 0;
+        long green = 0;
+        long blue = 0;
+        long totalAlpha = 0;
+        for (int x = 0; x < contents.width(); x++) {
+            for (int y = 0; y < contents.height(); y++) {
+                int pixel = image.getPixelRGBA(x, y);
+                int alpha = FastColor.ABGR32.alpha(pixel);
+                red += (long) FastColor.ABGR32.red(pixel) * alpha;
+                green += (long) FastColor.ABGR32.green(pixel) * alpha;
+                blue += (long) FastColor.ABGR32.blue(pixel) * alpha;
+                totalAlpha += alpha;
+            }
+        }
+        if (totalAlpha == 0) {
+            return 0xFFFFFFFF;
+        }
+        return FastColor.ARGB32.color((int) (red / totalAlpha), (int) (green / totalAlpha), (int) (blue / totalAlpha));
+    }
+
+    @SubscribeEvent
+    public static void onTextureAtlasStitched(TextureAtlasStitchedEvent event) {
+        if (event.getAtlas().location().equals(InventoryMenu.BLOCK_ATLAS)) {
+            SPRITE_AVERAGE_COLORS.clear();
         }
     }
 
