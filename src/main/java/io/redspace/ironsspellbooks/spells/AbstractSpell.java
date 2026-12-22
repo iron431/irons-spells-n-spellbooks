@@ -427,21 +427,15 @@ public abstract class AbstractSpell extends AbstractSkill {
     }
 
     public int getMinLevelForRarity(SpellRarity rarity) {
-        if (rarityWeights == null) {
-            initializeRarityWeights();
-        }
-
-        int minRarity = getMinRarity().getValue();
-        int maxLevel = getMaxLevel();
-        if (rarity.getValue() < minRarity) {
+        if (rarity.compareRarity(getMinRarity()) < 0) {
             return 0;
         }
-
-        if (rarity.getValue() == minRarity) {
-            return 1;
+        for (int level = getMinLevel(); level <= getMaxLevel(); level++) {
+            if (getRarity(level).compareRarity(rarity) >= 0) {
+                return level;
+            }
         }
-
-        return (int) (rarityWeights.get(rarity.getValue() - (1 + minRarity)) * maxLevel) + 1;
+        return getMaxLevel();
     }
 
     @Override

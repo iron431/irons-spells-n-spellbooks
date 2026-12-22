@@ -1,5 +1,6 @@
 ### Changes
 - Spell configs apply as soon as the server starts; before, a server used default spell values until the first player joined
+- The Scroll Forge makes scrolls of the ink's rarity again; an Epic Ink sometimes made a Rare scroll, such as Invisibility
 - Alchemist Cauldron water takes its biome's water color instead of turning purple in modded biomes, and cauldron particles take each fluid's texture color, so blood and other texture-colored fluids tint them without hard-coded colors
 - Tyros now uses cast components instead of attribute modifier hack to quickly channel his midair fireballs
 - Cast animations now play at the speed of the final cast time, including cast-time changes from `BuildCastContextEvent.Post` listeners and mob component patches such as Tyros' quick fireball

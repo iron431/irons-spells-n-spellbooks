@@ -23,6 +23,8 @@ import io.redspace.skillcasting.data.cast.BlockCasterRef;
 import io.redspace.skillcasting.api.event.SkillCastEvent;
 import io.redspace.ironsspellbooks.spells.SpellcastingComponentTypes;
 import io.redspace.ironsspellbooks.spells.SpellCastSources;
+import io.redspace.ironsspellbooks.spells.SpellRarity;
+import io.redspace.ironsspellbooks.spells.AbstractSpell;
 import com.google.gson.JsonObject;
 import com.mojang.serialization.JsonOps;
 import io.redspace.ironsspellbooks.IronsSpellbooks;
@@ -267,6 +269,60 @@ public class SkillcastingGameTests {
             });
             helper.succeed();
         });
+    }
+
+    @GameTest(template = "empty")
+    public static void spellRarityMatchesLevelBrackets(GameTestHelper helper) {
+        List<String> failures = new ArrayList<>();
+        for (AbstractSpell spell : SpellRegistry.getEnabledSpells()) {
+            String name = spell.getSkillId() + " (" + spell.getMinRarity() + ", levels " + spell.getMinLevel() + "-" + spell.getMaxLevel() + ")";
+            for (int level = spell.getMinLevel(); level <= spell.getMaxLevel(); level++) {
+                SpellRarity expected = bracketRarity(spell, level);
+                if (spell.getRarity(level) != expected) {
+                    failures.add(name + " level " + level + " is " + spell.getRarity(level) + ", expected " + expected);
+                }
+            }
+            for (SpellRarity rarity : SpellRarity.values()) {
+                int level = spell.getMinLevelForRarity(rarity);
+                if (rarity.compareRarity(spell.getMinRarity()) < 0) {
+                    if (level != 0) {
+                        failures.add(name + " " + rarity + " ink gives level " + level + " below its min rarity");
+                    }
+                    continue;
+                }
+                boolean reaches = spell.getRarity(level).compareRarity(rarity) >= 0;
+                boolean lowest = level == spell.getMinLevel() || spell.getRarity(level - 1).compareRarity(rarity) < 0;
+                boolean noLevelReaches = level == spell.getMaxLevel() && !reaches;
+                if (!(reaches && lowest) && !noLevelReaches) {
+                    failures.add(name + " " + rarity + " ink gives level " + level + " (" + spell.getRarity(level) + ")");
+                }
+            }
+        }
+        helper.assertTrue(failures.isEmpty(), failures.size() + " rarity mismatches, first: " + String.join("; ", failures.subList(0, Math.min(3, failures.size()))));
+        helper.succeed();
+    }
+
+    // a level's progress from min to max level falls in the brackets of the rarity config, from the spell's min rarity up
+    private static SpellRarity bracketRarity(AbstractSpell spell, int level) {
+        int minLevel = spell.getMinLevel();
+        int maxLevel = spell.getMaxLevel();
+        if (maxLevel <= minLevel) {
+            return spell.getMinRarity();
+        }
+        if (level >= maxLevel) {
+            return SpellRarity.LEGENDARY;
+        }
+        double progress = (level - minLevel) / (double) (maxLevel - minLevel);
+        List<Double> brackets = SpellRarity.getRawRarityConfig().subList(spell.getMinRarity().getValue(), SpellRarity.LEGENDARY.getValue() + 1);
+        double total = brackets.stream().mapToDouble(Double::doubleValue).sum();
+        double reached = 0;
+        for (int i = 0; i < brackets.size(); i++) {
+            reached += brackets.get(i) / total;
+            if (progress <= reached) {
+                return SpellRarity.values()[spell.getMinRarity().getValue() + i];
+            }
+        }
+        return SpellRarity.LEGENDARY;
     }
 
     @GameTest(template = "empty", timeoutTicks = 100)
