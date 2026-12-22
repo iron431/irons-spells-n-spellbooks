@@ -31,6 +31,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.OnDatapackSyncEvent;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import javax.annotation.Nullable;
@@ -133,19 +134,15 @@ public class SpellConfigManager extends SimpleJsonResourceReloadListener {
     }
 
     @SubscribeEvent
+    public static void onServerStarted(ServerStartedEvent event) {
+        INSTANCE.buildIfDirty(event.getServer());
+    }
+
+    @SubscribeEvent
     public static void onDatapackSync(OnDatapackSyncEvent event) {
         var server = event.getPlayerList().getServer();
         var player = event.getPlayer();
-        boolean noErrors = true;
-        if (INSTANCE.dirty) {
-            INSTANCE.dirty = false;
-            if (INSTANCE.datapackOverride != null) {
-                noErrors = INSTANCE.buildConfigManager(INSTANCE.datapackOverride, true);
-                INSTANCE.datapackOverride = null;
-            } else {
-                noErrors = INSTANCE.buildConfigManager(INSTANCE.toJson(getConfigFiles(resolveConfigDirectory(server))), true);
-            }
-        }
+        boolean noErrors = INSTANCE.buildIfDirty(server);
         if (INSTANCE.config != null) {
             if (player != null) {
                 // individual player sync (such as logging in)
@@ -165,6 +162,22 @@ public class SpellConfigManager extends SimpleJsonResourceReloadListener {
         } else {
             IronsSpellbooks.LOGGER.warn("Failed to sync config to players, instance is null");
         }
+    }
+
+    /**
+     * @return <code>false</code> if this build had entries with errors
+     */
+    private boolean buildIfDirty(MinecraftServer server) {
+        if (!dirty) {
+            return true;
+        }
+        dirty = false;
+        if (datapackOverride != null) {
+            boolean noErrors = buildConfigManager(datapackOverride, true);
+            datapackOverride = null;
+            return noErrors;
+        }
+        return buildConfigManager(toJson(getConfigFiles(resolveConfigDirectory(server))), true);
     }
 
     private static File resolveConfigDirectory(MinecraftServer server) {
