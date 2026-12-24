@@ -235,7 +235,7 @@ public class WizardAttackGoal<T extends PathfinderMob & IDrinkPotions> extends G
             fleeCooldown = 20;
             return;
         }
-        if (tooClose && mob.getNavigation().isInProgress()) {
+        if (tooClose && !isCasting() && mob.getNavigation().isInProgress()) {
             return;
         }
         if (distanceSquared < spellcastingRangeSqr && seeTime >= 5) {

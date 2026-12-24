@@ -65,6 +65,7 @@ import net.minecraft.resources.RegistryOps;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.TickTask;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
@@ -339,6 +340,30 @@ public class SkillcastingGameTests {
         target.moveTo(helper.absoluteVec(new Vec3(1.5, 2, 4.5)));
         helper.runAfterDelay(30, () -> {
             assertAimsAt(helper, ref.skillcastingData().getActiveCast().context(), target, "aim should follow a moving target");
+            SkillcastingManager.cancelCast(ref, CastEndReason.INTERRUPTED);
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "empty")
+    public static void castingMobLooksAtItsAim(GameTestHelper helper) {
+        Zombie caster = helper.spawn(EntityType.ZOMBIE, 1, 2, 1);
+        caster.setInvulnerable(true);
+        caster.goalSelector.removeAllGoals(goal -> true);
+        caster.targetSelector.removeAllGoals(goal -> true);
+        Zombie target = stillZombie(helper);
+        target.moveTo(helper.absoluteVec(new Vec3(4.5, 2, 1.5)));
+        caster.setYRot(180);
+        caster.setYHeadRot(180);
+        caster.setYBodyRot(180);
+        caster.setTarget(target);
+        CasterRef ref = CasterRef.entity(caster);
+        helper.assertTrue(SkillcastingUtils.initiateMobCast(caster, fireball(), 1, context -> context.set(SkillcastingComponentTypes.CAST_TIME, 200)), "mob cast should start");
+        helper.runAfterDelay(10, () -> {
+            Vec3 toTarget = target.position().subtract(caster.position());
+            float wantedYaw = (float) (Mth.atan2(toTarget.z, toTarget.x) * Mth.RAD_TO_DEG) - 90;
+            float headError = Math.abs(Mth.wrapDegrees(caster.getYHeadRot() - wantedYaw));
+            helper.assertTrue(headError < 10, "casting mob's head should face its aim, off by " + headError);
             SkillcastingManager.cancelCast(ref, CastEndReason.INTERRUPTED);
             helper.succeed();
         });
