@@ -316,6 +316,8 @@ public class SummonGameTests {
         ServerLevel overworld = helper.getLevel();
         ServerLevel nether = overworld.getServer().getLevel(Level.NETHER);
         ServerPlayer player = MockPlayers.inLevel(helper);
+        // riding the horse moves the player, maybe into another chunk
+        Vec3 arrival = player.position();
         ChunkPos chunk = new ChunkPos(player.blockPosition());
         for (int dx = -2; dx <= 2; dx++) {
             for (int dz = -2; dz <= 2; dz++) {
@@ -329,10 +331,12 @@ public class SummonGameTests {
             Horse horse = helper.spawnWithNoFreeWill(EntityType.HORSE, 3, 1, 3);
             SummonManager.setOwner(zombie, ownerId);
             SummonManager.setOwner(horse, ownerId);
+            // an untamed horse throws its rider at random
+            horse.setTamed(true);
             player.startRiding(horse, true);
             UUID zombieId = zombie.getUUID();
             UUID horseId = horse.getUUID();
-            horse.changeDimension(new DimensionTransition(nether, player.position(), Vec3.ZERO, 0, 0, DimensionTransition.DO_NOTHING));
+            horse.changeDimension(new DimensionTransition(nether, arrival, Vec3.ZERO, 0, 0, DimensionTransition.DO_NOTHING));
             helper.runAfterDelay(2, () -> {
                 Entity restoredZombie = nether.getEntity(zombieId);
                 Entity restoredHorse = nether.getEntity(horseId);
