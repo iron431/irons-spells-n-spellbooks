@@ -1,5 +1,10 @@
 package io.redspace.ironsspellbooks.gametest;
 
+import io.redspace.skillcasting.data.SkillcastingData;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import io.redspace.ironsspellbooks.entity.mobs.goals.WizardAttackGoal;
+import io.redspace.ironsspellbooks.registries.EntityRegistry;
+import io.redspace.ironsspellbooks.entity.mobs.wizards.pyromancer.PyromancerEntity;
 import io.redspace.skillcasting.data.cast.EntityCasterRef;
 import io.redspace.skillcasting.data.cast.CastResult;
 import net.minecraft.network.chat.Component;
@@ -367,6 +372,41 @@ public class SkillcastingGameTests {
             SkillcastingManager.cancelCast(ref, CastEndReason.INTERRUPTED);
             helper.succeed();
         });
+    }
+
+    @GameTest(template = "empty")
+    public static void closeHitsBreakWizardCast(GameTestHelper helper) {
+        PyromancerEntity pressured = castingWizard(helper, 1.5);
+        PyromancerEntity hitOnce = castingWizard(helper, 5.5);
+        helper.runAfterDelay(5, () -> {
+            hitForShareOfHealth(pressured, .15f);
+            hitForShareOfHealth(hitOnce, .15f);
+        });
+        helper.runAfterDelay(16, () -> hitForShareOfHealth(pressured, .15f));
+        helper.runAfterDelay(20, () -> {
+            helper.assertFalse(SkillcastingData.get(pressured).isCasting(), "two close hits should break the cast");
+            helper.assertTrue(SkillcastingData.get(hitOnce).isCasting(), "one close hit should not break the cast");
+            SkillcastingManager.cancelCast(CasterRef.entity(hitOnce), CastEndReason.INTERRUPTED);
+            helper.succeed();
+        });
+    }
+
+    private static PyromancerEntity castingWizard(GameTestHelper helper, double z) {
+        PyromancerEntity wizard = helper.spawn(EntityRegistry.PYROMANCER.get(), new Vec3(1.5, 2, z));
+        wizard.getAttribute(Attributes.ARMOR).setBaseValue(0);
+        wizard.goalSelector.removeAllGoals(goal -> true);
+        wizard.targetSelector.removeAllGoals(goal -> true);
+        wizard.goalSelector.addGoal(0, new WizardAttackGoal<>(wizard, 1.25f, 200, 200));
+        // an invulnerable target is never an enemy, so the attack goal would not run
+        Zombie attacker = helper.spawn(EntityType.ZOMBIE, new Vec3(3.5, 2, z));
+        attacker.setNoAi(true);
+        wizard.setTarget(attacker);
+        SkillcastingUtils.initiateMobCast(wizard, fireball(), 1, context -> context.set(SkillcastingComponentTypes.CAST_TIME, 200));
+        return wizard;
+    }
+
+    private static void hitForShareOfHealth(PyromancerEntity wizard, float share) {
+        wizard.hurt(wizard.damageSources().mobAttack(wizard.getTarget()), wizard.getMaxHealth() * share);
     }
 
     private static void assertAimsAt(GameTestHelper helper, CastContext context, Entity target, String message) {

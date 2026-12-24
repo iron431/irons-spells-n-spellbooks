@@ -1,4 +1,5 @@
 ### Changes
+- Wizards that can flee drop their cast and run once close-range hits take 20% of their health in quick succession; the pressure drains over 3 seconds. Mobs that cannot flee, such as warlocks and bosses, cast through hits
 - Spell configs apply as soon as the server starts; before, a server used default spell values until the first player joined
 - The Scroll Forge makes scrolls of the ink's rarity again; an Epic Ink sometimes made a Rare scroll, such as Invisibility
 - Alchemist Cauldron water takes its biome's water color instead of turning purple in modded biomes, and cauldron particles take each fluid's texture color, so blood and other texture-colored fluids tint them without hard-coded colors

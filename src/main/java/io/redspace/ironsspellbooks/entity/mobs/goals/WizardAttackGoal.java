@@ -6,7 +6,6 @@ import io.redspace.ironsspellbooks.entity.mobs.abstract_spell_casting_mob.IDrink
 import io.redspace.skillcasting.data.SkillcastingData;
 import io.redspace.skillcasting.data.cast.ActiveCast;
 import io.redspace.skillcasting.data.cast.CastEndReason;
-import io.redspace.skillcasting.data.cast.CastType;
 import io.redspace.skillcasting.data.cast.CasterRef;
 import io.redspace.skillcasting.lifecycle.SkillcastingManager;
 import io.redspace.skillcasting.registry.SkillRegistry;
@@ -45,9 +44,15 @@ public class WizardAttackGoal<T extends PathfinderMob & IDrinkPotions> extends G
     protected boolean strafingClockwise;
     protected int spellAttackDelay = -1;
 
+    private static final float FLEE_DISTANCE = .275f;
+    private static final float FLEE_PRESSURE_THRESHOLD = .2f;
+    private static final int FLEE_PRESSURE_DRAIN_TICKS = 60;
+
     protected boolean isFlying;
     protected boolean allowFleeing;
     protected int fleeCooldown;
+    private float fleePressure;
+    private float lastHealth;
 
     @Nullable SingleUseSpellHandler singleSpellHandler = null;
 
@@ -148,6 +153,7 @@ public class WizardAttackGoal<T extends PathfinderMob & IDrinkPotions> extends G
         if (target == null) {
             return;
         }
+        updateFleePressure();
 
         double distanceSquared = this.mob.distanceToSqr(this.target.getX(), this.target.getY(), this.target.getZ());
         hasLineOfSight = this.mob.getSensing().hasLineOfSight(this.target);
@@ -182,7 +188,11 @@ public class WizardAttackGoal<T extends PathfinderMob & IDrinkPotions> extends G
                 interruptCast();
                 return;
             }
-            maybeCancelContinuousCastOnDamage();
+            if (allowFleeing && fleePressure >= FLEE_PRESSURE_THRESHOLD) {
+                interruptCast();
+                fleePressure = 0;
+                flee();
+            }
         } else if (!isActing() && --this.spellAttackDelay == 0) {
             resetSpellAttackTimer(distanceSquared);
             doSpellAction();
@@ -191,12 +201,30 @@ public class WizardAttackGoal<T extends PathfinderMob & IDrinkPotions> extends G
         }
     }
 
-    private void maybeCancelContinuousCastOnDamage() {
-        if (isCasting() && mob.getLastHurtByMobTimestamp() == mob.tickCount - 1 &&
-                SkillcastingData.get(mob).getActiveCastType() == CastType.CONTINUOUS &&
-                mob.getRandom().nextFloat() > mob.getHealth() / mob.getMaxHealth()) {
-            interruptCast();
+    private void updateFleePressure() {
+        float lostHealth = lastHealth - mob.getHealth();
+        lastHealth = mob.getHealth();
+        fleePressure = Math.max(0, fleePressure - FLEE_PRESSURE_THRESHOLD / FLEE_PRESSURE_DRAIN_TICKS);
+        LivingEntity attacker = mob.getLastHurtByMob();
+        if (lostHealth > 0 && attacker != null && mob.getLastHurtByMobTimestamp() == mob.tickCount - 1 && isInFleeRange(attacker)) {
+            fleePressure += lostHealth / mob.getMaxHealth();
         }
+    }
+
+    private boolean isInFleeRange(LivingEntity entity) {
+        return mob.distanceToSqr(entity) < spellcastingRangeSqr * FLEE_DISTANCE * FLEE_DISTANCE;
+    }
+
+    private void flee() {
+        double speed = movementSpeed();
+        float ss = getStrafeMultiplier();
+        Vec3 flee = DefaultRandomPos.getPosAway(this.mob, 16, 7, target.position());
+        if (flee != null) {
+            this.mob.getNavigation().moveTo(flee.x, flee.y, flee.z, speed * 1.5);
+        } else {
+            mob.getMoveControl().strafe(-(float) speed * ss, (float) speed * ss);
+        }
+        fleeCooldown = 20;
     }
 
     public boolean isActing() {
@@ -222,17 +250,10 @@ public class WizardAttackGoal<T extends PathfinderMob & IDrinkPotions> extends G
         float maxTurn = isCasting() ? 180 : 30;
         mob.lookAt(target, maxTurn, maxTurn);
         //make distance (flee), move into range, or strafe around
-        float fleeDist = .275f;
         float ss = getStrafeMultiplier();
-        boolean tooClose = allowFleeing && distanceSquared < spellcastingRangeSqr * (fleeDist * fleeDist);
+        boolean tooClose = allowFleeing && isInFleeRange(target);
         if (tooClose && !isActing() && spellAttackDelay > 10 && --fleeCooldown <= 0) {
-            Vec3 flee = DefaultRandomPos.getPosAway(this.mob, 16, 7, target.position());
-            if (flee != null) {
-                this.mob.getNavigation().moveTo(flee.x, flee.y, flee.z, speed * 1.5);
-            } else {
-                mob.getMoveControl().strafe(-(float) speed * ss, (float) speed * ss);
-            }
-            fleeCooldown = 20;
+            flee();
             return;
         }
         if (tooClose && !isCasting() && mob.getNavigation().isInProgress()) {
@@ -359,6 +380,8 @@ public class WizardAttackGoal<T extends PathfinderMob & IDrinkPotions> extends G
     public void start() {
         super.start();
         this.mob.setAggressive(true);
+        lastHealth = mob.getHealth();
+        fleePressure = 0;
     }
 
     protected int getAttackWeight() {
