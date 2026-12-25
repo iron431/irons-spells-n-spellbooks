@@ -35,6 +35,7 @@ import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
@@ -113,12 +114,14 @@ public class IronsSpellbooksCommand {
 
     private static int summonSetOwner(CommandContext<CommandSourceStack> source) throws CommandSyntaxException {
         var owner = EntityArgument.getEntity(source, "owner");
-        var targets = EntityArgument.getEntities(source, "target");
-        for (var entity : targets) {
-            SummonManager.setOwner(entity, CasterId.entity(owner));
+        var summons = EntityArgument.getEntities(source, "target").stream()
+                .filter(entity -> !(entity instanceof Player))
+                .toList();
+        for (var summon : summons) {
+            SummonManager.setOwner(summon, CasterId.entity(owner));
         }
-        source.getSource().sendSuccess(() -> Component.literal(String.format("Set %s as owner for %s entities", owner.getName().getString(), targets.size())), true);
-        return targets.size();
+        source.getSource().sendSuccess(() -> Component.literal(String.format("Set %s as owner for %s entities", owner.getName().getString(), summons.size())), true);
+        return summons.size();
     }
 
     private static int createCameraShake(CommandContext<CommandSourceStack> source) throws CommandSyntaxException {
