@@ -202,54 +202,50 @@ public final class TrialSpawner {
                     return Optional.empty();
                 } else {
                     BlockPos blockpos = BlockPos.containing(vec3);
-                    if (!SpawnPlacements.checkSpawnRules(optional.get(), level, MobSpawnType.MOB_SUMMONED, blockpos, level.getRandom())) {
+                    if (spawndata.getCustomSpawnRules().isPresent()) {
+                        SpawnData.CustomSpawnRules spawndata$customspawnrules = spawndata.getCustomSpawnRules().get();
+                        if (!(spawndata$customspawnrules.blockLightLimit().isValueInRange(level.getBrightness(LightLayer.BLOCK, pos)) &&
+                                spawndata$customspawnrules.skyLightLimit().isValueInRange(level.getBrightness(LightLayer.SKY, pos)))) {
+                            return Optional.empty();
+                        }
+                    }
+
+                    Entity entity = EntityType.loadEntityRecursive(compoundtag, level, p_312375_ -> {
+                        p_312375_.moveTo(d0, d1, d2, randomsource.nextFloat() * 360.0F, 0.0F);
+                        return p_312375_;
+                    });
+                    if (entity == null) {
                         return Optional.empty();
                     } else {
-                        if (spawndata.getCustomSpawnRules().isPresent()) {
-                            SpawnData.CustomSpawnRules spawndata$customspawnrules = spawndata.getCustomSpawnRules().get();
-                            if (!(spawndata$customspawnrules.blockLightLimit().isValueInRange(level.getBrightness(LightLayer.BLOCK, pos)) &&
-                                    spawndata$customspawnrules.skyLightLimit().isValueInRange(level.getBrightness(LightLayer.SKY, pos)))) {
+                        if (entity instanceof Mob mob) {
+                            if (!mob.checkSpawnObstruction(level)) {
                                 return Optional.empty();
                             }
+
+                            boolean flag = spawndata.getEntityToSpawn().size() == 1 && spawndata.getEntityToSpawn().contains("id", 8);
+                            // Neo: Patch in FinalizeSpawn for spawners so it may be fired unconditionally, instead of only when vanilla would normally call it.
+                            // The local flag is the conditions under which the spawner will normally call Mob#finalizeSpawn.
+//                                net.neoforged.neoforge.event.EventHooks.finalizeMobSpawnSpawner(mob, level, level.getCurrentDifficultyAt(mob.blockPosition()), MobSpawnType.SPAWNER, null, this, flag);
+                            var event = new MobSpawnEvent.FinalizeSpawn(mob, level, mob.getX(), mob.getY(), mob.getZ(), level.getCurrentDifficultyAt(mob.blockPosition()), MobSpawnType.SPAWNER, null, null, null);
+                            MinecraftForge.EVENT_BUS.post(event);
+                            mob.finalizeSpawn(level, event.getDifficulty(), event.getSpawnType(), event.getSpawnData(), event.getSpawnTag());
+                            mob.setPersistenceRequired();
+                            //todo: is this necessary for our strict usage?
+//                                spawndata.getEquipment().ifPresent(mob::equip);
                         }
 
-                        Entity entity = EntityType.loadEntityRecursive(compoundtag, level, p_312375_ -> {
-                            p_312375_.moveTo(d0, d1, d2, randomsource.nextFloat() * 360.0F, 0.0F);
-                            return p_312375_;
-                        });
-                        if (entity == null) {
+                        if (!level.tryAddFreshEntityWithPassengers(entity)) {
                             return Optional.empty();
                         } else {
-                            if (entity instanceof Mob mob) {
-                                if (!mob.checkSpawnObstruction(level)) {
-                                    return Optional.empty();
-                                }
-
-                                boolean flag = spawndata.getEntityToSpawn().size() == 1 && spawndata.getEntityToSpawn().contains("id", 8);
-                                // Neo: Patch in FinalizeSpawn for spawners so it may be fired unconditionally, instead of only when vanilla would normally call it.
-                                // The local flag is the conditions under which the spawner will normally call Mob#finalizeSpawn.
-//                                net.neoforged.neoforge.event.EventHooks.finalizeMobSpawnSpawner(mob, level, level.getCurrentDifficultyAt(mob.blockPosition()), MobSpawnType.SPAWNER, null, this, flag);
-                                var event = new MobSpawnEvent.FinalizeSpawn(mob, level, mob.getX(), mob.getY(), mob.getZ(), level.getCurrentDifficultyAt(mob.blockPosition()), MobSpawnType.SPAWNER, null, null, null);
-                                MinecraftForge.EVENT_BUS.post(event);
-                                mob.finalizeSpawn(level, event.getDifficulty(), event.getSpawnType(), event.getSpawnData(), event.getSpawnTag());
-                                mob.setPersistenceRequired();
-                                //todo: is this necessary for our strict usage?
-//                                spawndata.getEquipment().ifPresent(mob::equip);
-                            }
-
-                            if (!level.tryAddFreshEntityWithPassengers(entity)) {
-                                return Optional.empty();
-                            } else {
-                                TrialSpawner.FlameParticle trialspawner$flameparticle = this.isOminous
-                                        ? TrialSpawner.FlameParticle.OMINOUS
-                                        : TrialSpawner.FlameParticle.NORMAL;
-                                level.playSound(null, pos, SoundRegistry.TRIAL_SPAWNER_SPAWN_MOB.get(), SoundSource.BLOCKS);
-                                MagicManager.spawnParticles(level, trialspawner$flameparticle.particleType, entity.getBoundingBox().getCenter().x, entity.getBoundingBox().getCenter().y, entity.getBoundingBox().getCenter().z, 25, 0.5, 1, 0.5, 0.08, false);
+                            TrialSpawner.FlameParticle trialspawner$flameparticle = this.isOminous
+                                    ? TrialSpawner.FlameParticle.OMINOUS
+                                    : TrialSpawner.FlameParticle.NORMAL;
+                            level.playSound(null, pos, SoundRegistry.TRIAL_SPAWNER_SPAWN_MOB.get(), SoundSource.BLOCKS);
+                            MagicManager.spawnParticles(level, trialspawner$flameparticle.particleType, entity.getBoundingBox().getCenter().x, entity.getBoundingBox().getCenter().y, entity.getBoundingBox().getCenter().z, 25, 0.5, 1, 0.5, 0.08, false);
 //                                level.levelEvent(3011, pos, trialspawner$flameparticle.encode());
 //                                level.levelEvent(3012, blockpos, trialspawner$flameparticle.encode());
-                                level.gameEvent(entity, GameEvent.ENTITY_PLACE, blockpos);
-                                return Optional.of(entity.getUUID());
-                            }
+                            level.gameEvent(entity, GameEvent.ENTITY_PLACE, blockpos);
+                            return Optional.of(entity.getUUID());
                         }
                     }
                 }
