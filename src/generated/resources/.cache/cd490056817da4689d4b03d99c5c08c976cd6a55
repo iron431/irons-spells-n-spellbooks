@@ -1,4 +1,5 @@
-// 1.20.1	2026-12-18T18:39:23.4622964	Tags for minecraft:worldgen/biome mod id irons_spellbooks
+// 1.20.1	2026-12-26T09:31:00.946776	Tags for minecraft:worldgen/biome mod id irons_spellbooks
+c51679c52f4830fdfbffad5f7ab8bfe6121eec2a data/forge/tags/worldgen/biome/no_default_monsters.json
 ebcc9efc5eb6d30cdfd580bcba4fe7cda81dd775 data/irons_spellbooks/tags/worldgen/biome/has_structure/catacombs.json
 60c3ca2490dc63ee6e65da50776f3571df4b8da8 data/irons_spellbooks/tags/worldgen/biome/has_structure/evoker_fort.json
 95dd11a7ec3da4ec516820102b0d234e934e5846 data/irons_spellbooks/tags/worldgen/biome/has_structure/ice_spider_den.json

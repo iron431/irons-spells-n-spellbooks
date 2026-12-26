@@ -85,6 +85,8 @@ public class ModTags {
     public static final TagKey<Biome> HAS_STRUCTURE_MOUNTAIN_TOWER = TagKey.create(Registries.BIOME, ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "has_structure/mountain_tower"));
     public static final TagKey<Biome> HAS_STRUCTURE_PYROMANCER_TOWER = TagKey.create(Registries.BIOME, ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "has_structure/pyromancer_tower"));
 
+    public static final TagKey<Biome> NO_DEFAULT_MONSTERS = TagKey.create(Registries.BIOME, ResourceLocation.parse("forge:no_default_monsters"));
+
     public static final TagKey<Fluid> CAULDRON_FLUID_DISALLOW = TagKey.create(Registries.FLUID, ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "alchemist_cauldron_disallow"));
 
     public static final TagKey<Instrument> FOG_HORN = TagKey.create(Registries.INSTRUMENT, ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "fog_horn"));

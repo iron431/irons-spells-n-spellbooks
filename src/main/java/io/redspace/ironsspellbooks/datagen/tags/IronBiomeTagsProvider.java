@@ -21,6 +21,12 @@ public class IronBiomeTagsProvider extends BiomeTagsProvider {
 
     @Override
     protected void addTags(@NotNull HolderLookup.Provider provider) {
+        tag(ModTags.NO_DEFAULT_MONSTERS)
+            .add(
+                Biomes.MUSHROOM_FIELDS,
+                Biomes.DEEP_DARK
+            );
+
         tag(ModTags.ICE_SPIDER_PATROLS)
             .addTag(Tags.Biomes.IS_SNOWY)
             .remove(BiomeTags.IS_OCEAN);
