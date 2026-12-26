@@ -1,12 +1,10 @@
 package io.redspace.ironsspellbooks.command;
 
-import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import io.redspace.ironsspellbooks.IronsSpellbooks;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.neoforged.fml.ModList;
@@ -19,19 +17,7 @@ public class GenerateModList {
 
     private static final SimpleCommandExceptionType ERROR_FAILED = new SimpleCommandExceptionType(Component.translatable("commands.irons_spellbooks.generate_mod_list.failed"));
 
-    public static void register(CommandDispatcher<CommandSourceStack> pDispatcher) {
-        if (pDispatcher.getRoot().getChild("modlist") == null) {
-            pDispatcher.register(Commands.literal("modlist").requires((p_138819_) -> {
-                return p_138819_.hasPermission(2);
-            }).executes((commandContext) -> {
-                return generateModList(commandContext.getSource());
-            }));
-        } else {
-            IronsSpellbooks.LOGGER.debug("modlist already loaded.. skipping");
-        }
-    }
-
-    private static int generateModList(CommandSourceStack source) throws CommandSyntaxException {
+    static int generateModList(CommandSourceStack source) throws CommandSyntaxException {
         var sb = new StringBuilder();
 
         sb.append("mod_id");

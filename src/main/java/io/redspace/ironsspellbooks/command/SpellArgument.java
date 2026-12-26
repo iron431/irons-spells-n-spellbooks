@@ -4,12 +4,15 @@ import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import io.redspace.ironsspellbooks.IronsSpellbooks;
+import io.redspace.ironsspellbooks.registries.SpellRegistry;
 import io.redspace.ironsspellbooks.spells.AbstractSpell;
 import io.redspace.skillcasting.registry.SkillcastingRegistries;
 import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.Arrays;
@@ -17,22 +20,35 @@ import java.util.Collection;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
-public class SpellArgument implements ArgumentType<String> {
+public class SpellArgument implements ArgumentType<AbstractSpell> {
     private static final List<String> EXAMPLES = Arrays.asList("angel_wings", "electrocute", "spell_addon_mod:spell_name");
+
+    private static final DynamicCommandExceptionType ERROR_UNKNOWN_SPELL = new DynamicCommandExceptionType(id -> Component.translatableEscape("commands.irons_spellbooks.generic.unknown_spell", id));
 
     public static SpellArgument spellArgument() {
         return new SpellArgument();
     }
 
+    public static AbstractSpell getSpell(CommandContext<?> context, String name) {
+        return context.getArgument(name, AbstractSpell.class);
+    }
+
     @Override
-    public String parse(final StringReader reader) throws CommandSyntaxException {
+    public AbstractSpell parse(final StringReader reader) throws CommandSyntaxException {
         int i = reader.getCursor();
 
         while (reader.canRead() && ResourceLocation.isAllowedInResourceLocation(reader.peek())) {
             reader.skip();
         }
 
-        return reader.getString().substring(i, reader.getCursor());
+        String id = reader.getString().substring(i, reader.getCursor());
+        ResourceLocation spellId = id.contains(":") ? ResourceLocation.tryParse(id) : IronsSpellbooks.id(id);
+        AbstractSpell spell = spellId == null ? null : SpellRegistry.getSpell(spellId);
+        if (spell == null) {
+            reader.setCursor(i);
+            throw ERROR_UNKNOWN_SPELL.createWithContext(reader, id);
+        }
+        return spell;
     }
 
     @Override

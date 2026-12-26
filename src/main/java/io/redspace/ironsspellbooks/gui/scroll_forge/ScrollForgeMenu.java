@@ -9,9 +9,12 @@ import io.redspace.ironsspellbooks.registries.ItemRegistry;
 import io.redspace.ironsspellbooks.registries.MenuRegistry;
 import io.redspace.ironsspellbooks.util.ModTags;
 import io.redspace.skillcasting.data.skill.SkillData;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -32,7 +35,14 @@ public class ScrollForgeMenu extends AbstractContainerMenu {
     private final Level level;
 
     public ScrollForgeMenu(int containerId, Inventory inv, FriendlyByteBuf extraData) {
-        this(containerId, inv, inv.player.level().getBlockEntity(extraData.readBlockPos()));
+        this(containerId, inv, clientForge(inv.player.level(), extraData.readBlockPos()));
+    }
+
+    private static ScrollForgeTile clientForge(Level level, BlockPos pos) {
+        if (level.getBlockEntity(pos) instanceof ScrollForgeTile forge) {
+            return forge;
+        }
+        return new ScrollForgeTile(pos, SCROLL_FORGE_BLOCK.get().defaultBlockState());
     }
 
     private final Slot inkSlot;
@@ -189,8 +199,25 @@ public class ScrollForgeMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player pPlayer) {
-        return stillValid(ContainerLevelAccess.create(level, blockEntity.getBlockPos()),
+        return isWithoutBlock() || stillValid(ContainerLevelAccess.create(level, blockEntity.getBlockPos()),
                 pPlayer, SCROLL_FORGE_BLOCK.get());
+    }
+
+    @Override
+    public void removed(Player player) {
+        super.removed(player);
+        if (isWithoutBlock() && player instanceof ServerPlayer) {
+            clearContainer(player, new SimpleContainer(takeAll(inkSlot), takeAll(blankScrollSlot), takeAll(focusSlot)));
+        }
+    }
+
+    private static ItemStack takeAll(Slot slot) {
+        return slot.remove(slot.getItem().getCount());
+    }
+
+    // a forge opened by command is never added to a level
+    private boolean isWithoutBlock() {
+        return !blockEntity.hasLevel();
     }
 
     private void addPlayerInventory(Inventory playerInventory) {

@@ -67,7 +67,7 @@ public class ServerConfigs {
         BUILDER.comment("##                                                                                          ##");
         BUILDER.comment("##                                      ATTENTION:                                          ##");
         BUILDER.comment("##           If you are looking for spell configs, they are now datapack driven!            ##");
-        BUILDER.comment("##                     Use '/ironsSpellbooks config' in-game for hints!                     ##");
+        BUILDER.comment("##                    Use '/irons_spellbooks config' in-game for hints!                     ##");
         BUILDER.comment("##                                                                                          ##");
         BUILDER.comment("##                                                                                          ##");
         BUILDER.comment("##############################################################################################");

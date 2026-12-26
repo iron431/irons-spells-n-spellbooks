@@ -42,6 +42,18 @@
   - Dispensers and other non-player casters own the summons they cast: those summons are allied with each other and expire on time, and Sacrifice cast by the same caster finds them
   - Summons from a 3.x world lose their owner on upgrade and roam as ordinary mobs; summons stored with players who were offline in 3.x are lost
   - A summon with no owner, such as one made with `/summon`, is an ordinary mob
+- [Breaking] Commands are under `/irons_spellbooks`, in snake_case, and the 3.x names do not work. Update datapack functions, command blocks and scripts
+  - `/mana` keeps its syntax. It no longer takes mana below 0
+  - `/createScroll` is `create scroll <spell> [<level>] [<players>]` and `/createSpellBook` is `create spell_book <slots> [random] [<players>]`
+  - `/createImbuedSword` is `imbue <spell> [<level>] [<players>]`, which imbues the held item
+  - `/learnSpell` is `learn_spell`, followed by `<spell>`, `all`, `remove <spell>` or `remove_all`, then `[<players>]`
+  - `/clearCooldowns` is `cooldowns clear [<players>]`. Without players it clears your own cooldowns, not everyone's
+  - `/ironsSpellbooks summons <summons> setOwner <owner>` is `summons set_owner <summons> <owner>`; `summons get_owner <summon>` is new
+  - `/ironsSpellbooks upgrade` is `upgrade <type> [<amount>] [<players>]`
+  - `/ironsSpellbooks config` has `parameters` (was `list`), `generate` (was `generate_file`) and `convert_legacy` (was `convert_legacy_config`)
+  - `it`, `sf` and `anvil` open the Inscription Table, Scroll Forge and Arcane Anvil without the block. Items left in the Inscription Table opened this way are returned instead of lost
+  - Where players are optional, the command applies to whoever runs it. All commands except `config` work from command blocks and functions
+  - `/modlist` and `/createDebugWizard` are only in development environments
 
 ### API
 - Added `createLevelRenderable` to AbstractSkill, called on `onClientCastStart`. It returns a `LevelRenderable`, which holds every draw setting for the cast

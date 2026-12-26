@@ -187,7 +187,7 @@ public class ScrollForgeScreen extends AbstractContainerScreen<ScrollForgeMenu> 
 
     private void setSelectedSpell(@Nullable AbstractSpell spell) {
         selectedSpell = spell;
-        PacketDistributor.sendToServer(new ScrollForgeSelectSpellPacket(this.menu.blockEntity.getBlockPos(), selectedSpell == null ? "" : selectedSpell.getSkillId().toString()));
+        PacketDistributor.sendToServer(new ScrollForgeSelectSpellPacket(selectedSpell == null ? "" : selectedSpell.getSkillId().toString()));
     }
 
     private SpellRarity getRarityFromInk(Item ink) {

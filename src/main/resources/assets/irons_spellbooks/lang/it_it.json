@@ -752,8 +752,6 @@
   "effect.irons_spellbooks.gluttony.description": "Converte il cibo mangiato in mana in base alla sua nutrizione",
   "effect.irons_spellbooks.echoing_strikes.description": "Mentre è sotto l'effetto dell'incantesimo, l'attacco non magico lascerà dietro di sé un'eco dell'energia dell'end, che poco dopo esploderà con un'eco del danno dell'attacco.",
   "effect.irons_spellbooks.thunderstorm.description": "Mentre si è sotto l'effetto dell'incantesimo, piccoli fulmini colpiscono le creature vicine ogni 2 secondi.",
-  "commands.irons_spellbooks.create_scroll.failed": "Creazione pergamena non riuscita",
-  "commands.irons_spellbooks.create_spell_book.failed": "Creazione del libro degli incantesimi fallita",
   "commands.irons_spellbooks.create_debug_wizard.failed": "Creazione guidata debug non riuscita",
   "commands.irons_spellbooks.create_spell.failed_max_level": "Creazione fallita. ",
   "commands.mana.set.success.multiple": "Imposta il mana su %s per %s giocatori",

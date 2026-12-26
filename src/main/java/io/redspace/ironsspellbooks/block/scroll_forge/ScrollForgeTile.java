@@ -46,7 +46,9 @@ public class ScrollForgeTile extends BlockEntity implements MenuProvider, Cleara
     private void updateMenuSlots(int slot) {
         if (menu != null) {
             menu.onSlotsChanged(slot);
-            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_ALL);
+            if (level != null) {
+                level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_ALL);
+            }
         }
     }
 

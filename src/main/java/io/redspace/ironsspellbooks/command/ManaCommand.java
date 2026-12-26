@@ -2,7 +2,6 @@ package io.redspace.ironsspellbooks.command;
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
-import com.mojang.brigadier.tree.LiteralCommandNode;
 import io.redspace.ironsspellbooks.data.MagicData;
 import io.redspace.ironsspellbooks.network.SyncManaPacket;
 import net.minecraft.commands.CommandSourceStack;
@@ -16,19 +15,19 @@ import java.util.Collection;
 public class ManaCommand {
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
-        LiteralCommandNode<CommandSourceStack> command = dispatcher.register(Commands.literal("mana")
+        dispatcher.register(Commands.literal("mana")
                 .requires((p) -> p.hasPermission(2))
                 .then(Commands.literal("set")
-                        .then(Commands.argument("targets", EntityArgument.players())
-                                .then(Commands.argument("amount", IntegerArgumentType.integer())
-                                        .executes((context) -> changeMana(context.getSource(), EntityArgument.getPlayers(context, "targets"), IntegerArgumentType.getInteger(context, "amount"), true)))))
+                        .then(Commands.argument("players", EntityArgument.players())
+                                .then(Commands.argument("amount", IntegerArgumentType.integer(0))
+                                        .executes((context) -> changeMana(context.getSource(), EntityArgument.getPlayers(context, "players"), IntegerArgumentType.getInteger(context, "amount"), true)))))
                 .then(Commands.literal("add")
-                        .then(Commands.argument("targets", EntityArgument.players())
+                        .then(Commands.argument("players", EntityArgument.players())
                                 .then(Commands.argument("amount", IntegerArgumentType.integer())
-                                        .executes((context) -> changeMana(context.getSource(), EntityArgument.getPlayers(context, "targets"), IntegerArgumentType.getInteger(context, "amount"), false)))))
+                                        .executes((context) -> changeMana(context.getSource(), EntityArgument.getPlayers(context, "players"), IntegerArgumentType.getInteger(context, "amount"), false)))))
                 .then(Commands.literal("get")
-                        .then(Commands.argument("targets", EntityArgument.player())
-                                .executes((context) -> getMana(context.getSource(), EntityArgument.getPlayer(context, "targets")))))
+                        .then(Commands.argument("player", EntityArgument.player())
+                                .executes((context) -> getMana(context.getSource(), EntityArgument.getPlayer(context, "player")))))
         );
     }
 
@@ -36,7 +35,7 @@ public class ManaCommand {
         targets.forEach((serverPlayer -> {
             MagicData pmg = MagicData.get(serverPlayer);
             var base = set ? 0 : pmg.getMana();
-            pmg.setMana(amount + base);
+            pmg.setMana(Math.max(0, amount + base));
             SyncManaPacket.syncFor(serverPlayer);
         }));
         String s = set ? "set" : "add";

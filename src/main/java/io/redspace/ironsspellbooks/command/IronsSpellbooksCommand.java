@@ -5,122 +5,190 @@ import com.google.gson.GsonBuilder;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.brigadier.exceptions.Dynamic2CommandExceptionType;
+import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
+import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import com.mojang.datafixers.util.Pair;
 import io.redspace.ironsspellbooks.config.spell_config.SpellConfigManager;
 import io.redspace.ironsspellbooks.data.UpgradeData;
-import io.redspace.ironsspellbooks.registries.SpellRegistry;
 import io.redspace.ironsspellbooks.spells.AbstractSpell;
 import io.redspace.ironsspellbooks.data.CameraShakeData;
 import io.redspace.ironsspellbooks.data.CameraShakeManager;
 import io.redspace.skillcasting.summon.SummonManager;
 import io.redspace.skillcasting.data.cast.CasterId;
-import io.redspace.ironsspellbooks.gui.inscription_table.InscriptionTableMenu;
 import io.redspace.ironsspellbooks.item.armor.UpgradeOrbType;
 import io.redspace.ironsspellbooks.registries.UpgradeOrbTypeRegistry;
 import io.redspace.ironsspellbooks.util.UpgradeUtils;
-import io.redspace.skillcasting.data.AbstractSkill;
+import io.redspace.skillcasting.summon.SummonHelper;
 import net.minecraft.ChatFormatting;
+import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
-import net.minecraft.commands.arguments.ResourceKeyArgument;
+import net.minecraft.commands.arguments.ResourceArgument;
 import net.minecraft.commands.arguments.coordinates.Vec3Argument;
 import net.minecraft.core.Holder;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
-import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.fml.loading.FMLLoader;
 
 import java.io.File;
+import java.util.Collection;
+import java.util.List;
 
 public class IronsSpellbooksCommand {
 
-    public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
-        LiteralArgumentBuilder<CommandSourceStack> command = Commands.literal("ironsSpellbooks")
-                .requires((p) -> p.hasPermission(3));
+    private static final SimpleCommandExceptionType ERROR_NO_UPGRADE_ITEM = new SimpleCommandExceptionType(Component.translatable("commands.irons_spellbooks.upgrade.failed"));
+    private static final Dynamic2CommandExceptionType ERROR_LEVEL_TOO_HIGH = new Dynamic2CommandExceptionType((spell, maxLevel) ->
+            Component.translatableEscape("commands.irons_spellbooks.create_spell.failed_max_level", spell, maxLevel));
+    private static final DynamicCommandExceptionType ERROR_NO_OWNER = new DynamicCommandExceptionType(summon ->
+            Component.translatableEscape("commands.irons_spellbooks.summons.get_owner.failed", summon));
 
-        registerSummonCommandChain(command);
-        registerUpgradeChain(command);
-        registerInscriptionTableCommand(command);
-        registerCameraShakeCommand(command);
-        registerConfigCommands(command);
+    @FunctionalInterface
+    interface PlayersCommand {
+        int run(CommandContext<CommandSourceStack> context, Collection<ServerPlayer> players) throws CommandSyntaxException;
+    }
 
+    public static void register(CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext buildContext) {
+        var command = Commands.literal("irons_spellbooks")
+                .requires(source -> source.hasPermission(2))
+                .then(LearnSpellCommand.command())
+                .then(ClearCooldownCommand.command())
+                .then(Commands.literal("create")
+                        .then(CreateScrollCommand.command())
+                        .then(CreateSpellBookCommand.command()))
+                .then(ImbueCommand.command())
+                .then(upgradeCommand(buildContext))
+                .then(summonsCommand())
+                .then(OpenMenuCommand.inscriptionTable())
+                .then(OpenMenuCommand.scrollForge())
+                .then(OpenMenuCommand.arcaneAnvil())
+                .then(cameraShakeCommand())
+                .then(configCommand());
+        if (!FMLLoader.isProduction()) {
+            command.then(IronsDebugCommand.command());
+        }
         dispatcher.register(command);
     }
 
-    public static void registerSummonCommandChain(LiteralArgumentBuilder<CommandSourceStack> command) {
-        command.then(Commands.literal("summons")
-                .then(Commands.argument("target", EntityArgument.entities())
-                        .then(Commands.literal("setOwner")
+    /**
+     * Ends a command with an optional player selector that defaults to the player running it
+     */
+    static <T extends ArgumentBuilder<CommandSourceStack, T>> T withPlayers(T builder, PlayersCommand command) {
+        return builder
+                .executes(context -> command.run(context, List.of(context.getSource().getPlayerOrException())))
+                .then(Commands.argument("players", EntityArgument.players())
+                        .executes(context -> command.run(context, EntityArgument.getPlayers(context, "players"))));
+    }
+
+    static Component describe(Collection<ServerPlayer> players) {
+        if (players.size() == 1) {
+            return players.iterator().next().getDisplayName();
+        }
+        return Component.translatable("commands.irons_spellbooks.players", players.size());
+    }
+
+    static void checkSpellLevel(AbstractSpell spell, int level) throws CommandSyntaxException {
+        if (level > spell.getMaxLevel()) {
+            throw ERROR_LEVEL_TOO_HIGH.create(spell.getDisplayName(null), spell.getMaxLevel());
+        }
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> upgradeCommand(CommandBuildContext buildContext) {
+        var amount = Commands.argument("amount", IntegerArgumentType.integer(1));
+        var type = Commands.argument("type", ResourceArgument.resource(buildContext, UpgradeOrbTypeRegistry.UPGRADE_ORB_REGISTRY_KEY))
+                .then(withPlayers(amount, (context, players) -> upgradeHeldItem(context, players, IntegerArgumentType.getInteger(context, "amount"))));
+        return Commands.literal("upgrade")
+                .then(withPlayers(type, (context, players) -> upgradeHeldItem(context, players, 1)));
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> summonsCommand() {
+        return Commands.literal("summons")
+                .then(Commands.literal("get_owner")
+                        .then(Commands.argument("summon", EntityArgument.entity())
+                                .executes(IronsSpellbooksCommand::getSummonOwner)))
+                .then(Commands.literal("set_owner")
+                        .then(Commands.argument("summons", EntityArgument.entities())
                                 .then(Commands.argument("owner", EntityArgument.entity())
-                                        .executes(IronsSpellbooksCommand::summonSetOwner)))));
+                                        .executes(IronsSpellbooksCommand::setSummonOwner))));
     }
 
-    public static void registerUpgradeChain(LiteralArgumentBuilder<CommandSourceStack> command) {
-        command.then(Commands.literal("upgrade")
-                .then(Commands.argument("type", ResourceKeyArgument.key(UpgradeOrbTypeRegistry.UPGRADE_ORB_REGISTRY_KEY))
-                        .executes(IronsSpellbooksCommand::upgradeHeldItem)
-                        .then(Commands.argument("amount", IntegerArgumentType.integer(1))
-                                .executes(IronsSpellbooksCommand::upgradeHeldItem))
-                ));
-    }
-
-    public static void registerInscriptionTableCommand(LiteralArgumentBuilder<CommandSourceStack> command) {
-        command.then(Commands.literal("it")
-                .executes(source -> source.getSource().getPlayer().openMenu(new SimpleMenuProvider(
-                        (i, inventory, player) ->
-                                new InscriptionTableMenu(i, inventory, ContainerLevelAccess.NULL), Component.translatable("ui.irons_spellbooks.inscription_table_title")
-                )).orElse(0)));
-    }
-
-    public static void registerCameraShakeCommand(LiteralArgumentBuilder<CommandSourceStack> command) {
-        command.then(Commands.literal("camera_shake")
+    private static LiteralArgumentBuilder<CommandSourceStack> cameraShakeCommand() {
+        return Commands.literal("camera_shake")
                 .then(Commands.argument("pos", Vec3Argument.vec3())
                         .then(Commands.argument("radius", DoubleArgumentType.doubleArg(0))
                                 .then(Commands.argument("ticks", IntegerArgumentType.integer(0))
-                                        .executes(IronsSpellbooksCommand::createCameraShake)))));
+                                        .executes(IronsSpellbooksCommand::createCameraShake))));
     }
 
-    private static int upgradeHeldItem(CommandContext<CommandSourceStack> commandSourceStackCommandContext) {
-        int amount = 1;
-        try {
-            amount = IntegerArgumentType.getInteger(commandSourceStackCommandContext, "amount");
-        } catch (Exception ignored) {
-        }
-        ItemStack stack = commandSourceStackCommandContext.getSource().getPlayer().getMainHandItem();
-        if (stack.isEmpty()) {
-            throw new RuntimeException("empty item");
-        }
-        ResourceKey resourcekey = commandSourceStackCommandContext.getArgument("type", ResourceKey.class);
-        String slot = UpgradeUtils.getRelevantEquipmentSlot(stack);
-
-        for (int i = 0; i < amount; i++) {
-            UpgradeData.set(stack,
-                    UpgradeData.getUpgradeData(stack).addUpgrade(stack, (Holder<UpgradeOrbType>) UpgradeOrbTypeRegistry.upgradeTypeRegistry(commandSourceStackCommandContext.getSource().registryAccess())
-                            .getHolder(resourcekey).get(), slot)
-            );
-        }
-        return amount;
+    private static LiteralArgumentBuilder<CommandSourceStack> configCommand() {
+        return Commands.literal("config")
+                .requires(source -> source.hasPermission(3))
+                .then(Commands.literal("parameters").executes(context -> {
+                    SpellConfigManager.ALL_TYPES.forEach(param -> context.getSource()
+                            .sendSystemMessage(Component.literal(param.key().toString())));
+                    return SpellConfigManager.ALL_TYPES.size();
+                }))
+                .then(Commands.literal("generate")
+                        .then(Commands.argument("spell", SpellArgument.spellArgument())
+                                .then(Commands.literal("full")
+                                        .executes(context -> generateSpellConfigFile(context, true, false))
+                                        .then(Commands.literal("override").executes(context -> generateSpellConfigFile(context, true, true))))
+                                .then(Commands.literal("skeleton")
+                                        .executes(context -> generateSpellConfigFile(context, false, false))
+                                        .then(Commands.literal("override").executes(context -> generateSpellConfigFile(context, false, true))))))
+                .then(Commands.literal("convert_legacy").executes(LegacyConfigConverter::runCommand));
     }
 
-    private static int summonSetOwner(CommandContext<CommandSourceStack> source) throws CommandSyntaxException {
-        var owner = EntityArgument.getEntity(source, "owner");
-        var summons = EntityArgument.getEntities(source, "target").stream()
+    private static int upgradeHeldItem(CommandContext<CommandSourceStack> context, Collection<ServerPlayer> players, int amount) throws CommandSyntaxException {
+        Holder<UpgradeOrbType> type = ResourceArgument.getResource(context, "type", UpgradeOrbTypeRegistry.UPGRADE_ORB_REGISTRY_KEY);
+        List<ServerPlayer> holders = players.stream().filter(player -> !player.getMainHandItem().isEmpty()).toList();
+        if (holders.isEmpty()) {
+            throw ERROR_NO_UPGRADE_ITEM.create();
+        }
+        for (ServerPlayer player : holders) {
+            ItemStack stack = player.getMainHandItem();
+            String slot = UpgradeUtils.getRelevantEquipmentSlot(stack);
+            for (int i = 0; i < amount; i++) {
+                UpgradeData.set(stack, UpgradeData.getUpgradeData(stack).addUpgrade(stack, type, slot));
+            }
+        }
+        context.getSource().sendSuccess(() -> Component.translatable("commands.irons_spellbooks.upgrade.success", amount, type.getRegisteredName(), describe(holders)), true);
+        return holders.size();
+    }
+
+    private static int getSummonOwner(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        Entity summon = EntityArgument.getEntity(context, "summon");
+        Entity owner = SummonHelper.getOwner(summon);
+        if (owner == null) {
+            throw ERROR_NO_OWNER.create(summon.getDisplayName());
+        }
+        context.getSource().sendSuccess(() -> Component.translatable("commands.irons_spellbooks.summons.get_owner.success", summon.getDisplayName(), owner.getDisplayName(), owner.getStringUUID()), false);
+        return 1;
+    }
+
+    private static int setSummonOwner(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        Entity owner = EntityArgument.getEntity(context, "owner");
+        var summons = EntityArgument.getEntities(context, "summons").stream()
                 .filter(entity -> !(entity instanceof Player))
                 .toList();
-        for (var summon : summons) {
+        if (summons.isEmpty()) {
+            throw EntityArgument.NO_ENTITIES_FOUND.create();
+        }
+        for (Entity summon : summons) {
             SummonManager.setOwner(summon, CasterId.entity(owner));
         }
-        source.getSource().sendSuccess(() -> Component.literal(String.format("Set %s as owner for %s entities", owner.getName().getString(), summons.size())), true);
+        context.getSource().sendSuccess(() -> Component.translatable("commands.irons_spellbooks.summons.set_owner.success", owner.getDisplayName(), summons.size()), true);
         return summons.size();
     }
 
@@ -132,71 +200,11 @@ public class IronsSpellbooksCommand {
         return ticks;
     }
 
-    public static void registerConfigCommands(LiteralArgumentBuilder<CommandSourceStack> command) {
-        command.then(Commands.literal("config")
-                .then(Commands.literal("convert_legacy_config").executes(LegacyConfigConverter::runCommand))
-//                .then(Commands.literal("regenerate_example").executes(IronsSpellbooksCommand::regenerateExampleSpellConfigFile))
-//                .then(Commands.literal("regenerate_global").executes(IronsSpellbooksCommand::regenerateGlobalConfigFile))
-                .then(Commands.literal("generate_file")
-                        .then(Commands.argument("spell", SpellArgument.spellArgument())
-                                .then(Commands.literal("full").executes(c -> generateSpellConfigFile(c, true, false)).then(Commands.literal("override").executes(c -> generateSpellConfigFile(c, true, true))))
-                                .then(Commands.literal("skeleton").executes(c -> generateSpellConfigFile(c, false, false)).then(Commands.literal("override").executes(c -> generateSpellConfigFile(c, false, true))))))
-                .then(Commands.literal("list").executes(c -> {
-                    SpellConfigManager.ALL_TYPES.forEach(param -> c.getSource()
-                            .sendSystemMessage(Component.literal(param.key().toString())));
-                    return 1;
-                })));
-    }
-
-    private static int regenerateGlobalConfigFile(CommandContext<CommandSourceStack> context) {
-        Gson gson = new GsonBuilder().setPrettyPrinting().create();
-        File globalFile = SpellConfigManager.getSpellConfigDir().toPath().resolve(SpellConfigManager.GLOBAL_CONFIG_FILE).toFile();
-        if (globalFile.exists()) {
-            globalFile.delete();
-        }
-        Pair<Boolean, File> result = SpellConfigManager.createDefaultGlobalConfig(gson, SpellConfigManager.getSpellConfigDir());
-        if (result.getFirst()) {
-            context.getSource().sendSuccess(
-                    () -> Component.translatable("commands.irons_spellbooks.generic.create_file",
-                            Component.literal(result.getSecond().getName())
-                                    .withStyle(Style.EMPTY.withUnderlined(true).withClickEvent(new ClickEvent(ClickEvent.Action.OPEN_FILE, result.getSecond().getPath()))))
-                    , true);
-            return 1;
-        } else {
-            context.getSource().sendFailure(Component.translatable("command.failed"));
-            return 0;
-        }
-    }
-
-    private static int regenerateExampleSpellConfigFile(CommandContext<CommandSourceStack> context) {
-        Gson gson = new GsonBuilder().setPrettyPrinting().create();
-        Pair<Boolean, File> result = SpellConfigManager.createExampleConfig(gson, SpellConfigManager.getSpellConfigDir().toPath().resolve("irons_spellbooks").resolve("example.txt").toFile());
-        if (result.getFirst()) {
-            context.getSource().sendSuccess(
-                    () -> Component.translatable("commands.irons_spellbooks.generic.create_file",
-                            Component.literal(result.getSecond().getName())
-                                    .withStyle(Style.EMPTY.withUnderlined(true).withClickEvent(new ClickEvent(ClickEvent.Action.OPEN_FILE, result.getSecond().getPath()))))
-                    , true);
-            return 1;
-        } else {
-            context.getSource().sendFailure(Component.translatable("command.failed"));
-            return 0;
-        }
-    }
-
     private static int generateSpellConfigFile(CommandContext<CommandSourceStack> context, boolean full, boolean override) {
-        String spellid = context.getArgument("spell", String.class);
-        if (!spellid.contains(":")) {
-            spellid = "irons_spellbooks:" + spellid;
-        }
         var source = context.getSource();
-        AbstractSkill spell = SpellRegistry.getSpell(ResourceLocation.parse(spellid));
-        if (!(spell instanceof AbstractSpell spellSkill)) {
-            source.sendFailure(Component.translatable("commands.irons_spellbooks.generic.unknown_spell", spellid));
-            return 0;
-        }
+        AbstractSpell spell = SpellArgument.getSpell(context, "spell");
         Gson gson = new GsonBuilder().setPrettyPrinting().create();
-        Pair<Boolean, File> result = SpellConfigManager.generateSpellConfigFile(gson, spellSkill, full, override);
+        Pair<Boolean, File> result = SpellConfigManager.generateSpellConfigFile(gson, spell, full, override);
         if (result.getFirst()) {
             source.sendSuccess(
                     () -> Component.translatable("commands.irons_spellbooks.generic.create_file",

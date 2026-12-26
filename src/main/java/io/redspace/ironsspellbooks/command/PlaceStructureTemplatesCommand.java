@@ -49,7 +49,7 @@ public class PlaceStructureTemplatesCommand {
     };
 
     public static LiteralArgumentBuilder<CommandSourceStack> command() {
-        return Commands.literal("placeStructures")
+        return Commands.literal("place_structures")
                 .then(Commands.argument("directory", ResourceLocationArgument.id())
                         .suggests(DIRECTORY_SUGGESTIONS)
                         .executes(context -> place(context, DEFAULT_SPACING, 0))

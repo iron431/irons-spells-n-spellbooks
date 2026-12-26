@@ -1,46 +1,29 @@
 package io.redspace.ironsspellbooks.command;
 
-import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.tree.LiteralCommandNode;
-import io.redspace.skillcasting.data.cast.CasterRef;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import io.redspace.skillcasting.data.SkillcastingData;
+import io.redspace.skillcasting.data.cast.CasterRef;
 import io.redspace.skillcasting.network.SkillcastingNetwork;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import org.jetbrains.annotations.Nullable;
 
 import java.util.Collection;
 
 public class ClearCooldownCommand {
-    public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
-        LiteralCommandNode<CommandSourceStack> command = dispatcher.register(Commands.literal("clearCooldowns")
-                .requires((p) -> p.hasPermission(2))
-                .executes((context) -> clearCooldowns(context.getSource(), null))
-                .then(Commands.literal("all")
-                        .executes((context) -> clearCooldowns(context.getSource(), null)))
-                .then(Commands.literal("player")
-                        .then(Commands.argument("targets", EntityArgument.players())
-                                .executes((context) -> clearCooldowns(context.getSource(), EntityArgument.getPlayers(context, "targets")))))
-        );
+    public static LiteralArgumentBuilder<CommandSourceStack> command() {
+        return Commands.literal("cooldowns")
+                .then(IronsSpellbooksCommand.withPlayers(Commands.literal("clear"), (context, players) -> clearCooldowns(context.getSource(), players)));
     }
 
-    private static int clearCooldowns(CommandSourceStack source, @Nullable Collection<ServerPlayer> targets) {
-        if (targets == null) {
-            targets = source.getServer().getPlayerList().getPlayers();
-        }
-        targets.forEach((serverPlayer -> {
-            SkillcastingData skillcastingData = SkillcastingData.get(serverPlayer);
+    private static int clearCooldowns(CommandSourceStack source, Collection<ServerPlayer> players) {
+        for (ServerPlayer player : players) {
+            SkillcastingData skillcastingData = SkillcastingData.get(player);
             skillcastingData.cooldowns().clear();
-            SkillcastingNetwork.syncAllCooldowns(CasterRef.entity(serverPlayer), skillcastingData);
-        }));
-
-        if (!targets.isEmpty()) {
-            source.sendSuccess(() -> Component.translatable("commands.clearCooldown.success"), true);
+            SkillcastingNetwork.syncAllCooldowns(CasterRef.entity(player), skillcastingData);
         }
-
-        return targets.size();
+        source.sendSuccess(() -> Component.translatable("commands.irons_spellbooks.cooldowns.clear.success", IronsSpellbooksCommand.describe(players)), true);
+        return players.size();
     }
 }

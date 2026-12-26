@@ -3,7 +3,6 @@ package io.redspace.ironsspellbooks.spells;
 import com.google.common.util.concurrent.AtomicDouble;
 import com.mojang.serialization.Codec;
 import io.redspace.ironsspellbooks.IronsSpellbooks;
-import io.redspace.ironsspellbooks.registries.SpellRegistry;
 import io.redspace.ironsspellbooks.config.ServerConfigs;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -13,7 +12,6 @@ import net.minecraft.util.StringRepresentable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.stream.Collectors;
 
 public enum SpellRarity implements StringRepresentable {
     COMMON(0),
@@ -79,58 +77,11 @@ public enum SpellRarity implements StringRepresentable {
         return rarityConfig;
     }
 
-
     /**
      * @return Returns positive if the other is less rare, negative if it is more rare, and zero if they are equal
      */
     public int compareRarity(SpellRarity other) {
         return Integer.compare(this.getValue(), other.getValue());
-    }
-
-    public static void rarityTest() {
-        var sb = new StringBuilder();
-        SpellRegistry.getEnabledSpells().forEach(s -> {
-            sb.append(String.format("\nSpellType:%s\n", s));
-            sb.append(String.format("\tMinRarity:%s, MaxRarity:%s\n", s.getMinRarity(), s.getMaxRarity()));
-            sb.append(String.format("\tMinLevel:%s, MaxLevel:%s\n", s.getMinLevel(), s.getMaxLevel()));
-            sb.append(String.format("\tRawRarityConfig:%s\n", getRawRarityConfig().stream().map(Object::toString).collect(Collectors.joining(","))));
-            sb.append(String.format("\tRarityConfig:%s\n", getRarityConfig().stream().map(Object::toString).collect(Collectors.joining(","))));
-
-            for (int i = s.getMinLevel(); i <= s.getMaxLevel(); i++) {
-                List<Double> rarityConfig = getRawRarityConfig();
-                int minLevel = s.getMinLevel();
-                int maxLevel = s.getMaxLevel();
-                double d = maxLevel <= minLevel ? 1.0 : Math.max(0d, (i - minLevel) / (double) (maxLevel - minLevel));
-                int start = s.getMinRarity().getValue();
-                int end = s.getMaxRarity();
-                List<Double> modifiedRarityBrackets = rarityConfig.subList(start, end + 1);
-                double total = modifiedRarityBrackets.stream().mapToDouble(a -> a).sum();
-                double current = 0;
-                SpellRarity rarity = null;
-                for (int j = 0; j < modifiedRarityBrackets.size(); j++) {
-                    current += modifiedRarityBrackets.get(j) / total;
-                    if (d <= current) {
-                        rarity = SpellRarity.values()[j + s.getMinRarity().getValue()];
-                        break;
-                    }
-                }
-                if (rarity == null) {
-                    throw new RuntimeException();
-                }
-
-                sb.append(String.format("\t\tLevel %s -> %s\n", i, s.getRarity(i)));
-                sb.append(String.format("\t\tTESTL %s -> %s\n", i, rarity));
-                sb.append(String.format("\t\tEQUAL:%s\n", rarity == s.getRarity(i)));
-            }
-
-            sb.append("\n");
-
-            for (int i = s.getMinRarity().getValue(); i <= s.getMaxRarity(); i++) {
-                sb.append(String.format("\t\t%s -> Level %s\n", SpellRarity.values()[i], s.getMinLevelForRarity(SpellRarity.values()[i])));
-            }
-        });
-
-        IronsSpellbooks.LOGGER.debug(sb.toString());
     }
 
     public ChatFormatting getChatFormatting() {

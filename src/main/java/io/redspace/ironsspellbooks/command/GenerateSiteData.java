@@ -1,6 +1,5 @@
 package io.redspace.ironsspellbooks.command;
 
-import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import io.redspace.ironslib.internal.client.ClientInputEvents;
 import io.redspace.ironsspellbooks.IronsSpellbooks;
@@ -19,7 +18,6 @@ import io.redspace.ironsspellbooks.registries.ItemRegistry;
 import io.redspace.ironsspellbooks.util.ModTags;
 import net.minecraft.client.Minecraft;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.Commands;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -114,15 +112,7 @@ public class GenerateSiteData {
             """;
     private static final HashSet<String> DUNGEON_ITEMS = new HashSet<>(List.of("cinderous_soulcaller", "wayward_compass", "dead_king_phylactery", "dead_king_phylactery_shard", "decrepit_key", "bone_key"));
 
-    public static void register(CommandDispatcher<CommandSourceStack> pDispatcher) {
-        pDispatcher.register(Commands.literal("generateSiteData").requires((p_138819_) -> {
-            return p_138819_.hasPermission(2);
-        }).executes((commandContext) -> {
-            return generateSiteData(commandContext.getSource());
-        }));
-    }
-
-    private static int generateSiteData(CommandSourceStack source) {
+    static int generateSiteData(CommandSourceStack source) {
         generateRecipeData(source);
         generateSpellData();
 

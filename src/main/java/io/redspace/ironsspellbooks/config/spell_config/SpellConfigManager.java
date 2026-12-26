@@ -406,7 +406,7 @@ public class SpellConfigManager extends SimpleJsonResourceReloadListener {
         JsonObject json = new JsonObject();
         json.addProperty("_comment1", "Global spell configuration. Values here apply to ALL spells as fallback defaults.");
         json.addProperty("_comment2", "Per-spell config files OVERRIDE these values");
-        json.addProperty("_comment3", "Hint: /ironsSpellbooks config list to shows all available parameter keys.");
+        json.addProperty("_comment3", "Hint: /irons_spellbooks config parameters shows all available parameter keys.");
         try (FileWriter writer = new FileWriter(globalConfig)) {
             gson.toJson(json, writer);
             return Pair.of(true, globalConfig);
