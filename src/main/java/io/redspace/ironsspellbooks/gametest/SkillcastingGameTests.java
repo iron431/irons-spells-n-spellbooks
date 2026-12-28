@@ -5,10 +5,13 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import io.redspace.ironsspellbooks.entity.mobs.goals.WizardAttackGoal;
 import io.redspace.ironsspellbooks.registries.EntityRegistry;
 import io.redspace.ironsspellbooks.entity.mobs.wizards.pyromancer.PyromancerEntity;
+import io.redspace.ironsspellbooks.data.MagicData;
+import io.redspace.ironsspellbooks.registries.ItemRegistry;
 import io.redspace.skillcasting.data.cast.EntityCasterRef;
 import io.redspace.skillcasting.data.cast.CastResult;
 import net.minecraft.network.chat.Component;
 import io.redspace.skillcasting.data.cast.PositionAnchor;
+import net.minecraft.world.InteractionHand;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.minecraft.world.level.ChunkPos;
 import java.util.UUID;
@@ -17,6 +20,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.entity.Entity;
 import io.redspace.ironsspellbooks.entity.spells.fireball.MagicFireball;
 import io.redspace.ironsspellbooks.registries.MobEffectRegistry;
+import io.redspace.skillcasting.data.skill.ISkillContainer;
 import io.redspace.skillcasting.util.SkillcastingUtils;
 import io.redspace.skillcasting.lifecycle.VirtualCasterManager;
 import io.redspace.skillcasting.data.cast.VirtualCasterRef;
@@ -34,13 +38,13 @@ import com.google.gson.JsonObject;
 import com.mojang.serialization.JsonOps;
 import io.redspace.ironsspellbooks.IronsSpellbooks;
 import io.redspace.ironsspellbooks.data.UpgradeData;
-import io.redspace.ironsspellbooks.data.MagicData;
 import io.redspace.ironsspellbooks.data.ManaChangeSource;
 import io.redspace.ironsspellbooks.events.ChangeManaEvent;
 import io.redspace.ironsspellbooks.registries.AttributeRegistry;
 import io.redspace.ironsspellbooks.registries.SpellRegistry;
 import io.redspace.ironsspellbooks.damage.DamageSources;
 import io.redspace.ironsspellbooks.item.armor.UpgradeOrbType;
+import io.redspace.ironsspellbooks.item.spell_containers.ImbuedContainer;
 import io.redspace.ironsspellbooks.registries.UpgradeOrbTypeRegistry;
 import io.redspace.skillcasting.api.event.BuildCooldownEvent;
 import io.redspace.skillcasting.api.event.GatherSkillSelectionEvent;
@@ -78,6 +82,10 @@ import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -117,6 +125,58 @@ public class SkillcastingGameTests {
         feetFirst.sort(GatherSkillSelectionEvent.Source.ORDER);
         headFirst.sort(GatherSkillSelectionEvent.Source.ORDER);
         helper.assertTrue(feetFirst.equals(List.of(head, feet)) && headFirst.equals(List.of(head, feet)), "head should sort before feet");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void sourcesInOneHandKeepSeparateSelections(GameTestHelper helper) {
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
+        ImbuedContainer.set(sword, ImbuedContainer.create(false, new SkillData(SpellRegistry.ICICLE_SPELL, 1)));
+        player.setItemSlot(EquipmentSlot.MAINHAND, sword);
+        Consumer<GatherSkillSelectionEvent> addWeaponSkill = event -> {
+            if (event.getEntity() == player) {
+                event.addSource(ISkillContainer.create(false, new SkillData(SpellRegistry.FIREBALL_SPELL, 1)), CastSource.of("test", EquipmentSlot.MAINHAND), SkillSelectionPriority.PRIMARY_SKILL_SOURCE);
+            }
+        };
+        NeoForge.EVENT_BUS.addListener(GatherSkillSelectionEvent.class, addWeaponSkill);
+        try {
+            for (int i = 0; i < 2; i++) {
+                var manager = new SkillSelectionManager(new SkillSelection("mainhand", i));
+                manager.refresh(player);
+                helper.assertTrue(manager.getSkillCount() == 2, "both sources should be listed, was " + manager.getAllOptions());
+                helper.assertTrue(manager.getSelectionIndex() == i, "skill " + i + " should stay selected, was " + manager.getSelectionIndex());
+            }
+
+            ItemStack chestplate = new ItemStack(Items.DIAMOND_CHESTPLATE);
+            ImbuedContainer.set(chestplate, ImbuedContainer.create(true, new SkillData(SpellRegistry.FIREBALL_SPELL, 5)));
+            var manager = new SkillSelectionManager(new SkillSelection("mainhand", 1));
+            manager.refresh(player);
+            AbstractSkill selected = manager.getSelection().getSkill();
+            player.setItemSlot(EquipmentSlot.CHEST, chestplate);
+            manager.refresh(player);
+            helper.assertTrue(manager.getSelection().getSkill() == selected, "armor should not change the weapon's selected skill, was " + manager.getSelection());
+        } finally {
+            NeoForge.EVENT_BUS.unregister(addWeaponSkill);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void rightClickMidCastKeepsStaffCast(GameTestHelper helper) {
+        ServerPlayer player = MockPlayers.inLevel(helper);
+        ItemStack staff = new ItemStack(ItemRegistry.GRAYBEARD_STAFF.get());
+        ImbuedContainer.set(staff, ImbuedContainer.create(false, new SkillData(SpellRegistry.FIREBALL_SPELL, 1)));
+        player.setItemSlot(EquipmentSlot.MAINHAND, staff);
+        MagicData.get(player).setMana(100);
+        SkillcastingData data = SkillcastingData.get(player);
+        data.selectionManager().refresh(player);
+
+        for (int i = 0; i < 2; i++) {
+            player.gameMode.useItem(player, player.level(), staff, InteractionHand.MAIN_HAND);
+            helper.assertTrue(data.isCasting(), "Fireball should be casting after right-click " + (i + 1));
+        }
+        SkillcastingManager.cancelCast(CasterRef.entity(player), CastEndReason.INTERRUPTED);
         helper.succeed();
     }
 
