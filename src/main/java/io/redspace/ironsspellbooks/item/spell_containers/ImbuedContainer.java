@@ -11,7 +11,9 @@ import io.redspace.skillcasting.data.skill.SkillData;
 import io.redspace.skillcasting.data.skill.SkillSlot;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ItemStack;
+import top.theillusivec4.curios.api.type.capability.ICurioItem;
 
 import java.util.List;
 
@@ -67,6 +69,7 @@ public class ImbuedContainer extends SkillContainer {
     }
 
     public static void applyImbue(ItemStack stack, AbstractSpell spell, int level) {
-        set(stack, ImbuedContainer.create(false, new SkillData(spell, level)));
+        boolean mustEquip = stack.getItem() instanceof ArmorItem || stack.getItem() instanceof ICurioItem;
+        set(stack, ImbuedContainer.create(mustEquip, new SkillData(spell, level)));
     }
 }
