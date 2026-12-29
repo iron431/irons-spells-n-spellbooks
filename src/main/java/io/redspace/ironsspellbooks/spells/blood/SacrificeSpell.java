@@ -1,7 +1,6 @@
 package io.redspace.ironsspellbooks.spells.blood;
 
 import io.redspace.ironsspellbooks.config.spell_config.DefaultConfig;
-import io.redspace.ironsspellbooks.registries.AttributeRegistry;
 import io.redspace.ironsspellbooks.registries.SchoolRegistry;
 import io.redspace.ironsspellbooks.spells.AbstractSpell;
 import io.redspace.ironsspellbooks.spells.SpellRarity;
@@ -23,6 +22,7 @@ import io.redspace.skillcasting.data.PlayableSound;
 import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
 import io.redspace.skillcasting.util.RaycastBuilder;
 import io.redspace.skillcasting.util.SkillcastingUtils;
+import io.redspace.skillcasting.registry.SkillcastingAttributes;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -86,7 +86,7 @@ public class SacrificeSpell extends AbstractSpell {
         super.buildContextComponents(castContext);
         float summonDamageMult = 1f;
         if (castContext.entityOwner() instanceof LivingEntity living) {
-            summonDamageMult = (float) living.getAttributeValue(AttributeRegistry.SUMMON_DAMAGE);
+            summonDamageMult = (float) living.getAttributeValue(SkillcastingAttributes.SUMMON_DAMAGE);
         }
         castContext.set(SkillcastingComponentTypes.DAMAGE, (10 + getSpellPower(castContext)) * summonDamageMult);
         castContext.set(SkillcastingComponentTypes.CAST_RANGE, SACRIFICE_RANGE);

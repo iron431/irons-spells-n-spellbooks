@@ -39,6 +39,7 @@ import io.redspace.skillcasting.data.cast.CastEndReason;
 import io.redspace.skillcasting.data.cast.CasterRef;
 import io.redspace.skillcasting.data.AbstractSkill;
 import io.redspace.skillcasting.lifecycle.SkillcastingManager;
+import io.redspace.skillcasting.registry.SkillcastingAttributes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -130,7 +131,7 @@ public class DeadKingBoss extends AbstractSpellCastingMob implements Enemy, IAni
         this.getAttribute(AttributeRegistry.SPELL_POWER).addOrReplacePermanentModifier(OMINOUS_DAMAGE_MODIFIER);
         this.getAttribute(Attributes.MOVEMENT_SPEED).addOrReplacePermanentModifier(OMINOUS_SPEED_MODIFIER);
         this.getAttribute(Attributes.FLYING_SPEED).addOrReplacePermanentModifier(OMINOUS_SPEED_MODIFIER);
-        this.getAttribute(AttributeRegistry.SUMMON_DAMAGE).addOrReplacePermanentModifier(OMINOUS_SUMMON_MODIFIER);
+        this.getAttribute(SkillcastingAttributes.SUMMON_DAMAGE).addOrReplacePermanentModifier(OMINOUS_SUMMON_MODIFIER);
         this.getAttribute(Attributes.ARMOR).addOrReplacePermanentModifier(OMINOUS_ARMOR_MODIFIER);
         this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
         this.setHealth(getMaxHealth());

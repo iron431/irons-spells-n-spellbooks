@@ -553,7 +553,6 @@
   "attribute.irons_spellbooks.nature_spell_power": "Сила заклинаний природы",
   "attribute.irons_spellbooks.eldritch_spell_power": "Сила заклинаний потусторонья",
   "attribute.irons_spellbooks.spell_resist": "Сопротивление заклинаниям",
-  "attribute.irons_spellbooks.summon_damage": "Урон призванных существ",
   "key.irons_spellbooks.group_1": "Iron's Spells 'n Spellbooks - Основное",
   "key.irons_spellbooks.group_2": "Iron's Spells 'n Spellbooks - Быстрый вызов заклинаний",
   "key.irons_spellbooks.spellbook_cast": "Применить выбранное заклинание",

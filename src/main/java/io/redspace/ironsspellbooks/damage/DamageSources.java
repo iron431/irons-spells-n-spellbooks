@@ -5,7 +5,6 @@ import io.redspace.ironsspellbooks.registries.AttributeRegistry;
 import io.redspace.ironsspellbooks.spells.SchoolType;
 import io.redspace.ironsspellbooks.spells.SpellDamageSource;
 import io.redspace.ironsspellbooks.util.Utils;
-import io.redspace.skillcasting.summon.SummonHelper;
 import io.redspace.skillcasting.relation.Allyship;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
@@ -112,13 +111,6 @@ public class DamageSources {
         if (damageSource instanceof SpellDamageSource spellDamageSource) {
             if (spellDamageSource.getIFrames() >= 0) {
                 event.getContainer().setPostAttackInvulnerabilityTicks(spellDamageSource.getIFrames());
-            }
-        }
-        Entity fromSummon = SummonHelper.findSummonSource(damageSource);
-        if (fromSummon != null) {
-            var summoner = SummonHelper.getOwner(fromSummon);
-            if (summoner instanceof LivingEntity livingSummoner) {
-                event.setAmount(event.getAmount() * (float) livingSummoner.getAttributeValue(AttributeRegistry.SUMMON_DAMAGE));
             }
         }
     }

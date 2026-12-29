@@ -368,7 +368,6 @@
   "attribute.irons_spellbooks.nature_spell_power": "자연 주문력",
   "attribute.irons_spellbooks.eldritch_spell_power": "엘드리치 주문력",
   "attribute.irons_spellbooks.spell_resist": "주문 저항",
-  "attribute.irons_spellbooks.summon_damage": "소환 피해",
   "key.irons_spellbooks.group_1": "아이언의 주문과 주문서 - 일반",
   "key.irons_spellbooks.group_2": "아이언의 주문과 주문서 - 빠른 시전",
   "key.irons_spellbooks.spellbook_cast": "선택된 주문 시전",

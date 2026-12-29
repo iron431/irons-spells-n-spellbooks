@@ -27,7 +27,7 @@ public class StaffTier implements IronsWeaponTier {
     );
     public static StaffTier BLOOD_STAFF = new StaffTier(7, -3,
             new AttributeContainer(AttributeRegistry.BLOOD_SPELL_POWER, .15, AttributeModifier.Operation.ADD_MULTIPLIED_BASE),
-            new AttributeContainer(AttributeRegistry.SUMMON_DAMAGE, .10, AttributeModifier.Operation.ADD_MULTIPLIED_BASE),
+            new AttributeContainer(SkillcastingAttributes.SUMMON_DAMAGE, .10, AttributeModifier.Operation.ADD_MULTIPLIED_BASE),
             new AttributeContainer(AttributeRegistry.SPELL_POWER, .05, AttributeModifier.Operation.ADD_MULTIPLIED_BASE)
     );
     public static StaffTier PYRIUM_STAFF = new StaffTier(8, -2.5f,

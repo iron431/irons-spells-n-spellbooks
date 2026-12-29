@@ -502,7 +502,6 @@
   "attribute.irons_spellbooks.nature_spell_power": "自然魔法の威力",
   "attribute.irons_spellbooks.eldritch_spell_power": "エルドリッチ魔法の威力",
   "attribute.irons_spellbooks.spell_resist": "呪文耐性",
-  "attribute.irons_spellbooks.summon_damage": "召喚した物のダメージ",
   "attribute.irons_spellbooks.casting_movespeed": "詠唱動作速度",
   "key.irons_spellbooks.group_1": "Iron's Spells 'n Spellbooks - 全般",
   "key.irons_spellbooks.group_2": "Iron's Spells 'n Spellbooks - クイックキャスト",
