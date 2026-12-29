@@ -109,6 +109,7 @@ import net.neoforged.neoforge.event.entity.living.FinalizeSpawnEvent;
 import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.living.LivingEquipmentChangeEvent;
 import net.neoforged.neoforge.event.entity.living.LivingExperienceDropEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.CriticalHitEvent;
@@ -289,6 +290,13 @@ public class ServerPlayerEvents {
                             CastSource.of(SpellCastSources.IMBUE, String.format("%s_%s", slotResult.slotContext().identifier(), slotResult.slotContext().index())),
                             SkillSelectionPriority.CURIO));
         });
+    }
+
+    // todo(legacy-data): between MC versions; remove with SPELL_CONTAINER at the 26.x port
+    // first, so that the spell bar is built from the converted stack
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void convertLegacyEquipment(LivingEquipmentChangeEvent event) {
+        Utils.resolveLegacySpellContainer(event.getTo());
     }
 
     @SubscribeEvent

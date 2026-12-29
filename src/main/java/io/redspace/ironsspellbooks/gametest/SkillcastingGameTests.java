@@ -3,6 +3,7 @@ package io.redspace.ironsspellbooks.gametest;
 import io.redspace.skillcasting.data.SkillcastingData;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import io.redspace.ironsspellbooks.entity.mobs.goals.WizardAttackGoal;
+import io.redspace.ironsspellbooks.registries.ComponentRegistry;
 import io.redspace.ironsspellbooks.registries.EntityRegistry;
 import io.redspace.ironsspellbooks.entity.mobs.wizards.pyromancer.PyromancerEntity;
 import io.redspace.ironsspellbooks.data.MagicData;
@@ -160,6 +161,22 @@ public class SkillcastingGameTests {
             NeoForge.EVENT_BUS.unregister(addWeaponSkill);
         }
         helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void heldLegacyImbueCastsAsImbue(GameTestHelper helper) {
+        ServerPlayer player = MockPlayers.inLevel(helper);
+        ItemStack staff = new ItemStack(ItemRegistry.GRAYBEARD_STAFF.get());
+        staff.set(ComponentRegistry.SPELL_CONTAINER, ImbuedContainer.create(false, new SkillData(SpellRegistry.FIREBALL_SPELL, 3)));
+        player.setItemSlot(EquipmentSlot.MAINHAND, staff);
+        helper.runAfterDelay(2, () -> {
+            // the mock player is not ticked by a connection
+            player.doTick();
+            var options = SkillcastingData.get(player).selectionManager().getAllOptions();
+            helper.assertTrue(options.size() == 1 && options.getFirst().getLevel() == 3 && options.getFirst().castSource().isType(SpellCastSources.IMBUE),
+                    "the staff should offer its level 3 imbue, was " + options);
+            helper.succeed();
+        });
     }
 
     @GameTest(template = "empty")
