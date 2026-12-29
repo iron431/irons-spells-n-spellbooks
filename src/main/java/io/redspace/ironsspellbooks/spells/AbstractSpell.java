@@ -243,7 +243,8 @@ public abstract class AbstractSpell extends AbstractSkill {
         MagicData magicData = castContext.caster().get().getData(DataAttachmentRegistry.MAGIC_DATA);
         int manaCost = getManaCost(castContext);
         magicData.addMana(-manaCost, ManaChangeSource.SPELL_CAST);
-        if (castContext.skill().value().getCastType() == CastType.CONTINUOUS && manaCost > magicData.getMana()) {
+        boolean hasTimeLeft = castContext.getSkillcastingData().castDurationRemaining(castContext.level().getGameTime()) > 0;
+        if (getCastType() == CastType.CONTINUOUS && hasTimeLeft && manaCost > magicData.getMana()) {
             SkillcastingManager.cancelCast(castContext.caster(), CastEndReason.INTERRUPTED);
             if (castContext.entityOwner() instanceof ServerPlayer serverPlayer) {
                 serverPlayer.displayClientMessage(Component.translatable("ui.irons_spellbooks.cast_error_mana", Component.translatable(castContext.skill().value().getDescriptionId())).withStyle(ChatFormatting.RED), true);

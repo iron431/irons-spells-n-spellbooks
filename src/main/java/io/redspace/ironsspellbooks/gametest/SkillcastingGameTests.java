@@ -317,7 +317,7 @@ public class SkillcastingGameTests {
         Consumer<Zombie> startCast = caster -> {
             CasterRef ref = CasterRef.entity(caster);
             CastContext context = SkillcastingManager.buildCastContext(ref, SkillRegistry.holder(SpellRegistry.CLOUD_OF_REGENERATION_SPELL.get()), 1, CastSource.of("test", ""));
-            context.set(SkillcastingComponentTypes.CAST_TIME, 35);
+            context.set(SkillcastingComponentTypes.CAST_TIME, 30);
             starts.put(caster, helper.getLevel().getGameTime());
             helper.assertTrue(SkillcastingManager.initiateCast(ref, context), "continuous cast should start");
         };
@@ -327,7 +327,7 @@ public class SkillcastingGameTests {
         helper.runAfterDelay(45, () -> {
             NeoForge.EVENT_BUS.unregister(onPulse);
             pulses.forEach((caster, times) -> {
-                helper.assertTrue(times.size() == 4, "35 ticks at interval 10 should pulse 4 times, got " + times);
+                helper.assertTrue(times.size() == 4, "30 ticks at interval 10 should cast 4 times, got " + times);
                 helper.assertTrue(times.get(0).equals(starts.get(caster)), "first pulse should read the start game time, started " + starts.get(caster) + ", pulsed " + times);
                 for (int i = 1; i < times.size(); i++) {
                     helper.assertTrue(times.get(i) - times.get(i - 1) == 10, "pulses should be 10 ticks apart, got " + times);
