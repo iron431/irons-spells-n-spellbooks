@@ -312,6 +312,24 @@ public class SummonGameTests {
     }
 
     @GameTest(template = "floor_5x5", timeoutTicks = 200)
+    public static void ownerInAnotherLevelReceivesSummon(GameTestHelper helper) {
+        ServerLevel nether = helper.getLevel().getServer().getLevel(Level.NETHER);
+        ServerPlayer player = MockPlayers.inLevel(helper);
+        MockPlayers.addToPlayerList(player);
+        Zombie zombie = EntityType.ZOMBIE.create(nether);
+        zombie.setNoAi(true);
+        zombie.setPos(player.position());
+        SummonManager.setOwner(zombie, CasterId.entity(player));
+        helper.runAfterDelay(20, () -> {
+            Entity arrived = helper.getLevel().getEntity(zombie.getUUID());
+            boolean owned = arrived != null && SummonHelper.isOwnedBy(arrived, CasterId.entity(player));
+            player.server.getPlayerList().remove(player);
+            helper.assertTrue(owned, "the summon should join its owner, was " + arrived);
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "floor_5x5", timeoutTicks = 200)
     public static void dimensionChangeBringsSummons(GameTestHelper helper) {
         ServerLevel overworld = helper.getLevel();
         ServerLevel nether = overworld.getServer().getLevel(Level.NETHER);
