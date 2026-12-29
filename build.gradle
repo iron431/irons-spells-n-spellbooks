@@ -269,6 +269,7 @@ https://iron.wiki/changelog
         minecraftVersions.add(minecraft_version)
         client = true
         server = true
+        requires("skillcasting")
     }
     modrinth {
         accessToken = System.getenv("MODRINTH_PUBLISH")
@@ -279,6 +280,10 @@ https://iron.wiki/changelog
         requires("curios")
         requires("playeranimator")
         requires("irons-lib")
+        requires {
+            id = "Dd3wquSy"
+            slug = "skillcasting"
+        }
     }
 
 }
