@@ -45,7 +45,6 @@ import org.jetbrains.annotations.NotNull;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
-import java.util.Objects;
 
 public class InscriptionTableScreen extends AbstractContainerScreen<InscriptionTableMenu> implements ContainerListener {
     private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "textures/gui/inscription_table.png");
@@ -484,15 +483,14 @@ public class InscriptionTableScreen extends AbstractContainerScreen<InscriptionT
     }
 
     private void evaluateAbleToInscribe(ItemStack spellbookStack, ItemStack scrollStack) {
+        this.inscriptionErrorMessage = null;
         SkillData scrollData = ScrollContainer.getScrollData(scrollStack);
         if (scrollStack.isEmpty() || spellbookStack.isEmpty() || scrollData == null) {
-            this.inscriptionErrorMessage = null;
             return;
-        } else {
-            var event = NeoForge.EVENT_BUS.post(new InscribeSpellEvent(this.minecraft.player, spellbookStack.copy(), scrollStack.copy(), scrollData));
-            if (event.isCanceled()) {
-                this.inscriptionErrorMessage = Objects.requireNonNull(event.getFailureMessage(), "Must set a failure message in order to cancel InscribeSpellEvent!");
-            }
+        }
+        var event = NeoForge.EVENT_BUS.post(new InscribeSpellEvent(this.minecraft.player, spellbookStack.copy(), scrollStack.copy(), scrollData));
+        if (event.isCanceled()) {
+            this.inscriptionErrorMessage = event.getFailureMessage();
         }
     }
 

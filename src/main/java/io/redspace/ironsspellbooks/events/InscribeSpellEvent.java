@@ -8,17 +8,14 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.ICancellableEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 
-import javax.annotation.Nullable;
-
 /**
  * Called on the client and server at different points:
  * <br>  <code>Client</code>: when a scroll is placed before being inscribed
  * <br>  <code>Server</code>: when the request to inscribe is received
- * <br>This event is cancellable. If canceled, the failure message MUST BE SET!
- * <br>The failure message is displayed on the client, and prevents the player from using the inscribe button
+ * <br>This event is cancellable. Canceling it disables the inscribe button and displays the failure message on the client
  */
 public class InscribeSpellEvent extends PlayerEvent implements ICancellableEvent {
-    private Component failureMessage = null;
+    private Component failureMessage = Component.translatable("ui.irons_spellbooks.inscription_table_error");
     private final SkillData scrollData;
     private final ItemStack spellbookStack;
     private final ItemStack scrollStack;
@@ -35,7 +32,7 @@ public class InscribeSpellEvent extends PlayerEvent implements ICancellableEvent
         setCanceled(true);
     }
 
-    public @Nullable Component getFailureMessage() {
+    public Component getFailureMessage() {
         return failureMessage;
     }
 
