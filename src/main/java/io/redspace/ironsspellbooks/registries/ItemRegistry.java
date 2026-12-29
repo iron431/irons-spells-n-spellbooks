@@ -565,9 +565,9 @@ public class ItemRegistry {
     public static final Supplier<CurioBaseItem> POISONWARD_RING = registerItem("poisonward_ring",
             (properties) -> new PoisonwardRing(properties.stacksTo(1)));
     public static final Supplier<CurioBaseItem> CONJURERS_TALISMAN = registerItem("conjurers_talisman",
-            (properties) -> new CurioBaseItem(properties.stacksTo(1)).withAttributes(Curios.NECKLACE_SLOT, new AttributeContainer(SkillcastingAttributes.SUMMON_DAMAGE, 0.15, AttributeModifier.Operation.ADD_MULTIPLIED_BASE)));
+            (properties) -> new CurioBaseItem(properties.stacksTo(1)).withAttributes(Curios.NECKLACE_SLOT, new AttributeContainer(SkillcastingAttributes.SUMMON_DAMAGE, 0.25, AttributeModifier.Operation.ADD_MULTIPLIED_BASE)));
     public static final Supplier<CurioBaseItem> GREATER_CONJURERS_TALISMAN = registerItem("greater_conjurers_talisman",
-            (properties) -> new GreaterConjurersTalisman(properties.stacksTo(1)).withAttributes(Curios.NECKLACE_SLOT, new AttributeContainer(SkillcastingAttributes.SUMMON_DAMAGE, 0.15, AttributeModifier.Operation.ADD_MULTIPLIED_BASE)));
+            (properties) -> new GreaterConjurersTalisman(properties.stacksTo(1)).withAttributes(Curios.NECKLACE_SLOT, new AttributeContainer(SkillcastingAttributes.SUMMON_DAMAGE, 0.25, AttributeModifier.Operation.ADD_MULTIPLIED_BASE)));
     public static final Supplier<CurioBaseItem> AFFINITY_RING = registerItem("affinity_ring",
             (properties) -> new AffinityRing(properties.stacksTo(1)));
     public static final Supplier<CurioBaseItem> CONCENTRATION_AMULET = registerItem("concentration_amulet",
