@@ -26,6 +26,7 @@ import io.redspace.skillcasting.util.SkillcastingUtils;
 import io.redspace.skillcasting.lifecycle.VirtualCasterManager;
 import io.redspace.skillcasting.data.cast.VirtualCasterRef;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.DispenserBlockEntity;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.util.Unit;
 import net.minecraft.core.BlockPos;
@@ -46,6 +47,7 @@ import io.redspace.ironsspellbooks.registries.SpellRegistry;
 import io.redspace.ironsspellbooks.damage.DamageSources;
 import io.redspace.ironsspellbooks.item.armor.UpgradeOrbType;
 import io.redspace.ironsspellbooks.item.spell_containers.ImbuedContainer;
+import io.redspace.ironsspellbooks.item.spell_containers.ScrollContainer;
 import io.redspace.ironsspellbooks.registries.UpgradeOrbTypeRegistry;
 import io.redspace.skillcasting.event.BuildCooldownEvent;
 import io.redspace.skillcasting.event.GatherSkillSelectionEvent;
@@ -74,6 +76,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.TickTask;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
@@ -490,6 +493,24 @@ public class SkillcastingGameTests {
         Vec3 wanted = target.getBoundingBox().getCenter().subtract(context.position(PositionAnchor.CASTING_POSITION)).normalize();
         double alignment = context.direction().dot(wanted);
         helper.assertTrue(alignment > 0.99, message + ", alignment " + alignment);
+    }
+
+    @GameTest(template = "empty")
+    public static void cancelledDispenserCastReturnsScroll(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1, 1, 1);
+        helper.setBlock(pos, Blocks.DISPENSER);
+        DispenserBlockEntity dispenser = helper.getBlockEntity(pos);
+        ItemStack scroll = new ItemStack(ItemRegistry.SCROLL.get());
+        ScrollContainer.set(scroll, SpellRegistry.FIREBALL_SPELL.get(), 1);
+        dispenser.setItem(0, scroll.copy());
+        ServerLevel level = helper.getLevel();
+        BlockPos absolute = helper.absolutePos(pos);
+
+        level.getBlockState(absolute).tick(level, absolute, level.random);
+        helper.assertTrue(SkillcastingData.get(dispenser).isCasting() && dispenser.isEmpty(), "the first pulse should cast the scroll");
+        level.getBlockState(absolute).tick(level, absolute, level.random);
+        helper.assertTrue(!SkillcastingData.get(dispenser).isCasting() && ItemStack.matches(dispenser.getItem(0), scroll), "the second pulse should give the scroll back, was " + dispenser.getItem(0));
+        helper.succeed();
     }
 
     @GameTest(template = "empty")
