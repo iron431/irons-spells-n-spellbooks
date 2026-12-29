@@ -110,7 +110,7 @@ public class ArcaneAnvilMenu extends ItemCombinerMenu {
                     //
                     // Generic Imbuement
                     if (Utils.canImbue(baseItemStack)) {
-                        var imbueContainer = ImbuedContainer.has(baseItemStack) ? ImbuedContainer.get(baseItemStack).mutableCopy() : ImbuedContainer.create(1, false).mutableCopy();
+                        var imbueContainer = ImbuedContainer.has(baseItemStack) ? ImbuedContainer.get(baseItemStack).mutableCopy() : ImbuedContainer.create(ImbuedContainer.mustEquip(baseItemStack), 1).mutableCopy();
                         int nextSlotIndex = imbueContainer.getIndexForSkill(scrollSlot.getSkill());
                         if (nextSlotIndex == -1) {
                             nextSlotIndex = imbueContainer.getNextAvailableIndex();

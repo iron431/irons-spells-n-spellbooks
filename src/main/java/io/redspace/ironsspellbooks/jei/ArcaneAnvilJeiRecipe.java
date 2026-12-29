@@ -77,7 +77,7 @@ public class ArcaneAnvilJeiRecipe {
             case Imbue -> {
                 var results = imbueScrolls.stream().map(scroll -> {
                     var result = new ItemStack(leftItem);
-                    ImbuedContainer.set(result, ImbuedContainer.create(false, ScrollContainer.getScrollData(scroll)));
+                    ImbuedContainer.set(result, ImbuedContainer.create(ImbuedContainer.mustEquip(result), ScrollContainer.getScrollData(scroll)));
                     return result;
                 }).toList();
                 yield new Tuple<>(List.of(new ItemStack(leftItem)), imbueScrolls, results);

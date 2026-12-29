@@ -64,12 +64,11 @@ public class ImbuedContainer extends SkillContainer {
         stack.set(ComponentRegistry.IMBUED_SPELL_CONTAINER, container);
     }
 
-    public static ImbuedContainer create(int maxSize, boolean mustEquip) {
-        return ImbuedContainer.create(mustEquip, maxSize);
+    public static boolean mustEquip(ItemStack stack) {
+        return stack.getItem() instanceof ArmorItem || stack.getItem() instanceof ICurioItem;
     }
 
     public static void applyImbue(ItemStack stack, AbstractSpell spell, int level) {
-        boolean mustEquip = stack.getItem() instanceof ArmorItem || stack.getItem() instanceof ICurioItem;
-        set(stack, ImbuedContainer.create(mustEquip, new SkillData(spell, level)));
+        set(stack, ImbuedContainer.create(mustEquip(stack), new SkillData(spell, level)));
     }
 }
