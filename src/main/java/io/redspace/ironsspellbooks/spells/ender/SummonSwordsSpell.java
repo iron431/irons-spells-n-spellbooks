@@ -5,7 +5,7 @@ import io.redspace.ironsspellbooks.config.spell_config.DefaultConfig;
 import io.redspace.ironsspellbooks.registries.SchoolRegistry;
 import io.redspace.ironsspellbooks.spells.AbstractSpell;
 import io.redspace.ironsspellbooks.spells.SpellRarity;
-import io.redspace.ironsspellbooks.spells.SpellcastingComponentTypes;
+import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
 import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.skillcasting.summon.SummonManager;
 import io.redspace.ironsspellbooks.entity.spells.summoned_weapons.SummonedClaymoreEntity;
@@ -63,7 +63,7 @@ public class SummonSwordsSpell extends AbstractSpell {
     @Override
     public void buildContextComponents(CastContext castContext) {
         super.buildContextComponents(castContext);
-        castContext.set(SpellcastingComponentTypes.SUMMON_HEALTH, provideSwordHealth(castContext));
+        castContext.set(SkillcastingComponentTypes.SUMMON_HEALTH, provideSwordHealth(castContext));
     }
 
     @Override
@@ -121,7 +121,7 @@ public class SummonSwordsSpell extends AbstractSpell {
     }
 
     private static double getHealthScale(CastContext castContext) {
-        return castContext.getOrDefault(SpellcastingComponentTypes.SUMMON_HEALTH, (float) plainSwordHealth()) / plainSwordHealth();
+        return castContext.getOrDefault(SkillcastingComponentTypes.SUMMON_HEALTH, (float) plainSwordHealth()) / plainSwordHealth();
     }
 
     private static double plainSwordHealth() {

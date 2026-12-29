@@ -4,7 +4,7 @@ import io.redspace.ironsspellbooks.config.spell_config.DefaultConfig;
 import io.redspace.ironsspellbooks.registries.SchoolRegistry;
 import io.redspace.ironsspellbooks.spells.AbstractSpell;
 import io.redspace.ironsspellbooks.spells.SpellRarity;
-import io.redspace.ironsspellbooks.spells.SpellcastingComponentTypes;
+import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
 import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.entity.spells.shield.ShieldEntity;
 import io.redspace.skillcasting.data.cast.PositionAnchor;
@@ -27,7 +27,7 @@ public class ShieldSpell extends AbstractSpell {
 
     @Override
     public List<MutableComponent> getUniqueInfo(CastContext castContext) {
-        return List.of(Component.translatable("ui.irons_spellbooks.hp", Utils.stringTruncation(castContext.getOrDefault(SpellcastingComponentTypes.CONSTRUCT_HEALTH, 0f), 1)));
+        return List.of(Component.translatable("ui.irons_spellbooks.hp", Utils.stringTruncation(castContext.getOrDefault(SkillcastingComponentTypes.CONSTRUCT_HEALTH, 0f), 1)));
     }
 
     private final DefaultConfig defaultConfig = new DefaultConfig()
@@ -63,12 +63,12 @@ public class ShieldSpell extends AbstractSpell {
     @Override
     public void buildContextComponents(CastContext castContext) {
         super.buildContextComponents(castContext);
-        castContext.set(SpellcastingComponentTypes.CONSTRUCT_HEALTH, 10 + getSpellPower(castContext));
+        castContext.set(SkillcastingComponentTypes.CONSTRUCT_HEALTH, 10 + getSpellPower(castContext));
     }
 
     @Override
     public void onCast(ServerLevel level, CastContext castContext) {
-        ShieldEntity shield = new ShieldEntity(level, castContext.getOrDefault(SpellcastingComponentTypes.CONSTRUCT_HEALTH, 0f));
+        ShieldEntity shield = new ShieldEntity(level, castContext.getOrDefault(SkillcastingComponentTypes.CONSTRUCT_HEALTH, 0f));
         Vec3 spawn = RaycastBuilder.fromCast(castContext, PositionAnchor.CASTING_POSITION, 3f)
                 .checkForBlocks(true)
                 .build()

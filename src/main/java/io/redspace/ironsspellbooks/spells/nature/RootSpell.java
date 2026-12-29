@@ -4,7 +4,6 @@ import io.redspace.ironsspellbooks.config.spell_config.DefaultConfig;
 import io.redspace.ironsspellbooks.registries.SchoolRegistry;
 import io.redspace.ironsspellbooks.spells.AbstractSpell;
 import io.redspace.ironsspellbooks.spells.SpellRarity;
-import io.redspace.ironsspellbooks.spells.SpellcastingComponentTypes;
 import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.entity.spells.root.RootEntity;
 import io.redspace.ironsspellbooks.util.ModTags;
@@ -48,7 +47,7 @@ public class RootSpell extends AbstractSpell {
                         Utils.timeFromTicks(castContext.getOrDefault(SkillcastingComponentTypes.EFFECT_DURATION_TICKS, 0), 1)),
                 Component.translatable("ui.irons_spellbooks.hp",
                         Utils.stringTruncation(castContext.getOrDefault(
-                                SpellcastingComponentTypes.CONSTRUCT_HEALTH, 0f), 1))
+                                SkillcastingComponentTypes.CONSTRUCT_HEALTH, 0f), 1))
         );
     }
 
@@ -73,7 +72,7 @@ public class RootSpell extends AbstractSpell {
         float powerMultiplier = getSpellPowerMultiplier(castContext);
         castContext.set(SkillcastingComponentTypes.CAST_RANGE, 32f);
         castContext.set(SkillcastingComponentTypes.EFFECT_DURATION_TICKS, (int) (getSpellPower(castContext) * 20));
-        castContext.set(SpellcastingComponentTypes.CONSTRUCT_HEALTH, 40 * powerMultiplier);
+        castContext.set(SkillcastingComponentTypes.CONSTRUCT_HEALTH, 40 * powerMultiplier);
     }
 
     @Override
@@ -89,7 +88,7 @@ public class RootSpell extends AbstractSpell {
             return;
         }
         Vec3 spawn = target.position();
-        float health = castContext.getOrDefault(SpellcastingComponentTypes.CONSTRUCT_HEALTH, 0f);
+        float health = castContext.getOrDefault(SkillcastingComponentTypes.CONSTRUCT_HEALTH, 0f);
         RootEntity rootEntity = new RootEntity(level, castContext.entityOwner());
         SkillcastingUtils.attachToContext(rootEntity, castContext);
         rootEntity.setDuration(castContext.getOrDefault(SkillcastingComponentTypes.EFFECT_DURATION_TICKS, 0));

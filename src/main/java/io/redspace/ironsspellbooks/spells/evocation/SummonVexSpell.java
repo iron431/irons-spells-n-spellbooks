@@ -4,7 +4,7 @@ import io.redspace.ironsspellbooks.config.spell_config.DefaultConfig;
 import io.redspace.ironsspellbooks.registries.SchoolRegistry;
 import io.redspace.ironsspellbooks.spells.AbstractSpell;
 import io.redspace.ironsspellbooks.spells.SpellRarity;
-import io.redspace.ironsspellbooks.spells.SpellcastingComponentTypes;
+import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
 import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.skillcasting.summon.SummonManager;
 import io.redspace.ironsspellbooks.entity.mobs.SummonedVex;
@@ -32,7 +32,7 @@ public class SummonVexSpell extends AbstractSpell {
     @Override
     public List<MutableComponent> getUniqueInfo(CastContext castContext) {
         return List.of(
-                Component.translatable("ui.irons_spellbooks.summon_count", castContext.getOrDefault(SpellcastingComponentTypes.SUMMON_COUNT, 0))
+                Component.translatable("ui.irons_spellbooks.summon_count", castContext.getOrDefault(SkillcastingComponentTypes.SUMMON_COUNT, 0))
         );
     }
 
@@ -79,9 +79,9 @@ public class SummonVexSpell extends AbstractSpell {
     @Override
     public void buildContextComponents(CastContext castContext) {
         super.buildContextComponents(castContext);
-        castContext.set(SpellcastingComponentTypes.SUMMON_COUNT, castContext.getSkillLevel() + 2);
-        castContext.set(SpellcastingComponentTypes.SUMMON_HEALTH, 14f);
-        castContext.set(SpellcastingComponentTypes.SUMMON_ATTACK_DAMAGE, 4f);
+        castContext.set(SkillcastingComponentTypes.SUMMON_COUNT, castContext.getSkillLevel() + 2);
+        castContext.set(SkillcastingComponentTypes.SUMMON_HEALTH, 14f);
+        castContext.set(SkillcastingComponentTypes.SUMMON_ATTACK_DAMAGE, 4f);
     }
 
     @Override
@@ -90,15 +90,15 @@ public class SummonVexSpell extends AbstractSpell {
             return;
         }
 
-        int count = castContext.getOrDefault(SpellcastingComponentTypes.SUMMON_COUNT, 0);
+        int count = castContext.getOrDefault(SkillcastingComponentTypes.SUMMON_COUNT, 0);
         Vec3 spawnBase = castContext.position(PositionAnchor.CASTING_POSITION);
 
         for (int i = 0; i < count; i++) {
             SummonedVex vex = new SummonedVex(EntityRegistry.SUMMONED_VEX.get(), level);
             vex.moveTo(spawnBase.add(new Vec3(Utils.getRandomScaled(2), 1, Utils.getRandomScaled(2))));
             vex.finalizeSpawn(level, level.getCurrentDifficultyAt(vex.blockPosition()), MobSpawnType.MOB_SUMMONED, null);
-            vex.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(castContext.getOrDefault(SpellcastingComponentTypes.SUMMON_ATTACK_DAMAGE, 15f));
-            vex.getAttribute(Attributes.MAX_HEALTH).setBaseValue(castContext.getOrDefault(SpellcastingComponentTypes.SUMMON_HEALTH, 15f));
+            vex.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(castContext.getOrDefault(SkillcastingComponentTypes.SUMMON_ATTACK_DAMAGE, 15f));
+            vex.getAttribute(Attributes.MAX_HEALTH).setBaseValue(castContext.getOrDefault(SkillcastingComponentTypes.SUMMON_HEALTH, 15f));
             vex.setHealth(vex.getMaxHealth());
             SummonManager.summon(castContext, vex, SUMMON_DURATION_TICKS);
         }

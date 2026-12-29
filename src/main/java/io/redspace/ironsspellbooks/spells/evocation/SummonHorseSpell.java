@@ -4,7 +4,7 @@ import io.redspace.ironsspellbooks.config.spell_config.DefaultConfig;
 import io.redspace.ironsspellbooks.registries.SchoolRegistry;
 import io.redspace.ironsspellbooks.spells.AbstractSpell;
 import io.redspace.ironsspellbooks.spells.SpellRarity;
-import io.redspace.ironsspellbooks.spells.SpellcastingComponentTypes;
+import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
 import io.redspace.skillcasting.summon.SummonManager;
 import io.redspace.ironsspellbooks.entity.mobs.SummonedHorse;
 import io.redspace.ironsspellbooks.registries.EntityRegistry;
@@ -68,7 +68,7 @@ public class SummonHorseSpell extends AbstractSpell {
     @Override
     public void buildContextComponents(CastContext castContext) {
         super.buildContextComponents(castContext);
-        castContext.set(SpellcastingComponentTypes.SUMMON_HEALTH, 15 * getSpellPower(castContext) / 100f);
+        castContext.set(SkillcastingComponentTypes.SUMMON_HEALTH, 15 * getSpellPower(castContext) / 100f);
     }
 
     @Override
@@ -82,7 +82,7 @@ public class SummonHorseSpell extends AbstractSpell {
 
             SummonedHorse horse = new SummonedHorse(EntityRegistry.SPECTRAL_STEED.get(), level);
             horse.setPos(spawn);
-            setAttributes(horse, castContext.getOrDefault(SpellcastingComponentTypes.SUMMON_HEALTH, 15f), getSpellPower(castContext) / 100f);
+            setAttributes(horse, castContext.getOrDefault(SkillcastingComponentTypes.SUMMON_HEALTH, 15f), getSpellPower(castContext) / 100f);
             SummonManager.summon(castContext, horse, SUMMON_DURATION_TICKS);
         }
     }

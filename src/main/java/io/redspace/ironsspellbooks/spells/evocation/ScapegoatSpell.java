@@ -4,7 +4,6 @@ import io.redspace.ironsspellbooks.config.spell_config.DefaultConfig;
 import io.redspace.ironsspellbooks.registries.SchoolRegistry;
 import io.redspace.ironsspellbooks.spells.AbstractSpell;
 import io.redspace.ironsspellbooks.spells.SpellRarity;
-import io.redspace.ironsspellbooks.spells.SpellcastingComponentTypes;
 import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.entity.spells.scapegoat.ScapegoatEntity;
 import io.redspace.skillcasting.data.cast.PositionAnchor;
@@ -48,7 +47,7 @@ public class ScapegoatSpell extends AbstractSpell {
         return List.of(
                 Component.translatable("ui.irons_spellbooks.taunt_range", Utils.stringTruncation(TAUNT_RANGE, 1)),
                 Component.translatable("ui.irons_spellbooks.hp",
-                        Utils.stringTruncation(castContext.getOrDefault(SpellcastingComponentTypes.SUMMON_HEALTH, 0f), 1))
+                        Utils.stringTruncation(castContext.getOrDefault(SkillcastingComponentTypes.SUMMON_HEALTH, 0f), 1))
         );
     }
 
@@ -66,7 +65,7 @@ public class ScapegoatSpell extends AbstractSpell {
     public void buildContextComponents(CastContext castContext) {
         super.buildContextComponents(castContext);
         castContext.set(SkillcastingComponentTypes.CAST_RANGE, 18f);
-        castContext.set(SpellcastingComponentTypes.SUMMON_HEALTH, getSpellPower(castContext));
+        castContext.set(SkillcastingComponentTypes.SUMMON_HEALTH, getSpellPower(castContext));
         castContext.set(SkillcastingComponentTypes.EFFECT_DURATION_TICKS, GOAT_DURATION_TICKS);
     }
 
@@ -90,7 +89,7 @@ public class ScapegoatSpell extends AbstractSpell {
         goat.yHeadRot = yRot;
         goat.yHeadRotO = yRot;
         goat.moveTo(eyePos.add(castContext.direction().scale(2)));
-        float health = castContext.getOrDefault(SpellcastingComponentTypes.SUMMON_HEALTH, 0f);
+        float health = castContext.getOrDefault(SkillcastingComponentTypes.SUMMON_HEALTH, 0f);
         goat.getAttributes().getInstance(Attributes.MAX_HEALTH).setBaseValue(health);
         goat.setHealth(goat.getMaxHealth());
         goat.poofParticles(20, 1f);

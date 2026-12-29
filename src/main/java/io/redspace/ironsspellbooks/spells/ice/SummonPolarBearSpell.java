@@ -4,7 +4,6 @@ import io.redspace.ironsspellbooks.config.spell_config.DefaultConfig;
 import io.redspace.ironsspellbooks.registries.SchoolRegistry;
 import io.redspace.ironsspellbooks.spells.AbstractSpell;
 import io.redspace.ironsspellbooks.spells.SpellRarity;
-import io.redspace.ironsspellbooks.spells.SpellcastingComponentTypes;
 import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.skillcasting.summon.SummonManager;
 import io.redspace.ironsspellbooks.entity.mobs.SummonedPolarBear;
@@ -28,8 +27,8 @@ public class SummonPolarBearSpell extends AbstractSpell {
     @Override
     public List<MutableComponent> getUniqueInfo(CastContext castContext) {
         return List.of(
-                Component.translatable("ui.irons_spellbooks.hp", Utils.stringTruncation(castContext.getOrDefault(SpellcastingComponentTypes.SUMMON_HEALTH,10f), 1)),
-                Component.translatable("ui.irons_spellbooks.damage", Utils.stringTruncation(castContext.getOrDefault(SpellcastingComponentTypes.SUMMON_ATTACK_DAMAGE,1f), 1))
+                Component.translatable("ui.irons_spellbooks.hp", Utils.stringTruncation(castContext.getOrDefault(SkillcastingComponentTypes.SUMMON_HEALTH,10f), 1)),
+                Component.translatable("ui.irons_spellbooks.damage", Utils.stringTruncation(castContext.getOrDefault(SkillcastingComponentTypes.SUMMON_ATTACK_DAMAGE,1f), 1))
         );
     }
 
@@ -71,8 +70,8 @@ public class SummonPolarBearSpell extends AbstractSpell {
     @Override
     public void buildContextComponents(CastContext castContext) {
         super.buildContextComponents(castContext);
-        castContext.set(SpellcastingComponentTypes.SUMMON_HEALTH, provideBearHealth(castContext));
-        castContext.set(SpellcastingComponentTypes.SUMMON_ATTACK_DAMAGE, provideBearDamage(castContext));
+        castContext.set(SkillcastingComponentTypes.SUMMON_HEALTH, provideBearHealth(castContext));
+        castContext.set(SkillcastingComponentTypes.SUMMON_ATTACK_DAMAGE, provideBearDamage(castContext));
     }
 
     @Override
@@ -80,8 +79,8 @@ public class SummonPolarBearSpell extends AbstractSpell {
         if (!castContext.getSkillcastingData().recasts().hasRecast(this)) {
             SummonedPolarBear polarBear = new SummonedPolarBear(EntityRegistry.SUMMONED_POLAR_BEAR.get(), world);
             polarBear.setPos(castContext.position(PositionAnchor.CENTER));
-            polarBear.getAttributes().getInstance(Attributes.ATTACK_DAMAGE).setBaseValue(castContext.getOrDefault(SpellcastingComponentTypes.SUMMON_ATTACK_DAMAGE, 1f));
-            polarBear.getAttributes().getInstance(Attributes.MAX_HEALTH).setBaseValue(castContext.getOrDefault(SpellcastingComponentTypes.SUMMON_HEALTH, 10f));
+            polarBear.getAttributes().getInstance(Attributes.ATTACK_DAMAGE).setBaseValue(castContext.getOrDefault(SkillcastingComponentTypes.SUMMON_ATTACK_DAMAGE, 1f));
+            polarBear.getAttributes().getInstance(Attributes.MAX_HEALTH).setBaseValue(castContext.getOrDefault(SkillcastingComponentTypes.SUMMON_HEALTH, 10f));
             polarBear.setHealth(polarBear.getMaxHealth());
             SummonManager.summon(castContext, polarBear, castContext.find(SkillcastingComponentTypes.RECAST_CONFIG).map(RecastConfig::durationTicks).orElse(20 * 60 * 10));
         }

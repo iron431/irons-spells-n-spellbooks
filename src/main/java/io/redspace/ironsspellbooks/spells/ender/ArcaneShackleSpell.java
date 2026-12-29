@@ -5,7 +5,6 @@ import io.redspace.ironsspellbooks.registries.SchoolRegistry;
 import io.redspace.ironsspellbooks.spells.AbstractSpell;
 import io.redspace.ironsspellbooks.spells.SpellAnimations;
 import io.redspace.ironsspellbooks.spells.SpellRarity;
-import io.redspace.ironsspellbooks.spells.SpellcastingComponentTypes;
 import io.redspace.skillcasting.animation.AnimationHolder;
 import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.entity.spells.ender_chain.ArcaneShackleProjectile;
@@ -45,7 +44,7 @@ public class ArcaneShackleSpell extends AbstractSpell {
     public List<MutableComponent> getUniqueInfo(CastContext castContext) {
         return List.of(
                 Component.translatable("ui.irons_spellbooks.hp",
-                        Utils.stringTruncation(castContext.getOrDefault(SpellcastingComponentTypes.CONSTRUCT_HEALTH, 0f), 1)),
+                        Utils.stringTruncation(castContext.getOrDefault(SkillcastingComponentTypes.CONSTRUCT_HEALTH, 0f), 1)),
                 Component.translatable("ui.irons_spellbooks.duration",
                         Utils.timeFromTicks(castContext.getOrDefault(SkillcastingComponentTypes.EFFECT_DURATION_TICKS, 0), 1)),
                 Component.translatable("ui.irons_spellbooks.distance",
@@ -76,7 +75,7 @@ public class ArcaneShackleSpell extends AbstractSpell {
     @Override
     public void buildContextComponents(CastContext castContext) {
         super.buildContextComponents(castContext);
-        castContext.set(SpellcastingComponentTypes.CONSTRUCT_HEALTH, 15 * getSpellPowerMultiplier(castContext));
+        castContext.set(SkillcastingComponentTypes.CONSTRUCT_HEALTH, 15 * getSpellPowerMultiplier(castContext));
         castContext.set(SkillcastingComponentTypes.EFFECT_DURATION_TICKS, (int) (100 + getSpellPower(castContext) * 20));
         castContext.set(SkillcastingComponentTypes.CAST_RADIUS, 5f);
         castContext.set(SkillcastingComponentTypes.PROJECTILE_SPEED, 1.2f);

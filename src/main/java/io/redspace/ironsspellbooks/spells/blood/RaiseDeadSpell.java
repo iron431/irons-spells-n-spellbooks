@@ -4,7 +4,7 @@ import io.redspace.ironsspellbooks.config.spell_config.DefaultConfig;
 import io.redspace.ironsspellbooks.registries.SchoolRegistry;
 import io.redspace.ironsspellbooks.spells.AbstractSpell;
 import io.redspace.ironsspellbooks.spells.SpellRarity;
-import io.redspace.ironsspellbooks.spells.SpellcastingComponentTypes;
+import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
 import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.skillcasting.summon.SummonManager;
 import io.redspace.ironsspellbooks.entity.mobs.SummonedSkeleton;
@@ -57,7 +57,7 @@ public class RaiseDeadSpell extends AbstractSpell {
     @Override
     public List<MutableComponent> getUniqueInfo(CastContext castContext) {
         return List.of(Component.translatable("ui.irons_spellbooks.summon_count",
-                castContext.getOrDefault(SpellcastingComponentTypes.SUMMON_COUNT, 0)));
+                castContext.getOrDefault(SkillcastingComponentTypes.SUMMON_COUNT, 0)));
     }
 
     @Override
@@ -88,7 +88,7 @@ public class RaiseDeadSpell extends AbstractSpell {
     @Override
     public void buildContextComponents(CastContext castContext) {
         super.buildContextComponents(castContext);
-        castContext.set(SpellcastingComponentTypes.SUMMON_COUNT, castContext.getSkillLevel() + 2);
+        castContext.set(SkillcastingComponentTypes.SUMMON_COUNT, castContext.getSkillLevel() + 2);
     }
 
     @Override
@@ -96,7 +96,7 @@ public class RaiseDeadSpell extends AbstractSpell {
         if (castContext.getSkillcastingData().recasts().hasRecast(this)) {
             return;
         }
-        int count = castContext.getOrDefault(SpellcastingComponentTypes.SUMMON_COUNT, 0);
+        int count = castContext.getOrDefault(SkillcastingComponentTypes.SUMMON_COUNT, 0);
         float radius = 1.5f + 0.185f * count;
         float spellPower = getSpellPower(castContext);
         Vec3 castOrigin = castContext.position(PositionAnchor.CENTER);

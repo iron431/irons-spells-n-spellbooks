@@ -1,6 +1,6 @@
 package io.redspace.ironsspellbooks.entity.spells.ender_chain;
 
-import io.redspace.ironsspellbooks.spells.SpellcastingComponentTypes;
+import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
 import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
 import io.redspace.ironsspellbooks.entity.spells.AbstractMagicProjectile;
@@ -56,7 +56,7 @@ public class ArcaneShackleProjectile extends AbstractMagicProjectile {
     @Override
     public void applyContext(CastContext context) {
         super.applyContext(context);
-        context.find(SpellcastingComponentTypes.CONSTRUCT_HEALTH).ifPresent(this::setChainHealth);
+        context.find(SkillcastingComponentTypes.CONSTRUCT_HEALTH).ifPresent(this::setChainHealth);
     }
 
     @Override
