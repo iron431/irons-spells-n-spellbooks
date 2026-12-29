@@ -2,7 +2,7 @@ package io.redspace.ironsspellbooks.events;
 
 import io.redspace.ironsspellbooks.data.MagicData;
 import io.redspace.ironsspellbooks.data.ManaChangeSource;
-import io.redspace.skillcasting.api.event.BuildCastContextEvent;
+import io.redspace.skillcasting.event.BuildCastContextEvent;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.ICancellableEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;

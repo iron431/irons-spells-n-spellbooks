@@ -1,7 +1,7 @@
 package io.redspace.ironsspellbooks.entity.spells.summoned_weapons;
 
 import io.redspace.ironsspellbooks.data.MagicData;
-import io.redspace.skillcasting.api.event.SummonEvent;
+import io.redspace.skillcasting.event.SummonEvent;
 import io.redspace.skillcasting.summon.ISummon;
 import io.redspace.skillcasting.summon.SummonManager;
 import io.redspace.ironsspellbooks.registries.SpellRegistry;

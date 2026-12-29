@@ -7,7 +7,7 @@ import io.redspace.ironsspellbooks.entity.mobs.SummonedSkeleton;
 import io.redspace.ironsspellbooks.entity.mobs.SummonedZombie;
 import io.redspace.ironsspellbooks.particle.SwirlingParticleOptions;
 import io.redspace.ironsspellbooks.registries.EntityRegistry;
-import io.redspace.skillcasting.api.event.SummonEvent;
+import io.redspace.skillcasting.event.SummonEvent;
 import io.redspace.skillcasting.data.cast.CasterId;
 import io.redspace.skillcasting.summon.ISummon;
 import io.redspace.skillcasting.summon.SummonHelper;

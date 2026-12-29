@@ -4,7 +4,7 @@ import io.redspace.ironsspellbooks.IronsSpellbooks;
 import io.redspace.ironsspellbooks.spells.AbstractSpell;
 import io.redspace.ironsspellbooks.util.TickRepresentativeAttribute;
 import io.redspace.ironsspellbooks.mixin.AttributeInstanceAccessor;
-import io.redspace.skillcasting.api.event.BuildCastContextEvent;
+import io.redspace.skillcasting.event.BuildCastContextEvent;
 import io.redspace.skillcasting.data.CastContext;
 import io.redspace.skillcasting.data.component.ComponentType;
 import io.redspace.skillcasting.registry.SkillcastingComponentTypes;

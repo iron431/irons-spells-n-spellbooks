@@ -2,7 +2,7 @@ package io.redspace.ironsspellbooks.entity.mobs.dead_king_boss;
 
 import io.redspace.ironsspellbooks.IronsSpellbooks;
 import io.redspace.ironsspellbooks.entity.mobs.IOminousEntity;
-import io.redspace.skillcasting.api.event.SummonEvent;
+import io.redspace.skillcasting.event.SummonEvent;
 import io.redspace.ironsspellbooks.entity.mobs.IClientEventEntity;
 import io.redspace.ironsspellbooks.registries.AttributeRegistry;
 import io.redspace.ironsspellbooks.registries.SpellRegistry;

@@ -1,7 +1,7 @@
 package io.redspace.ironsspellbooks.item.curios;
 
 import io.redspace.ironsspellbooks.registries.ItemRegistry;
-import io.redspace.skillcasting.api.event.SkillRecastEvent;
+import io.redspace.skillcasting.event.SkillRecastEvent;
 import io.redspace.skillcasting.data.CastContext;
 import io.redspace.skillcasting.data.recast.RecastResult;
 import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
