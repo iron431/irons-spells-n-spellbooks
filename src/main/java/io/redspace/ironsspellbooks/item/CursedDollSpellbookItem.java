@@ -19,8 +19,8 @@ import java.util.Map;
 public class CursedDollSpellbookItem extends SpellBook {
     public CursedDollSpellbookItem(Item.Properties properties) {
         super(10, properties.component(ComponentRegistry.AFFINITY_COMPONENT.get(), AffinityData.ofHolders(Map.of(
-                SpellRegistry.BLOOD_SLASH_SPELL, 1,
-                SpellRegistry.BLOOD_STEP_SPELL, 1
+                SpellRegistry.BLOOD_SLASH_SPELL, 2,
+                SpellRegistry.BLOOD_STEP_SPELL, 2
         ))));
         withSpellbookAttributes(new AttributeContainer(AttributeRegistry.MAX_MANA, 200, AttributeModifier.Operation.ADD_VALUE));
     }

@@ -28,7 +28,7 @@ public class NecronomiconSpellBook extends SpellBook {
                 new SkillData(SpellRegistry.BLAZE_STORM_SPELL, 5, true)
 
         )).component(ComponentRegistry.AFFINITY_COMPONENT.get(), AffinityData.ofHolders(Map.of(
-                SpellRegistry.RAISE_DEAD_SPELL, 2
+                SpellRegistry.RAISE_DEAD_SPELL, 3
         ))));
         withSpellbookAttributes(new AttributeContainer(AttributeRegistry.MAX_MANA, 200, AttributeModifier.Operation.ADD_VALUE));
     }
