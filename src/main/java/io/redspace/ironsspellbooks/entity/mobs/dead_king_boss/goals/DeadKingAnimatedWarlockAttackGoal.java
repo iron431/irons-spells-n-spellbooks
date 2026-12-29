@@ -3,7 +3,6 @@ package io.redspace.ironsspellbooks.entity.mobs.dead_king_boss.goals;
 import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.entity.mobs.dead_king_boss.DeadKingBoss;
 import io.redspace.ironsspellbooks.entity.mobs.goals.WarlockAttackGoal;
-import io.redspace.skillcasting.network.SyncAnimationPacket;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
 import io.redspace.skillcasting.data.SkillcastingData;
 import io.redspace.skillcasting.relation.Allyship;
@@ -14,7 +13,6 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 public class DeadKingAnimatedWarlockAttackGoal extends WarlockAttackGoal<DeadKingBoss> {
     final DeadKingBoss deadKing;
@@ -132,7 +130,7 @@ public class DeadKingAnimatedWarlockAttackGoal extends WarlockAttackGoal<DeadKin
         if (currentAttack != null) {
             this.mob.swing(InteractionHand.MAIN_HAND);
             meleeAnimTimer = currentAttack.data.lengthInTicks;
-            PacketDistributor.sendToPlayersTrackingEntity(deadKing, new SyncAnimationPacket<>(currentAttack.toString(), deadKing));
+            deadKing.serverTriggerAnimation(currentAttack.toString());
         }
     }
 

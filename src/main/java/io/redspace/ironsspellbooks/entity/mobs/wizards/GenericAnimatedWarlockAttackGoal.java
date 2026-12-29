@@ -6,7 +6,6 @@ import io.redspace.ironsspellbooks.entity.mobs.abstract_spell_casting_mob.IDrink
 import io.redspace.ironsspellbooks.entity.mobs.goals.WarlockAttackGoal;
 import io.redspace.skillcasting.animation.AttackAnimationData;
 import io.redspace.skillcasting.animation.AttackKeyframe;
-import io.redspace.skillcasting.network.SyncAnimationPacket;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
 import io.redspace.skillcasting.data.SkillcastingData;
 import net.minecraft.util.Mth;
@@ -14,7 +13,6 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -160,7 +158,7 @@ public class GenericAnimatedWarlockAttackGoal<T extends PathfinderMob & IAnimate
     public void stopMeleeAction() {
         if (currentAttack != null) {
             meleeAnimTimer = 0;
-            PacketDistributor.sendToPlayersTrackingEntity(mob, new SyncAnimationPacket<>("", mob));
+            mob.serverTriggerAnimation("");
         }
     }
 
@@ -171,7 +169,7 @@ public class GenericAnimatedWarlockAttackGoal<T extends PathfinderMob & IAnimate
         if (currentAttack != null) {
             this.mob.swing(InteractionHand.MAIN_HAND);
             meleeAnimTimer = currentAttack.lengthInTicks;
-            PacketDistributor.sendToPlayersTrackingEntity(mob, new SyncAnimationPacket<>(currentAttack.animationId, mob));
+            mob.serverTriggerAnimation(currentAttack.animationId);
         }
     }
 

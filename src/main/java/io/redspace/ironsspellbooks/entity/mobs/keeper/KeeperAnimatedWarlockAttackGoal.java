@@ -2,12 +2,10 @@ package io.redspace.ironsspellbooks.entity.mobs.keeper;
 
 import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.entity.mobs.goals.WarlockAttackGoal;
-import io.redspace.skillcasting.network.SyncAnimationPacket;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 public class KeeperAnimatedWarlockAttackGoal extends WarlockAttackGoal<KeeperEntity> {
     final KeeperEntity keeper;
@@ -146,7 +144,7 @@ public class KeeperAnimatedWarlockAttackGoal extends WarlockAttackGoal<KeeperEnt
             meleeAnimTimer = currentAttack.data.lengthInTicks;
             hasLunged = false;
             hasHitLunge = false;
-            PacketDistributor.sendToPlayersTrackingEntity(keeper, new SyncAnimationPacket<>(currentAttack.toString(), keeper));
+            keeper.serverTriggerAnimation(currentAttack.toString());
         }
     }
 
