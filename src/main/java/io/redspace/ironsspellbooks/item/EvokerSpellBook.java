@@ -6,6 +6,7 @@ import io.redspace.ironsspellbooks.item.spell_containers.SpellbookSkillContainer
 import io.redspace.ironsspellbooks.item.weapons.AttributeContainer;
 import io.redspace.ironsspellbooks.registries.ComponentRegistry;
 import io.redspace.skillcasting.data.skill.SkillData;
+import io.redspace.skillcasting.registry.SkillcastingAttributes;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 
 public class EvokerSpellBook extends SpellBook {
@@ -18,7 +19,7 @@ public class EvokerSpellBook extends SpellBook {
 
         )));
         withSpellbookAttributes(
-                new AttributeContainer(AttributeRegistry.EVOCATION_SPELL_POWER, 0.10, AttributeModifier.Operation.ADD_MULTIPLIED_BASE),
+                new AttributeContainer(SkillcastingAttributes.SUMMON_HEALTH, 0.25, AttributeModifier.Operation.ADD_MULTIPLIED_BASE),
                 new AttributeContainer(AttributeRegistry.MAX_MANA, 200, AttributeModifier.Operation.ADD_VALUE)
         );
     }
