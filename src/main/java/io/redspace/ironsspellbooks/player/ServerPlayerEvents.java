@@ -50,7 +50,6 @@ import io.redspace.skillcasting.data.cast.CastType;
 import io.redspace.skillcasting.data.cast.CasterRef;
 import io.redspace.skillcasting.data.cast.PreventDismount;
 import io.redspace.skillcasting.lifecycle.SkillcastingManager;
-import io.redspace.skillcasting.network.SkillcastingNetwork;
 import io.redspace.skillcasting.relation.Allyship;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -305,8 +304,7 @@ public class ServerPlayerEvents {
             return;
         }
         if (ImbuedContainer.has(event.getFrom()) || ImbuedContainer.has(event.getTo()) || SpellbookContainer.has(event.getFrom()) || SpellbookContainer.has(event.getTo())) {
-            SkillcastingData.get(player).selectionManager().refresh(player);
-            SkillcastingNetwork.syncSelection(player, SkillcastingData.get(player));
+            SkillcastingManager.refreshSelection(player);
         }
     }
 

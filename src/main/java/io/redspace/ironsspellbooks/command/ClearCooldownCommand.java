@@ -3,7 +3,7 @@ package io.redspace.ironsspellbooks.command;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import io.redspace.skillcasting.data.SkillcastingData;
 import io.redspace.skillcasting.data.cast.CasterRef;
-import io.redspace.skillcasting.network.SkillcastingNetwork;
+import io.redspace.skillcasting.lifecycle.SkillcastingManager;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
@@ -19,9 +19,8 @@ public class ClearCooldownCommand {
 
     private static int clearCooldowns(CommandSourceStack source, Collection<ServerPlayer> players) {
         for (ServerPlayer player : players) {
-            SkillcastingData skillcastingData = SkillcastingData.get(player);
-            skillcastingData.cooldowns().clear();
-            SkillcastingNetwork.syncAllCooldowns(CasterRef.entity(player), skillcastingData);
+            SkillcastingData.get(player).cooldowns().clear();
+            SkillcastingManager.syncCooldowns(CasterRef.entity(player));
         }
         source.sendSuccess(() -> Component.translatable("commands.irons_spellbooks.cooldowns.clear.success", IronsSpellbooksCommand.describe(players)), true);
         return players.size();
