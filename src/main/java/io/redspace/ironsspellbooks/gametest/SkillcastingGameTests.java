@@ -190,7 +190,7 @@ public class SkillcastingGameTests {
         player.setItemSlot(EquipmentSlot.MAINHAND, staff);
         MagicData.get(player).setMana(100);
         SkillcastingData data = SkillcastingData.get(player);
-        data.selectionManager().refresh(player);
+        SkillcastingManager.refreshSelection(player);
 
         for (int i = 0; i < 2; i++) {
             player.gameMode.useItem(player, player.level(), staff, InteractionHand.MAIN_HAND);
