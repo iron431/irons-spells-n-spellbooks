@@ -1,7 +1,7 @@
 package io.redspace.ironsspellbooks.network;
 
+import io.redspace.ironsspellbooks.IronsSpellbooks;
 import io.redspace.ironsspellbooks.data.MagicData;
-import io.redspace.skillcasting.Skillcasting;
 import io.redspace.skillcasting.data.cast.CasterId;
 import io.redspace.skillcasting.data.cast.CasterRef;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -15,7 +15,7 @@ import org.jetbrains.annotations.NotNull;
 public record SyncManaPacket(CasterId casterId, int mana)
         implements CustomPacketPayload {
 
-    public static final Type<SyncManaPacket> TYPE = new Type<>(Skillcasting.id("sync_mana"));
+    public static final Type<SyncManaPacket> TYPE = new Type<>(IronsSpellbooks.id("sync_mana"));
 
     public static void syncFor(CasterRef casterRef) {
         casterRef.distributeToClients(new SyncManaPacket(casterRef.id(), (int) MagicData.get(casterRef.get()).getMana()));
