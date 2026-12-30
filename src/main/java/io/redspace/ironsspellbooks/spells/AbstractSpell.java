@@ -383,13 +383,13 @@ public abstract class AbstractSpell extends AbstractSkill {
         int maxLevel = getMaxLevel();
         int minLevel = getMinLevel();
         int maxRarity = getMaxRarity();
-        if (maxLevel <= minLevel) {
+        if (maxLevel <= minLevel || level <= minLevel) {
             return getMinRarity();
         }
         if (level >= maxLevel) {
             return SpellRarity.LEGENDARY;
         }
-        double percentOfMaxLevel = Math.max(0d, (double) (level - minLevel) / (double) (maxLevel - minLevel));
+        double percentOfMaxLevel = (double) level / (double) maxLevel;
 
         int lookupOffset = maxRarity + 1 - rarityWeights.size();
 

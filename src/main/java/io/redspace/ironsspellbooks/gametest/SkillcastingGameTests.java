@@ -397,23 +397,27 @@ public class SkillcastingGameTests {
                 if (!(reaches && lowest) && !noLevelReaches) {
                     failures.add(name + " " + rarity + " ink gives level " + level + " (" + spell.getRarity(level) + ")");
                 }
+                boolean enoughLevels = spell.getMaxLevel() - spell.getMinLevel() >= SpellRarity.LEGENDARY.getValue() - spell.getMinRarity().getValue();
+                if (enoughLevels && spell.getRarity(level) != rarity) {
+                    failures.add(name + " has no " + rarity + " level");
+                }
             }
         }
         helper.assertTrue(failures.isEmpty(), failures.size() + " rarity mismatches, first: " + String.join("; ", failures.subList(0, Math.min(3, failures.size()))));
         helper.succeed();
     }
 
-    // a level's progress from min to max level falls in the brackets of the rarity config, from the spell's min rarity up
+    // a level's share of the max level falls in the brackets of the rarity config, from the spell's min rarity up
     private static SpellRarity bracketRarity(AbstractSpell spell, int level) {
         int minLevel = spell.getMinLevel();
         int maxLevel = spell.getMaxLevel();
-        if (maxLevel <= minLevel) {
+        if (maxLevel <= minLevel || level <= minLevel) {
             return spell.getMinRarity();
         }
         if (level >= maxLevel) {
             return SpellRarity.LEGENDARY;
         }
-        double progress = (level - minLevel) / (double) (maxLevel - minLevel);
+        double progress = level / (double) maxLevel;
         List<Double> brackets = SpellRarity.getRawRarityConfig().subList(spell.getMinRarity().getValue(), SpellRarity.LEGENDARY.getValue() + 1);
         double total = brackets.stream().mapToDouble(Double::doubleValue).sum();
         double reached = 0;
