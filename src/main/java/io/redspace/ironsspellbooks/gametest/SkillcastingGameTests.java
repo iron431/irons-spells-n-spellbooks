@@ -89,9 +89,12 @@ import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.portal.DimensionTransition;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -105,6 +108,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BiConsumer;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
 @GameTestHolder(IronsSpellbooks.MODID)
@@ -230,7 +234,7 @@ public class SkillcastingGameTests {
         assertRecastFinishCooldownOnce(helper, (caster, skill) -> {
             RecastManager recasts = caster.skillcastingData().recasts();
             startRecast(caster, skill);
-            for (int i = 0; i < 1000 && recasts.hasRecast(skill); i++) {
+            for (int i = 0; i < 20_000 && recasts.hasRecast(skill); i++) {
                 recasts.tick(caster);
             }
         });
@@ -541,6 +545,63 @@ public class SkillcastingGameTests {
         });
     }
 
+    @GameTest(template = "empty")
+    public static void enderChestCastEndsOnce(GameTestHelper helper) {
+        ServerPlayer player = MockPlayers.inLevel(helper);
+        assertCastEndsOnce(helper, player, SpellRegistry.SUMMON_ENDER_CHEST_SPELL.get(), () -> player.containerMenu instanceof ChestMenu);
+    }
+
+    @GameTest(template = "empty")
+    public static void recallAcrossDimensionsCastEndsOnce(GameTestHelper helper) {
+        ServerPlayer player = MockPlayers.inLevel(helper);
+        ServerLevel nether = player.server.getLevel(Level.NETHER);
+        player.changeDimension(new DimensionTransition(nether, player.position(), Vec3.ZERO, 0, 0, DimensionTransition.DO_NOTHING));
+        assertCastEndsOnce(helper, player, SpellRegistry.RECALL_SPELL.get(), () -> player.level().dimension() == Level.OVERWORLD);
+    }
+
+    @GameTest(template = "empty")
+    public static void castWhileFiringIsRefused(GameTestHelper helper) {
+        Zombie zombie = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, 1, 2, 1);
+        CasterRef caster = CasterRef.entity(zombie);
+        List<Boolean> started = new ArrayList<>();
+        Consumer<SkillCastEvent.PostCast> castFireball = event -> {
+            if (event.getCastContext().entityOwner() == zombie) {
+                started.add(SkillcastingManager.initiateCast(caster, SkillcastingManager.buildCastContext(caster, fireball(), 1, CastSource.EMPTY)));
+            }
+        };
+        NeoForge.EVENT_BUS.addListener(SkillCastEvent.PostCast.class, castFireball);
+        SkillcastingManager.initiateCast(caster, fireboltContext(caster, SkillRegistry.holder(SpellRegistry.FIREBOLT_SPELL.get())));
+        helper.runAfterDelay(3, () -> {
+            NeoForge.EVENT_BUS.unregister(castFireball);
+            zombie.discard();
+            helper.assertTrue(started.equals(List.of(false)), "a cast should not start while another fires, got " + started);
+            helper.succeed();
+        });
+    }
+
+    // opening a menu and leaving the level both cancel casts
+    private static void assertCastEndsOnce(GameTestHelper helper, ServerPlayer player, AbstractSpell spell, BooleanSupplier hasWorked) {
+        CasterRef caster = CasterRef.entity(player);
+        CastContext context = SkillcastingManager.buildCastContext(caster, SkillRegistry.holder(spell), 1, CastSource.of("test", ""));
+        context.set(SkillcastingComponentTypes.CAST_TIME, 1);
+        List<CastEndReason> reasons = new ArrayList<>();
+        Consumer<SkillCastEvent.Complete> onComplete = event -> {
+            if (event.getCastContext().entityOwner() == player) {
+                reasons.add(event.getCastEndReason());
+            }
+        };
+        NeoForge.EVENT_BUS.addListener(SkillCastEvent.Complete.class, onComplete);
+        SkillcastingManager.initiateCast(caster, context);
+        helper.runAfterDelay(4, () -> {
+            NeoForge.EVENT_BUS.unregister(onComplete);
+            boolean worked = hasWorked.getAsBoolean();
+            player.discard();
+            helper.assertTrue(worked, "the spell should take effect");
+            helper.assertTrue(reasons.equals(List.of(CastEndReason.COMPLETED)), "the cast should end once, completed, got " + reasons);
+            helper.succeed();
+        });
+    }
+
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void castAtFireballOwnedByOwner(GameTestHelper helper) {
         Zombie owner = stillZombie(helper);
@@ -783,7 +844,7 @@ public class SkillcastingGameTests {
 
     private static void assertRecastFinishCooldownOnce(GameTestHelper helper, BiConsumer<CasterRef, Holder<AbstractSkill>> finishRecast, Zombie zombie) {
         CasterRef caster = CasterRef.entity(zombie);
-        Holder<AbstractSkill> skill = SkillRegistry.holder(SpellRegistry.FLAMING_BARRAGE_SPELL.get());
+        Holder<AbstractSkill> skill = SkillRegistry.holder(SpellRegistry.SUMMON_VEX_SPELL.get());
         RecastManager recasts = caster.skillcastingData().recasts();
 
         AtomicInteger cooldowns = new AtomicInteger();
