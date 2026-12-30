@@ -759,7 +759,7 @@
   "death.attack.ender_magic": "%1$s was slain by %2$s's ender magic",
   "death.attack.evocation_magic": "%1$s was slain by %2$s's evocation magic",
   "death.attack.eldritch_magic": "%1$s was corrupted by %2$s's eldritch magic",
-  "death.attack.nature_magic": "%1$s was slain by %2$s's eldritch magic",
+  "death.attack.nature_magic": "%1$s was slain by %2$s's nature magic",
   "death.attack.irons_spellbooks.raise_dead": "%1$s was mauled by %2$s's undead",
   "death.attack.irons_spellbooks.summon_vex": "%1$s was eviscerated by %2$s's vexes",
   "death.attack.irons_spellbooks.summon_polar_bear": "%1$s was mauled by %2$s's polar bear",
