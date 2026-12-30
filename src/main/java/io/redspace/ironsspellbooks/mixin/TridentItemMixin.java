@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public class TridentItemMixin {
     @Inject(method = "releaseUsing", at = @At(value = "TAIL"))
     public void releaseUsing(ItemStack stack, Level level, LivingEntity entityLiving, int timeLeft, CallbackInfo ci) {
-        if (MagicData.has(entityLiving)) {
+        if (!level.isClientSide && MagicData.has(entityLiving)) {
             MagicData.get(entityLiving).setSpinAttackType(SpinAttackType.RIPTIDE);
         }
     }

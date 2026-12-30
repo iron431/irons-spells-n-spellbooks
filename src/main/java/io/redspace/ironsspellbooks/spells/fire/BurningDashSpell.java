@@ -13,7 +13,6 @@ import io.redspace.ironsspellbooks.registries.MobEffectRegistry;
 import io.redspace.ironsspellbooks.spells.ender.TeleportSpell;
 import io.redspace.ironsspellbooks.util.ParticleHelper;
 import io.redspace.skillcasting.cast.CastContext;
-import io.redspace.skillcasting.cast.CastEndReason;
 import io.redspace.skillcasting.cast.CastType;
 import io.redspace.skillcasting.resolver.DirectionResolver;
 import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
@@ -70,12 +69,6 @@ public class BurningDashSpell extends AbstractSpell {
     public void buildContextComponents(CastContext castContext) {
         super.buildContextComponents(castContext);
         castContext.set(SkillcastingComponentTypes.DAMAGE, 5 + getSpellPower(castContext));
-    }
-
-    @Override
-    public void onClientCastComplete(CastContext castContext, CastEndReason castEndReason) {
-        super.onClientCastComplete(castContext, castEndReason);
-        MagicData.get(castContext.caster().get()).setSpinAttackType(SpinAttackType.FIRE);
     }
 
     @Override

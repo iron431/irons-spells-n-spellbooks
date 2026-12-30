@@ -37,6 +37,7 @@ import io.redspace.ironsspellbooks.spells.SpellRarity;
 import io.redspace.ironsspellbooks.spells.AbstractSpell;
 import com.google.gson.JsonObject;
 import com.mojang.serialization.JsonOps;
+import io.netty.buffer.Unpooled;
 import io.redspace.ironsspellbooks.IronsSpellbooks;
 import io.redspace.ironsspellbooks.data.UpgradeData;
 import io.redspace.ironsspellbooks.data.ManaChangeSource;
@@ -47,6 +48,7 @@ import io.redspace.ironsspellbooks.damage.DamageSources;
 import io.redspace.ironsspellbooks.item.armor.UpgradeOrbType;
 import io.redspace.ironsspellbooks.item.spell_containers.ImbuedContainer;
 import io.redspace.ironsspellbooks.item.spell_containers.ScrollContainer;
+import io.redspace.ironsspellbooks.player.SpinAttackType;
 import io.redspace.ironsspellbooks.registries.UpgradeOrbTypeRegistry;
 import io.redspace.skillcasting.event.BuildCooldownEvent;
 import io.redspace.skillcasting.event.GatherSkillSelectionEvent;
@@ -72,6 +74,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.TickTask;
@@ -93,6 +96,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.network.connection.ConnectionType;
 import net.neoforged.neoforge.registries.DeferredHolder;
 
 import java.util.ArrayList;
@@ -695,6 +699,30 @@ public class SkillcastingGameTests {
             }
             helper.succeed();
         });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void spinAttackTypeFollowsDashAndTrident(GameTestHelper helper) {
+        ServerPlayer player = MockPlayers.inLevel(helper);
+        MagicData.get(player).setMana(100);
+        CasterRef caster = CasterRef.entity(player);
+        Holder<AbstractSkill> burningDash = SkillRegistry.holder(SpellRegistry.BURNING_DASH_SPELL.get());
+        helper.assertTrue(SkillcastingManager.initiateCast(caster, SkillcastingManager.buildCastContext(caster, burningDash, 1, CastSource.of("test", EquipmentSlot.MAINHAND))), "burning dash cast should start");
+        helper.runAfterDelay(2, () -> {
+            assertSyncsSpinAttackType(helper, player, SpinAttackType.FIRE);
+            ItemStack trident = new ItemStack(Items.TRIDENT);
+            trident.releaseUsing(player.level(), player, trident.getUseDuration(player));
+            assertSyncsSpinAttackType(helper, player, SpinAttackType.RIPTIDE);
+            player.discard();
+            helper.succeed();
+        });
+    }
+
+    private static void assertSyncsSpinAttackType(GameTestHelper helper, ServerPlayer player, SpinAttackType expected) {
+        RegistryFriendlyByteBuf buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), player.registryAccess(), ConnectionType.NEOFORGE);
+        MagicData.STREAM_CODEC.encode(buffer, MagicData.get(player));
+        SpinAttackType synced = MagicData.STREAM_CODEC.decode(buffer).getSpinAttackType();
+        helper.assertTrue(synced.equals(expected), "synced spin attack type should be " + expected + ", was " + synced);
     }
 
     @GameTest(template = "empty")

@@ -8,7 +8,6 @@ import io.redspace.ironsspellbooks.spells.SpellRarity;
 import io.redspace.ironsspellbooks.player.SpinAttackType;
 import io.redspace.ironsspellbooks.registries.MobEffectRegistry;
 import io.redspace.skillcasting.cast.CastContext;
-import io.redspace.skillcasting.cast.CastEndReason;
 import io.redspace.skillcasting.cast.CastType;
 import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
 import net.minecraft.network.chat.Component;
@@ -60,12 +59,6 @@ public class VoltStrikeSpell extends AbstractSpell {
     public void buildContextComponents(CastContext castContext) {
         super.buildContextComponents(castContext);
         castContext.set(SkillcastingComponentTypes.DAMAGE, 5 + getSpellPower(castContext));
-    }
-
-    @Override
-    public void onClientCastComplete(CastContext castContext, CastEndReason castEndReason) {
-        super.onClientCastComplete(castContext, castEndReason);
-        MagicData.get(castContext.caster().get()).setSpinAttackType(SpinAttackType.LIGHTNING);
     }
 
     @Override

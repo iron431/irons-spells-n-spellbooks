@@ -10,6 +10,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.attachment.IAttachmentHolder;
@@ -24,35 +25,37 @@ public class MagicData implements IHolderSensitiveData {
             LearnedSpellData.CODEC.optionalFieldOf("learnedSpells").forGetter(data -> Optional.of(data.getLearnedSpellData())),
             Codec.FLOAT.fieldOf("mana").forGetter(MagicData::getMana),
             Codec.FLOAT.optionalFieldOf("heartstop_damage", 0f).forGetter(MagicData::getHeartStopAccumulatedDamage)
-    ).apply(builder, (learnedSpells, mana, heartStopDamage) -> new MagicData(learnedSpells.orElseGet(LearnedSpellData::new), mana, heartStopDamage)));
+    ).apply(builder, (learnedSpells, mana, heartStopDamage) -> new MagicData(learnedSpells.orElseGet(LearnedSpellData::new), mana, heartStopDamage, SpinAttackType.RIPTIDE)));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, MagicData> STREAM_CODEC = StreamCodec.composite(
             LearnedSpellData.STREAM_CODEC, MagicData::getLearnedSpellData,
             ByteBufCodecs.FLOAT, MagicData::getMana,
             ByteBufCodecs.FLOAT, MagicData::getHeartStopAccumulatedDamage,
+            SpinAttackType.STREAM_CODEC, MagicData::getSpinAttackType,
             MagicData::new
     );
 
     public MagicData persistentCopy(IAttachmentHolder holder, HolderLookup.Provider provider) {
-        MagicData persisted = new MagicData(this.learnedSpellData, 0, 0);
+        MagicData persisted = new MagicData(this.learnedSpellData, 0, 0, SpinAttackType.RIPTIDE);
         persisted.setHolder(holder);
         return persisted;
     }
 
-    private MagicData(LearnedSpellData data, float mana, float heartStopAccumulatedDamage) {
+    private MagicData(LearnedSpellData data, float mana, float heartStopAccumulatedDamage, SpinAttackType spinAttackType) {
         this.learnedSpellData = data;
         this.mana = mana;
         this.heartStopAccumulatedDamage = heartStopAccumulatedDamage;
+        this.spinAttackType = spinAttackType;
     }
 
     public static MagicData factory(IAttachmentHolder attachmentHolder) {
-        MagicData data = new MagicData(new LearnedSpellData(), 0, 0);
+        MagicData data = new MagicData(new LearnedSpellData(), 0, 0, SpinAttackType.RIPTIDE);
         data.setHolder(attachmentHolder);
         return data;
     }
 
     private @Nullable IAttachmentHolder holder;
-    private SpinAttackType spinAttackType = SpinAttackType.RIPTIDE;
+    private SpinAttackType spinAttackType;
     private final LearnedSpellData learnedSpellData;
     private float heartStopAccumulatedDamage;
     private float mana;
@@ -73,7 +76,13 @@ public class MagicData implements IHolderSensitiveData {
     }
 
     public void setSpinAttackType(SpinAttackType spinAttackType) {
+        if (this.spinAttackType.equals(spinAttackType)) {
+            return;
+        }
         this.spinAttackType = spinAttackType;
+        if (holder instanceof Entity entity) {
+            entity.syncData(DataAttachmentRegistry.MAGIC_DATA);
+        }
     }
 
     public LearnedSpellData getLearnedSpellData() {
