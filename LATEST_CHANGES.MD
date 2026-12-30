@@ -35,23 +35,26 @@
 ### Changes
 - Wizards that can flee drop their cast and run once close-range hits take 20% of their health in quick succession; the pressure drains over 3 seconds. Mobs that cannot flee, such as warlocks and bosses, cast through hits
 - Spell configs apply as soon as the server starts; before, a server used default spell values until the first player joined
-- The Scroll Forge makes scrolls of the ink's rarity again; an Epic Ink sometimes made a Rare scroll, such as Invisibility
 - Alchemist Cauldron water takes its biome's water color instead of turning purple in modded biomes, and cauldron particles take each fluid's texture color, so blood and other texture-colored fluids tint them without hard-coded colors
-- Tyros now uses cast components instead of attribute modifier hack to quickly channel his midair fireballs
-- Cast animations now play at the speed of the final cast time, including cast-time changes from `BuildCastContextEvent.Post` listeners and mob component patches such as Tyros' quick fireball
-- Hand-held imbues (swords, staves, wands) now rank with armor imbues in the skill bar and wheel instead of after them
-- Shadow Slash now reads its dash distance and hit radius from the cast range and cast radius components, so spell range and spell radius attributes affect it
-- A flat (ADD_VALUE) bonus to spell radius, range, teleport range, piercing, ricochet, healing, damage over time, projectile speed or effect duration now applies to spells that never set that value. These add flat to the spell's value, including Projectile Speed, which previously multiplied; use ADD_MULTIPLIED_BASE for percent bonuses
-- Mobs casting Fire Breath, Dragon Breath, Poison Breath or Cone of Cold now track their target while channeling, like Ray of Siphoning
-- Chain Lightning cast from a dispenser now renders its first zap
-- A cast's held model and particles no longer carry over into a cast started in the same tick (for example quick-casting while channeling)
-- Magic Arrow, Fire Arrow, Poison Arrow and Lightning Lance hold their charging model in the caster's own hand; in multiplayer, or with several wizards casting, it used whichever entity of that type was drawn last. In first person it follows the animated arm and shows nothing when the arms are not drawn
-- Owned summons glow again (`ownedSummonsGlow` and `summonGlowColor` in `irons_spellbooks-client.toml`)
-- Summoned Swords now reads its health from the summon health component, so summon health changes apply to it. The component holds the plain sword's health; the claymore and rapier keep their ratio to it, so default values are unchanged
-- Players who come into range of an entity mid-cast (such as a boss channeling) now see the cast, with its progress, instead of nothing until the next cast
-- Saved data naming a skill, cast component, upgrade orb or affinity that no longer exists (for example after removing an addon) now drops only that entry with a warning. Previously a spellbook with one unknown spell failed to load entirely, and an unknown entry in cooldowns, recasts or cast components wiped the player's casting data
-- Burn durations from fire spells can now be changed by addons; default values are unchanged
-- Freeze durations from ice spells can now be changed by addons; default values are unchanged
+- Cast animations play at the speed of the final cast time
+- Added attributes: spell radius, range, piercing, ricochet, projectile speed, damage over time, healing and effect duration, and summon health
+  - ADD_VALUE adds flat to the spell's value, even if the spell never set it, except that infinite pierce and ricochet stay infinite. Use ADD_MULTIPLIED_BASE for percent bonuses
+- Balance
+  - Six spellbooks give 25% of a new attribute instead of 10% spell power of their school: Blaze Instruction Manual (radius), Dragonskin Spell Book (range), Druidic Tome (damage over time), Frostbranded Book (effect duration), Grimoire of Evokation (summon health) and Villager Bible (healing, and no longer 10% cast time reduction)
+  - Vampiric Spell Book adds 2 levels to its spells (was 1), and no longer gives blood spell power or spell resist. Necronomicon adds 3 levels to Raise Dead (was 2)
+  - Conjurer's Talisman and Greater Conjurer's Talisman give 25% summon damage (was 15%)
+  - Counterspell range is 30 (was 80), and it passes through targets with nothing to counter
+  - Cast time reduction affects Divine Smite, Flaming Strike, Raise Hell, Stomp and Throw
+  - Chained creeper heads deal full damage (was 15% less with each chain)
+  - Portal's minimum rarity is Rare (was Uncommon), so its three levels are Rare, Epic and Legendary
+  - Ray of Siphoning has no knockback
+- Dispensers cast scrolls
+- Added key labels to the skill bar, and casting with the hotbar keys while the skill bar key is held
+- Added Better Combat support: no weapon swings during a cast, and no casts during a swing
+- Player Animator 2.0.4 or later is required
+- Fixed Telekinesis checking the caster's knockback resistance instead of the target's, and Volt Strike missing its upward boost
+- Casting mobs turn toward their target gradually during every cast, as they did for Ray of Siphoning
+- Magic Arrow, Fire Arrow, Poison Arrow and Lightning Lance hold their charging model in the arm that casts; it was always the right arm
 - Ally rules are the same everywhere: spells, summons, heals, taunts and AI targets ask one relation (friend, neutral or hostile) instead of separate checks
   - Spell projectiles and area effects pass through anyone they cannot hurt, including players with PvP off and teammates with friendly fire off
   - Summons and tamed pets count as their owner, at any depth. With `canAttackOwnSummons` on, owners, their spells and their projectiles hurt their own summons and pets; summons never hurt their owner or each other
@@ -82,17 +85,16 @@
   - Settings: `handTransform` (applied at the hand, given the casting arm), `worldTransform` (applied at the cast position), `rotateWithCast`, `hiddenInFirstPerson`, `growIn` (scales to full size as the cast charges)
   - The renderer receives the pose stack, buffer, light at the hand or cast position, partial tick and active cast
   - Every living renderer whose model is an `ArmedModel`, and every player renderer, records the casting hand on its own. Other renderers call `SkillcastLevelRenderableManager.registerHandRecorder` once and `recordHand` from a layer each frame, with the pose stack in the frame above; `SkillcastLevelRenderableManager.castingHand` says which arm, or null when nothing is to be recorded. GeckoLib renderers can add ISS's `CastingHandGeoLayer`, which takes the arm bone names
-- [Breaking] Iron's Spells has no api package. Everything in `io.redspace.ironsspellbooks.api` moved into the matching main package: `api.magic` to `capabilities.magic`, `api.registry` to `registries`, the rest to the same package without `api`. The `api` classifier jar is no longer published; depend on the main jar
+- [Breaking] Iron's Spells has no api package. `api.registry` moved to `registries`, `api.events` to `events`, `api.config` to `config.spell_config`, and `MagicData`, `UpgradeData` and `AffinityData` to `data`; the porting guide lists the rest. The `api` classifier jar is no longer published; depend on the main jar
 - Added `CastContext#direction(float partialTick)` and `DirectionResolver#resolve(CastContext, float partialTick)` for client rendering between server ticks. `MobAimDirectionResolver` draws each synced aim step over one tick, so mob beams no longer step
 - Added `CastSource.COMMAND`, the source of casts from `/cast`. Cooldowns and mana are not spent for it; addons that charge other resources should skip them for this source too
-- [Breaking] `createClientTicker` now takes a CastContext
 - [Breaking] Summons moved into the library, `io.redspace.skillcasting.summon`. A summon's owner is a `CasterId` (entity, block or virtual caster), saved with the summon in the `skillcasting:summon_data` attachment; any entity can be a summon
   - `SummonManager` changes summon state: `summon(CastContext, Entity, lifetime)` for casts (it adds the summon to the cast's `SUMMONED_ENTITY_DATA` and makes the recast uninterruptible), `setOwner(Entity, CasterId)` and `setOwner(Entity, CasterId, lifetime)`, `unsummon(Entity, Reason)` and `dismissRecastSummons`
   - `SummonHelper` answers queries on client and server: `isSummon`, `getOwner` (the owner entity), `getOwnerRef` (`CasterRef`), `getOwnerId` (`CasterId`), `isOwnedBy`, `haveSameOwner`, `getSummons(MinecraftServer, CasterId)` (loaded summons), `findSummonSource(DamageSource)`, `isRecastSummon` and `ownerOf(CastContext)`
   - 3.x `SummonManager.getOwner(Entity)` is `SummonHelper.getOwner`, `setOwner(Entity, Entity)` is `setOwner(Entity, CasterId)`, and `initSummon`, `setDuration`, `removeSummon`, `stopTrackingExpiration` and `recastFinishedHelper` are gone: `summon`/`setOwner` take the lifetime, removal needs no call, and summon spells need no `onRecastFinished` override
   - `IMagicSummon` is now the library's `ISummon`: `onUnsummon()` (was `onUnSummon`) and a default `getSummoner()`. Implement `AntiMagicSusceptible` yourself to be dispelled
   - `SummonedEntitiesCastData` and `SUMMONED_ENTITY_DATA` moved to the library (`SkillcastingComponentTypes`)
-- [Breaking] Removed `SpellSummonEvent` and `SetSummonOwnerEvent`. `SummonEvent` (`io.redspace.skillcasting.api.event`, server side) has `getOwner()`, `getOwnerRef()` and `getOwnerId()`:
+- [Breaking] Removed `SpellSummonEvent` and `SetSummonOwnerEvent`. `SummonEvent` (`io.redspace.skillcasting.event`, server side) has `getOwner()`, `getOwnerRef()` and `getOwnerId()`:
   - `SummonEvent.Spawn` replaces `SpellSummonEvent`: cancellable, carries the `CastContext`, can swap the summoned entity and change its lifetime
   - `SummonEvent.Bound` replaces `SetSummonOwnerEvent`: fires for every owner assignment, with a source of `Cast`, `Assigned` or `Transferred`
   - `SummonEvent.Ended` fires once per summon, with a reason: `EXPIRED`, `DISMISSED`, `ANTI_MAGIC`, `LEFT_BEHIND`, `DIED` or `REMOVED`
@@ -101,53 +103,33 @@
 - Cast-produced summons are attached to the cast context (`ATTACHED_ENTITIES`)
 - [Breaking] Removed `MagicSwordItem`; use `ExtendedSwordItem.imbued(properties, skills...)`
 - [Breaking] Removed `ImbuableChestplateArmorItem`; use `ExtendedArmorItem.imbuable(properties)` at registration
-- [Breaking] Removed `AbstractSpellCastingMob#attemptInitiateCastSpell`; use `SkillcastingManager.initiateMobCast` (deliberately skips `canBeCastBy`; checked casts go through `SkillcastingManager.attemptInitiateCast`)
-- [Breaking] `CastSource.type` now identifies what kind of source cast the skill; for equipment gathered by skillcasting it is the registry id of the data component holding the container (e.g. `irons_spellbooks:imbued_container`). `SpellCastSources.SPELLBOOK/SCROLL/IMBUE` are those ids.
-- [Breaking] Removed `CastSource.of(EquipmentSlot)` and `CastSource.of(String)`; use `CastSource.of(type, slot)`
-- [Breaking] `GatherSkillSelectionEvent#addSource(container, EquipmentSlot, priority)` is now `addSource(container, DataComponentType origin, EquipmentSlot, priority)`
-- Datapack `power_multiplier` and `mana_cost_multiplier` and the `imbuedConsumeMana` server config are applied again
+- Added `SkillcastingManager.initiateMobCast` for mob casts. It deliberately skips `canBeCastBy`; checked casts go through `SkillcastingManager.attemptInitiateCast`
+- [Breaking] `CastSource` is a record of a type and an equipment slot (was an enum), built with `CastSource.of(type, slot)`. The type says what kind of source cast the skill; for equipment gathered by skillcasting it is the registry id of the data component holding the container (e.g. `irons_spellbooks:imbued_container`). `SpellCastSources.SPELLBOOK/SCROLL/IMBUE` are those ids
 - Skill containers hold at most 128 slots
-- `disableAdventureModeCasting` works again
-- Removed the dead client config `spellBarDisplay` (the skill bar belongs to skillcasting)
-- The 3.x HUD options are back, now in `skillcasting-client.toml` under `UI`: skill bar display mode (Always, Contextual, Never), anchor and offsets; recast overlay anchor and offsets; skill wheel `ignoreGuiScale` and size multiplier. Corner anchors now keep the skill bar and recast overlay fully on screen (they clipped off the edge, and `TopRight` drew at the bottom left); recasts anchored at the bottom stack upward
-- Fixed: skill selection reset on every equipment change; summons treated every other owner's summons as allies; an empty spell config file aborted the whole config load; a spell config pointing at an unknown school crashed on first cast; school and rarity caches went stale after `/reload`; removed cast components never reached the client; Pyromancers had no attack spells
+- HUD options are in `skillcasting-client.toml` under `UI`. Corner anchors keep the skill bar on screen (they clipped off the edge, and `TopRight` drew at the bottom left)
 - Added `SpellcastingComponentTypes.DIG_DEPTH`
-- Restored 1.21 values for Blaze Storm, Ice Block, Fireball, Magma Bomb, Throw, Starfall, Magic Arrow, Summon Horse, Sculk Tentacles, Arrow Volley, Lightning Bolt, Poison Arrow, Spectral Hammer, Telekinesis; fixed Shadow Slash hitbox and Gust strength scaling; Earthquake, Root, Stomp, Thunderstorm apply school and config power again
 - [Breaking] Animation mechanism moved to skillcasting: `AnimationHolder`, `IAnimatedCastingMob`, `IAnimatedAttacker`, `AttackAnimationData`, `AttackKeyframe` now live in `io.redspace.skillcasting.animation`; `AnimationHelper`, `IronPlayerAnimationData`, `IronsAdjustmentModifier` in `io.redspace.skillcasting.client.animation`; `SyncAnimationPacket` and `PlayPlayerAnimationPacket` in `io.redspace.skillcasting.network`
-- [Breaking] `CAST_START_ANIMATION`, `CAST_FINISH_ANIMATION`, `ANIMATION_SPEED` moved from `SpellcastingComponentTypes` to `SkillcastingComponentTypes`
-- `ANIMATION_SPEED` is no longer set during context build. When unset, cast animations derive their speed from the final cast time; set it to override
-- [Breaking] `getCastStartAnimation()` and `getCastFinishAnimation()` are now `provideCastStartAnimation(CastContext)` and `provideCastFinishAnimation(CastContext)` on `AbstractSkill`; `AbstractSkill` defaults are pass/stop, `AbstractSpell` keeps the cast-type defaults
-- [Breaking] `AbstractSkill#getCastStartSound` and `getOnCastSound` renamed to `provideCastStartSound` and `provideOnCastSound`. Convention: `provide*` hooks compute a base value that is stored into the cast context during context build; `get*` helpers only read stored components
-- [Breaking] Removed `MagicData#getCachedCastingEquipmentSlot`; use `SkillcastingData#lastCastSource`
-- [Breaking] Skillcasting ships as its own mod, `skillcasting`, which Iron's Spells requires; `Skillcasting.init` is gone because the mod starts itself
+- Added the `CAST_START_ANIMATION`, `CAST_FINISH_ANIMATION` and `ANIMATION_SPEED` cast components (`SkillcastingComponentTypes`). When `ANIMATION_SPEED` is unset, cast animations derive their speed from the final cast time
+- [Breaking] `AbstractSpell#getCastStartAnimation()` and `getCastFinishAnimation()` are now `provideCastStartAnimation(CastContext)` and `provideCastFinishAnimation(CastContext)` on `AbstractSkill`; `AbstractSkill` defaults are pass/stop, `AbstractSpell` keeps the cast-type defaults
+- [Breaking] `AbstractSpell#getCastStartSound` and `getCastFinishSound` are now `provideCastStartSound` and `provideOnCastSound` on `AbstractSkill`. `provide*` hooks compute a base value that is stored into the cast context during context build; `get*` helpers only read stored components
+- Added `SkillcastingData#lastCastSource`
+- [Breaking] Skillcasting ships as its own mod, `skillcasting`, which Iron's Spells requires
 - Skillcasting's cast and target messages use `skillcasting` lang keys (`tooltip.skillcasting.press_to_cast_active`, `ui.skillcasting.cast_error_target`, `ui.skillcasting.skill_target_*`), and its target overlay texture is `skillcasting:textures/entity/target/heal.png`
-- [Breaking] Animation resource ids moved to the `skillcasting` namespace: player animation layer `skillcasting:animation` (was `irons_spellbooks:animation`), packets `skillcasting:sync_animation` and `skillcasting:play_player_animation`, components `skillcasting:cast_start_animation`, `skillcasting:cast_finish_animation`, `skillcasting:animation_speed`
-- [Breaking] Added `ISkillContainer#getSelectionPriority()` (default `OTHER`); the library's equipment-slot auto-registration uses it instead of a per-slot rule. `GatherSkillSelectionEvent#addSource(container, origin, slot)` uses it too; the overloads taking an explicit `SkillSelectionPriority` override it; a data component holding a base `SkillContainer` now ranks `OTHER` in every slot (was `ARMOR`/`HANDHELD` by slot). Migrate by subclassing `SkillContainer` and overriding `getSelectionPriority`, or pass an explicit priority from a `GatherSkillSelectionEvent` listener
-- `SkillContainer` is now safe to subclass: subclasses pass an `ISkillContainer.Factory` to the protected constructor, `copyWith` is final and rebuilds through it, and `mutableCopy()`/`toImmutable()` preserve the subclass. Added `ISkillContainer.streamCodec(factory)`
-- Added `ImbuedContainer` (`ARMOR`) and `SpellbookSkillContainer` (`PRIMARY_SKILL_SOURCE`); `IMBUED_SPELL_CONTAINER` and `SPELLBOOK_CONTAINER` deserialize to them (same wire format) and the `ImbuedContainer`/`SpellbookContainer` helpers always produce them
-- [Breaking] `SPELLBOOK_CONTAINER` is a `DataComponentType<SpellbookSkillContainer>` and `SCROLL_CONTAINER` a `DataComponentType<SkillContainer>`. `SpellbookContainer` and `ScrollContainer` take and return those classes, and `SkillContainer.fromSerialized`, `CODEC` and `STREAM_CODEC` produce `SkillContainer`. Removed `SpellbookSkillContainer.of`; build a `SpellbookSkillContainer` instead
-- [Breaking] `SkillContainer` constructors are private; build base containers with `SkillContainer.fromSerialized(size, wheel, equip, slots)` or `ISkillContainer.create(...)`
-- Skill containers with a slot index outside their size now decode with those slots dropped instead of throwing, and a negative size is rejected; `SkillContainer.CODEC` now shares `ISkillContainer.codec`
-- Saved skillcasting data with a missing `cooldowns`, `recasts` or `selection` field now loads with that part empty instead of failing
-- The cast component, position resolver and direction resolver registries are now synced, so a client missing an addon component gets a registry mismatch screen instead of a disconnect
-- [Breaking] Renamed spell identifiers to skill in `ISkillContainerMutable` (`setMaxSkillCount`, `setSkillAtIndex`, `addSkill`, `removeSkillAtIndex`, `removeSkill`), `SkillContainer` (`SKILL_DATA`, `SKILL_WHEEL`), `AbstractSkill.buildSkillWheelInfo` and the library `ClientRenderCache` (`relativeSkillBarSlotLocations`, `SKILL_LAYOUT`). Saved values are unchanged
-- [Breaking] `ISkillContainer.Factory` replaces `SkillContainer.Factory` and `Function4` in `ISkillContainer.codec`, `streamCodec` and the `SkillContainer` constructors. `SkillContainer.equals` and `hashCode` now distinguish subclasses
-- [Breaking] `SkillSelectionPriority` is now a record `SkillSelectionPriority(int order)` in `io.redspace.skillcasting.selection` (was an enum in `api.event`), so addons can define their own priorities; `sortOrder()` is now `order()`, and the network encoding is the order value instead of the enum ordinal. Equal priorities sort by cast source type, then equipment slot (head, chest, legs, feet, mainhand, offhand, then others by name) (`GatherSkillSelectionEvent.Source.ORDER`)
-- [Breaking] `SkillSelectionManager.SelectionOption` is now an immutable record: fields are read through accessors (`skillData()`, `castSource()`, `localIndex()`, `globalIndex()`, `priority()`), `withGlobalIndex(int)` replaces writing the field, and `getAllOptions()` is unmodifiable
-- Fixed: `SkillSelectionManager#copy` shared its `SkillSelection` with the original
-- [Breaking] `ComponentType.Builder#synced` and `ComponentType#streamCodec` take `StreamCodec<? super RegistryFriendlyByteBuf, T>`; removed `StreamCodecUtils.INT`, `FLOAT` and `UUID` (use `ByteBufCodecs`); `StreamCodecUtils.VEC3` and `VEC2` are now `StreamCodec<ByteBuf, ...>`
-- [Breaking] `PositionResolver.Type` and `DirectionResolver.Type` now take a `MapCodec` before the stream codec; every resolver type must supply one. Added `PositionResolver.persistentCodec` and `DirectionResolver.persistentCodec`
-- The position and direction resolver cast components are now persisted
-- [Breaking] Skill events are split into top-level `SkillCastEvent` (Check/PreCast/PostCast/Complete) and `SkillRecastEvent` (Start/Finish) families (both extend `SkillEvent`): `BeforeCastStart` is `SkillCastEvent.PreCast`, `OnCast` is `SkillCastEvent.PostCast`, `OnCastComplete` is `SkillCastEvent.Complete`, `OnRecastStart` is `SkillRecastEvent.Start`, `OnRecastComplete` is `SkillRecastEvent.Finish`
+- [Breaking] Animation resource ids moved to the `skillcasting` namespace: the player animation layer is `skillcasting:animation` (was `irons_spellbooks:animation`), and the packets are `skillcasting:sync_animation` and `skillcasting:play_player_animation`
+- Added `ISkillContainer#getSelectionPriority()` (default `OTHER`), which orders the skills of equipment on the bar and wheel. Subclass `SkillContainer` and override it, or pass an explicit `SkillSelectionPriority` to `GatherSkillSelectionEvent#addSource`
+- `SkillContainer` can be subclassed: pass an `ISkillContainer.Factory` to the protected constructor. `copyWith`, `mutableCopy()` and `toImmutable()` preserve the subclass
+- Added `ImbuedContainer` (`ARMOR`) and `SpellbookSkillContainer` (`PRIMARY_SKILL_SOURCE`), the types of the `IMBUED_SPELL_CONTAINER` and `SPELLBOOK_CONTAINER` components
+- The cast component, position resolver and direction resolver registries are synced, so a client missing an addon's component gets a registry mismatch screen
+- Added `SkillSelectionPriority(int order)` (`io.redspace.skillcasting.selection`), so addons can define their own priorities. Equal priorities sort by cast source type, then equipment slot (head, chest, legs, feet, mainhand, offhand, then others by name)
+- [Breaking] `SpellPreCastEvent` is `SkillCastEvent.PreCast`, `SpellOnCastEvent` is `SkillCastEvent.PostCast` (change the level or mana cost in `BuildCastContextEvent`), and `SpellCooldownAddedEvent.Pre` is `BuildCooldownEvent`. Added `SkillCastEvent.Complete`, `SkillRecastEvent.Start` and `SkillRecastEvent.Finish`
 - Added `SkillCastEvent.Check`, posted right after `canBeCastBy` for checked (player-attempted) casts only; its result replaces the skill's, including the action bar message. Added `SkillCastEvent.PreCast#cancelWithMessage`, which shows the message on a player caster's action bar. `SkillCastEvent.PreCast` gates every cast
-- [Breaking] Every recast end (all casts used, timeout, forced removal) now removes the recast before `SkillRecastEvent.Finish` and then triggers the cooldown once. `SkillRecastEvent.Finish` listeners see `hasRecast` false on every path (it was true when all casts were used), and `AbstractSkill.onRecastFinished` overrides now run after the removal too
-- [Breaking] `AttributeRegistry#simpleAddition`, `simpleScale`, `modifyComponentAsBase` and `modifyComponentAsBaseInt` are removed; spell attributes now modify cast components in one place. The attribute's own base is ignored. A component the spell did not set is only created by a flat modifier, starting from 0
+- Every recast end (all casts used, timeout, forced removal) removes the recast, posts `SkillRecastEvent.Finish`, and then triggers the cooldown once
 - [Breaking] `SchoolType` is built with `SchoolType.builder()`; both public constructors are removed
 - [Breaking] `WizardRecoverGoal` is now `WizardRecoverGoal<T extends PathfinderMob & IDrinkPotions>` and `SpellBarrageGoal` no longer requires an `AbstractSpellCastingMob`; their protected `spellCastingMob` fields were removed
-- Added `SkillcastingComponentTypes.FIRE_TICKS` and `FREEZE_TICKS`. Spells set their burn and freeze durations there, so attributes and `BuildCastContextEvent` listeners can change them; `ISkillProjectile` carries both.
-- `AbstractSpell#getDamageSourceDirect(ctx)` and `getDamageSourceIndirect(ctx)` are replaced by `getDamageSource(CastContext, boolean direct)`
-- Added `AbstractSpell#getDamageSource(projectile)` for skill projectiles: it uses the projectile's owner and applies its fire and freeze ticks
-- Removed the cone projectile entity types (`cone_of_cold`, `dragon_breath`, `electrocute`, `fire_breath`, `poison_breath`, `gust`), their `EntityRegistry` entries, `AbstractConeProjectile` and `ConePart`. Gust now hits with `SkillcastingUtils.collectConeTargets` and draws with the `gust` particle
+- Added `SkillcastingComponentTypes.FIRE_TICKS` and `FREEZE_TICKS`. Spells set their burn and freeze durations there, so attributes and `BuildCastContextEvent` listeners can change them; `ISkillProjectile` carries both
+- Summoned Swords reads its health from the summon health component. The component holds the plain sword's health; the claymore and rapier keep their ratio to it
+- Added `AbstractSpell#getDamageSource(CastContext, boolean direct)` and `getDamageSource(projectile)`. The second uses the projectile's owner and applies its fire and freeze ticks
+- Removed the `visual_falling_block` entity type and the cone projectile entity types (`cone_of_cold`, `dragon_breath`, `electrocute`, `fire_breath`, `poison_breath`, `gust`), their `EntityRegistry` entries, `AbstractConeProjectile` and `ConePart`. Gust now hits with `SkillcastingUtils.collectConeTargets` and draws with the `gust` particle
 - Added `Allyship` (`io.redspace.skillcasting.relation`): `allyshipBetween`, `canHurt`, `isFriendlyFireBetween`, `canHeal`, `isHostile`, `resolveOwnerChain`
 - Spell entities with an owner implement `TraceableEntity`
-- [Breaking] Removed `DamageSources.isFriendlyFireBetween`, `SkillcastingUtils.isFriendlyFireBetween`, `Utils.shouldHealEntity`, `Utils.performTaunt(Entity, LivingEntity, float)`, `IMagicSummon.isAlliedHelper`, `IMagicSummon.shouldIgnoreDamage` and the `irons_spellbooks:always_heal` tag. Use `Allyship`
+- [Breaking] Removed `DamageSources.isFriendlyFireBetween`, `Utils.shouldHealEntity`, `Utils.performTaunt(Entity, LivingEntity, float)`, `IMagicSummon.isAlliedHelper`, `IMagicSummon.shouldIgnoreDamage` and the `irons_spellbooks:always_heal` tag. Use `Allyship`
