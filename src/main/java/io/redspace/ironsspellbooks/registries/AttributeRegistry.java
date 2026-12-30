@@ -117,12 +117,20 @@ public class AttributeRegistry {
         applyToComponent(castContext, livingEntity, SkillcastingComponentTypes.CAST_RADIUS, SPELL_RADIUS, value -> (float) value);
         applyToComponent(castContext, livingEntity, SkillcastingComponentTypes.CAST_RANGE, SPELL_RANGE, value -> (float) value);
         applyToComponent(castContext, livingEntity, SkillcastingComponentTypes.TELEPORT_RANGE, SPELL_RANGE, value -> (float) value);
-        applyToComponent(castContext, livingEntity, SkillcastingComponentTypes.PROJECTILE_RICOCHET, SPELL_RICOCHET, value -> (int) value);
-        applyToComponent(castContext, livingEntity, SkillcastingComponentTypes.PROJECTILE_PIERCE, SPELL_PIERCING, value -> (int) value);
+        applyToHitCount(castContext, livingEntity, SkillcastingComponentTypes.PROJECTILE_RICOCHET, SPELL_RICOCHET);
+        applyToHitCount(castContext, livingEntity, SkillcastingComponentTypes.PROJECTILE_PIERCE, SPELL_PIERCING);
         applyToComponent(castContext, livingEntity, SkillcastingComponentTypes.PROJECTILE_SPEED, SPELL_PROJECTILE_SPEED, value -> (float) value);
         applyToComponent(castContext, livingEntity, SkillcastingComponentTypes.DOT_DAMAGE, SPELL_DAMAGE_OVER_TIME, value -> (float) value);
         applyToComponent(castContext, livingEntity, SkillcastingComponentTypes.HEALING, SPELL_HEALING, value -> (float) value);
         applyToComponent(castContext, livingEntity, SkillcastingComponentTypes.EFFECT_DURATION_TICKS, SPELL_EFFECT_DURATION, value -> (int) value);
+    }
+
+    private static void applyToHitCount(CastContext castContext, LivingEntity livingEntity, Supplier<ComponentType<Integer>> componentType, Holder<Attribute> attribute) {
+        // negative counts are infinite
+        if (castContext.getOrDefault(componentType, 0) < 0) {
+            return;
+        }
+        applyToComponent(castContext, livingEntity, componentType, attribute, value -> Math.max(0, (int) value));
     }
 
     private static <T extends Number> void applyToComponent(CastContext castContext, LivingEntity livingEntity, Supplier<ComponentType<T>> componentType, Holder<Attribute> attribute, DoubleFunction<T> cast) {

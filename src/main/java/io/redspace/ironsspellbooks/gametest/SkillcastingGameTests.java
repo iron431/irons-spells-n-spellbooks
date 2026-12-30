@@ -274,10 +274,18 @@ public class SkillcastingGameTests {
         CastContext withFlat = fireboltContext(caster, firebolt);
         helper.assertTrue(Math.abs(withFlat.getOrNull(SkillcastingComponentTypes.CAST_RANGE) - 3f) < 1e-5, "range (0 + 1) * 1.5 * 2 should be 3");
         helper.assertTrue(withFlat.getOrNull(SkillcastingComponentTypes.PROJECTILE_PIERCE) == 2, "pierce 0 + 2 should be 2");
+        for (Holder<AbstractSkill> infinitePierce : List.<Holder<AbstractSkill>>of(SpellRegistry.ICICLE_SPELL, SpellRegistry.MAGIC_ARROW_SPELL)) {
+            CastContext context = SkillcastingManager.buildCastContext(caster, infinitePierce, 1, CastSource.EMPTY);
+            helper.assertTrue(context.getOrDefault(SkillcastingComponentTypes.PROJECTILE_PIERCE, 0) == -1, "infinite pierce + 2 should stay infinite");
+        }
 
         attribute(helper, zombie, AttributeRegistry.SPELL_PIERCING).removeModifier(IronsSpellbooks.id("test_pierce"));
         CastContext flatRemoved = fireboltContext(caster, firebolt);
         helper.assertFalse(flatRemoved.has(SkillcastingComponentTypes.PROJECTILE_PIERCE), "a removed flat modifier should not create pierce");
+
+        addModifier(helper, zombie, AttributeRegistry.SPELL_PIERCING, modifier("pierce", -1, AttributeModifier.Operation.ADD_VALUE));
+        CastContext reduced = fireboltContext(caster, firebolt);
+        helper.assertTrue(reduced.getOrNull(SkillcastingComponentTypes.PROJECTILE_PIERCE) == 0, "pierce 0 - 1 should be 0");
         helper.succeed();
     }
 

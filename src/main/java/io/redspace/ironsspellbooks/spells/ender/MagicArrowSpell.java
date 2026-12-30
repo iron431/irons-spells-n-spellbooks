@@ -74,6 +74,7 @@ public class MagicArrowSpell extends AbstractSpell {
         super.buildContextComponents(castContext);
         castContext.set(SkillcastingComponentTypes.DAMAGE, getSpellPower(castContext));
         castContext.set(SkillcastingComponentTypes.PROJECTILE_SPEED, 2.7f);
+        castContext.set(SkillcastingComponentTypes.PROJECTILE_PIERCE, -1); // -1 = infinite pierce
     }
 
     @Override
