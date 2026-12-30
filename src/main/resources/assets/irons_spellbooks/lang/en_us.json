@@ -788,7 +788,7 @@
   "death.attack.irons_spellbooks.summon_vex": "%1$s was eviscerated by %2$s's vexes",
   "death.attack.irons_spellbooks.summon_polar_bear": "%1$s was mauled by %2$s's polar bear",
   "death.attack.irons_spellbooks.void_tentacles": "%2$s caught %1$s in the void",
-  "death.attack.irons_spellbooks.sculk_tentaclesirons_spellbooks.sculk_tentacles": "%2$s caught %1$s in sculk",
+  "death.attack.irons_spellbooks.sculk_tentacles": "%2$s caught %1$s in sculk",
   "death.attack.irons_spellbooks.icicle": "%1$s was pierced by %2$s's icicle",
   "death.attack.irons_spellbooks.fire_breath": "%1$s was toasted by %2$s's flaming breath",
   "death.attack.irons_spellbooks.fireball": "%1$s was obliterated by %2$s's fireball",
