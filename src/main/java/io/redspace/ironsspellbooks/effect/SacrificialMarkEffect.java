@@ -4,10 +4,10 @@ import io.redspace.ironsspellbooks.registries.SpellRegistry;
 import io.redspace.skillcasting.summon.SummonHelper;
 import io.redspace.ironsspellbooks.registries.MobEffectRegistry;
 import io.redspace.ironsspellbooks.util.ParticleHelper;
-import io.redspace.skillcasting.data.cast.CastSource;
-import io.redspace.skillcasting.data.component.TargetedEntitiesData;
+import io.redspace.skillcasting.cast.CastSource;
+import io.redspace.skillcasting.component.TargetedEntitiesData;
 import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
-import io.redspace.skillcasting.util.SkillcastingUtils;
+import io.redspace.skillcasting.cast.SkillcastingManager;
 import io.redspace.skillcasting.registry.SkillRegistry;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.server.level.ServerLevel;
@@ -41,7 +41,7 @@ public class SacrificialMarkEffect extends MagicMobEffect implements ISyncedMobE
         if (owner == null) {
             return;
         }
-        SkillcastingUtils.castAt(serverLevel, entity.getBoundingBox().getCenter(), entity.getLookAngle(),
+        SkillcastingManager.castAt(serverLevel, entity.getBoundingBox().getCenter(), entity.getLookAngle(),
                 SkillRegistry.holder(SpellRegistry.SACRIFICE_SPELL.get()), mark.getAmplifier() + 1, CastSource.EMPTY, owner,
                 castContext -> castContext.set(SkillcastingComponentTypes.TARGETED_ENTITIES, new TargetedEntitiesData(entity)));
     }

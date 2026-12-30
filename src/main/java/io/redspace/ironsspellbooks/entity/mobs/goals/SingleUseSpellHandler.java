@@ -2,7 +2,7 @@ package io.redspace.ironsspellbooks.entity.mobs.goals;
 
 import io.redspace.ironsspellbooks.spells.AbstractSpell;
 import io.redspace.skillcasting.registry.SkillRegistry;
-import io.redspace.skillcasting.util.SkillcastingUtils;
+import io.redspace.skillcasting.cast.SkillcastingManager;
 import net.minecraft.world.entity.Mob;
 
 public class SingleUseSpellHandler {
@@ -23,7 +23,7 @@ public class SingleUseSpellHandler {
 
     public boolean attemptCastSpell(Mob mob) {
         if (canUseSingleUse(mob) && singleUseSpell != null && singleUseDelay <= 0) {
-            if (SkillcastingUtils.initiateMobCast(mob, SkillRegistry.holder(singleUseSpell), singleUseLevel, null)) {
+            if (SkillcastingManager.initiateMobCast(mob, SkillRegistry.holder(singleUseSpell), singleUseLevel, null)) {
                 markSingleUseCooldown(mob, 5 * 60 * 20);
                 return true;
             }

@@ -2,8 +2,8 @@ package io.redspace.ironsspellbooks.network;
 
 import io.redspace.ironsspellbooks.IronsSpellbooks;
 import io.redspace.ironsspellbooks.data.MagicData;
-import io.redspace.skillcasting.data.cast.CasterId;
-import io.redspace.skillcasting.data.cast.CasterRef;
+import io.redspace.skillcasting.cast.CasterId;
+import io.redspace.skillcasting.cast.CasterRef;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;

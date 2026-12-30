@@ -1,6 +1,6 @@
 package io.redspace.ironsspellbooks.gametest;
 
-import io.redspace.skillcasting.data.SkillcastingData;
+import io.redspace.skillcasting.cast.SkillcastingData;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import io.redspace.ironsspellbooks.entity.mobs.goals.WizardAttackGoal;
 import io.redspace.ironsspellbooks.registries.ComponentRegistry;
@@ -8,10 +8,10 @@ import io.redspace.ironsspellbooks.registries.EntityRegistry;
 import io.redspace.ironsspellbooks.entity.mobs.wizards.pyromancer.PyromancerEntity;
 import io.redspace.ironsspellbooks.data.MagicData;
 import io.redspace.ironsspellbooks.registries.ItemRegistry;
-import io.redspace.skillcasting.data.cast.EntityCasterRef;
-import io.redspace.skillcasting.data.cast.CastResult;
+import io.redspace.skillcasting.cast.EntityCasterRef;
+import io.redspace.skillcasting.cast.CastResult;
 import net.minecraft.network.chat.Component;
-import io.redspace.skillcasting.data.cast.PositionAnchor;
+import io.redspace.skillcasting.cast.PositionAnchor;
 import net.minecraft.world.InteractionHand;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.minecraft.world.level.ChunkPos;
@@ -21,16 +21,15 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.entity.Entity;
 import io.redspace.ironsspellbooks.entity.spells.fireball.MagicFireball;
 import io.redspace.ironsspellbooks.registries.MobEffectRegistry;
-import io.redspace.skillcasting.data.skill.ISkillContainer;
-import io.redspace.skillcasting.util.SkillcastingUtils;
-import io.redspace.skillcasting.lifecycle.VirtualCasterManager;
-import io.redspace.skillcasting.data.cast.VirtualCasterRef;
+import io.redspace.skillcasting.container.ISkillContainer;
+import io.redspace.skillcasting.cast.VirtualCasterManager;
+import io.redspace.skillcasting.cast.VirtualCasterRef;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.DispenserBlockEntity;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.util.Unit;
 import net.minecraft.core.BlockPos;
-import io.redspace.skillcasting.data.cast.BlockCasterRef;
+import io.redspace.skillcasting.cast.BlockCasterRef;
 import io.redspace.skillcasting.event.SkillCastEvent;
 import io.redspace.ironsspellbooks.spells.SpellcastingComponentTypes;
 import io.redspace.ironsspellbooks.spells.SpellCastSources;
@@ -52,21 +51,21 @@ import io.redspace.ironsspellbooks.registries.UpgradeOrbTypeRegistry;
 import io.redspace.skillcasting.event.BuildCooldownEvent;
 import io.redspace.skillcasting.event.GatherSkillSelectionEvent;
 import io.redspace.skillcasting.event.SkillRecastEvent;
-import io.redspace.skillcasting.data.AbstractSkill;
-import io.redspace.skillcasting.data.CastContext;
-import io.redspace.skillcasting.data.cast.CastEndReason;
-import io.redspace.skillcasting.data.cast.CastSource;
-import io.redspace.skillcasting.data.cast.CasterRef;
-import io.redspace.skillcasting.data.component.CastComponentMap;
-import io.redspace.skillcasting.data.recast.RecastInstance;
-import io.redspace.skillcasting.data.recast.RecastManager;
-import io.redspace.skillcasting.data.selection.SkillSelection;
-import io.redspace.skillcasting.data.selection.SkillSelectionManager;
-import io.redspace.skillcasting.data.selection.SkillSelectionPriority;
-import io.redspace.skillcasting.data.skill.SkillContainer;
-import io.redspace.skillcasting.data.skill.SkillData;
-import io.redspace.skillcasting.data.skill.SkillSlot;
-import io.redspace.skillcasting.lifecycle.SkillcastingManager;
+import io.redspace.skillcasting.skill.AbstractSkill;
+import io.redspace.skillcasting.cast.CastContext;
+import io.redspace.skillcasting.cast.CastEndReason;
+import io.redspace.skillcasting.cast.CastSource;
+import io.redspace.skillcasting.cast.CasterRef;
+import io.redspace.skillcasting.component.CastComponentMap;
+import io.redspace.skillcasting.recast.RecastInstance;
+import io.redspace.skillcasting.recast.RecastManager;
+import io.redspace.skillcasting.selection.SkillSelection;
+import io.redspace.skillcasting.selection.SkillSelectionManager;
+import io.redspace.skillcasting.selection.SkillSelectionPriority;
+import io.redspace.skillcasting.container.SkillContainer;
+import io.redspace.skillcasting.skill.SkillData;
+import io.redspace.skillcasting.container.SkillSlot;
+import io.redspace.skillcasting.cast.SkillcastingManager;
 import io.redspace.skillcasting.registry.SkillRegistry;
 import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
 import net.minecraft.core.Holder;
@@ -419,7 +418,7 @@ public class SkillcastingGameTests {
         caster.setYRot(90);
         caster.setTarget(target);
         CasterRef ref = CasterRef.entity(caster);
-        boolean started = SkillcastingUtils.initiateMobCast(caster, fireball(), 1, context -> context.set(SkillcastingComponentTypes.CAST_TIME, 200));
+        boolean started = SkillcastingManager.initiateMobCast(caster, fireball(), 1, context -> context.set(SkillcastingComponentTypes.CAST_TIME, 200));
         helper.assertTrue(started, "mob cast should start");
         assertAimsAt(helper, ref.skillcastingData().getActiveCast().context(), target, "cast should aim at the target, not where the mob faces");
         target.moveTo(helper.absoluteVec(new Vec3(1.5, 2, 4.5)));
@@ -443,7 +442,7 @@ public class SkillcastingGameTests {
         caster.setYBodyRot(180);
         caster.setTarget(target);
         CasterRef ref = CasterRef.entity(caster);
-        helper.assertTrue(SkillcastingUtils.initiateMobCast(caster, fireball(), 1, context -> context.set(SkillcastingComponentTypes.CAST_TIME, 200)), "mob cast should start");
+        helper.assertTrue(SkillcastingManager.initiateMobCast(caster, fireball(), 1, context -> context.set(SkillcastingComponentTypes.CAST_TIME, 200)), "mob cast should start");
         helper.runAfterDelay(10, () -> {
             Vec3 toTarget = target.position().subtract(caster.position());
             float wantedYaw = (float) (Mth.atan2(toTarget.z, toTarget.x) * Mth.RAD_TO_DEG) - 90;
@@ -481,7 +480,7 @@ public class SkillcastingGameTests {
         Zombie attacker = helper.spawn(EntityType.ZOMBIE, new Vec3(3.5, 2, z));
         attacker.setNoAi(true);
         wizard.setTarget(attacker);
-        SkillcastingUtils.initiateMobCast(wizard, fireball(), 1, context -> context.set(SkillcastingComponentTypes.CAST_TIME, 200));
+        SkillcastingManager.initiateMobCast(wizard, fireball(), 1, context -> context.set(SkillcastingComponentTypes.CAST_TIME, 200));
         return wizard;
     }
 
@@ -542,7 +541,7 @@ public class SkillcastingGameTests {
     public static void castAtFireballOwnedByOwner(GameTestHelper helper) {
         Zombie owner = stillZombie(helper);
         Vec3 point = helper.absoluteVec(new Vec3(4, 5, 4));
-        VirtualCasterRef ref = SkillcastingUtils.castAt(helper.getLevel(), point, DOWN, fireball(), 1, CastSource.of("test", ""), owner, null).orElseThrow();
+        VirtualCasterRef ref = SkillcastingManager.castAt(helper.getLevel(), point, DOWN, fireball(), 1, CastSource.of("test", ""), owner, null).orElseThrow();
         helper.succeedWhen(() -> {
             helper.assertFalse(fireballsNear(helper, point, owner).isEmpty(), "no owned fireball yet");
             helper.assertTrue(VirtualCasterManager.get(helper.getLevel(), ref.caster().id()) == null, "virtual caster should be discarded after its cast");
@@ -560,8 +559,8 @@ public class SkillcastingGameTests {
             }
         };
         NeoForge.EVENT_BUS.addListener(EntityJoinLevelEvent.class, onJoin);
-        SkillcastingUtils.castAt(helper.getLevel(), point, DOWN, fireball(), 1, CastSource.of("test", ""), owner, null);
-        SkillcastingUtils.castAt(helper.getLevel(), point.add(0, 0, 2), DOWN, fireball(), 1, CastSource.of("test", ""), owner, null);
+        SkillcastingManager.castAt(helper.getLevel(), point, DOWN, fireball(), 1, CastSource.of("test", ""), owner, null);
+        SkillcastingManager.castAt(helper.getLevel(), point.add(0, 0, 2), DOWN, fireball(), 1, CastSource.of("test", ""), owner, null);
         helper.succeedWhen(() -> {
             helper.assertTrue(spawned.size() == 2, "expected two owned fireballs, got " + spawned.size());
             NeoForge.EVENT_BUS.unregister(onJoin);
@@ -575,7 +574,7 @@ public class SkillcastingGameTests {
         CastContext ownCast = SkillcastingManager.buildCastContext(ownerCaster, fireball(), 1, CastSource.of("test", ""));
         ownCast.set(SpellcastingComponentTypes.IGNORE_MANA, Unit.INSTANCE);
         helper.assertTrue(SkillcastingManager.initiateCast(ownerCaster, ownCast), "owner cast should start");
-        SkillcastingUtils.castAt(helper.getLevel(), helper.absoluteVec(new Vec3(4, 5, 4)), DOWN, fireball(), 1, CastSource.of("test", ""), owner, null);
+        SkillcastingManager.castAt(helper.getLevel(), helper.absoluteVec(new Vec3(4, 5, 4)), DOWN, fireball(), 1, CastSource.of("test", ""), owner, null);
         helper.runAfterDelay(1, () -> {
             helper.assertTrue(ownerCaster.skillcastingData().getActiveCast() != null, "virtual cast should not interrupt the owner's cast");
             owner.discard();
@@ -586,7 +585,7 @@ public class SkillcastingGameTests {
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void castAtHasteBuffsOwner(GameTestHelper helper) {
         Zombie owner = stillZombie(helper);
-        SkillcastingUtils.castAt(helper.getLevel(), helper.absoluteVec(new Vec3(4, 5, 4)), new Vec3(1, 0, 0),
+        SkillcastingManager.castAt(helper.getLevel(), helper.absoluteVec(new Vec3(4, 5, 4)), new Vec3(1, 0, 0),
                 SkillRegistry.holder(SpellRegistry.HASTE_SPELL.get()), 1, CastSource.of("test", ""), owner, null);
         helper.succeedWhen(() -> helper.assertTrue(owner.hasEffect(MobEffectRegistry.HASTENED), "owner should be hastened"));
     }
@@ -594,7 +593,7 @@ public class SkillcastingGameTests {
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void castAtWithoutOwner(GameTestHelper helper) {
         Vec3 point = helper.absoluteVec(new Vec3(4, 5, 4));
-        helper.assertTrue(SkillcastingUtils.castAt(helper.getLevel(), point, DOWN, fireball(), 1, CastSource.of("test", ""), null, null).isPresent(), "ownerless cast should start");
+        helper.assertTrue(SkillcastingManager.castAt(helper.getLevel(), point, DOWN, fireball(), 1, CastSource.of("test", ""), null, null).isPresent(), "ownerless cast should start");
         helper.succeedWhen(() -> helper.assertFalse(fireballsNear(helper, point, null).isEmpty(), "no ownerless fireball yet"));
     }
 
@@ -602,7 +601,7 @@ public class SkillcastingGameTests {
     public static void castAtOwnerRemovedMidCast(GameTestHelper helper) {
         Zombie owner = stillZombie(helper);
         Vec3 point = helper.absoluteVec(new Vec3(4, 5, 4));
-        SkillcastingUtils.castAt(helper.getLevel(), point, DOWN, fireball(), 1, CastSource.of("test", ""), owner, null);
+        SkillcastingManager.castAt(helper.getLevel(), point, DOWN, fireball(), 1, CastSource.of("test", ""), owner, null);
         owner.discard();
         helper.succeedWhen(() -> helper.assertFalse(fireballsNear(helper, point, null).isEmpty(), "cast should finish without its owner"));
     }
@@ -618,7 +617,7 @@ public class SkillcastingGameTests {
         };
         NeoForge.EVENT_BUS.addListener(SkillCastEvent.PreCast.class, cancel);
         try {
-            var result = SkillcastingUtils.castAt(helper.getLevel(), helper.absoluteVec(new Vec3(4, 5, 4)), DOWN, fireball(), 1, CastSource.of("test", ""), null, null);
+            var result = SkillcastingManager.castAt(helper.getLevel(), helper.absoluteVec(new Vec3(4, 5, 4)), DOWN, fireball(), 1, CastSource.of("test", ""), null, null);
             helper.assertTrue(result.isEmpty(), "cancelled cast should return empty");
         } finally {
             NeoForge.EVENT_BUS.unregister(cancel);

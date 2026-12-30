@@ -14,7 +14,7 @@ import io.redspace.ironsspellbooks.render.RenderHelper;
 import io.redspace.ironsspellbooks.util.MinecraftInstanceHelper;
 import io.redspace.ironsspellbooks.util.TooltipsUtils;
 import io.redspace.skillcasting.client.keybinds.KeyMappings;
-import io.redspace.skillcasting.data.cast.CastSource;
+import io.redspace.skillcasting.cast.CastSource;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.Holder;

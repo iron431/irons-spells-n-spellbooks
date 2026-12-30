@@ -4,7 +4,7 @@ import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
 import io.redspace.skillcasting.summon.SummonHelper;
 import io.redspace.skillcasting.summon.SummonManager;
-import io.redspace.skillcasting.data.cast.CasterId;
+import io.redspace.skillcasting.cast.CasterId;
 import io.redspace.ironsspellbooks.entity.mobs.dead_king_boss.DeadKingBoss;
 import io.redspace.ironsspellbooks.entity.mobs.dead_king_boss.undead_spawner.UndeadRiftEntity;
 import net.minecraft.core.particles.ParticleTypes;

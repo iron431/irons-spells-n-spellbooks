@@ -3,7 +3,7 @@ package io.redspace.ironsspellbooks.spells;
 import io.redspace.ironsspellbooks.registries.ComponentRegistry;
 
 /**
- * Common constants for {@link io.redspace.skillcasting.data.cast.CastSource#type()} values.
+ * Common constants for {@link io.redspace.skillcasting.cast.CastSource#type()} values.
  */
 public class SpellCastSources {
     public static final String SPELLBOOK = ComponentRegistry.SPELLBOOK_CONTAINER.getId().toString();

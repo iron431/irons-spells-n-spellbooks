@@ -2,7 +2,7 @@ package io.redspace.ironsspellbooks.spells;
 
 import io.redspace.ironsspellbooks.registries.SchoolRegistry;
 import io.redspace.ironsspellbooks.util.Utils;
-import io.redspace.skillcasting.data.component.ComponentType;
+import io.redspace.skillcasting.component.ComponentType;
 import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;

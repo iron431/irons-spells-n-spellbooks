@@ -4,7 +4,7 @@ import io.redspace.ironsspellbooks.spells.AbstractSpell;
 import io.redspace.ironsspellbooks.entity.mobs.abstract_spell_casting_mob.AbstractSpellCastingMob;
 import io.redspace.skillcasting.registry.SkillRegistry;
 import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
-import io.redspace.skillcasting.util.SkillcastingUtils;
+import io.redspace.skillcasting.cast.SkillcastingManager;
 import net.minecraft.util.Unit;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.PathfinderMob;
@@ -45,7 +45,7 @@ public class DebugWizardAttackGoal extends Goal {
 
     public void tick() {
         if (tickCount++ % 200 == 0) {
-            SkillcastingUtils.initiateMobCast(mob, SkillRegistry.holder(spell), spellLevel, castContext->castContext.set(SkillcastingComponentTypes.IGNORE_COOLDOWN, Unit.INSTANCE));
+            SkillcastingManager.initiateMobCast(mob, SkillRegistry.holder(spell), spellLevel, castContext->castContext.set(SkillcastingComponentTypes.IGNORE_COOLDOWN, Unit.INSTANCE));
             castingTicks = 0;
         }
 

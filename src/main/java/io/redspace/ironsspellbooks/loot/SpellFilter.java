@@ -9,7 +9,7 @@ import io.redspace.ironsspellbooks.registries.SchoolRegistry;
 import io.redspace.ironsspellbooks.registries.SpellRegistry;
 import io.redspace.ironsspellbooks.spells.AbstractSpell;
 import io.redspace.ironsspellbooks.spells.SchoolType;
-import io.redspace.skillcasting.data.AbstractSkill;
+import io.redspace.skillcasting.skill.AbstractSkill;
 import io.redspace.skillcasting.registry.SkillcastingRegistries;
 import net.minecraft.util.RandomSource;
 import org.jetbrains.annotations.Nullable;

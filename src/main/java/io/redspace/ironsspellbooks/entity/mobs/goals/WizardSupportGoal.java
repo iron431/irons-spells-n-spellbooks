@@ -2,16 +2,15 @@ package io.redspace.ironsspellbooks.entity.mobs.goals;
 
 import io.redspace.skillcasting.registry.SkillRegistry;
 import io.redspace.skillcasting.relation.Allyship;
-import io.redspace.skillcasting.util.SkillcastingUtils;
 import io.redspace.ironsspellbooks.entity.mobs.SupportMob;
-import io.redspace.skillcasting.data.cast.CastEndReason;
-import io.redspace.skillcasting.data.cast.CasterRef;
-import io.redspace.skillcasting.data.AbstractSkill;
-import io.redspace.skillcasting.data.SkillcastingData;
-import io.redspace.skillcasting.data.component.TargetedEntitiesData;
-import io.redspace.skillcasting.data.resolver.MobAimDirectionResolver;
+import io.redspace.skillcasting.cast.CastEndReason;
+import io.redspace.skillcasting.cast.CasterRef;
+import io.redspace.skillcasting.skill.AbstractSkill;
+import io.redspace.skillcasting.cast.SkillcastingData;
+import io.redspace.skillcasting.component.TargetedEntitiesData;
+import io.redspace.skillcasting.resolver.MobAimDirectionResolver;
 import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
-import io.redspace.skillcasting.lifecycle.SkillcastingManager;
+import io.redspace.skillcasting.cast.SkillcastingManager;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -186,7 +185,7 @@ public class WizardSupportGoal<T extends PathfinderMob & SupportMob> extends Goa
         }
         int spellLevel = (int) (abstractSpell.getMaxLevel() * Mth.lerp(mob.getRandom().nextFloat(), minSpellQuality, maxSpellQuality));
         spellLevel = Math.max(spellLevel, 1);
-        SkillcastingUtils.initiateMobCast(mob, SkillRegistry.holder(abstractSpell), spellLevel, castContext -> {
+        SkillcastingManager.initiateMobCast(mob, SkillRegistry.holder(abstractSpell), spellLevel, castContext -> {
             castContext.set(SkillcastingComponentTypes.TARGETED_ENTITIES, new TargetedEntitiesData(target));
             castContext.set(SkillcastingComponentTypes.DIRECTION_RESOLVER, new MobAimDirectionResolver(target));
         });

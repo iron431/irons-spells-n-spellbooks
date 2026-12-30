@@ -19,7 +19,7 @@ import io.redspace.ironsspellbooks.spells.AbstractSpell;
 import io.redspace.ironsspellbooks.data.CameraShakeData;
 import io.redspace.ironsspellbooks.data.CameraShakeManager;
 import io.redspace.skillcasting.summon.SummonManager;
-import io.redspace.skillcasting.data.cast.CasterId;
+import io.redspace.skillcasting.cast.CasterId;
 import io.redspace.ironsspellbooks.item.armor.UpgradeOrbType;
 import io.redspace.ironsspellbooks.registries.UpgradeOrbTypeRegistry;
 import io.redspace.ironsspellbooks.util.UpgradeUtils;

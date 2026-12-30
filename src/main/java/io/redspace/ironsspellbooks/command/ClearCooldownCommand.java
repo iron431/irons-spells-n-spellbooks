@@ -1,9 +1,9 @@
 package io.redspace.ironsspellbooks.command;
 
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
-import io.redspace.skillcasting.data.SkillcastingData;
-import io.redspace.skillcasting.data.cast.CasterRef;
-import io.redspace.skillcasting.lifecycle.SkillcastingManager;
+import io.redspace.skillcasting.cast.SkillcastingData;
+import io.redspace.skillcasting.cast.CasterRef;
+import io.redspace.skillcasting.cast.SkillcastingManager;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;

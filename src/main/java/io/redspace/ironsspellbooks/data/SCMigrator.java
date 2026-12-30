@@ -5,11 +5,11 @@ import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.redspace.ironsspellbooks.IronsSpellbooks;
 import io.redspace.ironsspellbooks.registries.SpellRegistry;
-import io.redspace.skillcasting.data.AbstractSkill;
-import io.redspace.skillcasting.data.skill.ISkillContainer;
-import io.redspace.skillcasting.data.skill.SkillContainer;
-import io.redspace.skillcasting.data.skill.SkillData;
-import io.redspace.skillcasting.data.skill.SkillSlot;
+import io.redspace.skillcasting.skill.AbstractSkill;
+import io.redspace.skillcasting.container.ISkillContainer;
+import io.redspace.skillcasting.container.SkillContainer;
+import io.redspace.skillcasting.skill.SkillData;
+import io.redspace.skillcasting.container.SkillSlot;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.Optional;

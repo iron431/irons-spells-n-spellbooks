@@ -1,9 +1,9 @@
 package io.redspace.ironsspellbooks.entity.mobs.goals;
 
-import io.redspace.skillcasting.util.SkillcastingUtils;
+import io.redspace.skillcasting.cast.SkillcastingManager;
 import io.redspace.ironsspellbooks.registries.SpellRegistry;
 import io.redspace.ironsspellbooks.entity.mobs.abstract_spell_casting_mob.AbstractSpellCastingMob;
-import io.redspace.skillcasting.data.SkillcastingData;
+import io.redspace.skillcasting.cast.SkillcastingData;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -66,6 +66,6 @@ public class GustDefenseGoal extends Goal {
         //fixme: 2.5 second cooldown??
         this.attackCooldown = 40 + mob.getRandom().nextInt(30);
         int spellLevel = (int) (SpellRegistry.GUST_SPELL.get().getMaxLevel() * .5f);
-        SkillcastingUtils.initiateMobCast(mob, SpellRegistry.GUST_SPELL, spellLevel, null);
+        SkillcastingManager.initiateMobCast(mob, SpellRegistry.GUST_SPELL, spellLevel, null);
     }
 }

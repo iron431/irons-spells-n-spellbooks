@@ -1,11 +1,11 @@
 package io.redspace.ironsspellbooks.item.spell_containers;
 
 import com.mojang.serialization.Codec;
-import io.redspace.skillcasting.data.selection.SkillSelectionPriority;
-import io.redspace.skillcasting.data.skill.ISkillContainer;
-import io.redspace.skillcasting.data.skill.SkillContainer;
-import io.redspace.skillcasting.data.skill.SkillData;
-import io.redspace.skillcasting.data.skill.SkillSlot;
+import io.redspace.skillcasting.selection.SkillSelectionPriority;
+import io.redspace.skillcasting.container.ISkillContainer;
+import io.redspace.skillcasting.container.SkillContainer;
+import io.redspace.skillcasting.skill.SkillData;
+import io.redspace.skillcasting.container.SkillSlot;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 

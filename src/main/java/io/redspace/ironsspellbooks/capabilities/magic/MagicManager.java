@@ -4,7 +4,7 @@ import io.redspace.ironsspellbooks.data.MagicData;
 import io.redspace.ironsspellbooks.data.ManaChangeSource;
 import io.redspace.ironsspellbooks.config.ServerConfigs;
 import io.redspace.ironsspellbooks.network.SyncManaPacket;
-import io.redspace.skillcasting.data.cast.CasterRef;
+import io.redspace.skillcasting.cast.CasterRef;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;

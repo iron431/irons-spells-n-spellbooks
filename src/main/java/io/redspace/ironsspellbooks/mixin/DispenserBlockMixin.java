@@ -1,10 +1,10 @@
 package io.redspace.ironsspellbooks.mixin;
 
 import io.redspace.ironsspellbooks.block.alchemist_cauldron.AlchemistCauldronTile;
-import io.redspace.skillcasting.data.cast.CastEndReason;
-import io.redspace.skillcasting.data.cast.CasterRef;
-import io.redspace.skillcasting.data.SkillcastingData;
-import io.redspace.skillcasting.lifecycle.SkillcastingManager;
+import io.redspace.skillcasting.cast.CastEndReason;
+import io.redspace.skillcasting.cast.CasterRef;
+import io.redspace.skillcasting.cast.SkillcastingData;
+import io.redspace.skillcasting.cast.SkillcastingManager;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.dispenser.BlockSource;
 import net.minecraft.core.dispenser.DefaultDispenseItemBehavior;

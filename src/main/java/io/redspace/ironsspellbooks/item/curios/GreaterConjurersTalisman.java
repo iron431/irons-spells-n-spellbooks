@@ -2,8 +2,8 @@ package io.redspace.ironsspellbooks.item.curios;
 
 import io.redspace.ironsspellbooks.registries.ItemRegistry;
 import io.redspace.skillcasting.event.SkillRecastEvent;
-import io.redspace.skillcasting.data.CastContext;
-import io.redspace.skillcasting.data.recast.RecastResult;
+import io.redspace.skillcasting.cast.CastContext;
+import io.redspace.skillcasting.recast.RecastResult;
 import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
 import net.minecraft.util.Unit;
 import net.minecraft.world.entity.LivingEntity;

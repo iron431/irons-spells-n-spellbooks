@@ -7,7 +7,7 @@ import io.redspace.ironsspellbooks.entity.mobs.goals.WarlockAttackGoal;
 import io.redspace.skillcasting.animation.AttackAnimationData;
 import io.redspace.skillcasting.animation.AttackKeyframe;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
-import io.redspace.skillcasting.data.SkillcastingData;
+import io.redspace.skillcasting.cast.SkillcastingData;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;

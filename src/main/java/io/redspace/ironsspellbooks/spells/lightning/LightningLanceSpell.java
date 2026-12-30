@@ -12,10 +12,10 @@ import io.redspace.ironsspellbooks.entity.spells.lightning_lance.LightningLanceP
 import io.redspace.ironsspellbooks.entity.spells.lightning_lance.LightningLanceRenderer;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
 import io.redspace.skillcasting.client.render.LevelRenderable;
-import io.redspace.skillcasting.data.CastContext;
-import io.redspace.skillcasting.data.PlayableSound;
-import io.redspace.skillcasting.data.cast.CastType;
-import io.redspace.skillcasting.data.cast.PositionAnchor;
+import io.redspace.skillcasting.cast.CastContext;
+import io.redspace.skillcasting.skill.PlayableSound;
+import io.redspace.skillcasting.cast.CastType;
+import io.redspace.skillcasting.cast.PositionAnchor;
 import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;

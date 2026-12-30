@@ -14,11 +14,11 @@ import io.redspace.ironsspellbooks.entity.spells.summoned_weapons.SummonedSwordE
 import io.redspace.ironsspellbooks.entity.spells.summoned_weapons.SummonedWeaponEntity;
 import io.redspace.ironsspellbooks.registries.EntityRegistry;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
-import io.redspace.skillcasting.data.cast.PositionAnchor;
-import io.redspace.skillcasting.data.CastContext;
-import io.redspace.skillcasting.data.recast.RecastConfig;
-import io.redspace.skillcasting.data.cast.CastType;
-import io.redspace.skillcasting.data.PlayableSound;
+import io.redspace.skillcasting.cast.PositionAnchor;
+import io.redspace.skillcasting.cast.CastContext;
+import io.redspace.skillcasting.recast.RecastConfig;
+import io.redspace.skillcasting.cast.CastType;
+import io.redspace.skillcasting.skill.PlayableSound;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerLevel;

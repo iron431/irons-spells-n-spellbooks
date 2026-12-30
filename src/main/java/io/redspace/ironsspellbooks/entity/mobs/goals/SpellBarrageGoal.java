@@ -1,9 +1,9 @@
 package io.redspace.ironsspellbooks.entity.mobs.goals;
 
 import io.redspace.skillcasting.registry.SkillRegistry;
-import io.redspace.skillcasting.util.SkillcastingUtils;
-import io.redspace.skillcasting.data.AbstractSkill;
-import io.redspace.skillcasting.data.SkillcastingData;
+import io.redspace.skillcasting.cast.SkillcastingManager;
+import io.redspace.skillcasting.skill.AbstractSkill;
+import io.redspace.skillcasting.cast.SkillcastingData;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.PathfinderMob;
@@ -96,7 +96,7 @@ public class SpellBarrageGoal extends Goal {
         if (distanceSquared < attackRadiusSqr) {
             //IronsSpellbooks.LOGGER.debug("SpellBarrageGoal ({}) initiate cast on tick {}", this.hashCode(), attackTime);
             this.mob.getLookControl().setLookAt(this.target, 45, 45);
-            SkillcastingUtils.initiateMobCast(mob, SkillRegistry.holder(spell), mob.getRandom().nextIntBetweenInclusive(minSpellLevel, maxSpellLevel), null);
+            SkillcastingManager.initiateMobCast(mob, SkillRegistry.holder(spell), mob.getRandom().nextIntBetweenInclusive(minSpellLevel, maxSpellLevel), null);
             stop();
         }
 

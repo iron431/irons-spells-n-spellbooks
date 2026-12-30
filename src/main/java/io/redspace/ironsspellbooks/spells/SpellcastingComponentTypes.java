@@ -4,7 +4,7 @@ import com.mojang.serialization.Codec;
 import io.redspace.ironsspellbooks.IronsSpellbooks;
 import io.redspace.ironsspellbooks.capabilities.magic.TelekinesisData;
 import io.redspace.ironsspellbooks.entity.spells.portal.PortalData;
-import io.redspace.skillcasting.data.component.ComponentType;
+import io.redspace.skillcasting.component.ComponentType;
 import net.minecraft.network.codec.ByteBufCodecs;
 import io.redspace.skillcasting.registry.SkillcastingRegistries;
 import net.minecraft.resources.ResourceLocation;

@@ -1,6 +1,6 @@
 package io.redspace.ironsspellbooks.entity.mobs.wizards.fire_boss.goals;
 
-import io.redspace.skillcasting.util.SkillcastingUtils;
+import io.redspace.skillcasting.cast.SkillcastingManager;
 import io.redspace.ironsspellbooks.registries.SpellRegistry;
 import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
@@ -11,7 +11,7 @@ import io.redspace.ironsspellbooks.entity.mobs.wizards.fire_boss.FireBossEntity;
 import io.redspace.ironsspellbooks.particle.FlameStrikeParticleOptions;
 import io.redspace.ironsspellbooks.registries.MobEffectRegistry;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
-import io.redspace.skillcasting.data.SkillcastingData;
+import io.redspace.skillcasting.cast.SkillcastingData;
 import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
@@ -96,7 +96,7 @@ public class FireBossAttackGoal extends GenericAnimatedWarlockAttackGoal<FireBos
             if (!mob.onGround() && distanceSquared > meleeRange * meleeRange * 2 * 2) {
                 if (!isActing()) {
                     // insta-cast that fireball: override cast time via component instead of a mob attribute modifier
-                    SkillcastingUtils.initiateMobCast(mob, SpellRegistry.FIREBALL_SPELL, mob.isSoulMode() ? 6 : 5,
+                    SkillcastingManager.initiateMobCast(mob, SpellRegistry.FIREBALL_SPELL, mob.isSoulMode() ? 6 : 5,
                             castContext -> castContext.set(SkillcastingComponentTypes.CAST_TIME, FIREBALLER));
                     fireballcooldown = 20 * 10;
                     return;
