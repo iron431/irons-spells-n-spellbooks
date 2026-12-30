@@ -84,7 +84,7 @@ public class Snowball extends AbstractMagicProjectile {
 
     @Override
     public Optional<PlayableSound> getImpactSound() {
-        return impactSound(SoundRegistry.ICE_SPIKE_EMERGE);
+        return PlayableSound.of(SoundRegistry.ICE_SPIKE_EMERGE, 2f, .7f, .9f).toOpt();
     }
 
 }

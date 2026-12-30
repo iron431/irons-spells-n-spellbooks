@@ -52,14 +52,14 @@ public class Comet extends AbstractMagicProjectile {
 
     @Override
     public Optional<PlayableSound> getImpactSound() {
-        return impactSound(SoundEvents.GENERIC_EXPLODE);
+        return PlayableSound.of(SoundEvents.GENERIC_EXPLODE, .8f, 1.35f, 1.65f).toOpt();
     }
 
     @Override
     protected void onHit(@NotNull HitResult hitResult) {
         if (!this.level.isClientSide) {
             impactParticles(xOld, yOld, zOld);
-            getImpactSound().ifPresent(sound -> level.playSound(null, getX(), getY(), getZ(), sound.soundEventHolder(), SoundSource.NEUTRAL, sound.volume(), sound.samplePitch(level.random)));
+            getImpactSound().ifPresent(sound -> sound.play(level, position(), SoundSource.NEUTRAL));
             float explosionRadius = getRadius();
             var entities = level.getEntities(this, this.getBoundingBox().inflate(explosionRadius));
             for (Entity entity : entities) {

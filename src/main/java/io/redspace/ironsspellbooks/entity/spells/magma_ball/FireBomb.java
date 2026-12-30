@@ -115,7 +115,7 @@ public class FireBomb extends AbstractMagicProjectile {
 
     @Override
     public Optional<PlayableSound> getImpactSound() {
-        return impactSound(SoundEvents.GENERIC_EXPLODE);
+        return PlayableSound.of(SoundEvents.GENERIC_EXPLODE, 2f, 1.2f, 1.4f).toOpt();
     }
 
 }

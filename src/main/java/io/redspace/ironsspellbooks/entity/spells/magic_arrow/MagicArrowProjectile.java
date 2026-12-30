@@ -61,7 +61,7 @@ public class MagicArrowProjectile extends AbstractMagicProjectile {
 
     @Override
     public Optional<PlayableSound> getImpactSound() {
-        return impactSound(SoundRegistry.FORCE_IMPACT);
+        return PlayableSound.of(SoundRegistry.FORCE_IMPACT, 2f, .55f, .65f).toOpt();
     }
 
     @Override

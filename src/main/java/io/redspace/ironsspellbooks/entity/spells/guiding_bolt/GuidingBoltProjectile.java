@@ -42,7 +42,7 @@ public class GuidingBoltProjectile extends AbstractMagicProjectile {
 
     @Override
     public Optional<PlayableSound> getImpactSound() {
-        return impactSound(SoundRegistry.GUIDING_BOLT_IMPACT);
+        return PlayableSound.of(SoundRegistry.GUIDING_BOLT_IMPACT, 2f, .9f, 1.3f).toOpt();
     }
 
     @Override

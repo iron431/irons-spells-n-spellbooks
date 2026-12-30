@@ -35,7 +35,7 @@ public class FireboltProjectile extends AbstractMagicProjectile {
 
     @Override
     public Optional<PlayableSound> getImpactSound() {
-        return impactSound(SoundEvents.FIREWORK_ROCKET_BLAST);
+        return PlayableSound.of(SoundEvents.FIREWORK_ROCKET_BLAST, 2f, 1.2f, 1.4f).toOpt();
     }
 
     @Override
