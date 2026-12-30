@@ -14,6 +14,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -57,6 +58,9 @@ public class SpellRenderingHelper {
             start = end;
         }
         start = Vec3.ZERO;
+        // the pose is camera-relative, so the camera is at its origin
+        Vector3f camera = pose.pose().invert(new Matrix4f()).transformPosition(new Vector3f());
+        Vec3 outerWidth = new Vec3(-camera.y, camera.x, 0).normalize().scale(radius * 4f);
         for (float j = 1; j <= distance; j += segmentLength) {
             Vec3 wiggle = new Vec3(
                     Mth.sin((j * 1f + deltaTicks) * .8f) * .02f,
@@ -65,8 +69,7 @@ public class SpellRenderingHelper {
             );
             end = new Vec3(0, 0, Math.min(j, distance)).add(wiggle);
             VertexConsumer outer = bufferSource.getBuffer(RenderType.entityTranslucent(TWISTING_GLOW));
-            drawQuad(start, end, radius * 4f, 0, pose, outer, r, g, b, a, min, max);
-            drawQuad(start, end, 0, radius * 4f, pose, outer, r, g, b, a, min, max);
+            drawQuad(start, end, (float) outerWidth.x, (float) outerWidth.y, pose, outer, r, g, b, a, min, max);
             start = end;
         }
         poseStack.popPose();
