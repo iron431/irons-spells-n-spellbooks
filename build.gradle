@@ -157,24 +157,24 @@ dependencies {
 
 tasks.withType(ProcessResources).configureEach {
     var replaceProperties = [
-            minecraft_version      : minecraft_version,
-            minecraft_version_range: minecraft_version_range,
-            neo_version            : neo_version,
-            neo_version_range      : neo_version_range,
-            loader_version_range   : loader_version_range,
-            geckolib_version       : geckolib_version,
-            player_animator_version: player_animator_version,
+            minecraft_version         : minecraft_version,
+            minecraft_version_range   : minecraft_version_range,
+            neo_version               : neo_version,
+            neo_version_range         : neo_version_range,
+            loader_version_range      : loader_version_range,
+            geckolib_version          : geckolib_version,
+            player_animator_version   : player_animator_version,
             skillcasting_version_range: skillcasting_version_range,
-            mod_id                 : mod_id,
-            mod_name               : mod_name,
-            mod_version            : mod_version,
-            mod_license            : mod_license,
-            mod_authors            : mod_authors,
-            mod_credits            : mod_credits,
-            mod_description        : mod_description,
-            mod_display_url        : mod_display_url,
-            mod_issue_tracker      : mod_issue_tracker,
-            mod_logo_file          : mod_logo_file
+            mod_id                    : mod_id,
+            mod_name                  : mod_name,
+            mod_version               : mod_version,
+            mod_license               : mod_license,
+            mod_authors               : mod_authors,
+            mod_credits               : mod_credits,
+            mod_description           : mod_description,
+            mod_display_url           : mod_display_url,
+            mod_issue_tracker         : mod_issue_tracker,
+            mod_logo_file             : mod_logo_file
     ]
     inputs.properties replaceProperties
 
