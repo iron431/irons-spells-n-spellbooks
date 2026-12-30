@@ -81,3 +81,11 @@ side = "BOTH"
     versionRange="[1.21.1-2,1.21.1-3)"
     ordering="NONE"
     side="BOTH"
+[[dependencies.${mod_id}]]
+    modId="allthewizardgear"
+    type="incompatible"
+    # FML reads the reason as a message pattern, so an apostrophe is written twice
+    reason="Made for Iron''s Spells 3.x. Update or remove this addon."
+    versionRange="(,1.21.1-1.2.0]"
+    ordering="NONE"
+    side="BOTH"
