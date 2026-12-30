@@ -48,6 +48,11 @@ public abstract class AbstractSpellCastingMobModel extends DefaultedEntityGeoMod
     }
 
     @Override
+    public ResourceLocation[] getAnimationResourceFallbacks(AbstractSpellCastingMob animatable) {
+        return new ResourceLocation[]{AbstractSpellCastingMob.animationInstantCast};
+    }
+
+    @Override
     public void handleAnimations(AbstractSpellCastingMob entity, long instanceId, AnimationState<AbstractSpellCastingMob> animationState, float partialTick) {
         var manager = entity.getAnimatableInstanceCache().getManagerForId(instanceId);
         Double currentTick = animationState.getData(DataTickets.TICK);
