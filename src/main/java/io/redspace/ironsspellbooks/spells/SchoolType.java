@@ -127,13 +127,9 @@ public class SchoolType {
             return this;
         }
 
-        public Builder powerComponent(Supplier<ComponentType<Float>> powerComponent) {
-            this.powerComponent = powerComponent;
-            return this;
-        }
-
-        public Builder powerAttribute(Holder<Attribute> powerAttribute) {
-            this.powerAttribute = powerAttribute;
+        public Builder power(Holder<Attribute> attribute, Supplier<ComponentType<Float>> component) {
+            this.powerAttribute = attribute;
+            this.powerComponent = component;
             return this;
         }
 
@@ -165,8 +161,8 @@ public class SchoolType {
         public SchoolType build() {
             require(focus, "focus");
             require(displayName, "displayName");
-            require(powerComponent, "powerComponent");
-            require(powerAttribute, "powerAttribute");
+            require(powerAttribute, "power attribute");
+            require(powerComponent, "power component");
             require(resistanceAttribute, "resistanceAttribute");
             require(castSound, "castSound");
             require(damageType, "damageType");
