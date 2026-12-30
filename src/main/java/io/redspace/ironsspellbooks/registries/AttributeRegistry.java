@@ -7,6 +7,7 @@ import io.redspace.ironsspellbooks.mixin.AttributeInstanceAccessor;
 import io.redspace.skillcasting.event.BuildCastContextEvent;
 import io.redspace.skillcasting.cast.CastContext;
 import io.redspace.skillcasting.component.ComponentType;
+import io.redspace.skillcasting.registry.SkillcastingAttributes;
 import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
@@ -36,6 +37,11 @@ public class AttributeRegistry {
     private static final DeferredRegister<Attribute> ATTRIBUTES = DeferredRegister.create(Registries.ATTRIBUTE, IronsSpellbooks.MODID);
 
     public static void register(IEventBus eventBus) {
+        // todo(legacy-data): between MC versions; 3.x ids of skillcasting's attributes. Remove at the 26.x port
+        ATTRIBUTES.addAlias(IronsSpellbooks.id("cooldown_reduction"), SkillcastingAttributes.COOLDOWN_REDUCTION.getId());
+        ATTRIBUTES.addAlias(IronsSpellbooks.id("cast_time_reduction"), SkillcastingAttributes.CAST_TIME_REDUCTION.getId());
+        ATTRIBUTES.addAlias(IronsSpellbooks.id("casting_movespeed"), SkillcastingAttributes.CASTING_MOVESPEED.getId());
+        ATTRIBUTES.addAlias(IronsSpellbooks.id("summon_damage"), SkillcastingAttributes.SUMMON_DAMAGE.getId());
         ATTRIBUTES.register(eventBus);
     }
 

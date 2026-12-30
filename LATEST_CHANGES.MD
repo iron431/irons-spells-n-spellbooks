@@ -25,7 +25,7 @@
   - Where players are optional, the command applies to whoever runs it. All commands except `config` work from command blocks and functions
   - `/modlist` and `/createDebugWizard` are only in development environments
 - [Breaking] Datapacks and scripts
-  - The `cooldown_reduction`, `cast_time_reduction`, `casting_movespeed` and `summon_damage` attributes and the `casting_implement` item component have `skillcasting:` ids. Items saved with an `irons_spellbooks:` id lose that modifier or component, and an upgrade orb or enchantment that names one stops the server from loading
+  - The `cooldown_reduction`, `cast_time_reduction`, `casting_movespeed` and `summon_damage` attributes and the `casting_implement` item component have `skillcasting:` ids. The `irons_spellbooks:` ids still work in datapacks, commands and saved items
   - A recipe whose result sets `irons_spellbooks:spell_container` erases the spells of the upgraded item. Remove that component from the recipe
   - The `irons_spellbooks:multihand_weapon` item component and the `applyAllMultihandAttributes` server config are removed. For modifiers that apply in either hand, use the `hand` slot in `minecraft:attribute_modifiers`
   - Spell tags are read from `tags/skillcasting/skills/` (was `tags/irons_spellbooks/spells/`)

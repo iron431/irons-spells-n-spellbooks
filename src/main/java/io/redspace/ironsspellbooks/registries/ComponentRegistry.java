@@ -14,6 +14,7 @@ import io.redspace.ironsspellbooks.item.spell_containers.ImbuedContainer;
 import io.redspace.ironsspellbooks.item.spell_containers.SpellbookSkillContainer;
 import io.redspace.skillcasting.container.ISkillContainer;
 import io.redspace.skillcasting.container.SkillContainer;
+import io.redspace.skillcasting.registry.SkillcastingDataComponents;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -28,6 +29,8 @@ public class ComponentRegistry {
     private static final DeferredRegister<DataComponentType<?>> COMPONENTS = DeferredRegister.create(Registries.DATA_COMPONENT_TYPE, IronsSpellbooks.MODID);
 
     public static void register(IEventBus eventBus) {
+        // todo(legacy-data): between MC versions; 3.x id of skillcasting's component. Remove at the 26.x port
+        COMPONENTS.addAlias(IronsSpellbooks.id("casting_implement"), SkillcastingDataComponents.CASTING_IMPLEMENT.getId());
         COMPONENTS.register(eventBus);
     }
 
