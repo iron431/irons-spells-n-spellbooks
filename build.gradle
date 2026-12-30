@@ -269,16 +269,16 @@ https://iron.wiki/changelog
         minecraftVersions.add(minecraft_version)
         client = true
         server = true
+        requires("curios")
         requires("skillcasting")
+        requires("irons-lib")
     }
     modrinth {
         accessToken = System.getenv("MODRINTH_PUBLISH")
         projectId = projectModrinth
         minecraftVersions.add(minecraft_version)
         environment = CLIENT_AND_SERVER
-        requires("geckolib")
         requires("curios")
-        requires("playeranimator")
         requires("irons-lib")
         requires {
             id = "Dd3wquSy"

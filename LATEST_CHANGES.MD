@@ -1,3 +1,37 @@
+### Updating from 3.x
+- Back up your world first. 3.x cannot read the spells that 4.0 saves on items
+- Iron's Spells requires a new mod, Skillcasting
+- Addons made for 3.x crash with 4.0. Update or remove them
+- Spells on spellbooks, scrolls and gear carry over, and so do upgrades, affinities, learned spells and mana. Cooldowns and unfinished recasts do not
+- [Breaking] Affinity rings saved in the single-spell format of 3.10 and earlier lose their bonus
+- Keybinds moved to the `key.skillcasting.*` names. Bindings saved by 3.x (spell wheel, wheel toggle, cast, bar modifier, quick casts) are carried over once on first launch
+- Summons from a 3.x world lose their owner and roam as ordinary mobs. Summons stored with offline players are lost, which in singleplayer is every summon you had
+- [Breaking] These config options moved, and values set in 3.x do not carry over
+  - `swordsConsumeMana` and `swordsCooldownMultiplier` in `irons_spellbooks-server.toml` are now `imbuedConsumeMana` and `imbuedCooldownMultiplier`
+  - `canAttackOwnSummons` is in `skillcasting-server.toml`
+  - `showFirstPersonArms`, `showFirstPersonItems` and the HUD options are in `skillcasting-client.toml`
+- [Breaking] Commands other than `/mana` and `/cast` are under `/irons_spellbooks`, in snake_case, and the 3.x names do not work. Update datapack functions, command blocks and scripts
+  - `/mana` keeps its syntax. It no longer takes mana below 0
+  - `/createScroll` is `create scroll <spell> [<level>] [<players>]` and `/createSpellBook` is `create spell_book <slots> [random] [<players>]`
+  - `/createImbuedSword` is `imbue <spell> [<level>] [<players>]`, which imbues the held item
+  - `/learnSpell` is `learn_spell`, followed by `<spell>`, `all`, `remove <spell>` or `remove_all`, then `[<players>]`
+  - `/clearCooldowns` is `cooldowns clear [<players>]`. Without players it clears your own cooldowns, not everyone's
+  - `/clearRecasts` is removed
+  - `/cast <casters> <spell> [<level>]` is `/cast entity <casters> <spell> [<level>]`, and the spell needs its namespace, such as `irons_spellbooks:fireball`. `/cast block` and `/cast virtual` are new
+  - `/ironsSpellbooks summons <summons> setOwner <owner>` is `summons set_owner <summons> <owner>`; `summons get_owner <summon>` is new
+  - `/ironsSpellbooks upgrade` is `upgrade <type> [<amount>] [<players>]`
+  - `/ironsSpellbooks config` has `parameters` (was `list`), `generate` (was `generate_file`) and `convert_legacy` (was `convert_legacy_config`)
+  - `it`, `sf` and `anvil` open the Inscription Table, Scroll Forge and Arcane Anvil without the block. Items left in the Inscription Table opened this way are returned instead of lost
+  - Where players are optional, the command applies to whoever runs it. All commands except `config` work from command blocks and functions
+  - `/modlist` and `/createDebugWizard` are only in development environments
+- [Breaking] Datapacks and scripts
+  - The `cooldown_reduction`, `cast_time_reduction`, `casting_movespeed` and `summon_damage` attributes and the `casting_implement` item component have `skillcasting:` ids. Items saved with an `irons_spellbooks:` id lose that modifier or component, and an upgrade orb or enchantment that names one stops the server from loading
+  - A recipe whose result sets `irons_spellbooks:spell_container` erases the spells of the upgraded item. Remove that component from the recipe
+  - The `irons_spellbooks:multihand_weapon` item component and the `applyAllMultihandAttributes` server config are removed. For modifiers that apply in either hand, use the `hand` slot in `minecraft:attribute_modifiers`
+  - Spell tags are read from `tags/skillcasting/skills/` (was `tags/irons_spellbooks/spells/`)
+  - The entity tag `cant_ricochet` is `skillcasting:cant_ricochet`, and the entity tag `irons_spellbooks:summons` is removed
+  - The effects `polar_bear_timer`, `raise_dead_timer`, `summon_horse_timer`, `summon_swords_timer` and `vex_timer` are removed
+
 ### Changes
 - Wizards that can flee drop their cast and run once close-range hits take 20% of their health in quick succession; the pressure drains over 3 seconds. Mobs that cannot flee, such as warlocks and bosses, cast through hits
 - Spell configs apply as soon as the server starts; before, a server used default spell values until the first player joined
@@ -9,7 +43,6 @@
 - Shadow Slash now reads its dash distance and hit radius from the cast range and cast radius components, so spell range and spell radius attributes affect it
 - A flat (ADD_VALUE) bonus to spell radius, range, teleport range, piercing, ricochet, healing, damage over time, projectile speed or effect duration now applies to spells that never set that value. These add flat to the spell's value, including Projectile Speed, which previously multiplied; use ADD_MULTIPLIED_BASE for percent bonuses
 - Mobs casting Fire Breath, Dragon Breath, Poison Breath or Cone of Cold now track their target while channeling, like Ray of Siphoning
-- Keybinds moved to the `key.skillcasting.*` names. Bindings saved by 3.x (spell wheel, wheel toggle, cast, bar modifier, quick casts) are carried over once on first launch
 - Chain Lightning cast from a dispenser now renders its first zap
 - A cast's held model and particles no longer carry over into a cast started in the same tick (for example quick-casting while channeling)
 - Magic Arrow, Fire Arrow, Poison Arrow and Lightning Lance hold their charging model in the caster's own hand; in multiplayer, or with several wizards casting, it used whichever entity of that type was drawn last. In first person it follows the animated arm and shows nothing when the arms are not drawn
@@ -40,20 +73,7 @@
   - A summon's lifetime pauses while it is stored or unloaded, and the summon always ends when its lifetime runs out. Recasting dismisses all of that cast's summons. A summoned horse ridden through a logout no longer outlives its duration
   - Your summons no longer despawn at a distance like ordinary monsters, and no longer turn into Drowned or Strays
   - Dispensers and other non-player casters own the summons they cast: those summons are allied with each other and expire on time, and Sacrifice cast by the same caster finds them
-  - Summons from a 3.x world lose their owner on upgrade and roam as ordinary mobs; summons stored with players who were offline in 3.x are lost
   - A summon with no owner, such as one made with `/summon`, is an ordinary mob
-- [Breaking] Commands are under `/irons_spellbooks`, in snake_case, and the 3.x names do not work. Update datapack functions, command blocks and scripts
-  - `/mana` keeps its syntax. It no longer takes mana below 0
-  - `/createScroll` is `create scroll <spell> [<level>] [<players>]` and `/createSpellBook` is `create spell_book <slots> [random] [<players>]`
-  - `/createImbuedSword` is `imbue <spell> [<level>] [<players>]`, which imbues the held item
-  - `/learnSpell` is `learn_spell`, followed by `<spell>`, `all`, `remove <spell>` or `remove_all`, then `[<players>]`
-  - `/clearCooldowns` is `cooldowns clear [<players>]`. Without players it clears your own cooldowns, not everyone's
-  - `/ironsSpellbooks summons <summons> setOwner <owner>` is `summons set_owner <summons> <owner>`; `summons get_owner <summon>` is new
-  - `/ironsSpellbooks upgrade` is `upgrade <type> [<amount>] [<players>]`
-  - `/ironsSpellbooks config` has `parameters` (was `list`), `generate` (was `generate_file`) and `convert_legacy` (was `convert_legacy_config`)
-  - `it`, `sf` and `anvil` open the Inscription Table, Scroll Forge and Arcane Anvil without the block. Items left in the Inscription Table opened this way are returned instead of lost
-  - Where players are optional, the command applies to whoever runs it. All commands except `config` work from command blocks and functions
-  - `/modlist` and `/createDebugWizard` are only in development environments
 
 ### API
 - Added `createLevelRenderable` to AbstractSkill, called on `onClientCastStart`. It returns a `LevelRenderable`, which holds every draw setting for the cast
@@ -86,13 +106,10 @@
 - [Breaking] Removed `CastSource.of(EquipmentSlot)` and `CastSource.of(String)`; use `CastSource.of(type, slot)`
 - [Breaking] `GatherSkillSelectionEvent#addSource(container, EquipmentSlot, priority)` is now `addSource(container, DataComponentType origin, EquipmentSlot, priority)`
 - Datapack `power_multiplier` and `mana_cost_multiplier` and the `imbuedConsumeMana` server config are applied again
-- [Breaking config] `swordsConsumeMana` and `swordsCooldownMultiplier` in `irons_spellbooks-server.toml` are now `imbuedConsumeMana` and `imbuedCooldownMultiplier`; re-apply custom values
-- [Breaking] The `cooldown_reduction`, `cast_time_reduction` and `casting_movespeed` attributes are `skillcasting:` ids; datapacks and saved modifiers naming the `irons_spellbooks:` ids must use the new ids
-- [Breaking] Affinity rings saved in the single-spell format of 3.10 and earlier lose their bonus
 - Skill containers hold at most 128 slots
 - `disableAdventureModeCasting` works again
 - Removed the dead client config `spellBarDisplay` (the skill bar belongs to skillcasting)
-- The 3.x HUD options are back, now in `skillcasting-client.toml` under `UI`: skill bar display mode (Always, Contextual, Never), anchor and offsets; recast overlay anchor and offsets; skill wheel `ignoreGuiScale` and size multiplier. Values set in `irons_spellbooks-client.toml` under 3.x do not carry over. Corner anchors now keep the skill bar and recast overlay fully on screen (they clipped off the edge, and `TopRight` drew at the bottom left); recasts anchored at the bottom stack upward
+- The 3.x HUD options are back, now in `skillcasting-client.toml` under `UI`: skill bar display mode (Always, Contextual, Never), anchor and offsets; recast overlay anchor and offsets; skill wheel `ignoreGuiScale` and size multiplier. Corner anchors now keep the skill bar and recast overlay fully on screen (they clipped off the edge, and `TopRight` drew at the bottom left); recasts anchored at the bottom stack upward
 - Fixed: skill selection reset on every equipment change; summons treated every other owner's summons as allies; an empty spell config file aborted the whole config load; a spell config pointing at an unknown school crashed on first cast; school and rarity caches went stale after `/reload`; removed cast components never reached the client; Pyromancers had no attack spells
 - Added `SpellcastingComponentTypes.DIG_DEPTH`
 - Restored 1.21 values for Blaze Storm, Ice Block, Fireball, Magma Bomb, Throw, Starfall, Magic Arrow, Summon Horse, Sculk Tentacles, Arrow Volley, Lightning Bolt, Poison Arrow, Spectral Hammer, Telekinesis; fixed Shadow Slash hitbox and Gust strength scaling; Earthquake, Root, Stomp, Thunderstorm apply school and config power again
@@ -105,8 +122,6 @@
 - [Breaking] Skillcasting ships as its own mod, `skillcasting`, which Iron's Spells requires; `Skillcasting.init` is gone because the mod starts itself
 - Skillcasting's cast and target messages use `skillcasting` lang keys (`tooltip.skillcasting.press_to_cast_active`, `ui.skillcasting.cast_error_target`, `ui.skillcasting.skill_target_*`), and its target overlay texture is `skillcasting:textures/entity/target/heal.png`
 - [Breaking] Animation resource ids moved to the `skillcasting` namespace: player animation layer `skillcasting:animation` (was `irons_spellbooks:animation`), packets `skillcasting:sync_animation` and `skillcasting:play_player_animation`, components `skillcasting:cast_start_animation`, `skillcasting:cast_finish_animation`, `skillcasting:animation_speed`
-- `showFirstPersonArms` and `showFirstPersonItems` moved from `irons_spellbooks-client.toml` to `skillcasting-client.toml` (existing values reset to defaults)
-- `canAttackOwnSummons` moved from `irons_spellbooks-server.toml` to `skillcasting-server.toml`; a value set in the old file does not carry over
 - [Breaking] Added `ISkillContainer#getSelectionPriority()` (default `OTHER`); the library's equipment-slot auto-registration uses it instead of a per-slot rule. `GatherSkillSelectionEvent#addSource(container, origin, slot)` uses it too; the overloads taking an explicit `SkillSelectionPriority` override it; a data component holding a base `SkillContainer` now ranks `OTHER` in every slot (was `ARMOR`/`HANDHELD` by slot). Migrate by subclassing `SkillContainer` and overriding `getSelectionPriority`, or pass an explicit priority from a `GatherSkillSelectionEvent` listener
 - `SkillContainer` is now safe to subclass: subclasses pass an `ISkillContainer.Factory` to the protected constructor, `copyWith` is final and rebuilds through it, and `mutableCopy()`/`toImmutable()` preserve the subclass. Added `ISkillContainer.streamCodec(factory)`
 - Added `ImbuedContainer` (`ARMOR`) and `SpellbookSkillContainer` (`PRIMARY_SKILL_SOURCE`); `IMBUED_SPELL_CONTAINER` and `SPELLBOOK_CONTAINER` deserialize to them (same wire format) and the `ImbuedContainer`/`SpellbookContainer` helpers always produce them
