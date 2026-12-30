@@ -28,7 +28,7 @@ public class ThunderstormEffect extends MagicMobEffect {
                                 horizontalDistanceSqr(livingEntity, entity) < radiusSqr &&
                                 livingEntity.isPickable() &&
                                 !livingEntity.isSpectator() &&
-                                Allyship.canTarget(entity, livingEntity) &&
+                                Allyship.isHostile(entity, livingEntity) &&
                                 Utils.hasLineOfSight(entity.level, entity, livingEntity, false)
                 )
                 .forEach(targetEntity -> {

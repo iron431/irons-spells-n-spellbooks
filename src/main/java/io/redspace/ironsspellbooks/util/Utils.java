@@ -724,7 +724,7 @@ public class Utils {
     }
 
     public static Predicate<Entity> tauntPredicate(Entity taunter) {
-        return entity -> Allyship.canTarget(entity, taunter);
+        return entity -> Allyship.isHostile(entity, taunter);
     }
 
     public static void performTaunt(LivingEntity newTarget, float range, Predicate<Entity> selector) {

@@ -334,9 +334,9 @@ public class AllyshipGameTests {
             Mob summon = ownedBy(still(helper, EntityType.ZOMBIE), me);
             Mob villager = still(helper, EntityType.VILLAGER);
             Mob zombie = still(helper, EntityType.ZOMBIE);
-            helper.assertFalse(Allyship.canTarget(summon, villager), "a summon never picks a neutral target");
+            helper.assertFalse(Allyship.isHostile(summon, villager), "a summon never picks a neutral target");
             helper.assertTrue(Allyship.canHurt(summon, villager), "a summon may answer a neutral");
-            helper.assertTrue(Allyship.canTarget(summon, zombie), "a summon picks a hostile target");
+            helper.assertTrue(Allyship.isHostile(summon, zombie), "a summon picks a hostile target");
             helper.assertFalse(Allyship.canHurt(summon, me), "a summon never answers its owner");
             helper.assertTrue(Allyship.allyshipBetween(null, villager) == Allyship.NEUTRAL && Allyship.allyshipBetween(null, zombie) == Allyship.NEUTRAL, "a null actor is neutral to anyone");
         } finally {
@@ -351,7 +351,7 @@ public class AllyshipGameTests {
         Mob b = ownedBy(still(helper, EntityType.ZOMBIE), a);
         SummonManager.setOwner(a, CasterId.entity(b));
         Allyship.allyshipBetween(a, b);
-        Allyship.canTarget(a, b);
+        Allyship.isHostile(a, b);
         Mob x = still(helper, EntityType.ZOMBIE);
         Mob y = ownedBy(still(helper, EntityType.ZOMBIE), x);
         Mob z = ownedBy(still(helper, EntityType.ZOMBIE), y);

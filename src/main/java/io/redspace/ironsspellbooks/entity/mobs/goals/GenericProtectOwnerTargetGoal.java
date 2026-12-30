@@ -38,7 +38,7 @@ public class GenericProtectOwnerTargetGoal extends TargetGoal {
                 Entity ownerRoot = Allyship.resolveOwnerChain(owner);
                 var entities = owner.level.getEntitiesOfClass(Mob.class, owner.getBoundingBox().inflate(16, 8, 16), aggressor -> aggressor.getTarget() != null
                         && Allyship.resolveOwnerChain(aggressor.getTarget()) == ownerRoot
-                        && Allyship.canTarget(mob, aggressor)
+                        && Allyship.isHostile(mob, aggressor)
                         && Utils.hasLineOfSight(mob.level, mob.getEyePosition(), aggressor.getEyePosition(), false));
                 if (entities.isEmpty()) {
                     currentIntensity = Math.max(0, currentIntensity - 10);

@@ -125,7 +125,7 @@ public class StarfallSpell extends AbstractSpell {
 
         if (tick % 20 == 0) {
             List<Entity> tracked = serverLevel.getEntities(caster, AABB.ofSize(castData.center, radius * 3, radius, radius * 3),
-                    e -> e instanceof LivingEntity && Allyship.canTarget(caster, e));
+                    e -> e instanceof LivingEntity && Allyship.isHostile(caster, e));
             castData.updateTrackedEntities(tracked);
         }
         if (tick % 4 == 0) {
