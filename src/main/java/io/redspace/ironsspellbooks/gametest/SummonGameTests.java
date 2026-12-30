@@ -581,11 +581,12 @@ public class SummonGameTests {
     }
 
     @GameTest(template = "floor_5x5")
-    public static void sacrificialMarkExplodesOnDeath(GameTestHelper helper) {
-        Zombie owner = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, 0, 1, 0);
-        Zombie summon = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, 2, 1, 2);
-        Chicken bystander = helper.spawnWithNoFreeWill(EntityType.CHICKEN, 3, 1, 2);
+    public static void sacrificialMarkExplodesWithoutOwner(GameTestHelper helper) {
+        Zombie owner = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, 0, 2, 0);
+        Zombie summon = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, 2, 2, 2);
+        Chicken bystander = helper.spawnWithNoFreeWill(EntityType.CHICKEN, 3, 2, 2);
         SummonManager.setOwner(summon, CasterId.entity(owner));
+        owner.discard();
         summon.addEffect(new MobEffectInstance(MobEffectRegistry.SACRIFICIAL_MARK, 200, 0));
         summon.kill();
         helper.succeedWhen(() -> helper.assertTrue(bystander.isDeadOrDying() || bystander.getHealth() < bystander.getMaxHealth(),

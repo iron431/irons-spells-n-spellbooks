@@ -13,7 +13,6 @@ import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -37,12 +36,8 @@ public class SacrificialMarkEffect extends MagicMobEffect implements ISyncedMobE
             return;
         }
 
-        Entity owner = SummonHelper.getOwner(entity);
-        if (owner == null) {
-            return;
-        }
         SkillcastingManager.castAt(serverLevel, entity.getBoundingBox().getCenter(), entity.getLookAngle(),
-                SkillRegistry.holder(SpellRegistry.SACRIFICE_SPELL.get()), mark.getAmplifier() + 1, CastSource.EMPTY, owner,
+                SkillRegistry.holder(SpellRegistry.SACRIFICE_SPELL.get()), mark.getAmplifier() + 1, CastSource.EMPTY, SummonHelper.getOwner(entity),
                 castContext -> castContext.set(SkillcastingComponentTypes.TARGETED_ENTITIES, new TargetedEntitiesData(entity)));
     }
 

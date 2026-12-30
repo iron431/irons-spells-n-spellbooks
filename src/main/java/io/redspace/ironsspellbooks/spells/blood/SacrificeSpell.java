@@ -103,7 +103,7 @@ public class SacrificeSpell extends AbstractSpell {
         CasterId ownerId = SummonHelper.ownerOf(castContext).id();
         // a cast handed its target skips aiming
         if (castContext.level() instanceof ServerLevel level
-                && SkillcastingUtils.getTargetedLivingEntity(level, castContext) instanceof LivingEntity given && SummonHelper.isOwnedBy(given, ownerId)) {
+                && SkillcastingUtils.getTargetedLivingEntity(level, castContext) instanceof LivingEntity given && SummonHelper.isSummon(given)) {
             return true;
         }
         HitResult target = RaycastBuilder.fromCast(castContext, PositionAnchor.CASTING_POSITION)
