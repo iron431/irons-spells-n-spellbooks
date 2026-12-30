@@ -46,7 +46,7 @@ public class PortalSpell extends AbstractSpell {
     private static final float CAST_DISTANCE = 48f;
 
     private final DefaultConfig defaultConfig = new DefaultConfig()
-            .setMinRarity(SpellRarity.UNCOMMON)
+            .setMinRarity(SpellRarity.RARE)
             .setSchoolResource(SchoolRegistry.ENDER_RESOURCE)
             .setMaxLevel(3)
             .setCooldownSeconds(180)
