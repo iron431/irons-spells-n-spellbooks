@@ -23,7 +23,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.BlockItem;
@@ -119,8 +118,6 @@ public class GenerateSiteData {
         return 1;
     }
 
-    static ServerLevel level;
-
     private static void generateRecipeData(CommandSourceStack source) {
         boolean showAdvancedTooltip = Minecraft.getInstance().options.advancedItemTooltips;
         try {
@@ -130,7 +127,6 @@ public class GenerateSiteData {
             var curioBuilder = new StringBuilder();
             var blockBuilder = new StringBuilder();
             Set<Item> itemsTracked = new HashSet<>();
-            level = source.getLevel();
 
             // Reveal additional shift information from tooltips
             ClientInputEvents.setShowExpandedTooltip(true);
@@ -258,13 +254,13 @@ public class GenerateSiteData {
 
     @NotNull
     private static ArrayList<RecipeIngredientData> getRecipeData(Recipe<?> recipe) {
-        var resultItemResourceLocation = BuiltInRegistries.ITEM.getKey(recipe.getResultItem(level.registryAccess()).getItem());
+        var resultItemResourceLocation = BuiltInRegistries.ITEM.getKey(recipe.getResultItem(IronsSpellbooks.MCS.registryAccess()).getItem());
         var recipeData = new ArrayList<RecipeIngredientData>(10);
         recipeData.add(new RecipeIngredientData(
                 resultItemResourceLocation.toString(),
-                recipe.getResultItem(level.registryAccess()).getItem().getName(recipe.getResultItem(level.registryAccess()).getItem().getDefaultInstance()).getString(),
+                recipe.getResultItem(IronsSpellbooks.MCS.registryAccess()).getItem().getName(recipe.getResultItem(IronsSpellbooks.MCS.registryAccess()).getItem().getDefaultInstance()).getString(),
                 String.format("/img/items/%s.png", resultItemResourceLocation.getPath()),
-                recipe.getResultItem(level.registryAccess()).getItem())
+                recipe.getResultItem(IronsSpellbooks.MCS.registryAccess()).getItem())
         );
         if (recipe instanceof ShapedRecipe || recipe instanceof ShapelessRecipe) {
             recipe.getIngredients().forEach(ingredient -> {
@@ -283,7 +279,7 @@ public class GenerateSiteData {
 
     private static @Nullable Recipe getRecipeFor(CommandSourceStack sourceStack, Item item) {
         return sourceStack.getRecipeManager().getRecipes().stream()
-                .filter(recipe -> recipe.value().getResultItem(level.registryAccess()).is(item))
+                .filter(recipe -> recipe.value().getResultItem(IronsSpellbooks.MCS.registryAccess()).is(item))
                 // max prioritizes smithing recipes over crafting recipes (If both present) due to alphabetical sorting
                 .max(Comparator.comparing(recipeHolder -> BuiltInRegistries.RECIPE_TYPE.getKey(recipeHolder.value().getType()).toString()))
                 .map(RecipeHolder::value).orElse(null);
@@ -427,14 +423,14 @@ public class GenerateSiteData {
                         path = String.format("/img/items/minecraft/%s.png", itemResource.getPath());
                     }
                     //Detect a specific ingredient tag and replace it will a gif of all applicable items
-                    if (itemStack.is(ModTags.INSCRIBED_RUNES) && recipe.getResultItem(level.registryAccess()).is(ItemRegistry.BLANK_RUNE.get())) {
+                    if (itemStack.is(ModTags.INSCRIBED_RUNES) && recipe.getResultItem(IronsSpellbooks.MCS.registryAccess()).is(ItemRegistry.BLANK_RUNE.get())) {
                         path = "/img/items/all_runes.gif";
                     }
                     recipeData.add(new RecipeIngredientData(
                             itemResource.toString(),
                             itemStack.getItem().getName(ItemStack.EMPTY).getString(),
                             path,
-                            recipe.getResultItem(level.registryAccess()).getItem()));
+                            recipe.getResultItem(IronsSpellbooks.MCS.registryAccess()).getItem()));
 
                 }, () -> {
                     recipeData.add(RecipeIngredientData.EMPTY);
