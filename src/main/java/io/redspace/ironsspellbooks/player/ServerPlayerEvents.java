@@ -139,6 +139,7 @@ public class ServerPlayerEvents {
     public static void onServerStoppedEvent(ServerStoppedEvent event) {
         IronsSpellbooks.MCS = null;
         IronsSpellbooks.OVERWORLD = null;
+        IronsDataStorage.clear();
     }
 
     @SubscribeEvent

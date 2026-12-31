@@ -49,6 +49,11 @@ public class PocketDimensionManager implements INBTSerializable<CompoundTag> {
     //todo: should we store block position as well? would give freedom to change id hasher in the future
     private final Object2IntMap<UUID> ids = new Object2IntOpenHashMap<>();
 
+    public void clear() {
+        ids.clear();
+        nextId = 0;
+    }
+
     @Override
     public @UnknownNullability CompoundTag serializeNBT(HolderLookup.Provider provider) {
         CompoundTag compoundTag = new CompoundTag();

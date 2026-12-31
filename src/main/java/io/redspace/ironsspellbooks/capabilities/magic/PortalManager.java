@@ -165,6 +165,11 @@ public class PortalManager implements INBTSerializable<CompoundTag> {
         });
     }
 
+    public void clear() {
+        cooldownLookup.clear();
+        portalLookup.clear();
+    }
+
     @Override
     public CompoundTag serializeNBT(HolderLookup.Provider pRegistries) {
         //Ignoring cooldowns. Too short to care about persisting them

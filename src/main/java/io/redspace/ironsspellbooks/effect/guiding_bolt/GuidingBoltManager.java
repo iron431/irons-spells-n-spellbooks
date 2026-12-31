@@ -63,6 +63,11 @@ public class GuidingBoltManager implements INBTSerializable<CompoundTag> {
         }
     }
 
+    public void clear() {
+        trackedEntities.clear();
+        dirtyProjectiles.clear();
+    }
+
     @Override
     public CompoundTag serializeNBT(HolderLookup.Provider pRegistries) {
         var tag = new CompoundTag();

@@ -21,6 +21,12 @@ public class IronsDataStorage extends SavedData {
         }
     }
 
+    public static void clear() {
+        GuidingBoltManager.INSTANCE.clear();
+        PortalManager.INSTANCE.clear();
+        PocketDimensionManager.INSTANCE.clear();
+    }
+
     @Override
     public @NotNull CompoundTag save(@NotNull CompoundTag pCompoundTag, HolderLookup.Provider pRegistries) {
         var tag = new CompoundTag();
