@@ -12,6 +12,7 @@ import io.redspace.skillcasting.cast.CastContext;
 import io.redspace.skillcasting.cast.CastType;
 import io.redspace.skillcasting.skill.PlayableSound;
 import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
+import io.redspace.skillcasting.util.SkillcastingUtils;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -177,7 +178,7 @@ public class TouchDigSpell extends AbstractSpell {
         Vec3 start = castContext.position(PositionAnchor.CASTING_POSITION);
         Vec3 end = start.add(castContext.direction().scale(range));
         CollisionContext collisionContext = caster == null ? CollisionContext.empty() : CollisionContext.of(caster);
-        return castContext.level().clip(new ClipContext(start, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, collisionContext));
+        return SkillcastingUtils.clip(castContext.level(), new ClipContext(start, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, collisionContext));
     }
 
     private static void doDestroyBlock(Level level, BlockPos pos, @Nullable Entity entity) {

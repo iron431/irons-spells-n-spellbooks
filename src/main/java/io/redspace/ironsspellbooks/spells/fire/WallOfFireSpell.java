@@ -22,6 +22,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.HitResult;
@@ -163,15 +164,9 @@ public class WallOfFireSpell extends AbstractSpell {
 
     private Vec3 setOnGround(Vec3 in, Level level) {
         if (level.getBlockState(BlockPos.containing(in.x, in.y + 0.5f, in.z)).isAir()) {
-            for (int i = 0; i < 15; i++) {
-                if (!level.getBlockState(BlockPos.containing(in.x, in.y - i, in.z)).isAir()) {
-                    return new Vec3(in.x, in.y - i + 1, in.z);
-                }
-            }
-            return new Vec3(in.x, in.y - 15, in.z);
-        } else {
-            double y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, (int) in.x, (int) in.z);
-            return new Vec3(in.x, y, in.z);
+            return Utils.raycastForBlock(level, in.add(0, 0.5, 0), in.subtract(0, 15, 0), ClipContext.Fluid.ANY).getLocation();
         }
+        double y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, (int) in.x, (int) in.z);
+        return new Vec3(in.x, y, in.z);
     }
 }

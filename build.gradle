@@ -96,6 +96,15 @@ repositories {
     maven {
         url = "https://code.redspace.io/snapshots"
     }
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = 'Sable'
+                url = 'https://maven.ryanhcode.dev/releases'
+            }
+        }
+        filter { includeGroup('dev.ryanhcode.sable-companion') }
+    }
 }
 
 dependencies {

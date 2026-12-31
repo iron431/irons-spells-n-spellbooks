@@ -32,6 +32,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseFireBlock;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -121,9 +122,8 @@ public class FireBreathSpell extends AbstractSpell {
                     .checkForBlocks(true)
                     .filter(e -> e instanceof AbstractShieldEntity || e instanceof ShieldPart)
                     .build();
-            if (raycast.getType() == HitResult.Type.BLOCK) {
-                Vec3 pos = raycast.getLocation().subtract(cast.scale(0.1));
-                BlockPos blockPos = BlockPos.containing(pos.x, pos.y, pos.z);
+            if (raycast instanceof BlockHitResult blockHit && blockHit.getType() == HitResult.Type.BLOCK) {
+                BlockPos blockPos = blockHit.getBlockPos().relative(blockHit.getDirection());
                 if (level.getBlockState(blockPos).isAir()) {
                     level.setBlockAndUpdate(blockPos, BaseFireBlock.getState(level, blockPos));
                 }

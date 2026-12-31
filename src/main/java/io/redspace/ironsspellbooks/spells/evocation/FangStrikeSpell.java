@@ -85,7 +85,7 @@ public class FangStrikeSpell extends AbstractSpell {
         float fangYaw = (yRotDegrees - 90) * Mth.DEG_TO_RAD;
         for (int i = 0; i < count; i++) {
             Vec3 spawn = start.add(forward.scale(i));
-            spawn = new Vec3(spawn.x, getGroundLevel(world, spawn, 8), spawn.z);
+            spawn = moveToGround(world, spawn, 8);
             if (!world.getBlockState(BlockPos.containing(spawn).below()).isAir()) {
                 int delay = i / 3;
                 ExtendedEvokerFang fang = new ExtendedEvokerFang(world, spawn.x, spawn.y, spawn.z, fangYaw, delay, castContext.entityOwner(), damage);
@@ -95,7 +95,7 @@ public class FangStrikeSpell extends AbstractSpell {
         }
     }
 
-    private int getGroundLevel(Level level, Vec3 start, int maxSteps) {
+    private Vec3 moveToGround(Level level, Vec3 start, int maxSteps) {
         if (!level.getBlockState(BlockPos.containing(start)).isAir()) {
             for (int i = 0; i < maxSteps; i++) {
                 start = start.add(0, 1, 0);
@@ -104,8 +104,7 @@ public class FangStrikeSpell extends AbstractSpell {
                 }
             }
         }
-        Vec3 lower = level.clip(new ClipContext(start, start.add(0, maxSteps * -2, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty())).getLocation();
-        return (int) lower.y;
+        return level.clip(new ClipContext(start, start.add(0, maxSteps * -2, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty())).getLocation();
     }
 
     @Override
