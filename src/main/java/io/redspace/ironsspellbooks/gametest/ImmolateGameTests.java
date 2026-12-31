@@ -59,6 +59,31 @@ public class ImmolateGameTests {
         });
     }
 
+    @GameTest(template = "floor_5x5", batch = "immolateChain")
+    public static void immolateChainsOneTickApart(GameTestHelper helper) {
+        Mob attacker = helper.spawnWithNoFreeWill(EntityType.HUSK, 1, 2, 1);
+        Mob first = helper.spawnWithNoFreeWill(EntityType.IRON_GOLEM, 3, 2, 3);
+        Mob second = helper.spawnWithNoFreeWill(EntityType.IRON_GOLEM, 1, 2, 3);
+        for (int i = 1; i < ImmolateEffect.STACKS_REQUIRED; i++) {
+            ImmolateEffect.addImmolateStack(second, attacker);
+        }
+        immolate(first, attacker);
+        long[] explodedAt = new long[2];
+        helper.onEachTick(() -> {
+            if (explodedAt[0] == 0 && !first.hasEffect(MobEffectRegistry.IMMOLATE)) {
+                explodedAt[0] = helper.getTick();
+            }
+            if (explodedAt[1] == 0 && !second.hasEffect(MobEffectRegistry.IMMOLATE)) {
+                explodedAt[1] = helper.getTick();
+            }
+        });
+        helper.runAfterDelay(10, () -> {
+            helper.assertTrue(explodedAt[0] != 0 && explodedAt[1] != 0, "both explode");
+            helper.assertTrue(explodedAt[1] - explodedAt[0] == 1, "exploded " + (explodedAt[1] - explodedAt[0]) + " ticks apart");
+            helper.succeed();
+        });
+    }
+
     private static Mob immolatedGolem(GameTestHelper helper, Entity attacker) {
         Mob golem = helper.spawnWithNoFreeWill(EntityType.IRON_GOLEM, 3, 2, 3);
         immolate(golem, attacker);

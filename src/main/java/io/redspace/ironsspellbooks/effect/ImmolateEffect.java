@@ -23,30 +23,29 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.Map;
-import java.util.WeakHashMap;
-
 public class ImmolateEffect extends MagicMobEffect implements ISyncedMobEffect {
 
     public static final int STACKS_REQUIRED = 3;
     public static final int STACKS_REQUIRED_AMPLIFIER = STACKS_REQUIRED - 1;
 
-    /**
-     * Weak map tracking specific instances of the effect that should explode at a delay. Maps instance to timestamp
-     */
-    private static final Map<MobEffectInstance, Integer> DELAYED_INSTANCES = new WeakHashMap<>();
+    private static final int DURATION = 20 * 15;
+    private static final int CHAINED_DURATION = DURATION + 1;
 
     public ImmolateEffect(MobEffectCategory mobEffectCategory, int color) {
         super(mobEffectCategory, color);
     }
 
     public static MobEffectInstance addImmolateStack(LivingEntity entity, @Nullable Entity afflicter) {
+        return addImmolateStack(entity, afflicter, DURATION);
+    }
+
+    private static MobEffectInstance addImmolateStack(LivingEntity entity, @Nullable Entity afflicter, int duration) {
         MobEffectInstance previous = entity.getEffect(MobEffectRegistry.IMMOLATE);
         MobEffectInstance inst;
         if (previous != null) {
-            inst = new MobEffectInstance(MobEffectRegistry.IMMOLATE, 20 * 15, previous.getAmplifier() + 1, previous.isAmbient(), previous.isVisible(), previous.showIcon());
+            inst = new MobEffectInstance(MobEffectRegistry.IMMOLATE, duration, previous.getAmplifier() + 1, previous.isAmbient(), previous.isVisible(), previous.showIcon());
         } else {
-            inst = new MobEffectInstance(MobEffectRegistry.IMMOLATE, 20 * 15, 0, false, false, true);
+            inst = new MobEffectInstance(MobEffectRegistry.IMMOLATE, duration, 0, false, false, true);
         }
         if (afflicter != null) {
             EffectCredits.addStacks(entity, inst, CasterId.entity(afflicter), 1);
@@ -77,10 +76,6 @@ public class ImmolateEffect extends MagicMobEffect implements ISyncedMobEffect {
 
     @Override
     public boolean applyEffectTick(LivingEntity livingEntity, int amplifier) {
-        var self = livingEntity.getEffect(MobEffectRegistry.IMMOLATE);
-        if (DELAYED_INSTANCES.containsKey(self) && !(DELAYED_INSTANCES.get(self) - duration > 4)) {
-            return true;
-        }
         float explosionRadius = 6;
         if (!(livingEntity.level instanceof ServerLevel level)) {
             return true;
@@ -99,8 +94,7 @@ public class ImmolateEffect extends MagicMobEffect implements ISyncedMobEffect {
                 float damage = (float) (baseDamage * p);
                 entity.invulnerableTime = 0; // ensure explosion can hit after the damage that procs it
                 if (entity.hurt(source, damage) && entity instanceof LivingEntity livingVictim) {
-                    var inst = addImmolateStack(livingVictim, attacker);
-                    DELAYED_INSTANCES.put(inst, inst.getDuration());
+                    addImmolateStack(livingVictim, attacker, CHAINED_DURATION);
                 }
             }
         }
@@ -126,11 +120,9 @@ public class ImmolateEffect extends MagicMobEffect implements ISyncedMobEffect {
         return baseDamage;
     }
 
-    static int duration;
-
     @Override
     public boolean shouldApplyEffectTickThisTick(int duration, int amplifier) {
-        ImmolateEffect.duration = duration;
-        return amplifier >= STACKS_REQUIRED_AMPLIFIER;
+        // a chained explosion waits out its first tick
+        return amplifier >= STACKS_REQUIRED_AMPLIFIER && duration != CHAINED_DURATION;
     }
 }
