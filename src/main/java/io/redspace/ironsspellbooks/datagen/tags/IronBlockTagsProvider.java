@@ -140,7 +140,8 @@ public class IronBlockTagsProvider extends BlockTagsProvider {
                 BlockRegistry.BRAZIER_SOUL.get(),
                 BlockRegistry.BONE_VAULT_BLOCK.get(),
                 BlockRegistry.CINDEROUS_VAULT_BLOCK.get(),
-                BlockRegistry.TYROS_STATUE_BLOCK.get()
+                BlockRegistry.TYROS_STATUE_BLOCK.get(),
+                BlockRegistry.GARGOYLE_STATUE_BLOCK.get()
             );
 
         tag(Tags.Blocks.BOOKSHELVES)

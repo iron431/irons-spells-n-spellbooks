@@ -8,6 +8,7 @@ import io.redspace.ironsspellbooks.block.alchemist_cauldron.AlchemistCauldronRen
 import io.redspace.ironsspellbooks.block.pedestal.PedestalRenderer;
 import io.redspace.ironsspellbooks.block.portal_frame.PortalFrameRenderer;
 import io.redspace.ironsspellbooks.block.scroll_forge.ScrollForgeRenderer;
+import io.redspace.ironsspellbooks.block.statue.gargoyle_statue.GargoyleStatueBlockRenderer;
 import io.redspace.ironsspellbooks.block.statue.tyros_statue.TyrosStatueBlockRenderer;
 import io.redspace.ironsspellbooks.effect.PlanarSightEffect;
 import io.redspace.ironsspellbooks.entity.mobs.dead_king_boss.DeadKingRenderer;
@@ -208,6 +209,7 @@ public class ClientSetup {
         event.registerItem(new PyriumStaffClientExtensions(), ItemRegistry.PYRIUM_STAFF.get());
         event.registerItem(new AffinityRing.ClientExtension(), ItemRegistry.AFFINITY_RING.get());
         event.registerItem(new DecorativeStatueItemClientExtensions(BlockRegistry.TYROS_STATUE_BLOCK::get, BlockRegistry.TYROS_STATUE_BLOCK_ENTITY), ItemRegistry.TYROS_STATUE_BLOCK_ITEM.get());
+        event.registerItem(new DecorativeStatueItemClientExtensions(BlockRegistry.GARGOYLE_STATUE_BLOCK::get, BlockRegistry.GARGOYLE_STATUE_BLOCK_ENTITY), ItemRegistry.GARGOYLE_STATUE_BLOCK_ITEM.get());
 
         event.registerFluidType(new SimpleClientFluidType(IronsSpellbooks.id("block/blood")), FluidRegistry.BLOOD_TYPE);
         event.registerFluidType(new SimpleClientFluidType(IronsSpellbooks.id("block/timeless_slurry")), FluidRegistry.TIMELESS_SLURRY_TYPE);
@@ -402,6 +404,7 @@ public class ClientSetup {
         event.registerBlockEntityRenderer(BlockRegistry.ALCHEMIST_CAULDRON_TILE.get(), AlchemistCauldronRenderer::new);
         event.registerBlockEntityRenderer(BlockRegistry.PORTAL_FRAME_BLOCK_ENTITY.get(), PortalFrameRenderer::new);
         event.registerBlockEntityRenderer(BlockRegistry.TYROS_STATUE_BLOCK_ENTITY.get(), TyrosStatueBlockRenderer::new);
+        event.registerBlockEntityRenderer(BlockRegistry.GARGOYLE_STATUE_BLOCK_ENTITY.get(), GargoyleStatueBlockRenderer::new);
     }
 
     @SubscribeEvent

@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-13T14:28:39.0667516	Loot Tables
+// 1.21.1	2026-12-30T21:18:58.0614695	Loot Tables
 662763d862d8345434d3e4733ebdd49625a5c2dc data/irons_spellbooks/loot_table/blocks/alchemist_cauldron.json
 de6348ed730cdcc3c4bd9f41019e11c48899f9ad data/irons_spellbooks/loot_table/blocks/arcane_anvil.json
 951b24045c548ee7225b7def4d1c82c16635a3dd data/irons_spellbooks/loot_table/blocks/armor_pile.json
@@ -8,6 +8,7 @@ de6348ed730cdcc3c4bd9f41019e11c48899f9ad data/irons_spellbooks/loot_table/blocks
 5945fe22fbe7f4dfb41c528e5c3c5179c7e3baf5 data/irons_spellbooks/loot_table/blocks/brazier_soul.json
 422fa2b11748fc7edc4c172103423dff35d20964 data/irons_spellbooks/loot_table/blocks/deepslate_mithril_ore.json
 a9b8fe0a047fcc94bca2a33523ed5399bcae3428 data/irons_spellbooks/loot_table/blocks/firefly_jar.json
+0bbce0a79d585670f1380a8d3b8052fa8aed28a3 data/irons_spellbooks/loot_table/blocks/gargoyle_statue.json
 d6b7acf278444b4c1481bdbade001af268477ea4 data/irons_spellbooks/loot_table/blocks/ice_spider_egg.json
 098cb059a120f60776ade507700d9fb1e98d114e data/irons_spellbooks/loot_table/blocks/inscription_table.json
 b20768ceea204b8e455440cb543df7653bbee629 data/irons_spellbooks/loot_table/blocks/mithril_ore.json

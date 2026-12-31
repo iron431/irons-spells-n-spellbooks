@@ -27,6 +27,7 @@ import io.redspace.ironsspellbooks.block.portal_frame.PortalFrameBlock;
 import io.redspace.ironsspellbooks.block.portal_frame.PortalFrameBlockEntity;
 import io.redspace.ironsspellbooks.block.scroll_forge.ScrollForgeBlock;
 import io.redspace.ironsspellbooks.block.scroll_forge.ScrollForgeTile;
+import io.redspace.ironsspellbooks.block.statue.gargoyle_statue.GargoyleStatueBlock;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.block.Block;
@@ -86,6 +87,7 @@ public class BlockRegistry {
     public static final DeferredHolder<Block, CinderousVaultBlock> CINDEROUS_VAULT_BLOCK = BLOCKS.register("cinderous_vault", () -> new CinderousVaultBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.VAULT)));
 
     public static final DeferredHolder<Block, DecorativeStatueBlock> TYROS_STATUE_BLOCK = BLOCKS.register("tyros_statue", () -> new DecorativeStatueBlock(2, 4, 2, BlockRegistry.TYROS_STATUE_BLOCK_ENTITY));
+    public static final DeferredHolder<Block, GargoyleStatueBlock> GARGOYLE_STATUE_BLOCK = BLOCKS.register("gargoyle_statue", GargoyleStatueBlock::new);
 
     /* ******************************
      * Block Entity
@@ -98,6 +100,8 @@ public class BlockRegistry {
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<DecorativeStatueBlockEntity>> TYROS_STATUE_BLOCK_ENTITY = BLOCK_ENTITIES.register("tyros_statue",
             () -> BlockEntityType.Builder.of(DecorativeStatueBlockEntity.from(BlockRegistry.TYROS_STATUE_BLOCK_ENTITY), TYROS_STATUE_BLOCK.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<DecorativeStatueBlockEntity>> GARGOYLE_STATUE_BLOCK_ENTITY = BLOCK_ENTITIES.register("gargoyle_statue",
+            () -> BlockEntityType.Builder.of(DecorativeStatueBlockEntity.from(BlockRegistry.GARGOYLE_STATUE_BLOCK_ENTITY), GARGOYLE_STATUE_BLOCK.get()).build(null));
 
     public static Collection<DeferredHolder<Block, ? extends Block>> blocks() {
         return BLOCKS.getEntries();

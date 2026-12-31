@@ -413,6 +413,8 @@ public class ItemRegistry {
             (properties) -> new BlockItem(BlockRegistry.NETHER_BRICK_PILLAR.get(), new Item.Properties()));
     public static final DeferredHolder<Item, Item> TYROS_STATUE_BLOCK_ITEM = registerItem("tyros_statue",
             (properties) -> new BlockItem(BlockRegistry.TYROS_STATUE_BLOCK.get(), new Item.Properties()));
+    public static final DeferredHolder<Item, Item> GARGOYLE_STATUE_BLOCK_ITEM = registerItem("gargoyle_statue",
+            (properties) -> new BlockItem(BlockRegistry.GARGOYLE_STATUE_BLOCK.get(), new Item.Properties()));
     public static final DeferredHolder<Item, Item> BONE_VAULT_BLOCK_ITEM = registerItem("bone_vault",
             (properties) -> new BlockItem(BlockRegistry.BONE_VAULT_BLOCK.get(), new Item.Properties()));
     public static final DeferredHolder<Item, Item> CINDEROUS_VAULT_BLOCK_ITEM = registerItem("cinderous_vault",

@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-11T11:14:55.5897185	Tags for minecraft:block mod id irons_spellbooks
+// 1.21.1	2026-12-30T21:18:58.0634843	Tags for minecraft:block mod id irons_spellbooks
 860f0ffee9ad6133a5de6a29a98dba436038f3d0 data/c/tags/block/bookshelves.json
 7ed3c2ecce555cd14c4ad914d7955e4314dadf93 data/c/tags/block/ores.json
 1995c48034b26febe8607c67c396a293d36e569b data/c/tags/block/ores/mithril.json
@@ -17,6 +17,6 @@ ad6ed7088ae80782a6f266b9797f7c95cc5ef7a1 data/minecraft/tags/block/features_cann
 28664f209d59643cd660ffecc4ec013d2b0ccf68 data/minecraft/tags/block/incorrect_for_stone_tool.json
 28664f209d59643cd660ffecc4ec013d2b0ccf68 data/minecraft/tags/block/incorrect_for_wooden_tool.json
 7147ee13d2157220a5e013f91a875efb5b372e78 data/minecraft/tags/block/mineable/axe.json
-bf8ef61d0ad9f0c87f8cd03382793feab7d7b3ff data/minecraft/tags/block/mineable/pickaxe.json
+6f282c550bd4360397d02ac675e4a867c2ce24f8 data/minecraft/tags/block/mineable/pickaxe.json
 fab94d9d6ae11e5aa9cd6da520e32fb5de9eb487 data/minecraft/tags/block/wither_immune.json
 1995c48034b26febe8607c67c396a293d36e569b data/neoforge/tags/block/needs_netherite_tool.json

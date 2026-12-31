@@ -93,6 +93,7 @@ public class IronLootTableProviders {
             this.add(BlockRegistry.PEDESTAL_BLOCK.get(), block -> this.unconditionalSingleItemTable(block));
             this.add(BlockRegistry.SCROLL_FORGE_BLOCK.get(), block -> this.unconditionalSingleItemTable(block));
             this.add(BlockRegistry.TYROS_STATUE_BLOCK.get(), block -> this.unconditionalSingleItemTable(block));
+            this.add(BlockRegistry.GARGOYLE_STATUE_BLOCK.get(), block -> this.unconditionalSingleItemTable(block));
             this.add(BlockRegistry.BLOOD_CAULDRON_BLOCK.get(), block -> this.unconditionalSingleItemTable(Items.CAULDRON));
             this.add(BlockRegistry.BOOK_STACK.get(), block -> this.createSingleItemTableWithSilkTouch(block, Items.BOOK, ConstantValue.exactly(3)));
             this.add(BlockRegistry.ARMOR_PILE_BLOCK.get(), block -> LootTable.lootTable().withPool(LootPool.lootPool()
