@@ -8,7 +8,6 @@ import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.damage.DamageSources;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
 import io.redspace.ironsspellbooks.util.ParticleHelper;
-import io.redspace.skillcasting.cast.PositionAnchor;
 import io.redspace.skillcasting.cast.CastContext;
 import io.redspace.skillcasting.cast.CasterRef;
 import io.redspace.skillcasting.cast.CastType;
@@ -101,7 +100,7 @@ public class ConeOfColdSpell extends AbstractSpell {
     public void spawnParticles(CasterRef casterRef, SkillcastingData data, ActiveCast activeCast) {
         CastContext castContext = activeCast.context();
         Vec3 rotation = castContext.direction();
-        var pos = castContext.position(PositionAnchor.CASTING_POSITION_CENTER).add(rotation.scale(1.5));
+        var pos = castContext.position().add(rotation.scale(0.25));
         float rangeMultiplier = castContext.getOrDefault(SkillcastingComponentTypes.CAST_RANGE, 8f) / 8f;
         double x = pos.x;
         double y = pos.y;
