@@ -49,11 +49,15 @@ public class FrozenHumanoidRenderer extends LivingEntityRenderer<LivingEntity, E
                 }
             }
         }
+        PoseStack.Pose poseBeforeRender = poseStack.last();
         try {
             super.render(entityToRender, entityYaw, partialTicks, poseStack, buffer, packedLight);
         } catch (Exception e) {
             IronsSpellbooks.LOGGER.error("Failed to render Ice Shadow of {}: {}", ((FrozenHumanoid) entity).entityToCopy, e.getMessage());
             ((FrozenHumanoid) entity).entityToCopy = null;
+            while (poseStack.last() != poseBeforeRender) {
+                poseStack.popPose();
+            }
         }
         this.rectangular = false;
         this.model = originalModel;
