@@ -105,7 +105,6 @@ public class PocketDimensionSpell extends AbstractSpell {
         }
 
         PortalData portalData = new PortalData();
-        portalData.setPortalDuration(20 * 60);
         portalData.firstPortal(serverPlayer.getUUID(), PortalPos.of(serverPlayer.level().dimension(), serverPlayer.position(), serverPlayer.getYRot()));
 
         PocketDimensionManager.INSTANCE.maybeGeneratePocketRoom(serverPlayer);

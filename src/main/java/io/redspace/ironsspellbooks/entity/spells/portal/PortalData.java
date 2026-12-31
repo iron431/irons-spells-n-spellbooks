@@ -20,11 +20,11 @@ public class PortalData implements INBTSerializable<CompoundTag> {
     public UUID portalEntityId1;
     public PortalPos globalPos2;
     public UUID portalEntityId2;
-    public int ticksToLive;
+    public long expirationGameTime;
     public boolean isBlock;
     public static final StreamCodec<RegistryFriendlyByteBuf, PortalData> PORTAL_CAST_DATA = StreamCodec.of(
             (buf, data) -> {
-                buf.writeVarInt(data.ticksToLive);
+                buf.writeVarLong(data.expirationGameTime);
                 if (data.globalPos1 != null && data.portalEntityId1 != null) {
                     buf.writeBoolean(true);
                     PortalPos.PORTAL_CAST_POS.encode(buf, data.globalPos1);
@@ -43,7 +43,7 @@ public class PortalData implements INBTSerializable<CompoundTag> {
             },
             buf -> {
                 PortalData data = new PortalData();
-                data.ticksToLive = buf.readVarInt();
+                data.expirationGameTime = buf.readVarLong();
                 if (buf.readBoolean()) {
                     data.globalPos1 = PortalPos.PORTAL_CAST_POS.decode(buf);
                     data.portalEntityId1 = buf.readUUID();
@@ -62,24 +62,20 @@ public class PortalData implements INBTSerializable<CompoundTag> {
             UUID_CODEC.fieldOf("portal_entity_id_1").forGetter(d -> d.portalEntityId1),
             PortalPos.CODEC.optionalFieldOf("global_pos_2").forGetter(d -> Optional.ofNullable(d.globalPos2)),
             UUID_CODEC.optionalFieldOf("portal_entity_id_2").forGetter(d -> Optional.ofNullable(d.portalEntityId2)),
-            Codec.INT.fieldOf("ticks_to_live").forGetter(d -> d.ticksToLive),
+            Codec.LONG.fieldOf("expiration_game_time").forGetter(d -> d.expirationGameTime),
             Codec.BOOL.fieldOf("is_block").forGetter(d -> d.isBlock)
-    ).apply(builder, (globalPos1, portalEntityId1, globalPos2, portalEntityId2, ticksToLive, isBlock) -> {
+    ).apply(builder, (globalPos1, portalEntityId1, globalPos2, portalEntityId2, expirationGameTime, isBlock) -> {
         PortalData data = new PortalData();
         data.globalPos1 = globalPos1;
         data.portalEntityId1 = portalEntityId1;
         data.globalPos2 = globalPos2.orElse(null);
         data.portalEntityId2 = portalEntityId2.orElse(null);
-        data.ticksToLive = ticksToLive;
+        data.expirationGameTime = expirationGameTime;
         data.isBlock = isBlock;
         return data;
     }));
 
     public PortalData() {
-    }
-
-    public void setPortalDuration(int ticksToLive) {
-        this.ticksToLive = ticksToLive;
     }
 
     public void firstPortal(UUID uuid, PortalPos pos) {
@@ -115,7 +111,7 @@ public class PortalData implements INBTSerializable<CompoundTag> {
     @Override
     public CompoundTag serializeNBT(HolderLookup.Provider provider) {
         CompoundTag tag = new CompoundTag();
-        tag.putInt("ticksToLive", ticksToLive);
+        tag.putLong("expirationGameTime", expirationGameTime);
 
         if (globalPos1 != null) {
             tag.put("gp1", NBT.writePortalPos(globalPos1));
@@ -134,7 +130,7 @@ public class PortalData implements INBTSerializable<CompoundTag> {
 
     @Override
     public void deserializeNBT(HolderLookup.Provider provider, CompoundTag compoundTag) {
-        ticksToLive = compoundTag.getInt("ticksToLive");
+        expirationGameTime = compoundTag.getLong("expirationGameTime");
 
         if (compoundTag.contains("gp1") && compoundTag.contains("pe1")) {
             this.globalPos1 = NBT.readPortalPos(compoundTag.getCompound("gp1"));

@@ -167,7 +167,7 @@ public class PortalSpell extends AbstractSpell {
 
         if (!castContext.has(SpellcastingComponentTypes.PORTAL_DATA)) {
             PortalData portalData = new PortalData();
-            portalData.setPortalDuration(RECAST_DURATION_TICKS + 10);
+            portalData.expirationGameTime = serverLevel.getGameTime() + RECAST_DURATION_TICKS + 10;
             PortalEntity portalEntity = setupPortalEntity(castContext, portalData, portalLocation, portalRotation);
             portalData.globalPos1 = PortalPos.of(serverLevel.dimension(), portalLocation, portalRotation);
             portalData.portalEntityId1 = portalEntity.getUUID();
@@ -176,7 +176,7 @@ public class PortalSpell extends AbstractSpell {
             PortalData portalData = castContext.getOrNull(SpellcastingComponentTypes.PORTAL_DATA);
             if (portalData != null && portalData.globalPos1 != null && portalData.portalEntityId1 != null) {
                 portalData.globalPos2 = PortalPos.of(serverLevel.dimension(), portalLocation, portalRotation);
-                portalData.setPortalDuration(getPortalDuration(castContext));
+                portalData.expirationGameTime = serverLevel.getGameTime() + getPortalDuration(castContext);
                 PortalEntity secondPortalEntity = setupPortalEntity(castContext, portalData, portalLocation, portalRotation);
                 secondPortalEntity.setPortalConnected();
                 portalData.portalEntityId2 = secondPortalEntity.getUUID();
@@ -188,7 +188,6 @@ public class PortalSpell extends AbstractSpell {
                     var firstPortalEntity = (PortalEntity) firstPortalLevel.getEntity(portalData.portalEntityId1);
                     if (firstPortalEntity != null) {
                         firstPortalEntity.setPortalConnected();
-                        firstPortalEntity.setTicksToLive(portalData.ticksToLive);
                     }
                 }
             }

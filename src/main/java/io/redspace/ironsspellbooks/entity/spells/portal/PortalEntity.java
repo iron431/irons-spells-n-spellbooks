@@ -45,13 +45,11 @@ public class PortalEntity extends Entity implements TraceableEntity, AntiMagicSu
     private final int loopMax = 5;
     private final int loopTickWindow = 20;
 
-    private long ticksToLive = 0;
     private boolean isPortalConnected = false;
 
     public PortalEntity(Level level, PortalData portalData) {
         this(EntityRegistry.PORTAL.get(), level);
         PortalManager.INSTANCE.addPortalData(uuid, portalData);
-        this.ticksToLive = portalData.ticksToLive;
     }
 
     public PortalEntity(EntityType<? extends PortalEntity> portalEntityEntityType, Level level) {
@@ -152,10 +150,6 @@ public class PortalEntity extends Entity implements TraceableEntity, AntiMagicSu
         return new Vec3(globalPos.pos().x - offset.x, globalPos.pos().y - offset.y, globalPos.pos().z - offset.z);
     }
 
-    public void setTicksToLive(int ticksToLive) {
-        this.ticksToLive = ticksToLive;
-    }
-
     @Override
     public void tick() {
         if (level.isClientSide) {
@@ -166,12 +160,14 @@ public class PortalEntity extends Entity implements TraceableEntity, AntiMagicSu
             return;
         }
 
+        var portalData = PortalManager.INSTANCE.getPortalData(this);
+        if (portalData == null || level.getGameTime() >= portalData.expirationGameTime) {
+            discard();
+            return;
+        }
+
         PortalManager.INSTANCE.processCooldownTick(uuid, -1);
         checkForEntitiesToTeleport();
-
-        if (--ticksToLive <= 0) {
-            discard();
-        }
     }
 
     public void setOwnerUUID(@Nullable UUID uuid) {
@@ -228,24 +224,13 @@ public class PortalEntity extends Entity implements TraceableEntity, AntiMagicSu
             setOwnerUUID(compoundTag.getUUID("ownerUUID"));
         }
 
-        if (compoundTag.contains("ticksToLive")) {
-            ticksToLive = compoundTag.getLong("ticksToLive");
-        }
-
-        var portalData = PortalManager.INSTANCE.getPortalData(this);
-
-        if (portalData == null) {
-            ticksToLive = 0;
-        } else {
-            if (portalData.portalEntityId1 != null && portalData.portalEntityId2 != null) {
-                setPortalConnected();
-            }
+        if (PortalManager.INSTANCE.isPortalConnected(uuid)) {
+            setPortalConnected();
         }
     }
 
     @Override
     protected void addAdditionalSaveData(CompoundTag compoundTag) {
-        compoundTag.putLong("ticksToLive", ticksToLive);
         if (getOwnerUUID() != null) {
             compoundTag.putUUID("ownerUUID", getOwnerUUID());
         }
