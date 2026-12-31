@@ -1,5 +1,6 @@
 package io.redspace.ironsspellbooks.mixin;
 
+import io.redspace.ironsspellbooks.effect.EffectCredits;
 import io.redspace.ironsspellbooks.effect.IMobEffectEndCallback;
 import io.redspace.ironsspellbooks.effect.ISyncedMobEffect;
 import io.redspace.skillcasting.summon.SummonHelper;
@@ -27,6 +28,7 @@ public abstract class LivingEntityMixin {
             if (effectInstance.getEffect().value() instanceof IMobEffectEndCallback mobEffect) {
                 mobEffect.onEffectRemoved(self, effectInstance.getAmplifier());
             }
+            EffectCredits.clear(self, effectInstance.getEffect());
             if (effectInstance.getEffect().value() instanceof ISyncedMobEffect && self.level.getChunkSource() instanceof ServerChunkCache serverChunk) {
                 serverChunk.broadcast(self, new ClientboundRemoveMobEffectPacket(self.getId(), effectInstance.getEffect()));
             }

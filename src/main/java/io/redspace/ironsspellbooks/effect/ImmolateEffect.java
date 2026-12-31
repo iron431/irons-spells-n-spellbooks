@@ -6,9 +6,12 @@ import io.redspace.ironsspellbooks.damage.ISSDamageTypes;
 import io.redspace.ironsspellbooks.network.particles.FieryExplosionParticlesPacket;
 import io.redspace.ironsspellbooks.registries.MobEffectRegistry;
 import io.redspace.ironsspellbooks.util.ParticleHelper;
+import io.redspace.skillcasting.cast.CasterId;
+import io.redspace.skillcasting.cast.CasterRef;
 import io.redspace.skillcasting.relation.Allyship;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectCategory;
@@ -29,10 +32,6 @@ public class ImmolateEffect extends MagicMobEffect implements ISyncedMobEffect {
     public static final int STACKS_REQUIRED_AMPLIFIER = STACKS_REQUIRED - 1;
 
     /**
-     * Weak map tracking Afflicted to Afflictor in order to maintain explosion killcredit
-     */
-    private static final Map<LivingEntity, Entity> EFFECT_CREDIT = new WeakHashMap<>();
-    /**
      * Weak map tracking specific instances of the effect that should explode at a delay. Maps instance to timestamp
      */
     private static final Map<MobEffectInstance, Integer> DELAYED_INSTANCES = new WeakHashMap<>();
@@ -50,9 +49,10 @@ public class ImmolateEffect extends MagicMobEffect implements ISyncedMobEffect {
             inst = new MobEffectInstance(MobEffectRegistry.IMMOLATE, 20 * 15, 0, false, false, true);
         }
         if (afflicter != null) {
-            EFFECT_CREDIT.put(entity, afflicter);
+            EffectCredits.addStacks(entity, inst, CasterId.entity(afflicter), 1);
+        } else {
+            entity.addEffect(inst);
         }
-        entity.addEffect(inst);
         return inst;
     }
 
@@ -82,11 +82,10 @@ public class ImmolateEffect extends MagicMobEffect implements ISyncedMobEffect {
             return true;
         }
         float explosionRadius = 6;
-        var level = livingEntity.level;
-        if (level.isClientSide) {
+        if (!(livingEntity.level instanceof ServerLevel level)) {
             return true;
         }
-        @Nullable Entity attacker = EFFECT_CREDIT.remove(livingEntity);
+        @Nullable Entity attacker = getAttacker(livingEntity, level);
         double baseDamage = damageFor(attacker);
 
         var source = new DamageSource(level.damageSources().damageTypes.getHolderOrThrow(ISSDamageTypes.FIRE_MAGIC), attacker);
@@ -108,6 +107,15 @@ public class ImmolateEffect extends MagicMobEffect implements ISyncedMobEffect {
         PacketDistributor.sendToPlayersTrackingEntityAndSelf(livingEntity, new FieryExplosionParticlesPacket(livingEntity.getBoundingBox().getCenter(), 1.5f));
         level.playSound(null, livingEntity.getX(), livingEntity.getY(), livingEntity.getZ(), SoundEvents.GENERIC_EXPLODE.value(), livingEntity.getSoundSource(), 4.0F, (1.0F + (level.random.nextFloat() - level.random.nextFloat()) * 0.2F) * 0.7F);
         return false;
+    }
+
+    private static @Nullable Entity getAttacker(LivingEntity victim, ServerLevel level) {
+        var latest = EffectCredits.getStacks(victim, MobEffectRegistry.IMMOLATE).lastEntry();
+        if (latest == null) {
+            return null;
+        }
+        CasterRef caster = latest.getKey().resolve(level);
+        return caster == null ? null : caster.owner();
     }
 
     public static double damageFor(@Nullable Entity entity) {
