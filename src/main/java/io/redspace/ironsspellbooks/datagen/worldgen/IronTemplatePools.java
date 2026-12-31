@@ -576,7 +576,8 @@ public class IronTemplatePools {
                         Pair.of(individualTerrain("pyromancer_tower/cellar_dungeon/research", pyromancerTowerRandomization, TerrainAdjustment.BURY), 1),
                         Pair.of(individualTerrain("pyromancer_tower/cellar_dungeon/research_2", pyromancerTowerRandomization, TerrainAdjustment.BURY), 1),
                         Pair.of(individualTerrain("pyromancer_tower/cellar_dungeon/statue_pass", pyromancerTowerRandomization, TerrainAdjustment.BURY), 2),
-                        Pair.of(individualTerrain("pyromancer_tower/cellar_dungeon/books_with_statue", pyromancerTowerRandomization, TerrainAdjustment.BURY), 4)
+                        Pair.of(individualTerrain("pyromancer_tower/cellar_dungeon/books_with_statue", pyromancerTowerRandomization, TerrainAdjustment.BURY), 4),
+                        Pair.of(individualTerrain("pyromancer_tower/cellar_dungeon/gargoyle_front_facicng", pyromancerTowerRandomization, TerrainAdjustment.BURY), 4)
                 ))
         );
 

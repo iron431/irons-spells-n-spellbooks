@@ -528,6 +528,16 @@ public class IronRecipeProvider extends RecipeProvider {
                 .pattern("MPM")
                 .unlockedBy("has_pyrium", has(ModTags.INGOTS_PYRIUM))
                 .save(output, IronsSpellbooks.id("tyros_statue"));
+        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ItemRegistry.GARGOYLE_STATUE_BLOCK_ITEM.get())
+                .define('D', Items.DISPENSER)
+                .define('C', ItemRegistry.CINDER_ESSENCE.get())
+                .define('R', ItemRegistry.FIRE_RUNE.get())
+                .define('S', Items.CHISELED_STONE_BRICKS)
+                .pattern(" D ")
+                .pattern(" C ")
+                .pattern("SRS")
+                .unlockedBy("has_precursor", has(ItemRegistry.CINDER_ESSENCE.get()))
+                .save(output);
         ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, ItemRegistry.BLANK_RUNE.get())
                 .requires(ModTags.INSCRIBED_RUNES)
                 .requires(ItemRegistry.SHRIVING_STONE.get())

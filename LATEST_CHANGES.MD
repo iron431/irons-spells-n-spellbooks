@@ -1,7 +1,8 @@
 ### Additions
 - Added Gargoyle Statue
-  - Breathes fire in the direction it faces when powered by redstone
-  - Powering it again stops the breath
+  - Breathes fire in the direction it faces when powered by redstone, on a cooldown
+  - Craftable
+- Added new room to Pyromancer Tower cellar dungeon
 - Added `/irons_spellbooks config list`, which lists the spells with non-default config values
 - Added `/irons_spellbooks config clean`, which removes entries equal to their default from spell config files
 

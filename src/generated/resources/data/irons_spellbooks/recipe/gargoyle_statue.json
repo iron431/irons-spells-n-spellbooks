@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "C": {
+      "item": "irons_spellbooks:cinder_essence"
+    },
+    "D": {
+      "item": "minecraft:dispenser"
+    },
+    "R": {
+      "item": "irons_spellbooks:fire_rune"
+    },
+    "S": {
+      "item": "minecraft:chiseled_stone_bricks"
+    }
+  },
+  "pattern": [
+    " D ",
+    " C ",
+    "SRS"
+  ],
+  "result": {
+    "count": 1,
+    "id": "irons_spellbooks:gargoyle_statue"
+  }
+}
