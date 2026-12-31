@@ -26,6 +26,8 @@
 - Added `/cast block` and `/cast virtual`, for casting from a block or from any position
 - Added `/irons_spellbooks sf` and `/irons_spellbooks anvil`, for opening the Scroll Forge and Arcane Anvil without the block
 - Added `/irons_spellbooks summons get_owner`
+- Added `/irons_spellbooks config list`, which lists the spells with non-default config values
+- Added `/irons_spellbooks config clean`, which removes entries equal to their default from spell config files
 
 ### Changes
 - Summon Overhaul

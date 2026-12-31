@@ -5,6 +5,7 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParseException;
 import com.mojang.datafixers.util.Pair;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
@@ -42,6 +43,7 @@ import java.io.FileWriter;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -84,6 +86,16 @@ public class SpellConfigManager extends SimpleJsonResourceReloadListener {
             return parameterType.defaultValue().get();
         }
         return INSTANCE.config.get(spell).getDefaultValue(parameterType).orElse(parameterType.defaultValue().get());
+    }
+
+    public static List<SpellConfigParameter<?>> getNonDefaultParameters(AbstractSpell spell) {
+        List<SpellConfigParameter<?>> parameters = new ArrayList<>();
+        for (SpellConfigParameter<?> param : ALL_TYPES) {
+            if (!getSpellConfigValue(spell, param).equals(getSpellDefaultConfigValue(spell, param))) {
+                parameters.add(param);
+            }
+        }
+        return parameters;
     }
 
     /*
@@ -177,7 +189,7 @@ public class SpellConfigManager extends SimpleJsonResourceReloadListener {
             datapackOverride = null;
             return noErrors;
         }
-        return buildConfigManager(toJson(getConfigFiles(resolveConfigDirectory(server))), true);
+        return buildConfigManager(toJson(readConfigFiles(resolveConfigDirectory(server))), true);
     }
 
     private static File resolveConfigDirectory(MinecraftServer server) {
@@ -215,9 +227,18 @@ public class SpellConfigManager extends SimpleJsonResourceReloadListener {
         return files;
     }
 
-    private static Map<ResourceLocation, byte[]> getConfigFiles(File directory) {
-        HashMap<ResourceLocation, byte[]> files = new HashMap<>();
+    private static Map<ResourceLocation, byte[]> readConfigFiles(File directory) {
+        HashMap<ResourceLocation, byte[]> contents = new HashMap<>();
         long milis = System.currentTimeMillis();
+        getConfigFiles(directory).forEach((spellId, file) -> contents.put(spellId, readBytes(file)));
+        if (!contents.isEmpty()) {
+            IronsSpellbooks.LOGGER.info("Read {} spell config files ({} ms)", contents.size(), System.currentTimeMillis() - milis);
+        }
+        return contents;
+    }
+
+    private static Map<ResourceLocation, File> getConfigFiles(File directory) {
+        HashMap<ResourceLocation, File> files = new HashMap<>();
         File[] namespacedDirectories = directory.listFiles();
         if (namespacedDirectories != null) {
             for (File namespacedDir : namespacedDirectories) {
@@ -232,7 +253,7 @@ public class SpellConfigManager extends SimpleJsonResourceReloadListener {
                             if (files.containsKey(spellId)) {
                                 IronsSpellbooks.LOGGER.warn("Duplicate spell config for spell {}! Overriding config.", spellId);
                             }
-                            files.put(spellId, readBytes(entry));
+                            files.put(spellId, entry);
                         } else {
                             IronsSpellbooks.LOGGER.warn("Unknown Spell for Configuration file \"{}:{}\", will be ignored!", namespace, spellName);
                         }
@@ -241,9 +262,6 @@ public class SpellConfigManager extends SimpleJsonResourceReloadListener {
                     IronsSpellbooks.LOGGER.warn("Spell Configuration file \"{}\", outside of namespaced directory, will be ignored!", namespacedDir.getName());
                 }
             }
-        }
-        if (!files.isEmpty()) {
-            IronsSpellbooks.LOGGER.info("Read {} spell config files ({} ms)", files.size(), System.currentTimeMillis() - milis);
         }
         return files;
     }
@@ -445,6 +463,76 @@ public class SpellConfigManager extends SimpleJsonResourceReloadListener {
             IronsSpellbooks.LOGGER.error("Failed to read global config: {}", e.getMessage());
         }
         return result;
+    }
+
+    public int countSpellsWithRedundantEntries() {
+        RegistryOps<JsonElement> registryops = this.makeConditionalOps();
+        Set<SpellConfigParameter<?>> globalParameters = readGlobalConfig(registryops).keySet();
+        int spells = 0;
+        for (var entry : getConfigFiles(getSpellConfigDir()).entrySet()) {
+            JsonObject json = readConfigFile(entry.getValue());
+            if (!getRedundantParameters(entry.getKey(), json, globalParameters, registryops).isEmpty()) {
+                spells++;
+            }
+        }
+        return spells;
+    }
+
+    /**
+     * @return The number of entries removed
+     */
+    public int removeRedundantEntries() {
+        RegistryOps<JsonElement> registryops = this.makeConditionalOps();
+        Set<SpellConfigParameter<?>> globalParameters = readGlobalConfig(registryops).keySet();
+        int removed = 0;
+        for (var entry : getConfigFiles(getSpellConfigDir()).entrySet()) {
+            File file = entry.getValue();
+            JsonObject json = readConfigFile(file);
+            List<SpellConfigParameter<?>> redundant = getRedundantParameters(entry.getKey(), json, globalParameters, registryops);
+            if (redundant.isEmpty()) {
+                continue;
+            }
+            for (SpellConfigParameter<?> param : redundant) {
+                json.remove(param.key().toString());
+                json.remove(param.key().getPath());
+            }
+            try {
+                Files.writeString(file.toPath(), gson.toJson(json));
+                removed += redundant.size();
+            } catch (IOException e) {
+                IronsSpellbooks.LOGGER.error("Failed to write config file \"{}\": {}", file.getPath(), e.getMessage());
+            }
+        }
+        return removed;
+    }
+
+    private JsonObject readConfigFile(File file) {
+        try {
+            JsonObject json = gson.fromJson(Files.readString(file.toPath()), JsonObject.class);
+            if (json != null) {
+                return json;
+            }
+        } catch (IOException | JsonParseException e) {
+            IronsSpellbooks.LOGGER.error("Failed to read config file \"{}\": {}", file.getPath(), e.getMessage());
+        }
+        return new JsonObject();
+    }
+
+    private static List<SpellConfigParameter<?>> getRedundantParameters(ResourceLocation spellId, JsonObject json, Set<SpellConfigParameter<?>> globalParameters, RegistryOps<JsonElement> registryops) {
+        AbstractSpell spell = SpellRegistry.getSpell(spellId);
+        List<SpellConfigParameter<?>> redundant = new ArrayList<>();
+        for (SpellConfigParameter<?> param : ALL_TYPES) {
+            // An entry equal to the spell's default still matters when it overrides a global value
+            if (globalParameters.contains(param)) {
+                continue;
+            }
+            Optional<?> value = resolveJsonElement(spellId, param, json)
+                    .flatMap(element -> param.datatype().parse(registryops, element).result());
+            if (value.isPresent() && value.get().equals(getSpellDefaultConfigValue(spell, param))) {
+                redundant.add(param);
+            }
+        }
+        return redundant;
     }
 
     private static Optional<JsonElement> resolveJsonElement(ResourceLocation spellId, SpellConfigParameter<?> dataType, JsonObject parent) {

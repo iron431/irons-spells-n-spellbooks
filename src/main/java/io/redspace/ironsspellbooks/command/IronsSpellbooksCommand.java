@@ -13,7 +13,9 @@ import com.mojang.brigadier.exceptions.Dynamic2CommandExceptionType;
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import com.mojang.datafixers.util.Pair;
+import com.mojang.serialization.JsonOps;
 import io.redspace.ironsspellbooks.config.spell_config.SpellConfigManager;
+import io.redspace.ironsspellbooks.config.spell_config.SpellConfigParameter;
 import io.redspace.ironsspellbooks.data.UpgradeData;
 import io.redspace.ironsspellbooks.spells.AbstractSpell;
 import io.redspace.ironsspellbooks.data.CameraShakeData;
@@ -21,6 +23,7 @@ import io.redspace.ironsspellbooks.data.CameraShakeManager;
 import io.redspace.skillcasting.summon.SummonManager;
 import io.redspace.skillcasting.cast.CasterId;
 import io.redspace.ironsspellbooks.item.armor.UpgradeOrbType;
+import io.redspace.ironsspellbooks.registries.SpellRegistry;
 import io.redspace.ironsspellbooks.registries.UpgradeOrbTypeRegistry;
 import io.redspace.ironsspellbooks.util.UpgradeUtils;
 import io.redspace.skillcasting.summon.SummonHelper;
@@ -33,7 +36,10 @@ import net.minecraft.commands.arguments.ResourceArgument;
 import net.minecraft.commands.arguments.coordinates.Vec3Argument;
 import net.minecraft.core.Holder;
 import net.minecraft.network.chat.ClickEvent;
+import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentUtils;
+import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -48,6 +54,7 @@ import java.util.List;
 
 public class IronsSpellbooksCommand {
 
+    private static final String CONFIG_CLEAN_COMMAND = "/irons_spellbooks config clean";
     private static final SimpleCommandExceptionType ERROR_NO_UPGRADE_ITEM = new SimpleCommandExceptionType(Component.translatable("commands.irons_spellbooks.upgrade.failed"));
     private static final Dynamic2CommandExceptionType ERROR_LEVEL_TOO_HIGH = new Dynamic2CommandExceptionType((spell, maxLevel) ->
             Component.translatableEscape("commands.irons_spellbooks.create_spell.failed_max_level", spell, maxLevel));
@@ -139,6 +146,8 @@ public class IronsSpellbooksCommand {
                             .sendSystemMessage(Component.literal(param.key().toString())));
                     return SpellConfigManager.ALL_TYPES.size();
                 }))
+                .then(Commands.literal("list").executes(IronsSpellbooksCommand::listNonDefaultSpells))
+                .then(Commands.literal("clean").executes(IronsSpellbooksCommand::cleanSpellConfigs))
                 .then(Commands.literal("generate")
                         .then(Commands.argument("spell", SpellArgument.spellArgument())
                                 .then(Commands.literal("full")
@@ -198,6 +207,45 @@ public class IronsSpellbooksCommand {
         int ticks = IntegerArgumentType.getInteger(source, "ticks");
         CameraShakeManager.addCameraShake(new CameraShakeData(source.getSource().getLevel(), ticks, pos, (float) radius));
         return ticks;
+    }
+
+    private static int listNonDefaultSpells(CommandContext<CommandSourceStack> context) {
+        var source = context.getSource();
+        List<AbstractSpell> spells = SpellRegistry.getAllSpells().stream()
+                .filter(spell -> !SpellConfigManager.getNonDefaultParameters(spell).isEmpty())
+                .toList();
+        source.sendSuccess(() -> Component.translatable("commands.irons_spellbooks.config.list", spells.size()), false);
+        for (AbstractSpell spell : spells) {
+            source.sendSystemMessage(Component.translatable("commands.irons_spellbooks.config.list.spell", spell.getSkillId().toString())
+                    .withStyle(style -> style.withColor(ChatFormatting.GRAY)
+                            .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, describeNonDefaultParameters(spell)))));
+        }
+        int redundantSpells = SpellConfigManager.getInstance().countSpellsWithRedundantEntries();
+        if (redundantSpells > 0) {
+            source.sendSystemMessage(Component.translatable("commands.irons_spellbooks.config.list.redundant", redundantSpells, CONFIG_CLEAN_COMMAND)
+                    .withStyle(style -> style.withColor(ChatFormatting.YELLOW)
+                            .withClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, CONFIG_CLEAN_COMMAND))));
+        }
+        return spells.size();
+    }
+
+    private static Component describeNonDefaultParameters(AbstractSpell spell) {
+        List<Component> lines = SpellConfigManager.getNonDefaultParameters(spell).stream()
+                .map(param -> describeParameter(spell, param))
+                .toList();
+        return ComponentUtils.formatList(lines, CommonComponents.NEW_LINE);
+    }
+
+    private static <T> Component describeParameter(AbstractSpell spell, SpellConfigParameter<T> param) {
+        T value = SpellConfigManager.getSpellConfigValue(spell, param);
+        String json = param.datatype().encodeStart(JsonOps.INSTANCE, value).getOrThrow().toString();
+        return Component.translatable("commands.irons_spellbooks.config.list.parameter", param.key().toString(), json);
+    }
+
+    private static int cleanSpellConfigs(CommandContext<CommandSourceStack> context) {
+        int removed = SpellConfigManager.getInstance().removeRedundantEntries();
+        context.getSource().sendSuccess(() -> Component.translatable("commands.irons_spellbooks.config.clean", removed), true);
+        return removed;
     }
 
     private static int generateSpellConfigFile(CommandContext<CommandSourceStack> context, boolean full, boolean override) {
