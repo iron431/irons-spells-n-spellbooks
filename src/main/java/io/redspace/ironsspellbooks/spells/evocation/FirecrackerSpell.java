@@ -80,7 +80,7 @@ public class FirecrackerSpell extends AbstractSpell {
         float spellPower = getSpellPower(castContext);
         castContext.set(SkillcastingComponentTypes.DAMAGE, spellPower);
         castContext.set(SkillcastingComponentTypes.CAST_RANGE, (float) (15 + (int) (spellPower * 2)));
-        castContext.set(SkillcastingComponentTypes.RANDOM_SEED, castContext.level().random.nextInt(Integer.MAX_VALUE));
+        castContext.set(SkillcastingComponentTypes.RANDOM_SEED, Utils.random.nextInt(Integer.MAX_VALUE));
     }
 
     @Override
