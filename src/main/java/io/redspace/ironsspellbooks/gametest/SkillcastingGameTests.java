@@ -538,7 +538,7 @@ public class SkillcastingGameTests {
 
     @GameTest(template = "floor_5x5")
     public static void coneHitsWhatItTouches(GameTestHelper helper) {
-        Mob edge = helper.spawnWithNoFreeWill(EntityType.COW, 4.5f, 2, 0.5f);
+        Mob edge = helper.spawnWithNoFreeWill(EntityType.COW, 3.85f, 2, 0.5f);
         Mob behind = helper.spawnWithNoFreeWill(EntityType.COW, 2.5f, 2, 3.25f);
         Vec3 origin = helper.absoluteVec(new Vec3(2.5, 2.7, 2.5));
         var hit = SkillcastingUtils.collectConeTargets(helper.getLevel(), null, origin, new Vec3(0, 0, -1), 8, entity -> entity == edge || entity == behind);
