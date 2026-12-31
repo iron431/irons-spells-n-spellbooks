@@ -27,8 +27,11 @@ import io.redspace.skillcasting.cast.VirtualCasterRef;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.DispenserBlockEntity;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.level.block.DispenserBlock;
 import net.minecraft.util.Unit;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import io.redspace.skillcasting.cast.BlockCasterRef;
 import io.redspace.skillcasting.event.SkillCastEvent;
 import io.redspace.ironsspellbooks.spells.SpellcastingComponentTypes;
@@ -70,6 +73,7 @@ import io.redspace.skillcasting.container.SkillSlot;
 import io.redspace.skillcasting.cast.SkillcastingManager;
 import io.redspace.skillcasting.registry.SkillRegistry;
 import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
+import io.redspace.skillcasting.util.SkillcastingUtils;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
@@ -530,6 +534,39 @@ public class SkillcastingGameTests {
         level.getBlockState(absolute).tick(level, absolute, level.random);
         helper.assertTrue(!SkillcastingData.get(dispenser).isCasting() && ItemStack.matches(dispenser.getItem(0), scroll), "the second pulse should give the scroll back, was " + dispenser.getItem(0));
         helper.succeed();
+    }
+
+    @GameTest(template = "floor_5x5")
+    public static void coneHitsWhatItTouches(GameTestHelper helper) {
+        Mob edge = helper.spawnWithNoFreeWill(EntityType.COW, 4.5f, 2, 0.5f);
+        Mob behind = helper.spawnWithNoFreeWill(EntityType.COW, 2.5f, 2, 3.25f);
+        Vec3 origin = helper.absoluteVec(new Vec3(2.5, 2.7, 2.5));
+        var hit = SkillcastingUtils.collectConeTargets(helper.getLevel(), null, origin, new Vec3(0, 0, -1), 8, entity -> entity == edge || entity == behind);
+        helper.assertTrue(hit.contains(edge), "a target whose side is in the cone should be hit");
+        helper.assertTrue(!hit.contains(behind), "a target behind the cone's origin should not be hit");
+        helper.succeed();
+    }
+
+    // its own batch because the breath reaches past the 5x5 floor
+    @GameTest(template = "floor_5x5", batch = "dispenserBreath")
+    public static void dispenserBreathHurtsTargets(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(2, 2, 4);
+        helper.setBlock(pos, Blocks.DISPENSER.defaultBlockState().setValue(DispenserBlock.FACING, Direction.NORTH));
+        BlockPos.betweenClosed(1, 2, 1, 3, 4, 1).forEach(wall -> helper.setBlock(wall, Blocks.STONE));
+        Mob cow = helper.spawnWithNoFreeWill(EntityType.COW, 2, 2, 2);
+        ItemStack scroll = new ItemStack(ItemRegistry.SCROLL.get());
+        ScrollContainer.set(scroll, SpellRegistry.FIRE_BREATH_SPELL.get(), 5);
+        DispenserBlockEntity dispenser = helper.getBlockEntity(pos);
+        dispenser.setItem(0, scroll);
+        ServerLevel level = helper.getLevel();
+        BlockPos absolute = helper.absolutePos(pos);
+
+        level.getBlockState(absolute).tick(level, absolute, level.random);
+        helper.runAfterDelay(2, () -> {
+            helper.assertTrue(cow.getHealth() < cow.getMaxHealth(), "the breath should hurt what stands in front of the dispenser");
+            helper.setBlock(pos, Blocks.AIR);
+            helper.succeed();
+        });
     }
 
     @GameTest(template = "empty")
