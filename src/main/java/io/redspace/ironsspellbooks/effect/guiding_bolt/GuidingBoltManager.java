@@ -24,6 +24,8 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.util.INBTSerializable;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
+import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -101,24 +103,37 @@ public class GuidingBoltManager implements INBTSerializable<CompoundTag> {
         }
     }
 
+    @SubscribeEvent
+    public static void onProjectileLeave(EntityLeaveLevelEvent event) {
+        if (event.getEntity() instanceof Projectile projectile) {
+            getManagerFor(event.getLevel()).trackedEntities.values().forEach(projectiles -> projectiles.remove(projectile));
+        }
+    }
+
+    @SubscribeEvent
+    public static void onLevelUnload(LevelEvent.Unload event) {
+        if (event.getLevel().isClientSide()) {
+            CLIENT_INSTANCE.clear();
+        }
+    }
+
+    private static GuidingBoltManager getManagerFor(Level level) {
+        return level.isClientSide() ? CLIENT_INSTANCE : INSTANCE;
+    }
+
     /**
      * Delayed handler for checking if dirty projectiles that have just been added to the level should be tracked. Does not perform homing itself.
      */
     @SubscribeEvent
     public static void serverTick(LevelTickEvent.Post event) {
-        if (INSTANCE.dirtyProjectiles.isEmpty()) {
-            return;
-        }
         if (event.getLevel() instanceof ServerLevel serverLevel) {
+            List<Projectile> dirtyProjectiles = INSTANCE.dirtyProjectiles.remove(serverLevel.dimension());
+            if (dirtyProjectiles == null) {
+                return;
+            }
             HashMap<Entity, List<Projectile>> toSync = new HashMap<Entity, List<Projectile>>();
-            var dirtyProjectiles = INSTANCE.dirtyProjectiles.getOrDefault(serverLevel.dimension(), List.of());
-            for (int i = dirtyProjectiles.size() - 1; i >= 0; i--) {
-                var projectile = dirtyProjectiles.get(i);
-                if (projectile.isRemoved()) {
-                    dirtyProjectiles.remove(i);
-                    continue;
-                }
-                if (projectile.isAddedToLevel()) {
+            for (Projectile projectile : dirtyProjectiles) {
+                if (projectile.isAddedToLevel() && !projectile.isRemoved()) {
                     Vec3 start = projectile.position();
                     int searchRange = 48;
                     Vec3 end = Utils.raycastForBlock(serverLevel, start, projectile.getDeltaMovement().normalize().scale(searchRange).add(start), ClipContext.Fluid.NONE).getLocation();
@@ -136,7 +151,6 @@ public class GuidingBoltManager implements INBTSerializable<CompoundTag> {
                             }
                         }
                     }
-                    dirtyProjectiles.remove(i);
                 }
             }
             for (Map.Entry<Entity, List<Projectile>> entry : toSync.entrySet()) {
@@ -160,7 +174,7 @@ public class GuidingBoltManager implements INBTSerializable<CompoundTag> {
      */
     @SubscribeEvent
     public static void livingTick(EntityTickEvent.Pre event) {
-        GuidingBoltManager manager = event.getEntity().level instanceof ServerLevel ? GuidingBoltManager.INSTANCE : GuidingBoltManager.CLIENT_INSTANCE;
+        GuidingBoltManager manager = getManagerFor(event.getEntity().level);
 //        if (MinecraftInstanceHelper.getPlayer() == event.getEntity() && event.getEntity().tickCount % 20 == 0) {
 //            IronsSpellbooks.LOGGER.debug("\nGuiding Bolt Dump");
 //            for (Map.Entry entry : GuidingBoltManager.INSTANCE.trackedEntities.entrySet()) {
@@ -210,9 +224,5 @@ public class GuidingBoltManager implements INBTSerializable<CompoundTag> {
 
     public static void handleClientboundStopTracking(UUID uuid) {
         CLIENT_INSTANCE.trackedEntities.remove(uuid);
-    }
-
-    public static void handleClientLogout() {
-        CLIENT_INSTANCE.trackedEntities.clear();
     }
 }

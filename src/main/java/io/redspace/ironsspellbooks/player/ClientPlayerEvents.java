@@ -6,7 +6,6 @@ import io.redspace.ironsspellbooks.data.FogManager;
 import io.redspace.ironsspellbooks.data.MusicManager;
 import io.redspace.ironsspellbooks.effect.CustomDescriptionMobEffect;
 import io.redspace.ironsspellbooks.effect.ISyncedMobEffect;
-import io.redspace.ironsspellbooks.effect.guiding_bolt.GuidingBoltManager;
 import io.redspace.ironsspellbooks.entity.mobs.wizards.cursed_armor_stand.CursedArmorStandModel;
 import io.redspace.ironsspellbooks.item.UpgradeOrbItem;
 import io.redspace.ironsspellbooks.item.spell_containers.ImbuedContainer;
@@ -52,7 +51,6 @@ public class ClientPlayerEvents {
     @SubscribeEvent
     public static void onPlayerLogOut(ClientPlayerNetworkEvent.LoggingOut event) {
         MusicManager.clear();
-        GuidingBoltManager.handleClientLogout();
         FogManager.clear();
     }
 
