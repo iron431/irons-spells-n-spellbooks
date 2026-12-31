@@ -1,5 +1,6 @@
 package io.redspace.ironsspellbooks.gametest;
 
+import com.mojang.authlib.GameProfile;
 import io.redspace.ironsspellbooks.IronsSpellbooks;
 import io.redspace.ironsspellbooks.registries.SpellRegistry;
 import io.redspace.skillcasting.summon.SummonManager;
@@ -32,6 +33,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ClientInformation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -55,6 +59,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import java.util.UUID;
 
 @GameTestHolder(IronsSpellbooks.MODID)
 @PrefixGameTestTemplate(false)
@@ -78,6 +83,24 @@ public class AllyshipGameTests {
             server.setPvpAllowed(pvp);
             me.discard();
             other.discard();
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor_5x5")
+    public static void playerVanillaWouldSpareIsFriend(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        boolean pvp = server.isPvpAllowed();
+        Player me = MockPlayers.inLevel(helper);
+        Player spared = sparedPlayer(helper);
+        try {
+            server.setPvpAllowed(true);
+            Mob summon = ownedBy(still(helper, EntityType.ZOMBIE), me);
+            helper.assertTrue(Allyship.allyshipBetween(me, spared) == Allyship.FRIEND, "a caster spares a player vanilla would spare");
+            helper.assertTrue(Allyship.allyshipBetween(summon, spared) == Allyship.FRIEND, "a summon spares whoever its owner does");
+        } finally {
+            server.setPvpAllowed(pvp);
+            me.discard();
         }
         helper.succeed();
     }
@@ -798,6 +821,17 @@ public class AllyshipGameTests {
     private static <T extends Mob> T ownedBy(T summon, Entity owner) {
         SummonManager.setOwner(summon, CasterId.entity(owner));
         return summon;
+    }
+
+    private static Player sparedPlayer(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        UUID id = UUID.randomUUID();
+        return new ServerPlayer(level.getServer(), level, new GameProfile(id, id.toString().substring(0, 16)), ClientInformation.createDefault()) {
+            @Override
+            public boolean canHarmPlayer(Player other) {
+                return false;
+            }
+        };
     }
 
     private static Wolf tamedWolf(GameTestHelper helper, Player owner) {
