@@ -8,9 +8,9 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
+import net.neoforged.neoforge.event.level.LevelEvent;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -21,21 +21,23 @@ public class ClientShieldHelper {
 
     @SubscribeEvent
     public static synchronized void trackShieldCreated(EntityJoinLevelEvent event) {
-        if (event.getEntity() instanceof ShieldEntity ase) {
+        if (event.getLevel().isClientSide() && event.getEntity() instanceof ShieldEntity ase) {
             trackedEntities.add(ase);
         }
     }
 
     @SubscribeEvent
     public static synchronized void trackShieldRemoved(EntityLeaveLevelEvent event) {
-        if (event.getEntity() instanceof ShieldEntity ase) {
+        if (event.getLevel().isClientSide() && event.getEntity() instanceof ShieldEntity ase) {
             trackedEntities.remove(ase);
         }
     }
 
     @SubscribeEvent
-    public static synchronized void onPlayerLogOut(ClientPlayerNetworkEvent.LoggingOut event) {
-        trackedEntities.clear();
+    public static synchronized void onLevelUnload(LevelEvent.Unload event) {
+        if (event.getLevel().isClientSide()) {
+            trackedEntities.clear();
+        }
     }
 
     public static synchronized List<VoxelShape> getShieldsFor(AABB boundingBox) {
