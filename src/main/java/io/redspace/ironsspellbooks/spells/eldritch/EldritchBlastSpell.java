@@ -21,7 +21,6 @@ import io.redspace.skillcasting.util.RaycastBuilder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.EntityHitResult;
@@ -88,24 +87,24 @@ public class EldritchBlastSpell extends AbstractSpell {
 
     @Override
     public void onCast(ServerLevel level, CastContext castContext) {
-        var hitResult = RaycastBuilder.fromCast(castContext, PositionAnchor.CASTING_POSITION)
+        List<HitResult> hitResults = RaycastBuilder.fromCast(castContext, PositionAnchor.CASTING_POSITION)
                 .checkForBlocks(true)
                 .bbInflation(0.15f)
-                .build();
+                .performRaycastWithPiercingAndRicochet(castContext, true);
 
-        Vec3 spawn = castContext.position(PositionAnchor.CASTING_POSITION).subtract(castContext.direction().scale(.5));
-        float yRot = castContext.getYRot() * Mth.RAD_TO_DEG;
-        float xRot = castContext.getXRot() * Mth.RAD_TO_DEG;
-        level.addFreshEntity(new EldritchBlastVisualEntity(level, spawn.subtract(0, 0.65, 0), hitResult.getLocation(), -yRot, -xRot));
-
-        if (hitResult.getType() == HitResult.Type.ENTITY) {
-            Entity target = ((EntityHitResult) hitResult).getEntity();
-            if (target.canBeHitByProjectile()) {
-                DamageSources.applyDamage(target, castContext.getOrDefault(SkillcastingComponentTypes.DAMAGE, 0f), getDamageSource(castContext, false));
+        Vec3 start = castContext.position(PositionAnchor.CASTING_POSITION).subtract(castContext.direction().scale(.5)).subtract(0, 0.15, 0);
+        for (HitResult hitResult : hitResults) {
+            Vec3 hit = hitResult.getLocation();
+            level.addFreshEntity(EldritchBlastVisualEntity.between(level, start, hit));
+            if (hitResult instanceof EntityHitResult entityHitResult) {
+                Entity target = entityHitResult.getEntity();
+                if (target.canBeHitByProjectile()) {
+                    DamageSources.applyDamage(target, castContext.getOrDefault(SkillcastingComponentTypes.DAMAGE, 0f), getDamageSource(castContext, false));
+                }
             }
+            MagicManager.spawnParticles(level, ParticleHelper.UNSTABLE_ENDER, hit.x, hit.y, hit.z, 50, 0, 0, 0, 0.3, false);
+            start = hit;
         }
-        Vec3 hit = hitResult.getLocation();
-        MagicManager.spawnParticles(level, ParticleHelper.UNSTABLE_ENDER, hit.x, hit.y, hit.z, 50, 0, 0, 0, 0.3, false);
     }
 
     @Override

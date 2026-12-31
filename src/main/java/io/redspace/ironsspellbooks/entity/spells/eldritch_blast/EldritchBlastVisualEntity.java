@@ -1,14 +1,17 @@
 package io.redspace.ironsspellbooks.entity.spells.eldritch_blast;
 
 import io.redspace.ironsspellbooks.registries.EntityRegistry;
+import io.redspace.ironsspellbooks.util.Utils;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.entity.IEntityWithComplexSpawn;
 
@@ -36,6 +39,13 @@ public class EldritchBlastVisualEntity extends Entity implements IEntityWithComp
         this.setPos(start);
         this.distance = Math.min((float) start.distanceTo(end), 128f);
         this.setRot(yRot, xRot);
+    }
+
+    public static EldritchBlastVisualEntity between(Level level, Vec3 beamStart, Vec3 beamEnd) {
+        Vec2 rotation = Utils.rotationFromDirection(beamEnd.subtract(beamStart).normalize());
+        // the beam renders through the center of the bounding box
+        Vec3 centerOffset = new Vec3(0, EntityRegistry.ELDRITCH_BLAST_VISUAL_ENTITY.get().getHeight() * .5f, 0);
+        return new EldritchBlastVisualEntity(level, beamStart.subtract(centerOffset), beamEnd.subtract(centerOffset), -rotation.y * Mth.RAD_TO_DEG, -rotation.x * Mth.RAD_TO_DEG);
     }
 
     @Override
