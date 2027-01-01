@@ -141,7 +141,8 @@ public class SpellConfigManager extends SimpleJsonResourceReloadListener {
 
     public void handleClientSync(SyncJsonConfigPacket packet) {
         IronsSpellbooks.LOGGER.info("Handling spell config sync {} files", packet.data.size());
-        handleServerConfigUpdate();
+        // An integrated server shares this instance, so marking it dirty here would discard its datapack overrides
+        registerConfigParameterTypes();
         buildConfigManager(toJson(packet.data), false);
     }
 
